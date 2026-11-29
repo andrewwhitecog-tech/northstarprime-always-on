@@ -175,3 +175,31 @@ def test_community_interactive_portal_and_responsive_a11y(static_site_url):
             ctx_fc.close()
         finally:
             browser.close()
+
+
+def test_dismiss_share_sheet_leaves_clipboard_alone(static_site_url):
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        try:
+            page = browser.new_page()
+            page.route(re.compile(r"^https?://(?!127\.0\.0\.1)"), lambda route: route.abort())
+            page.add_init_script("""
+                window.copiedInvites = [];
+                Object.defineProperty(navigator, "clipboard", {
+                    value: {writeText: async text => { window.copiedInvites.push(text); }}
+                });
+                Object.defineProperty(navigator, "share", {value: async () => {
+                    throw new DOMException("Dismissed", "AbortError");
+                }});
+            """)
+            page.goto(f"{static_site_url}/community/")
+            page.locator("#share-custom-note").fill("Meet at the portal")
+            page.locator("#native-share-btn").click()
+            assert page.locator("#share-status").inner_text() == "Share sheet closed."
+            assert page.evaluate("window.copiedInvites") == []
+
+            page.locator("#copy-share-btn").click()
+            [invite] = page.evaluate("window.copiedInvites")
+            assert "Meet at the portal" in invite
+        finally:
+            browser.close()

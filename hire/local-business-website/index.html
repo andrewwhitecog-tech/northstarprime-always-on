@@ -544,6 +544,14 @@ function buildDraft(){
   return {subject,body};
 }
 
+form.addEventListener('input',()=>{
+  if(panel.hidden)return;
+  panel.hidden=true;
+  preview.textContent='';
+  mailto.removeAttribute('href');
+  statusEl.textContent='Prepare your scope request again after editing.';
+});
+
 form.addEventListener('submit',e=>{
   e.preventDefault();
   errEl.textContent='';
@@ -567,14 +575,14 @@ form.addEventListener('submit',e=>{
 });
 
 copyBtn.addEventListener('click',async()=>{
-  const {subject,body}=buildDraft();
-  const full=subject+'\n\n'+body+'\n\nSend to: contact@northstarprime.net';
+  const draft=preview.textContent;
+  const full=draft+'\n\nSend to: contact@northstarprime.net';
   try{
     await navigator.clipboard.writeText(full);
+    if(panel.hidden || preview.textContent!==draft)return;
     statusEl.textContent='Copied to clipboard! Paste into your email or text message to 503.791.2942.';
   }catch{
-    preview.textContent=full;
-    panel.hidden=false;
+    if(panel.hidden || preview.textContent!==draft)return;
     statusEl.textContent='Select and copy the text from the preview box below.';
   }
 });

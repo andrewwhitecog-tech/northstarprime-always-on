@@ -132,6 +132,8 @@ def test_community_interactive_portal_and_responsive_a11y(static_site_url):
             for key, title in expected_titles.items():
                 page.locator(f'.filter-btn[data-portal="{key}"]').click()
                 assert page.locator("#portal-title").inner_text().strip() == title
+                if key == "games":
+                    assert page.locator("#portal-secondary").get_attribute("href") == "/games/#gumroad-offline-vaults"
             page.locator("#copy-community-invite").click()
             status_txt = page.locator("#invite-status").inner_text().strip()
             assert "Invite" in status_txt

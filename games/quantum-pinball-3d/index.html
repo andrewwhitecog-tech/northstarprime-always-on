@@ -125,7 +125,9 @@
       padding: 3px 6px; background: rgba(255,255,255,0.03);
     }
 
+    #btn-mobile-scores { display: none; }
     @media (max-width: 900px) {
+      #btn-mobile-scores { display: inline-block; }
       .fx-hud {
         grid-template-columns: 1fr;
         grid-template-rows: auto auto 1fr auto;
@@ -136,7 +138,8 @@
       #missions-pane { grid-column: 1; grid-row: 2; max-height: 92px; padding: 5px 8px; }
       #telemetry-pane { display: none; }
       #telemetry-pane.mobile-open {
-        display: flex; position: fixed; top: 58px; left: 6px; right: 6px; z-index: 30; max-height: 56vh;
+        display: flex; position: absolute; grid-column: 1; grid-row: 2 / 4;
+        inset: 0 0 auto; z-index: 30; max-height: min(100%, 56vh);
       }
       #callout-center { grid-column: 1; grid-row: 3; }
       #bottom-bar { grid-column: 1; grid-row: 4; padding: 6px 8px; justify-content: center; }
@@ -379,7 +382,7 @@
         <div class="dmd-cell">MULT <b id="hud-mult">1X</b></div>
         <div class="dmd-cell">LOCKS <b id="hud-locks">0 / 3</b></div>
         <button class="p-btn" id="btn-cam">CAM: CLASSIC</button>
-        <button class="p-btn" id="btn-mobile-scores">HIGH SCORES</button>
+        <button class="p-btn" id="btn-mobile-scores" aria-controls="telemetry-pane" aria-expanded="false">HIGH SCORES</button>
       </div>
     </header>
 
@@ -951,6 +954,7 @@
     }
 
     function lockBallInChandelier() {
+      if (!balls.length) return;
       game.locks = Math.min(3, game.locks + 1);
       lockedBallVisuals.forEach((v, i) => { v.visible = i < game.locks; });
       addScore(75000, `CHANDELIER BALL LOCK ${game.locks}/3!`);
@@ -971,6 +975,9 @@
       game.locks = 0;
       game.bumperHits = 0;
       spinnerGate.totalRevs = 0;
+      spinnerGate.spinVel = 0;
+      game.plunging = false;
+      game.plungerCharge = 0;
       game.ballSaveTimer = 18.0;
       game.kickbackArmed = true;
       game.tiltWarnings = 0;
@@ -996,7 +1003,7 @@
     }
 
     function nudgeTable() {
-      if (game.tilted) return;
+      if (game.tilted || !balls.length) return;
       game.tiltWarnings += 1;
       balls.forEach((b) => { b.vz -= 3.2; b.vx += (Math.random() - 0.5) * 4.5; });
       cabinetGroup.position.x = (Math.random() - 0.5) * 0.22;
@@ -1226,8 +1233,7 @@
                 setCallout(`BALL ${game.ballNum} READY — PRESS PLUNGE!`);
               } else {
                 setCallout(`GAME OVER — FINAL SCORE: ${game.score.toLocaleString()}`);
-                spawnBall(true);
-                game.ballNum = 1;
+                spinnerGate.spinVel = 0;
               }
               refreshPinballUI();
             }
@@ -1269,7 +1275,9 @@
       highScores.slice(0, 5).forEach((row, i) => {
         const d = document.createElement('div');
         d.className = 'hs-row';
-        d.innerHTML = `<span>#${i + 1} <b>${row.initials}</b></span><span style="color:var(--gold)">${row.score.toLocaleString()}</span>`;
+        d.innerHTML = `<span>#${i + 1} <b></b></span><span style="color:var(--gold)"></span>`;
+        d.querySelector('b').textContent = row.initials;
+        d.lastElementChild.textContent = row.score.toLocaleString();
         hsList.appendChild(d);
       });
     }
@@ -1282,6 +1290,16 @@
       }
     }
 
+    const initialsInput = document.getElementById('initials-input');
+    initialsInput.addEventListener('focus', () => {
+      setFlipper('left', false);
+      setFlipper('right', false);
+      game.plunging = false;
+      game.plungerCharge = 0;
+    });
+    initialsInput.addEventListener('keydown', (event) => event.stopPropagation());
+    initialsInput.addEventListener('keyup', (event) => event.stopPropagation());
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'z' || e.key === 'Z' || e.code === 'ShiftLeft' || e.key === 'ArrowLeft') setFlipper('left', true);
       if (e.key === '/' || e.code === 'ShiftRight' || e.key === 'ArrowRight') setFlipper('right', true);
@@ -1292,7 +1310,7 @@
     window.addEventListener('keyup', (e) => {
       if (e.key === 'z' || e.key === 'Z' || e.code === 'ShiftLeft' || e.key === 'ArrowLeft') setFlipper('left', false);
       if (e.key === '/' || e.code === 'ShiftRight' || e.key === 'ArrowRight') setFlipper('right', false);
-      if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      if ((e.key === 'Enter' || e.key === 'ArrowDown') && game.plunging) {
         launchPlunger(Math.max(0.45, game.plungerCharge));
         game.plunging = false; game.plungerCharge = 0;
       }
@@ -1313,8 +1331,8 @@
     document.getElementById('btn-nudge').onclick = nudgeTable;
     document.getElementById('btn-new-game').onclick = resetNewGame;
     document.getElementById('btn-save-hs').onclick = () => {
-      const init = (document.getElementById('initials-input').value || 'AJW').toUpperCase().slice(0, 3);
-      highScores.push({ initials: init, score: Math.max(game.score, 250000) });
+      const init = (initialsInput.value || 'AJW').toUpperCase().slice(0, 3);
+      highScores.push({ initials: init, score: game.score });
       highScores.sort((a, b) => b.score - a.score);
       highScores = highScores.slice(0, 6);
       persistHighScores();
@@ -1325,8 +1343,9 @@
       game.camMode = (game.camMode + 1) % 3;
       document.getElementById('btn-cam').textContent = camNames[game.camMode];
     };
-    document.getElementById('btn-mobile-scores').onclick = () => {
-      document.getElementById('telemetry-pane').classList.toggle('mobile-open');
+    document.getElementById('btn-mobile-scores').onclick = (event) => {
+      const open = document.getElementById('telemetry-pane').classList.toggle('mobile-open');
+      event.currentTarget.setAttribute('aria-expanded', String(open));
     };
 
     window.addEventListener('resize', () => {

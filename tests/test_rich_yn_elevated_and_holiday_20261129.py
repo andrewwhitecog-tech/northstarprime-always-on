@@ -52,7 +52,7 @@ def test_elevated_and_holiday_capsules_assets_and_markup():
     es_files = sorted((ROOT / "assets" / "rich_yn_elevated_20261129").glob("*.webp"))
     hol_files = sorted((ROOT / "assets" / "rich_yn_holiday_20261129").glob("*.webp"))
     assert len(es_files) == 8
-    assert len(hol_files) == 7
+    assert len(hol_files) == 11
 
     for fp in es_files + hol_files:
         assert fp.stat().st_size <= 220_000, f"Oversized webp: {fp}"
@@ -76,7 +76,7 @@ def test_elevated_and_holiday_render_zero_overflow(static_site_url, vp):
 
             for sel, expected_n in (
                 ("#elevated-streetwear-capsule img", 8),
-                ("#holiday-festive-streetwear img", 7),
+                ("#holiday-festive-streetwear img", 11),
             ):
                 imgs = page.locator(sel)
                 assert imgs.count() == expected_n

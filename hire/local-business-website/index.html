@@ -25,6 +25,7 @@ p,li{font-size:16.5px;line-height:1.65;color:#d5deec}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 14px}
 .button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:13px 22px;border-radius:999px;border:1px solid var(--gold);background:var(--gold);color:#080c16;font:800 14px 'Segoe UI',sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer}
 .button.secondary{background:transparent;color:var(--gold)}
+#copy-scope-btn:disabled{opacity:.55}
 .button.mint{border-color:var(--mint);background:var(--mint);color:#061018}
 .proof-card{background:linear-gradient(145deg,#0f182a,#090f1c);border:1px solid rgba(240,207,115,.42);border-radius:20px;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .proof-badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(98,231,196,.15);border:1px solid var(--mint);color:var(--mint);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
@@ -469,7 +470,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;display:flex;gap:24px;fle
       </div>
       <div class="actions" style="margin-top:8px">
         <button class="button" type="submit">Generate My Scope Request →</button>
-        <button class="button secondary" type="button" id="copy-scope-btn">Copy Brief to Clipboard</button>
+        <button class="button secondary" type="button" id="copy-scope-btn" disabled>Copy Brief to Clipboard</button>
       </div>
       <p id="form-status" class="small muted" role="status">This form runs locally in your browser. Nothing is transmitted until you send your email.</p>
     </form>
@@ -547,6 +548,7 @@ function buildDraft(){
 form.addEventListener('input',()=>{
   if(panel.hidden)return;
   panel.hidden=true;
+  copyBtn.disabled=true;
   preview.textContent='';
   mailto.removeAttribute('href');
   statusEl.textContent='Prepare your scope request again after editing.';
@@ -571,11 +573,13 @@ form.addEventListener('submit',e=>{
   preview.textContent=subject+'\n\n'+body;
   mailto.href='mailto:contact@northstarprime.net?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
   panel.hidden=false;
+  copyBtn.disabled=false;
   statusEl.textContent='Scope request prepared locally on your device. Review below and open in your email app.';
 });
 
 copyBtn.addEventListener('click',async()=>{
   const draft=preview.textContent;
+  if(panel.hidden || !draft.trim())return;
   const full=draft+'\n\nSend to: contact@northstarprime.net';
   try{
     await navigator.clipboard.writeText(full);

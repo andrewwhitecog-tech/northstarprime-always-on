@@ -165,9 +165,26 @@ class CustomerStaticTests(unittest.TestCase):
 
     def test_merch_lookbook_links_point_to_model_specs(self):
         root = Path(__file__).resolve().parents[1]
-        merch_html = (root / "merch" / "index.html").read_text(encoding="utf-8")
+        merch_path = root / "merch" / "index.html"
+        merch_html = merch_path.read_text(encoding="utf-8")
         lookbook = home.read_page(root / "3d-prints" / "index.html")
         self.assertIn("Square 1", merch_html)
+        self.assertIn("Capsule 01", merch_html)
+        for sku in ("NSA-01", "NSA-02", "NSA-03", "NSA-04"):
+            self.assertIn(sku, merch_html)
+        for slug in (
+            "NSA-01_vorath_sovereign_astrolabe_hoodie",
+            "NSA-02_rich_yn_vault_tapestry_hoodie",
+            "NSA-03_bad_manners_bullion_boxy_tee",
+            "NSA-04_dark_carnival_coalition_boxy_tee",
+        ):
+            for view in ("back", "front"):
+                rel = f"merch/assets/{slug}_{view}.webp"
+                self.assertTrue((root / rel).is_file(), f"Missing capsule editorial asset {rel}")
+                self.assertIn(f"/{rel}", merch_html)
+        rich_yn_page = home.read_page(root / "rich-yn" / "index.html")
+        home.check_local_links(root, root / "rich-yn" / "index.html", rich_yn_page)
+        home.check_local_links(root, merch_path, home.read_page(merch_path))
         self.assertIn("wb-reveler-75", lookbook.ids)
 
     def test_og_product_covers_store_and_holidays_routes(self):

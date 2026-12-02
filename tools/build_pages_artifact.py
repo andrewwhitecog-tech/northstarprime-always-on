@@ -194,7 +194,8 @@ def external_release_media(relative: Path) -> bool:
 
 
 PAGES_OMIT_DOWNLOAD_NAMES = frozenset({
-    # Defense-in-depth: even if downloads prefix is removed later, tip packs stay out.
+    # Defense-in-depth: never publish free full MasterCook PDFs or unlinked tip packs to Pages.
+    "Digital_MasterCook_Book_Freeware_v09.pdf",
     "Digital_MasterCook_Deluxe_Illustrated_Edition.pdf",
     "data_cleanup_gateway_bundle_v1.zip",
 })

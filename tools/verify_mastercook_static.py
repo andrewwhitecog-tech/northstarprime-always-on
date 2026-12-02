@@ -62,14 +62,20 @@ def main():
         emojis = re.findall(r"[\U00010000-\U0010ffff]", text)
         require(len(emojis) == 0, f"zero-emoji violation in {name} reader: found {len(emojis)}")
 
-    # Landing page dual links
-    require("Digital_MasterCook_Deluxe_Illustrated_Edition.html" in landing, "landing page missing deluxe reader link")
-    require("Digital_MasterCook_Book_Freeware_v09.html" in landing, "landing page missing classic reader link")
+    # Landing page: MasterCook v02 (2,337 Illustrated Recipes) plain-clinical overview & inquiry CTA.
+    # Rule 28 + Owner Directive: ZERO free full MasterCook PDF downloads or legacy Digital_MasterCook_* v09 links.
+    require("Digital_MasterCook_" not in landing, "landing page must not link legacy Digital_MasterCook_* v09 files")
+    require(".pdf" not in landing.lower(), "landing page must not link free MasterCook PDF downloads")
+    require("raw.githubusercontent.com" not in landing.lower(), "landing page must not expose raw GitHub PDF links")
+    require("MasterCook v02" in landing and "2,337" in landing, "landing page missing MasterCook v02 (2,337) edition overview")
+    require('href="/contact/?subject=MasterCook' in landing, "landing page missing MasterCook v02 storefront inquiry CTA")
+    require('href="/renalshield/"' in landing, "landing page missing RenalShield educational guide link")
+    require('href="/ckd-kitchen/chairside-pocket-guide.html"' in landing, "landing page missing chairside pocket guide link")
+    require('href="/ckd-kitchen/flavor-atlas.html"' in landing, "landing page missing flavor atlas link")
+    require("vorath_" not in landing.lower(), "ckd-kitchen landing page must remain plain clinical (zero VORATH styling)")
 
-    print(f"OK: Classic reader={READER.stat().st_size:,} bytes PDF={PDF.stat().st_size:,} bytes")
-    print(f"OK: Deluxe reader={DELUXE_READER.stat().st_size:,} bytes ({len(media_files)} WebP assets staged, {manifest_data['total_plates_injected']} plates bound)")
-    if DELUXE_PDF.is_file():
-        print(f"OK: Deluxe PDF={DELUXE_PDF.stat().st_size:,} bytes")
+    print(f"OK: /ckd-kitchen/ MasterCook v02 overview verified (0 legacy Digital_MasterCook_* / 0 free PDF links)")
+    print(f"OK: Classic reader archive={READER.stat().st_size:,} bytes; Deluxe media={len(media_files)} WebP ({manifest_data['total_plates_injected']} plates)")
 
 
 if __name__ == "__main__":

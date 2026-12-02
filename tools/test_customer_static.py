@@ -269,6 +269,35 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn('href="/comics/superjew-league-of-chutzpah/"', links_html)
         self.assertIn("REFRACTION v2.0", links_html)
 
+    def test_atelier_cap01_live_checkouts_and_ckd_kitchen_v02_no_free_pdf(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
+        rich_yn_html = (repo_root / "rich-yn" / "index.html").read_text(encoding="utf-8")
+        for url in (
+            "https://andrewcog.gumroad.com/l/nsa-01-sovereign-astrolabe-hoodie",
+            "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
+            "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
+            "https://andrewcog.gumroad.com/l/nsa-04-dark-carnival-coalition-tee",
+        ):
+            self.assertIn(url, merch_html, f"/merch/ missing live Atelier checkout {url}")
+        for url in (
+            "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
+            "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
+        ):
+            self.assertIn(url, rich_yn_html, f"/rich-yn/ missing live Atelier checkout {url}")
+
+        ckd_path = repo_root / "ckd-kitchen" / "index.html"
+        ckd_html = ckd_path.read_text(encoding="utf-8")
+        home.check_local_links(repo_root, ckd_path, home.read_page(ckd_path))
+        self.assertNotIn("Digital_MasterCook_", ckd_html)
+        self.assertNotIn(".pdf", ckd_html.lower())
+        self.assertNotIn("raw.githubusercontent.com", ckd_html.lower())
+        self.assertNotIn("vorath_", ckd_html.lower())
+        self.assertIn("MasterCook v02", ckd_html)
+        self.assertIn("2,337", ckd_html)
+        self.assertIn('href="/contact/?subject=MasterCook', ckd_html)
+        self.assertIn('href="/renalshield/"', ckd_html)
+
 
 if __name__ == "__main__":
     unittest.main()

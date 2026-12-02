@@ -43,8 +43,6 @@ LOCAL_ROUTES = (
 STOREFRONT_LINKS = (
     "/chromatic/",
     "https://andrewcog.gumroad.com/",
-    "https://www.etsy.com/shop/UncleVorath420",
-    "https://www.zazzle.com/store/unclevorath420",
 )
 RETIRED_LINKS = (
     "https://www.redbubble.com/people/UncleVorath420/shop",

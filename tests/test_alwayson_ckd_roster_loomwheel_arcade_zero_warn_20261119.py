@@ -95,13 +95,13 @@ def test_mobile_desktop_zero_overflow_and_forced_colors_live(static_base_url):
                     assert sw <= vp_w, f"{route} overflow at {vp_w}: scrollWidth={sw}"
                 ctx.close()
 
-            # Verify flavor-atlas .roles-visual span is framed in normal mode
+            # Verify flavor-atlas .roles-visual span stays plain editorial (zero VORATH plaques per Rule 51)
             ctx_n = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1)
             pg_n = ctx_n.new_page()
             pg_n.goto(f"{static_base_url}/ckd-kitchen/flavor-atlas.html", wait_until="domcontentloaded")
             pg_n.wait_for_timeout(400)
             rv_bi = pg_n.evaluate("() => getComputedStyle(document.querySelector('.roles-visual span')).borderImageSource")
-            assert "vorath_stat_plaque_v01.webp" in rv_bi, f"Expected Vorath plaque on .roles-visual span: {rv_bi}"
+            assert "vorath_" not in rv_bi, f"RenalShield/CKD Kitchen must stay plain (Rule 51): {rv_bi}"
             ctx_n.close()
 
             # Verify forced-colors: active strips border-image on probed controls

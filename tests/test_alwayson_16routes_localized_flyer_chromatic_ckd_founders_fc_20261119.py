@@ -233,9 +233,9 @@ def test_normal_mode_vorath_plaques_remain_intact(static_base_url):
             page.goto(f"{static_base_url}/ckd-kitchen/", wait_until="domcontentloaded", timeout=15000)
             page.wait_for_timeout(50)
             ckd_pri_bi = page.evaluate("getComputedStyle(document.querySelector('a.button:not(.alt)')).borderImageSource")
-            assert "vorath_btn_primary.webp" in ckd_pri_bi, f"Normal mode ckd-kitchen primary button broken: {ckd_pri_bi}"
+            assert "vorath_" not in ckd_pri_bi, f"ckd-kitchen must stay plain clinical styling (Rule 51): {ckd_pri_bi}"
             ckd_alt_bi = page.evaluate("getComputedStyle(document.querySelector('a.button.alt')).borderImageSource")
-            assert "vorath_btn_obsidian.webp" in ckd_alt_bi, f"Normal mode ckd-kitchen alt button broken: {ckd_alt_bi}"
+            assert "vorath_" not in ckd_alt_bi, f"ckd-kitchen alt button must stay plain clinical styling (Rule 51): {ckd_alt_bi}"
 
             page.goto(f"{static_base_url}/founders/", wait_until="domcontentloaded", timeout=15000)
             page.wait_for_timeout(50)

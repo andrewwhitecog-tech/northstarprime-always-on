@@ -172,21 +172,18 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn("Capsule 01", merch_html)
         for sku in ("NSA-01", "NSA-02", "NSA-03", "NSA-04"):
             self.assertIn(sku, merch_html)
-        for rel in (
-            "merch/assets/NSA-01_vorath_sovereign_astrolabe_hoodie_front.webp",
-            "merch/assets/NSA-02_rich_yn_vault_tapestry_hoodie_front.webp",
-            "merch/assets/NSA-03_bad_manners_bullion_boxy_tee_front.webp",
-            "merch/assets/NSA-04_dark_carnival_coalition_boxy_tee_back.webp",
-            "merch/assets/NSA-04_dark_carnival_coalition_boxy_tee_front.webp",
+        for slug in (
+            "NSA-01_vorath_sovereign_astrolabe_hoodie",
+            "NSA-02_rich_yn_vault_tapestry_hoodie",
+            "NSA-03_bad_manners_bullion_boxy_tee",
+            "NSA-04_dark_carnival_coalition_boxy_tee",
         ):
-            self.assertTrue((root / rel).is_file(), f"Missing capsule editorial asset {rel}")
-            self.assertIn(f"/{rel}", merch_html)
-        for retired_face_asset in (
-            "NSA-01_vorath_sovereign_astrolabe_hoodie_back.webp",
-            "NSA-02_rich_yn_vault_tapestry_hoodie_back.webp",
-            "NSA-03_bad_manners_bullion_boxy_tee_back.webp",
-        ):
-            self.assertNotIn(retired_face_asset, merch_html)
+            for view in ("back", "front"):
+                rel = f"merch/assets/{slug}_{view}.webp"
+                self.assertTrue((root / rel).is_file(), f"Missing capsule editorial asset {rel}")
+                self.assertIn(f"/{rel}", merch_html)
+        for sku_id in ("img-nsa-01", "img-nsa-02", "img-nsa-03", "img-nsa-04"):
+            self.assertIn(f'data-img="{sku_id}"', merch_html)
         rich_yn_page = home.read_page(root / "rich-yn" / "index.html")
         home.check_local_links(root, root / "rich-yn" / "index.html", rich_yn_page)
         home.check_local_links(root, merch_path, home.read_page(merch_path))

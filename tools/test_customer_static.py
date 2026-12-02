@@ -237,6 +237,38 @@ class CustomerStaticTests(unittest.TestCase):
         ):
             self.assertIn(cover, holidays_html)
 
+    def test_ue58_aaa_covers_and_flagship_storefront_wiring(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        ue58_covers = (
+            "games/assets/ue58_oilslick_sanctum_cover.webp",
+            "games/assets/ue58_vorath_hearth_cover.webp",
+            "games/assets/ue58_vorath_souls_cover.webp",
+            "games/assets/ue58_loomwheel_hyperdrift_cover.webp",
+        )
+        for rel in ue58_covers:
+            self.assertTrue((repo_root / rel).is_file(), f"Missing UE 5.8 cover {rel}")
+
+        for route in ("games/index.html", "store/index.html", "arcade/index.html"):
+            page_path = repo_root / route
+            html = page_path.read_text(encoding="utf-8")
+            home.check_local_links(repo_root, page_path, home.read_page(page_path))
+            for rel in ue58_covers:
+                self.assertIn(f"/{rel}", html, f"{route} missing /{rel}")
+
+        games_html = (repo_root / "games" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("/games/assets/thumb_quantum_pinball.webp", games_html)
+
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="card-warband-refraction-v2"', store_html)
+        self.assertIn('id="card-superjew-vol1-comics"', store_html)
+
+        links_path = repo_root / "links" / "index.html"
+        links_html = links_path.read_text(encoding="utf-8")
+        home.check_local_links(repo_root, links_path, home.read_page(links_path))
+        self.assertIn('href="/games/#ue58-desktop-suite"', links_html)
+        self.assertIn('href="/comics/superjew-league-of-chutzpah/"', links_html)
+        self.assertIn("REFRACTION v2.0", links_html)
+
 
 if __name__ == "__main__":
     unittest.main()

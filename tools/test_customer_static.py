@@ -273,6 +273,8 @@ class CustomerStaticTests(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[1]
         merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
         rich_yn_html = (repo_root / "rich-yn" / "index.html").read_text(encoding="utf-8")
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
         for url in (
             "https://andrewcog.gumroad.com/l/nsa-01-sovereign-astrolabe-hoodie",
             "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
@@ -280,11 +282,25 @@ class CustomerStaticTests(unittest.TestCase):
             "https://andrewcog.gumroad.com/l/nsa-04-dark-carnival-coalition-tee",
         ):
             self.assertIn(url, merch_html, f"/merch/ missing live Atelier checkout {url}")
+            self.assertIn(url, store_html, f"/store/ missing live Atelier checkout {url}")
+            self.assertIn(url, links_html, f"/links/ missing live Atelier checkout {url}")
         for url in (
             "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
             "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
         ):
             self.assertIn(url, rich_yn_html, f"/rich-yn/ missing live Atelier checkout {url}")
+        self.assertIn('href="/ckd-kitchen/"', links_html)
+
+        for guide_rel in (
+            "static/guides/andrews_esrd_cookbook.html",
+            "static/guides/ckd_hot_sauces.html",
+            "static/guides/ckd_world_cookbook.html",
+        ):
+            gp = repo_root / guide_rel
+            ghtml = gp.read_text(encoding="utf-8")
+            home.check_local_links(repo_root, gp, home.read_page(gp))
+            self.assertNotIn("Digital_MasterCook_", ghtml, f"{guide_rel} still links legacy Digital_MasterCook_*")
+            self.assertNotIn(".pdf", ghtml.lower(), f"{guide_rel} links a PDF")
 
         ckd_path = repo_root / "ckd-kitchen" / "index.html"
         ckd_html = ckd_path.read_text(encoding="utf-8")

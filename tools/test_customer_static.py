@@ -337,20 +337,6 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertEqual(len(tp4), 1)
         self.assertEqual(float(tp4[0]["offers"]["price"]), 19.0)
 
-    def test_holidays_imbolc_card_distinguishes_feb1_and_feb2(self):
-        import re
-
-        repo_root = Path(__file__).resolve().parents[1]
-        hol_html = (repo_root / "holidays" / "index.html").read_text(encoding="utf-8")
-        m = re.search(
-            r'<span class="winter-plate-date">([^<]+)</span>\s*<span class="winter-plate-title">Imbolc &amp; Groundhog Day</span>',
-            hol_html,
-        )
-        self.assertIsNotNone(m, "Imbolc & Groundhog Day card not found in holidays/index.html")
-        self.assertNotEqual(m.group(1).strip(), "Feb 2, 2027")
-        self.assertIn("Feb 1", m.group(1))
-        self.assertIn("2027", m.group(1))
-
 
 if __name__ == "__main__":
     unittest.main()

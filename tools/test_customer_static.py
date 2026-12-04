@@ -275,19 +275,36 @@ class CustomerStaticTests(unittest.TestCase):
         rich_yn_html = (repo_root / "rich-yn" / "index.html").read_text(encoding="utf-8")
         for url in (
             "https://andrewcog.gumroad.com/l/nsa-01-sovereign-astrolabe-hoodie",
+            "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
             "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
             "https://andrewcog.gumroad.com/l/nsa-04-dark-carnival-coalition-tee",
         ):
             self.assertIn(url, merch_html, f"/merch/ missing live Atelier checkout {url}")
-        self.assertIn(
+        for url in (
+            "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
             "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
-            rich_yn_html,
-            "/rich-yn/ missing live Atelier NSA-03 checkout",
-        )
-        paused_nsa02 = "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie"
-        self.assertNotIn(paused_nsa02, merch_html, "/merch/ must not link paused NSA-02 checkout (Pick 2A)")
-        self.assertNotIn(paused_nsa02, rich_yn_html, "/rich-yn/ must not link paused NSA-02 checkout (Pick 2A)")
-        for legacy in ("400gsm", "280gsm", "jacquard", "cut-and-sew", "g-wagon"):
+        ):
+            self.assertIn(url, rich_yn_html, f"/rich-yn/ missing live Atelier checkout {url}")
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        for label, html_doc in (("merch", merch_html), ("rich-yn", rich_yn_html), ("store", store_html), ("links", links_html)):
+            self.assertNotIn("paused pending relist", html_doc.lower(), f"/{label}/ still shows stale NSA-02 paused text")
+            self.assertNotIn("nsa-02 paused", html_doc.lower(), f"/{label}/ still shows stale NSA-02 paused text")
+        zazzle_store = "https://www.zazzle.com/store/unclevorath420"
+        self.assertIn(zazzle_store, merch_html, "/merch/ missing Zazzle UncleVorath420 store link")
+        self.assertIn(zazzle_store, links_html, "/links/ missing Zazzle UncleVorath420 store link")
+        for orn_id in (
+            "256976112777324551",
+            "256762407291907174",
+            "256893606268970508",
+            "256263757760384504",
+            "256431293453572615",
+            "256802906108193875",
+            "256775085658273028",
+            "256269875495964851",
+        ):
+            self.assertIn(orn_id, merch_html, f"/merch/ missing live Zazzle ornament {orn_id}")
+        for legacy in ("400gsm", "280gsm", "jacquard", "cut-and-sew", "g-wagon", "armored suv"):
             self.assertNotIn(legacy, merch_html.lower(), f"/merch/ leaked retired claim {legacy!r}")
             self.assertNotIn(legacy, rich_yn_html.lower(), f"/rich-yn/ leaked retired claim {legacy!r}")
 

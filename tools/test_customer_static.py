@@ -307,5 +307,28 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn('href="/renalshield/"', ckd_html)
 
 
+    def test_store_jsonld_unique_urls_and_font_studio_master(self):
+        import json, re
+        from collections import Counter
+
+        repo_root = Path(__file__).resolve().parents[1]
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        blocks = re.findall(
+            r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>',
+            store_html,
+            re.S,
+        )
+        item_lists = [json.loads(b) for b in blocks if '"ItemList"' in b]
+        self.assertEqual(len(item_lists), 1)
+        els = item_lists[0]["itemListElement"]
+        self.assertEqual([e["position"] for e in els], list(range(1, len(els) + 1)))
+        urls = [e["item"]["url"] for e in els]
+        dups = {u: c for u, c in Counter(urls).items() if c > 1}
+        self.assertEqual(dups, {}, f"Duplicate /store/ JSON-LD URLs: {dups}")
+        tp4 = [e["item"] for e in els if e["item"]["url"] == "https://andrewcog.gumroad.com/l/vorath-death-metal-font-studio-master"]
+        self.assertEqual(len(tp4), 1)
+        self.assertEqual(float(tp4[0]["offers"]["price"]), 19.0)
+
+
 if __name__ == "__main__":
     unittest.main()

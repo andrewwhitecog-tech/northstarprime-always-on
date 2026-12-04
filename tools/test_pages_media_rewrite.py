@@ -399,5 +399,37 @@ class IncludedGameAssetRewrite(unittest.TestCase):
   self.assertFalse(m.external_release_media(Path("warband/art/vorath_btn_obsidian.webp")))
   self.assertFalse(m.external_release_media(Path("warband/art/vorath_cartouche_9slice.webp")))
   self.assertTrue(m.external_release_media(Path("warband/art/01_prism_saint.png")))
+ def test_stickerforge_flat_pack_masters_offload_while_html_stays_local(self):
+  self.assertTrue(m.external_sticker_master(Path("stickerforge/packs/cascadia-sovereign/07_cascadia_great_blue_heron_sentinel.jpg")))
+  self.assertTrue(m.external_sticker_master(Path("stickerforge/packs/winter-solstice-yule/15_yule_pinecone_fox_spirit.png")))
+  self.assertFalse(m.external_sticker_master(Path("stickerforge/packs/cascadia-sovereign/index.html")))
+  self.assertFalse(m.external_sticker_master(Path("stickerforge/packs/winter-solstice-yule/pack.json")))
+  raw='<meta property="og:image" content="https://northstarprime.net/stickerforge/packs/cascadia-sovereign/07_cascadia_great_blue_heron_sentinel.jpg">'
+  self.assertEqual(
+   m.rewrite_sticker_refs(raw,Path("stickerforge/index.html")),
+   '<meta property="og:image" content="'+m.RAW_STICKER_BASE+'stickerforge/packs/cascadia-sovereign/07_cascadia_great_blue_heron_sentinel.jpg">',
+  )
+ def test_unlinked_prereset_asset_dirs_omitted_while_live_assets_stay(self):
+  for rel in (
+   "parody-drop/assets/example.webp",
+   "sovereign-merch/assets/example.webp",
+   "assets/holiday_allbrands_20261127/example.webp",
+   "assets/holiday_waveknit_20261127/example.webp",
+   "assets/rich_yn_holiday_20261129/example.webp",
+   "assets/rich_yn_elevated_20261129/example.webp",
+   "assets/rich_yn_mockups_20261125/example.webp",
+   "assets/rich_yn_trap_20261129/example.webp",
+   "static/campaigns/social_202610/example.jpg",
+  ):
+   self.assertTrue(m.omit_unlinked_pages_payload(Path(rel)), rel)
+  for live_rel in (
+   "parody-drop/index.html",
+   "sovereign-merch/index.html",
+   "assets/merch_gallery/example.webp",
+   "assets/merch_mockups_20261123/01_comedy_vault_laptop_walnut_desk.webp",
+   "merch/assets/NSA-02_rich_yn_vault_tapestry_hoodie_front.webp",
+   "static/campaigns/renalshield/qr_renalshield.png",
+  ):
+   self.assertFalse(m.omit_unlinked_pages_payload(Path(live_rel)), live_rel)
 
 if __name__=="__main__":unittest.main()

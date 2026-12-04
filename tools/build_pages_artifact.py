@@ -47,7 +47,7 @@ def external_sticker_master(relative: Path) -> bool:
         return False
     if relative.suffix.lower() not in STICKER_MEDIA_SUFFIXES:
         return False
-    return "assets" in relative.parts or (len(relative.parts) > 1 and relative.parts[1] == "crucifix")
+    return "assets" in relative.parts or (len(relative.parts) > 1 and relative.parts[1] in {"crucifix", "packs"})
 
 
 def rewrite_sticker_refs(raw: str, relative: Path) -> str:
@@ -201,8 +201,26 @@ PAGES_OMIT_DOWNLOAD_NAMES = frozenset({
 })
 
 
+# Verified zero-site-reference pre-reset merch & legacy social-campaign asset dirs
+# (2026-12-04 headroom cleanup: kept intact in git for archive & legacy test parity;
+# excluded from the curated Pages artifact).
+OMITTED_UNLINKED_ASSET_PREFIXES_2 = frozenset({
+    ("parody-drop", "assets"),
+    ("sovereign-merch", "assets"),
+    ("assets", "holiday_allbrands_20261127"),
+    ("assets", "holiday_waveknit_20261127"),
+    ("assets", "rich_yn_holiday_20261129"),
+    ("assets", "rich_yn_elevated_20261129"),
+    ("assets", "rich_yn_mockups_20261125"),
+    ("assets", "rich_yn_trap_20261129"),
+})
+OMITTED_UNLINKED_ASSET_PREFIXES_3 = frozenset({
+    ("static", "campaigns", "social_202610"),
+})
+
+
 def omit_unlinked_pages_payload(relative: Path) -> bool:
-    """Omit cream-tip zip.b64 and other unlinked download binaries from Pages.
+    """Omit cream-tip zip.b64 and other unlinked download/asset payloads from Pages.
 
     Tip/free packs stay in git for cream CDN wave1 but no customer page hrefs
     them today. Materializing ~107 MiB of tip zips into the curated artifact is
@@ -214,6 +232,8 @@ def omit_unlinked_pages_payload(relative: Path) -> bool:
     name = relative.name
     # The recovered game and its asset pack await visual release approval.
     if parts[:3] in {("arcade", "custom", "kosher-lines"), ("arcade", "custom", "crib-recovered-assets")}:
+        return True
+    if parts[:2] in OMITTED_UNLINKED_ASSET_PREFIXES_2 or parts[:3] in OMITTED_UNLINKED_ASSET_PREFIXES_3:
         return True
     if len(parts) >= 2 and parts[0] == "static" and parts[1] == "downloads":
         if name.endswith(".zip.b64") or ".zip.b64.part" in name:

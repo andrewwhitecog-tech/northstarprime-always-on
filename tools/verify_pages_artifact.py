@@ -118,7 +118,7 @@ def verify(artifact: Path, network: bool) -> dict:
         rel = path.relative_to(artifact)
         if not rel.parts or rel.parts[0] != "stickerforge" or path.suffix.lower() not in sticker_suffixes:
             continue
-        if "assets" in rel.parts or (len(rel.parts) > 1 and rel.parts[1] == "crucifix"):
+        if "assets" in rel.parts or (len(rel.parts) > 1 and rel.parts[1] in {"crucifix", "packs"}):
             leaked_stickers.append(rel.as_posix())
     if leaked_stickers:
         failures.append(f"Sticker masters leaked into curated artifact: {leaked_stickers[:8]}")

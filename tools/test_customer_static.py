@@ -426,5 +426,58 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertEqual(float(by_url[url]["offers"]["price"]), price)
             self.assertTrue(str(by_url[url].get("image", "")).startswith("https://northstarprime.net/"))
 
+    def test_chromatic_label_and_localized_home_gumroad_parity(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        chrom_html = (repo_root / "chromatic" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(
+            '"name": "Acid-Voxel Halloween Pantheon Art & Sticker Book (62-Page Printable PDF)"',
+            chrom_html,
+        )
+        self.assertIn(
+            "Acid-Voxel Halloween Pantheon Art &amp; Sticker Book (62-Page Printable PDF)",
+            chrom_html,
+        )
+        self.assertIsNone(re.search(r"Acid-Voxel Halloween 45-pack", chrom_html, re.I))
+
+        # EN + 6 localized home pages: zero stale Stripe checkout text for /chromatic/, Gumroad cited
+        home_rel_paths = [
+            "index.html",
+            "cs/index.html",
+            "es/index.html",
+            "ja/index.html",
+            "ko/index.html",
+            "ru/index.html",
+            "zh/index.html",
+        ]
+        for rel in home_rel_paths:
+            txt = (repo_root / rel).read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"\bstripe\b", txt, re.I), f"Stale Stripe mention in {rel}")
+            chrom_cards = re.findall(r'<a\b[^>]*href="/chromatic/"[^>]*>.*?</a>', txt, re.S)
+            self.assertTrue(
+                any("Gumroad" in c for c in chrom_cards),
+                f"Expected Gumroad wording on /chromatic/ card in {rel}",
+            )
+
+        # Zero remaining non-slug 45-pack wording across swept public pages
+        swept_pages = home_rel_paths + [
+            "chromatic/index.html",
+            "links/index.html",
+            "oracle/index.html",
+            "brick-alchemy/index.html",
+            "vorath-x-icp-dark-carnival/index.html",
+            "store/index.html",
+        ]
+        for rel in swept_pages:
+            txt = (repo_root / rel).read_text(encoding="utf-8")
+            stripped = re.sub(r"acid-voxel-halloween-45-pack", "", txt, flags=re.I)
+            self.assertIsNone(
+                re.search(r"45[- ]pack", stripped, re.I),
+                f"Stale non-slug 45-pack wording remaining in {rel}",
+            )
+            for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', txt, re.S):
+                json.loads(block)
+
 if __name__ == "__main__":
     unittest.main()

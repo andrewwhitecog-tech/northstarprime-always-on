@@ -337,6 +337,45 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertEqual(len(tp4), 1)
         self.assertEqual(float(tp4[0]["offers"]["price"]), 19.0)
 
+    def test_acid_voxel_fulfillment_copy_matches_live_gumroad_pdf(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("220 MB ZIP", store_html)
+        self.assertNotIn("https://andrewcog.gumroad.com/l/cihqdr", store_html)
+        blocks = re.findall(
+            r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>',
+            store_html,
+            re.S,
+        )
+        item_lists = [json.loads(b) for b in blocks if '"ItemList"' in b]
+        self.assertEqual(len(item_lists), 1)
+        av_items = [
+            e["item"]
+            for e in item_lists[0]["itemListElement"]
+            if e["item"]["url"] == "https://andrewcog.gumroad.com/l/acid-voxel-halloween-45-pack"
+        ]
+        self.assertEqual(len(av_items), 1)
+        self.assertTrue(str(av_items[0].get("image", "")).startswith("https://"))
+        self.assertIn("62-page printable PDF", av_items[0]["description"])
+        self.assertNotIn("220 MB ZIP", av_items[0]["description"])
+
+        av_html = (repo_root / "acid-voxel-halloween" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("45-Pack ZIP", av_html)
+        self.assertNotIn("45-pack ZIP", av_html)
+        self.assertNotIn("2400×2400 transparent die-cut sticker", av_html)
+        self.assertIn("62-page printable PDF", av_html)
+
+        oracle_html = (repo_root / "oracle" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("die-cut sticker sheets and 8×10 prints", oracle_html)
+        self.assertIn("8 six-up kiss-cut sticker sheets (48 stickers)", oracle_html)
+
+        llms_txt = (repo_root / "llms.txt").read_text(encoding="utf-8")
+        self.assertNotIn("Direct ZIP", llms_txt)
+        self.assertNotIn("Stripe", llms_txt)
+        self.assertIn("62-Page Printable PDF", llms_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

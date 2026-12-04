@@ -4,10 +4,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 CABINETS = [
-    ("pac-dharma", "Maze of Nine", "/static/games/marquees_aaa/maze-of-nine.webp", True),
+    ("pac-dharma", "Maze of the Loom", "/static/games/marquees_aaa/maze-of-nine.webp", True),
     ("vorath-pinball", "Vorath Cyber Pinball", "/static/games/marquees_aaa/vorath-cyber-pinball.webp", True),
     ("galaga-interdimensional", "Choirfall Armada", "/static/games/marquees_aaa/choirfall-armada.webp", True),
-    ("missile-command", "Skyward Bastion: PDX", "/static/games/marquees_aaa/skyward-bastion-pdx.webp", False),
+    ("missile-command", "Aegis Horizon", "/static/games/marquees_aaa/skyward-bastion-pdx.webp", False),
     ("snake-dimension", "Snake Dimension", "/static/games/marquees_aaa/snake-dimension.webp", True),
     ("future-teller-cabinet", "Uncle Vorath's Future Teller", "/static/games/marquees_aaa/future-teller-cabinet.webp", False),
     ("slots-biolume", "Biolume Jackpot", "/static/games/marquees_aaa/biolume-jackpot.webp", False),
@@ -27,7 +27,7 @@ CABINETS = [
     ("vorath-cabinet-row", "Vorath Cabinet Row", "/static/games/marquees_aaa/vorath-cabinet-row.webp", False),
     ("vorath-prism-runner", "Vorath Prism Runner", "/static/games/marquees_aaa/vorath-prism-runner.webp", True),
     # Wave 4 (10 more iconic cabinets -> 31 total!)
-    ("tetris-void", "Gravity Monolith", "/static/games/marquees_aaa/gravity-monolith.webp", False),
+    ("tetris-void", "Prism Well", "/static/games/marquees_aaa/gravity-monolith.webp", False),
     ("prism-masonry", "Prism Masonry", "/static/games/marquees_aaa/prism-masonry.webp", False),
     ("vorath-arena", "Vorath Arena", "/static/games/marquees_aaa/vorath-arena.webp", True),
     ("vorath-delve", "Vorath Delve", "/static/games/marquees_aaa/vorath-delve.webp", False),
@@ -94,17 +94,17 @@ def test_aaa_cabinet_shell_and_marquees_exist():
 def test_legacy_trademarks_cleaned_and_hub_wired():
     mc_html = (REPO / "arcade" / "custom" / "missile-command" / "index.html").read_text(encoding="utf-8")
     assert "MISSILE COMMAND: NORTHSTAR" not in mc_html
-    assert "Skyward Bastion: PDX" in mc_html
+    assert "Aegis Horizon" in mc_html
 
     pd_html = (REPO / "arcade" / "custom" / "pac-dharma" / "index.html").read_text(encoding="utf-8")
-    assert "Maze of Nine" in pd_html
+    assert "Maze of the Loom" in pd_html
 
     tp_html = (REPO / "arcade" / "custom" / "tetris-plus" / "index.html").read_text(encoding="utf-8")
     assert "Prism Monolith" in tp_html
 
     tv_html = (REPO / "arcade" / "custom" / "tetris-void" / "index.html").read_text(encoding="utf-8")
     assert "TETRIS VOID" not in tv_html
-    assert "Gravity Monolith" in tv_html
+    assert "Prism Well" in tv_html
 
     hub_html = (REPO / "arcade" / "index.html").read_text(encoding="utf-8")
     for slug, _, marquee, _ in CABINETS:

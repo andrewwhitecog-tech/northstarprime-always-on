@@ -275,16 +275,21 @@ class CustomerStaticTests(unittest.TestCase):
         rich_yn_html = (repo_root / "rich-yn" / "index.html").read_text(encoding="utf-8")
         for url in (
             "https://andrewcog.gumroad.com/l/nsa-01-sovereign-astrolabe-hoodie",
-            "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
             "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
             "https://andrewcog.gumroad.com/l/nsa-04-dark-carnival-coalition-tee",
         ):
             self.assertIn(url, merch_html, f"/merch/ missing live Atelier checkout {url}")
-        for url in (
-            "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
+        self.assertIn(
             "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
-        ):
-            self.assertIn(url, rich_yn_html, f"/rich-yn/ missing live Atelier checkout {url}")
+            rich_yn_html,
+            "/rich-yn/ missing live Atelier NSA-03 checkout",
+        )
+        paused_nsa02 = "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie"
+        self.assertNotIn(paused_nsa02, merch_html, "/merch/ must not link paused NSA-02 checkout (Pick 2A)")
+        self.assertNotIn(paused_nsa02, rich_yn_html, "/rich-yn/ must not link paused NSA-02 checkout (Pick 2A)")
+        for legacy in ("400gsm", "280gsm", "jacquard", "cut-and-sew", "g-wagon"):
+            self.assertNotIn(legacy, merch_html.lower(), f"/merch/ leaked retired claim {legacy!r}")
+            self.assertNotIn(legacy, rich_yn_html.lower(), f"/rich-yn/ leaked retired claim {legacy!r}")
 
         ckd_path = repo_root / "ckd-kitchen" / "index.html"
         ckd_html = ckd_path.read_text(encoding="utf-8")

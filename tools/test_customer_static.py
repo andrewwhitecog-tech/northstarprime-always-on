@@ -321,13 +321,35 @@ class CustomerStaticTests(unittest.TestCase):
         item_lists = [json.loads(b) for b in blocks if '"ItemList"' in b]
         self.assertEqual(len(item_lists), 1)
         els = item_lists[0]["itemListElement"]
+        self.assertEqual(item_lists[0].get("numberOfItems"), len(els))
         self.assertEqual([e["position"] for e in els], list(range(1, len(els) + 1)))
         urls = [e["item"]["url"] for e in els]
         dups = {u: c for u, c in Counter(urls).items() if c > 1}
         self.assertEqual(dups, {}, f"Duplicate /store/ JSON-LD URLs: {dups}")
+        alias_map = {
+            "https://andrewcog.gumroad.com/l/cihqdr": "https://andrewcog.gumroad.com/l/acid-voxel-halloween-45-pack",
+        }
+        canonical_urls = [alias_map.get(u, u) for u in urls]
+        alias_dups = {u: c for u, c in Counter(canonical_urls).items() if c > 1}
+        self.assertEqual(alias_dups, {}, f"Alias-duplicate /store/ JSON-LD products: {alias_dups}")
+        self.assertNotIn("https://andrewcog.gumroad.com/l/cihqdr", urls)
         tp4 = [e["item"] for e in els if e["item"]["url"] == "https://andrewcog.gumroad.com/l/vorath-death-metal-font-studio-master"]
         self.assertEqual(len(tp4), 1)
         self.assertEqual(float(tp4[0]["offers"]["price"]), 19.0)
+
+    def test_holidays_imbolc_card_distinguishes_feb1_and_feb2(self):
+        import re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        hol_html = (repo_root / "holidays" / "index.html").read_text(encoding="utf-8")
+        m = re.search(
+            r'<span class="winter-plate-date">([^<]+)</span>\s*<span class="winter-plate-title">Imbolc &amp; Groundhog Day</span>',
+            hol_html,
+        )
+        self.assertIsNotNone(m, "Imbolc & Groundhog Day card not found in holidays/index.html")
+        self.assertNotEqual(m.group(1).strip(), "Feb 2, 2027")
+        self.assertIn("Feb 1", m.group(1))
+        self.assertIn("2027", m.group(1))
 
 
 if __name__ == "__main__":

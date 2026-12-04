@@ -4,10 +4,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 CABINETS = [
-    ("pac-dharma", "Maze of the Loom", "/static/games/marquees_aaa/maze-of-nine.webp", True),
+    ("pac-dharma", "Maze of the Loom", "/static/games/marquees_aaa/maze-of-the-loom.webp", True),
     ("vorath-pinball", "Vorath Cyber Pinball", "/static/games/marquees_aaa/vorath-cyber-pinball.webp", True),
     ("galaga-interdimensional", "Choirfall Armada", "/static/games/marquees_aaa/choirfall-armada.webp", True),
-    ("missile-command", "Aegis Horizon", "/static/games/marquees_aaa/skyward-bastion-pdx.webp", False),
+    ("missile-command", "Aegis Horizon", "/static/games/marquees_aaa/aegis-horizon.webp", False),
     ("snake-dimension", "Snake Dimension", "/static/games/marquees_aaa/snake-dimension.webp", True),
     ("future-teller-cabinet", "Uncle Vorath's Future Teller", "/static/games/marquees_aaa/future-teller-cabinet.webp", False),
     ("slots-biolume", "Biolume Jackpot", "/static/games/marquees_aaa/biolume-jackpot.webp", False),
@@ -27,7 +27,7 @@ CABINETS = [
     ("vorath-cabinet-row", "Vorath Cabinet Row", "/static/games/marquees_aaa/vorath-cabinet-row.webp", False),
     ("vorath-prism-runner", "Vorath Prism Runner", "/static/games/marquees_aaa/vorath-prism-runner.webp", True),
     # Wave 4 (10 more iconic cabinets -> 31 total!)
-    ("tetris-void", "Prism Well", "/static/games/marquees_aaa/gravity-monolith.webp", False),
+    ("tetris-void", "Prism Well", "/static/games/marquees_aaa/prism-well.webp", False),
     ("prism-masonry", "Prism Masonry", "/static/games/marquees_aaa/prism-masonry.webp", False),
     ("vorath-arena", "Vorath Arena", "/static/games/marquees_aaa/vorath-arena.webp", True),
     ("vorath-delve", "Vorath Delve", "/static/games/marquees_aaa/vorath-delve.webp", False),

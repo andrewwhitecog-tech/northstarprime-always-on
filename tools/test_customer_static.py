@@ -200,7 +200,7 @@ class CustomerStaticTests(unittest.TestCase):
         expected_store_covers = {
             "static/front/store/sacred-calendar-2027-cover.webp",
             "static/front/store/vorath-tarot-78-card-deck-cover.webp",
-            "static/front/store/vorathic-coloring-book-cover.webp",
+            "static/front/store/vorathic-coloring-book-wallpapers-cover.webp",
             "static/front/store/night-of-the-open-eye-cover.webp",
             "static/front/store/acid-voxel-halloween-titled-cover.webp",
             "static/front/store/sigil-wallpapers-vol1-cover.webp",
@@ -376,6 +376,55 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertNotIn("Stripe", llms_txt)
         self.assertIn("62-Page Printable PDF", llms_txt)
 
+
+    def test_tp4_freebies_comedy_stickers_jsonld_and_coloring_book_dedupe(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
+
+        # Dedupe adjacent $9.99 coloring book cards: keep accurate bundle card only
+        card_hrefs = re.findall(r'<a class="card"[^>]*href="([^"]*vorathic-sacred-geometry-coloring-book[^"]*)"', store_html)
+        self.assertEqual(len(card_hrefs), 1, f"Expected 1 coloring book card, found {len(card_hrefs)}: {card_hrefs}")
+        self.assertIn("VORATHIC: Coloring Book + 14 Wallpapers + 3 Art Plates", store_html)
+
+        # Visible cards & local WebP covers for TP4-02 and TP4-03
+        self.assertIn('id="card-vorath-font-teaser-sampler"', store_html)
+        self.assertIn('id="card-local-12gb-gpu-webgl-field-manual"', store_html)
+        for rel in (
+            "static/front/store/vorath-chromatic-display-teaser-sampler-cover.webp",
+            "static/front/store/local-12gb-gpu-webgl-field-manual-cover.webp",
+        ):
+            self.assertTrue((repo_root / rel).is_file(), f"Missing cover {rel}")
+            self.assertIn(f"/{rel}", store_html)
+
+        # All 3 live TP4 releases wired in /links/
+        for url in (
+            "https://andrewcog.gumroad.com/l/vorath-death-metal-font-studio-master",
+            "https://andrewcog.gumroad.com/l/vorath-chromatic-display-teaser-sampler",
+            "https://andrewcog.gumroad.com/l/local-12gb-gpu-webgl-field-manual-v2",
+        ):
+            self.assertIn(url, links_html)
+
+        # ItemList JSON-LD includes TP4-02, TP4-03, and all 5 Comedy Sticker products; excludes coffee tip jar ouklmz
+        blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
+        item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
+        by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
+        self.assertNotIn("https://andrewcog.gumroad.com/l/ouklmz", by_url)
+        expected_prices = {
+            "https://andrewcog.gumroad.com/l/vorath-chromatic-display-teaser-sampler": 0.0,
+            "https://andrewcog.gumroad.com/l/local-12gb-gpu-webgl-field-manual-v2": 0.0,
+            "https://andrewcog.gumroad.com/l/comedy-sticker-mega-bundle-144": 36.0,
+            "https://andrewcog.gumroad.com/l/comedy-sticker-vault-vol1": 12.0,
+            "https://andrewcog.gumroad.com/l/comedy-sticker-vault-vol2": 12.0,
+            "https://andrewcog.gumroad.com/l/comedy-sticker-vault-vol3": 12.0,
+            "https://andrewcog.gumroad.com/l/comedy-sticker-vault-vol4": 12.0,
+        }
+        for url, price in expected_prices.items():
+            self.assertIn(url, by_url, f"Missing JSON-LD product: {url}")
+            self.assertEqual(float(by_url[url]["offers"]["price"]), price)
+            self.assertTrue(str(by_url[url].get("image", "")).startswith("https://northstarprime.net/"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,19 +62,24 @@ def main():
         emojis = re.findall(r"[\U00010000-\U0010ffff]", text)
         require(len(emojis) == 0, f"zero-emoji violation in {name} reader: found {len(emojis)}")
 
-    # Landing page: MasterCook v02 (2,337 Illustrated Recipes) plain-clinical overview & inquiry CTA.
-    # Rule 28 + Owner Directive: ZERO free full MasterCook PDF downloads or legacy Digital_MasterCook_* v09 links.
-    require("Digital_MasterCook_" not in landing, "landing page must not link legacy Digital_MasterCook_* v09 files")
-    require(".pdf" not in landing.lower(), "landing page must not link free MasterCook PDF downloads")
-    require("raw.githubusercontent.com" not in landing.lower(), "landing page must not expose raw GitHub PDF links")
+    # Landing page: Free & open online Digital MasterCook HTML readers + 6-volume MasterCook v02 (2,337 recipes).
+    # Owner Pick B (cookbook-free-reader-dec04, 2026-12-04T04:01Z): keep free HTML readers linked and v02 free to read online;
+    # optional prints/merch support only. Heavy binary PDFs remain omitted from GitHub Pages artifact capacity.
+    require('href="/static/downloads/Digital_MasterCook_Book_Freeware_v09.html"' in landing, "landing page missing free classic v09 HTML reader link")
+    require('href="/static/downloads/Digital_MasterCook_Deluxe_Illustrated_Edition.html"' in landing, "landing page missing free deluxe illustrated HTML reader link")
+    require("commercial edition" not in landing.lower(), "landing page must not label MasterCook as a Commercial Edition (Pick B)")
+    require("not distributed as a free" not in landing.lower(), "landing page must not carry paid-only free-distribution disclaimer (Pick B)")
+    require(".pdf" not in landing.lower(), "landing page must not link heavy omitted binary PDF downloads")
+    require("raw.githubusercontent.com" not in landing.lower(), "landing page must not expose raw GitHub binary links")
     require("MasterCook v02" in landing and "2,337" in landing, "landing page missing MasterCook v02 (2,337) edition overview")
-    require('href="/contact/?subject=MasterCook' in landing, "landing page missing MasterCook v02 storefront inquiry CTA")
+    require("free" in landing.lower() and "prints" in landing.lower(), "landing page must note free online reading + optional prints/merch")
+    require('href="/contact/?subject=MasterCook' in landing, "landing page missing MasterCook v02 release/print notice link")
     require('href="/renalshield/"' in landing, "landing page missing RenalShield educational guide link")
     require('href="/ckd-kitchen/chairside-pocket-guide.html"' in landing, "landing page missing chairside pocket guide link")
     require('href="/ckd-kitchen/flavor-atlas.html"' in landing, "landing page missing flavor atlas link")
-    require("vorath_" not in landing.lower(), "ckd-kitchen landing page must remain plain clinical (zero VORATH styling)")
+    require("vorath" not in landing.lower(), "ckd-kitchen landing page must remain plain clinical (zero VORATH bleed)")
 
-    print(f"OK: /ckd-kitchen/ MasterCook v02 overview verified (0 legacy Digital_MasterCook_* / 0 free PDF links)")
+    print("OK: /ckd-kitchen/ free online HTML readers (v09 + Deluxe) & free 6-volume MasterCook v02 (Pick B) verified")
     print(f"OK: Classic reader archive={READER.stat().st_size:,} bytes; Deluxe media={len(media_files)} WebP ({manifest_data['total_plates_injected']} plates)")
 
 

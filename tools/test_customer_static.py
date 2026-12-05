@@ -496,5 +496,59 @@ class CustomerStaticTests(unittest.TestCase):
             for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', txt, re.S):
                 json.loads(block)
 
+    def test_four_new_digital_art_and_stock_vaults_store_and_links(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
+
+        for cid in (
+            "card-vorath-holiday-sunset-art-vault",
+            "card-pure3d-abstract-8pack",
+            "card-editorial-culinary-51pack",
+            "card-editorial-culinary-vol2-40pack",
+        ):
+            self.assertIn(f'id="{cid}"', store_html, f"Missing card {cid}")
+
+        expected = {
+            "https://andrewcog.gumroad.com/l/vorath-holiday-sunset-art-vault": (
+                7.0,
+                "static/front/store/vorath-holiday-sunset-art-vault-cover.webp",
+            ),
+            "https://andrewcog.gumroad.com/l/northstar-pure3d-abstract-8pack-4k": (
+                16.0,
+                "static/front/store/northstar-pure3d-abstract-8pack-cover.webp",
+            ),
+            "https://andrewcog.gumroad.com/l/northstar-editorial-culinary-51pack": (
+                24.0,
+                "static/front/store/northstar-editorial-culinary-51pack-cover.webp",
+            ),
+            "https://andrewcog.gumroad.com/l/northstar-editorial-culinary-vol2-40pack": (
+                22.0,
+                "static/front/store/northstar-editorial-culinary-vol2-40pack-cover.webp",
+            ),
+        }
+
+        blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
+        item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
+        by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
+        self.assertEqual(item_list.get("numberOfItems"), 69)
+
+        for url, (price, cover_rel) in expected.items():
+            self.assertIn(url, store_html)
+            self.assertIn(url, links_html)
+            self.assertTrue((repo_root / cover_rel).is_file(), f"Missing cover {cover_rel}")
+            self.assertIn(f"/{cover_rel}", store_html)
+            self.assertIn(url, by_url, f"Missing JSON-LD entry for {url}")
+            self.assertEqual(float(by_url[url]["offers"]["price"]), price)
+            self.assertEqual(by_url[url]["image"], f"https://northstarprime.net/{cover_rel}")
+
+        # Keep held Winter Holidays 25-Pack excluded and ensure zero internal Rule labels leak
+        self.assertNotIn("northstar-winter-holidays-25pack-300dpi", store_html)
+        self.assertNotIn("northstar-winter-holidays-25pack-300dpi", links_html)
+        self.assertIsNone(re.search(r"\brule\s+\d+\b|rule\s*29", store_html, re.I))
+        self.assertIsNone(re.search(r"\brule\s+\d+\b|rule\s*29", links_html, re.I))
+
 if __name__ == "__main__":
     unittest.main()

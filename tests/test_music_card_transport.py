@@ -1,5 +1,7 @@
 """Keep track cards and the Music Lounge console on the same playback position."""
 import io
+import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 import wave
@@ -9,6 +11,30 @@ from playwright.sync_api import expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_music_lounge_b10_no_coogi_and_local_beats_present():
+    html = (ROOT / "music/index.html").read_text(encoding="utf-8")
+    assert "coogi" not in html.lower()
+    match = re.search(
+        r'<script id="lounge-tracks-data" type="application/json">(.*?)</script>',
+        html,
+        re.S,
+    )
+    assert match is not None
+    tracks = json.loads(match.group(1))
+    beats = [t for t in tracks if t.get("shelf") == "beats"]
+    assert len(beats) == 10
+    b10 = next(t for t in beats if t.get("num") == "B10")
+    assert b10["id"] == "beat_10_subterranean_drill_142bpm"
+    assert b10["title"] == "Subterranean Drill"
+    assert b10["src"] == "/static/drops/hiphop_beats_20261118/10_BEAT_10_SUBTERRANEAN_DRILL_142BPM.mp3"
+    beats_dir = ROOT / "static/drops/hiphop_beats_20261118"
+    assert not (beats_dir / "10_BEAT_10_SUBTERRANEAN_COOGI_DRILL_142BPM.mp3").exists()
+    for beat in beats:
+        mp3_path = ROOT / beat["src"].lstrip("/")
+        assert mp3_path.is_file()
+        assert b"coogi" not in mp3_path.read_bytes().lower()
 
 
 @pytest.mark.parametrize("width", [390, 1280])

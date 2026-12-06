@@ -533,7 +533,7 @@ class CustomerStaticTests(unittest.TestCase):
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-        self.assertEqual(item_list.get("numberOfItems"), 69)
+        self.assertEqual(item_list.get("numberOfItems"), 70)
 
         for url, (price, cover_rel) in expected.items():
             self.assertIn(url, store_html)
@@ -549,6 +549,42 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertNotIn("northstar-winter-holidays-25pack-300dpi", links_html)
         self.assertIsNone(re.search(r"\brule\s+\d+\b|rule\s*29", store_html, re.I))
         self.assertIsNone(re.search(r"\brule\s+\d+\b|rule\s*29", links_html, re.I))
+
+    def test_construct_vault_v1_1_store_and_links(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
+
+        url = "https://andrewcog.gumroad.com/l/construct-vault-v1"
+        cover_rel = "static/front/store/construct-vault-v1-cover.webp"
+
+        self.assertIn('id="card-construct-vault-v1"', store_html)
+        self.assertIn(url, store_html)
+        self.assertIn(url, links_html)
+        self.assertTrue((repo_root / cover_rel).is_file(), f"Missing cover {cover_rel}")
+        self.assertIn(f"/{cover_rel}", store_html)
+
+        m_card = re.search(r'<a class="card" id="card-construct-vault-v1".*?</a>', store_html, re.S)
+        self.assertIsNotNone(m_card, "Could not extract card-construct-vault-v1 block")
+        card_blob = m_card.group(0).lower()
+        for bad in ("coogi", "instrumental", "4500", "dtg", "short loops", "rule 29", "rule 58"):
+            self.assertNotIn(bad, card_blob, f"Forbidden token {bad!r} in Construct Vault card")
+        self.assertIn("suno ai", card_blob)
+        self.assertIn("not affiliated", card_blob)
+        self.assertIn("experimental art and lore", card_blob)
+
+        blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
+        item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
+        self.assertEqual(item_list.get("numberOfItems"), 70)
+        by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
+        self.assertIn(url, by_url, "Missing JSON-LD entry for Construct Vault v1.1")
+        entry = by_url[url]
+        self.assertEqual(entry.get("sku"), "drhxqr")
+        self.assertEqual(float(entry["offers"]["price"]), 24.0)
+        self.assertEqual(entry["offers"]["availability"], "https://schema.org/InStock")
+        self.assertEqual(entry["image"], f"https://northstarprime.net/{cover_rel}")
 
 if __name__ == "__main__":
     unittest.main()

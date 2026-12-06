@@ -294,6 +294,17 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn(zazzle_store, merch_html, "/merch/ missing Zazzle UncleVorath420 store link")
         self.assertIn(zazzle_store, links_html, "/links/ missing Zazzle UncleVorath420 store link")
         for orn_id in (
+            "256120521715354761",
+            "256135568484068121",
+            "256823017059592054",
+            "256403299973979512",
+            "256234343454033328",
+            "256447559375545565",
+            "256472172404006724",
+            "256629493248982766",
+        ):
+            self.assertIn(orn_id, merch_html, f"/merch/ missing live Zazzle V2 ornament {orn_id}")
+        for retired_orn_id in (
             "256976112777324551",
             "256762407291907174",
             "256893606268970508",
@@ -303,7 +314,7 @@ class CustomerStaticTests(unittest.TestCase):
             "256775085658273028",
             "256269875495964851",
         ):
-            self.assertIn(orn_id, merch_html, f"/merch/ missing live Zazzle ornament {orn_id}")
+            self.assertNotIn(retired_orn_id, merch_html, f"/merch/ still links retired hidden ornament {retired_orn_id}")
         for legacy in ("400gsm", "280gsm", "jacquard", "cut-and-sew", "g-wagon", "armored suv"):
             self.assertNotIn(legacy, merch_html.lower(), f"/merch/ leaked retired claim {legacy!r}")
             self.assertNotIn(legacy, rich_yn_html.lower(), f"/rich-yn/ leaked retired claim {legacy!r}")

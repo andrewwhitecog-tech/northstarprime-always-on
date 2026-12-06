@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
+const vm = require("node:vm");
 const mod = require(path.join(__dirname, "..", "static", "front", "nsp-src-attribution.js"));
 
 // 1. Source sanitization (strict allowlist, no injection)
@@ -64,4 +65,60 @@ for (const rel of ["index.html", "links/index.html", "store/index.html", "holida
   assert.deepEqual(bare, [], `${rel} still has bare Gumroad /l/ hrefs: ${bare.slice(0, 5).join(", ")}`);
 }
 
-console.log("PASS: nsp-src-attribution.js unit + static HTML checks OK");
+// 5. Execute the exact inline <script> from links/index.html in an isolated VM
+//    to verify protocol/host allowlist and independent utm_source parity.
+const linksHtml = fs.readFileSync(path.join(root, "links/index.html"), "utf8");
+const inlineMatch = linksHtml.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/);
+assert.ok(inlineMatch, "links/index.html missing inline <script> before </body>");
+const inlineCode = inlineMatch[1];
+
+const mkAnchor = (href) => ({
+  _href: href,
+  getAttribute(k) { return k === "href" ? this._href : null; },
+  setAttribute(k, v) { if (k === "href") this._href = String(v); },
+});
+const inlineAnchors = [
+  mkAnchor("https://andrewcog.gumroad.com/l/a?utm_source=northstarprime.net&utm_medium=links_page"),
+  mkAnchor("https://andrewcog.gumroad.com/l/b?utm_content=hero"),
+  mkAnchor("https://andrewcog.gumroad.com/"),
+  mkAnchor("https://andrewcog.gumroad.com.evil.com/l/spoof"),
+  mkAnchor("https://evil-andrewcog.gumroad.com/l/spoof"),
+  mkAnchor("http://andrewcog.gumroad.com/l/insecure"),
+  mkAnchor("https://andrewcog.gumroad.com@evil.com/l/userinfo"),
+  mkAnchor("https://example.com/l/other"),
+  mkAnchor("/store/"),
+];
+const inlineStore = new Map();
+vm.runInNewContext(inlineCode, {
+  URL,
+  URLSearchParams,
+  location: { search: "?src=Facebook" },
+  sessionStorage: {
+    getItem: (k) => (inlineStore.has(k) ? inlineStore.get(k) : null),
+    setItem: (k, v) => inlineStore.set(k, String(v)),
+  },
+  document: {
+    querySelectorAll: (sel) => (sel === "a[href]" ? inlineAnchors : []),
+  },
+});
+assert.equal(inlineStore.get("nsp_src_channel"), "facebook");
+assert.equal(
+  inlineAnchors[0]._href,
+  "https://andrewcog.gumroad.com/l/a?utm_source=northstarprime.net&utm_medium=links_page&utm_content=facebook"
+);
+assert.equal(
+  inlineAnchors[1]._href,
+  "https://andrewcog.gumroad.com/l/b?utm_content=hero&utm_source=northstarprime.net"
+);
+assert.equal(
+  inlineAnchors[2]._href,
+  "https://andrewcog.gumroad.com/?utm_source=northstarprime.net&utm_content=facebook"
+);
+assert.equal(inlineAnchors[3]._href, "https://andrewcog.gumroad.com.evil.com/l/spoof");
+assert.equal(inlineAnchors[4]._href, "https://evil-andrewcog.gumroad.com/l/spoof");
+assert.equal(inlineAnchors[5]._href, "http://andrewcog.gumroad.com/l/insecure");
+assert.equal(inlineAnchors[6]._href, "https://andrewcog.gumroad.com@evil.com/l/userinfo");
+assert.equal(inlineAnchors[7]._href, "https://example.com/l/other");
+assert.equal(inlineAnchors[8]._href, "/store/");
+
+console.log("PASS: nsp-src-attribution.js unit + inline links VM + static HTML checks OK");

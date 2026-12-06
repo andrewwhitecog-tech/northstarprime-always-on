@@ -98,6 +98,14 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font
   a.wordmark,nav.links a,a.btn,.foot-links a,.view-btn{border-image:none!important;background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important;border-radius:4px!important;padding:6px 12px!important;text-decoration:none!important}
   .eyebrow,.piece-imprint,.price,.sku-badge,.zazzle-date,.zazzle-price,.zazzle-sub{color:CanvasText!important}
 }
+
+    .merch-finder {margin: 1.25rem 0; max-width: 44rem}
+    .merch-finder label {display:block; margin-bottom:.4rem; font-weight:700}
+    .merch-finder input {width:100%; min-height:44px; padding:.6rem .8rem; font:inherit; color:inherit; background:#101018; border:1px solid #837a93; border-radius:.5rem}
+    .merch-finder input:focus-visible, .merch-finder a:focus-visible {outline:2px solid #ffd77a; outline-offset:2px}
+    .merch-finder ul {padding-left:1.25rem}
+    .merch-finder a {display:inline-block; padding:.5rem 0; text-decoration:underline}
+    .merch-finder [role=status]:empty {display:none}
   </style>
 </head>
 <body>
@@ -134,6 +142,13 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font
         <a class="btn secondary" href="/store/">Digital Storefront</a>
       </div>
     </section>
+
+    <div id="merch-finder" class="merch-finder" role="search" aria-label="Merchandise" hidden>
+      <label for="merch-query">Search merchandise</label>
+      <input id="merch-query" type="search" placeholder="Product, collection or SKU" autocomplete="off">
+      <p id="merch-count" role="status" aria-live="polite"></p>
+      <ul id="merch-matches" hidden></ul>
+    </div>
 
     <section class="capsule-grid" aria-label="Capsule 01 Garments">
       <article class="piece" id="nsa-01">
@@ -537,5 +552,59 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font
       });
     })();
   </script>
+<script>
+(() => {
+  const finder = document.getElementById('merch-finder');
+  const input = document.getElementById('merch-query');
+  const results = document.getElementById('merch-matches');
+  const status = document.getElementById('merch-count');
+  const aliases = {cards:'card', ornaments:'ornament', hoodies:'hoodie', tees:'tee',
+    tshirt:'tee', tshirts:'tee', prints:'print'};
+  function tokens(text) {
+    return (text.toLowerCase().normalize('NFKD').replace(/t-shirts?/g, 'tee')
+      .match(/[a-z0-9]+/g) || []).map(word => aliases[word] || word);
+  }
+  const products = [];
+  for (const card of document.querySelectorAll('article.piece, article.zazzle-card')) {
+    const heading = card.querySelector('h2, h4');
+    const link = card.querySelector('.piece-foot a, .zazzle-foot a');
+    if (!heading || !link) continue;
+    if (!card.id) {
+      const id = link.pathname.match(/-(\d+)\/?$/);
+      if (!id || document.getElementById('merch-' + id[1])) continue;
+      card.id = 'merch-' + id[1];
+    }
+    const details = [...card.querySelectorAll('.sku-badge, .piece-imprint, .zazzle-date')];
+    const collection = card.closest('section.capsule-grid')?.getAttribute('aria-label') || '';
+    const words = tokens([heading.textContent, card.id, collection, ...details.map(el => el.textContent)].join(' '));
+    products.push({card, title:heading.textContent.trim(), words:new Set(words)});
+  }
+  if (!products.length) return;
+  finder.hidden = false;
+  input.addEventListener('input', () => {
+    const query = tokens(input.value);
+    results.replaceChildren();
+    status.textContent = '';
+    results.hidden = true;
+    if (!input.value.trim()) return;
+    const matches = query.length ? products.filter(item => query.every(word => item.words.has(word))) : [];
+    status.textContent = matches.length ? matches.length + (matches.length === 1 ? ' product found' : ' products found')
+      : 'No products found. Try another name or SKU.';
+    for (const item of matches) {
+      const li = document.createElement('li');
+      const anchor = document.createElement('a');
+      anchor.href = '#' + item.card.id;
+      anchor.textContent = item.title;
+      anchor.addEventListener('click', () => {
+        item.card.tabIndex = -1;
+        item.card.focus({preventScroll:true});
+      });
+      li.append(anchor);
+      results.append(li);
+    }
+    results.hidden = matches.length === 0;
+  });
+})();
+</script>
 </body>
 </html>

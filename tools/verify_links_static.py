@@ -83,8 +83,20 @@ def main() -> None:
 
     html = PAGE.read_text(encoding="utf-8")
     home = HOME.read_text(encoding="utf-8")
-    if "<title>Signal Directory — NorthStar Prime</title>" not in html:
+    if "<title>NorthStar Prime — Digital Downloads, Music, Games and Merch</title>" not in html:
         raise SystemExit("Links page title is missing or changed")
+    for required_meta in (
+        'property="og:image" content="https://northstarprime.net/static/og/store-1200x630.jpg"',
+        'property="og:image:width" content="1200"',
+        'property="og:image:height" content="630"',
+        'property="og:image:alt"',
+        'name="twitter:card" content="summary_large_image"',
+        'name="twitter:title" content="NorthStar Prime — Digital Downloads, Music, Games and Merch"',
+        'name="twitter:image" content="https://northstarprime.net/static/og/store-1200x630.jpg"',
+        'name="twitter:image:alt"',
+    ):
+        if required_meta not in html:
+            raise SystemExit(f"Links page missing expected social share meta: {required_meta}")
     if 'href="https://northstarprime.net/links/"' not in html:
         raise SystemExit("Canonical links URL is missing")
     if re.search(r"file://|[A-Z]:\\|localhost|127\.0\.0\.1", html, re.I):

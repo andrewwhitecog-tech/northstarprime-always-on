@@ -544,7 +544,7 @@ class CustomerStaticTests(unittest.TestCase):
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-        self.assertEqual(item_list.get("numberOfItems"), 70)
+        self.assertEqual(item_list.get("numberOfItems"), 73)
 
         for url, (price, cover_rel) in expected.items():
             self.assertIn(url, store_html)
@@ -588,7 +588,7 @@ class CustomerStaticTests(unittest.TestCase):
 
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 70)
+        self.assertEqual(item_list.get("numberOfItems"), 73)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         self.assertIn(url, by_url, "Missing JSON-LD entry for Construct Vault v1.1")
         entry = by_url[url]
@@ -596,6 +596,34 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertEqual(float(entry["offers"]["price"]), 24.0)
         self.assertEqual(entry["offers"]["availability"], "https://schema.org/InStock")
         self.assertEqual(entry["image"], f"https://northstarprime.net/{cover_rel}")
+
+    def test_maker_cli_tools_jsonld_and_merch_copy_polish(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
+        item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
+        self.assertEqual(item_list.get("numberOfItems"), 73)
+        by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
+        expected_clis = {
+            "https://andrewcog.gumroad.com/l/northstar-stl-preflight-pro-v1": ("moizv", 19.0),
+            "https://andrewcog.gumroad.com/l/northstar-media-qa-gate-lite-v1": ("mmygdi", 29.0),
+            "https://andrewcog.gumroad.com/l/northstar-stock-csv-multiporter-v1": ("kdgugm", 15.0),
+        }
+        for url, (sku, price) in expected_clis.items():
+            self.assertIn(url, store_html)
+            self.assertIn(url, by_url, f"Missing JSON-LD entry for {url}")
+            entry = by_url[url]
+            self.assertEqual(entry.get("sku"), sku)
+            self.assertEqual(float(entry["offers"]["price"]), price)
+            self.assertEqual(entry["offers"]["availability"], "https://schema.org/InStock")
+
+        merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("1847 Lauscha glass-eye bauble heritage", merch_html)
+        self.assertIn("Inspired by the 1847 glassblowing heritage of Lauscha, Germany", merch_html)
+        self.assertNotIn("Dec 21 &amp; 31 &middot; Ceramic Circle", merch_html)
+        self.assertIn("Dec 21 &middot; Ceramic Circle", merch_html)
 
 if __name__ == "__main__":
     unittest.main()

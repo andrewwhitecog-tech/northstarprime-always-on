@@ -709,5 +709,22 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn("nsp-crucifix-instant-vault-bar", p_html, sub or "root")
             self.assertIn("crucifix-atelier-complete-107-bundle", p_html, sub or "root")
 
+    def test_merch_social_share_meta_tags(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
+        og_img = "https://northstarprime.net/merch/assets/NSA-01_vorath_sovereign_astrolabe_hoodie_back.webp"
+        self.assertTrue((repo_root / "merch" / "assets" / "NSA-01_vorath_sovereign_astrolabe_hoodie_back.webp").is_file())
+        self.assertIn(f'<meta property="og:image" content="{og_img}">', merch_html)
+        self.assertIn('<meta property="og:image:type" content="image/webp">', merch_html)
+        self.assertIn('<meta property="og:image:width" content="1200">', merch_html)
+        self.assertIn('<meta property="og:image:height" content="900">', merch_html)
+        self.assertIn('<meta property="og:image:alt" content="', merch_html)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', merch_html)
+        self.assertIn('<meta name="twitter:title" content="', merch_html)
+        self.assertIn('<meta name="twitter:description" content="', merch_html)
+        self.assertIn(f'<meta name="twitter:image" content="{og_img}">', merch_html)
+        self.assertIn('<meta name="twitter:image:alt" content="', merch_html)
+        self.assertNotIn("winter cards", merch_html)
+
 if __name__ == "__main__":
     unittest.main()

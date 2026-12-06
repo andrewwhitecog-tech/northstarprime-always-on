@@ -544,7 +544,7 @@ class CustomerStaticTests(unittest.TestCase):
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-        self.assertEqual(item_list.get("numberOfItems"), 73)
+        self.assertEqual(item_list.get("numberOfItems"), 75)
 
         for url, (price, cover_rel) in expected.items():
             self.assertIn(url, store_html)
@@ -588,7 +588,7 @@ class CustomerStaticTests(unittest.TestCase):
 
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 73)
+        self.assertEqual(item_list.get("numberOfItems"), 75)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         self.assertIn(url, by_url, "Missing JSON-LD entry for Construct Vault v1.1")
         entry = by_url[url]
@@ -604,7 +604,7 @@ class CustomerStaticTests(unittest.TestCase):
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 73)
+        self.assertEqual(item_list.get("numberOfItems"), 75)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         expected_clis = {
             "https://andrewcog.gumroad.com/l/northstar-stl-preflight-pro-v1": ("moizv", 19.0),
@@ -624,6 +624,48 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn("Inspired by the 1847 glassblowing heritage of Lauscha, Germany", merch_html)
         self.assertNotIn("Dec 21 &amp; 31 &middot; Ceramic Circle", merch_html)
         self.assertIn("Dec 21 &middot; Ceramic Circle", merch_html)
+
+    def test_crucifix_atelier_vaults_webp_and_links(self):
+        import json, re
+
+        repo_root = Path(__file__).resolve().parents[1]
+        cruc_root = repo_root / "stickerforge" / "crucifix"
+        # All 7 legacy PNG packs converted to alpha WebP (0 PNG assets left; 107 stickers + 3 store covers = 110 WebP)
+        self.assertEqual(list(cruc_root.rglob("*.png")), [])
+        self.assertEqual(len(list(cruc_root.rglob("*.webp"))), 110)
+
+        # Zero doubled "Crucifix Crucifix" guest-order links across stickerforge
+        for rel in (
+            "stickerforge/catalog.json",
+            "stickerforge/index.html",
+            "stickerforge/crucifix/biker-regal-v02/index.html",
+        ):
+            txt = (repo_root / rel).read_text(encoding="utf-8")
+            self.assertNotIn("Crucifix+Crucifix", txt, rel)
+            self.assertNotIn("Crucifix%20Crucifix", txt, rel)
+            self.assertIsNone(re.search(r"\bCrucifix\s+Crucifix\b", txt), rel)
+
+        # Storefront JSON-LD & cards for live verified Vol. 1 & Vol. 2 Gumroad vaults
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
+        blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
+        item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
+        self.assertEqual(item_list.get("numberOfItems"), 75)
+        self.assertEqual(len(item_list["itemListElement"]), 75)
+        by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
+        expected = {
+            "https://andrewcog.gumroad.com/l/crucifix-atelier-vol1-chrome-steel": ("biwegz", 12.0),
+            "https://andrewcog.gumroad.com/l/crucifix-atelier-vol2-cathedral-jewels": ("wzdhl", 12.0),
+        }
+        for url, (sku, price) in expected.items():
+            self.assertIn(url, store_html)
+            self.assertIn(url, by_url, f"Missing JSON-LD entry for {url}")
+            self.assertEqual(by_url[url].get("sku"), sku)
+            self.assertEqual(float(by_url[url]["offers"]["price"]), price)
+            self.assertEqual(by_url[url]["offers"]["availability"], "https://schema.org/InStock")
+
+        # Vol. 3 & bundle links must NOT appear until published (zero unverified links)
+        self.assertNotIn("crucifix-atelier-vol3-blacklight-visionary", store_html)
+        self.assertNotIn("crucifix-atelier-complete-107-bundle", store_html)
 
 if __name__ == "__main__":
     unittest.main()

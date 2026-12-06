@@ -286,7 +286,7 @@
     if (isOff) {
       garland.classList.add("is-off");
       canvas.classList.add("is-off");
-      dock.innerHTML = '<button type="button" class="nsp-f-theme" id="nsp-f-on" aria-label="Turn on seasonal holiday lights"><span id="nsp-festive-dot" style="background:#F5B82E;color:#F5B82E;"></span>Lights</button>';
+      dock.innerHTML = '<button type="button" class="nsp-f-theme" id="nsp-f-on" aria-pressed="false" aria-label="Turn on seasonal holiday lights"><span id="nsp-festive-dot" style="background:#F5B82E;color:#F5B82E;"></span>Lights</button>';
       document.getElementById("nsp-f-on").onclick = function () {
         isOff = false;
         safeSet(STORAGE_OFF, "0");
@@ -305,7 +305,7 @@
         '<span>' + t.label + '</span>' +
       "</button>" +
       '<a class="nsp-f-link" href="' + destHref + '">' + destText + " &#8594;</a>" +
-      '<button type="button" class="nsp-f-toggle" id="nsp-f-off" title="Hide seasonal lights" aria-label="Hide seasonal lights">&#10005;</button>';
+      '<button type="button" class="nsp-f-toggle" id="nsp-f-off" aria-pressed="true" title="Hide seasonal lights" aria-label="Hide seasonal lights">&#10005;</button>';
 
     document.getElementById("nsp-f-cycle").onclick = function () {
       themeIdx = (themeIdx + 1) % THEMES.length;

@@ -625,6 +625,15 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertNotIn("Dec 21 &amp; 31 &middot; Ceramic Circle", merch_html)
         self.assertIn("Dec 21 &middot; Ceramic Circle", merch_html)
 
+        # Follow-up from PR #535 second-seat review (05:40Z): each long CLI slug appears exactly once on /links/
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
+        for url in expected_clis:
+            self.assertEqual(
+                links_html.count(url),
+                1,
+                f"Expected {url} exactly once in links/index.html (got {links_html.count(url)})",
+            )
+
     def test_crucifix_atelier_vaults_webp_and_links(self):
         import json, re
 

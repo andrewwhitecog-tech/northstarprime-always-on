@@ -544,7 +544,7 @@ class CustomerStaticTests(unittest.TestCase):
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-        self.assertEqual(item_list.get("numberOfItems"), 75)
+        self.assertEqual(item_list.get("numberOfItems"), 77)
 
         for url, (price, cover_rel) in expected.items():
             self.assertIn(url, store_html)
@@ -588,7 +588,7 @@ class CustomerStaticTests(unittest.TestCase):
 
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 75)
+        self.assertEqual(item_list.get("numberOfItems"), 77)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         self.assertIn(url, by_url, "Missing JSON-LD entry for Construct Vault v1.1")
         entry = by_url[url]
@@ -604,7 +604,7 @@ class CustomerStaticTests(unittest.TestCase):
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 75)
+        self.assertEqual(item_list.get("numberOfItems"), 77)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         expected_clis = {
             "https://andrewcog.gumroad.com/l/northstar-stl-preflight-pro-v1": ("moizv", 19.0),
@@ -641,7 +641,7 @@ class CustomerStaticTests(unittest.TestCase):
         cruc_root = repo_root / "stickerforge" / "crucifix"
         # All 7 legacy PNG packs converted to alpha WebP (0 PNG assets left; 107 stickers + 3 store covers = 110 WebP)
         self.assertEqual(list(cruc_root.rglob("*.png")), [])
-        self.assertEqual(len(list(cruc_root.rglob("*.webp"))), 110)
+        self.assertEqual(len(list(cruc_root.rglob("*.webp"))), 111)
 
         # Zero doubled "Crucifix Crucifix" guest-order links across stickerforge
         for rel in (
@@ -658,12 +658,14 @@ class CustomerStaticTests(unittest.TestCase):
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 75)
-        self.assertEqual(len(item_list["itemListElement"]), 75)
+        self.assertEqual(item_list.get("numberOfItems"), 77)
+        self.assertEqual(len(item_list["itemListElement"]), 77)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         expected = {
             "https://andrewcog.gumroad.com/l/crucifix-atelier-vol1-chrome-steel": ("biwegz", 12.0),
             "https://andrewcog.gumroad.com/l/crucifix-atelier-vol2-cathedral-jewels": ("wzdhl", 12.0),
+            "https://andrewcog.gumroad.com/l/crucifix-atelier-vol3-blacklight-visionary": ("iukkwh", 12.0),
+            "https://andrewcog.gumroad.com/l/crucifix-atelier-complete-107-bundle": ("nnbvw", 29.0),
         }
         for url, (sku, price) in expected.items():
             self.assertIn(url, store_html)
@@ -672,9 +674,24 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertEqual(float(by_url[url]["offers"]["price"]), price)
             self.assertEqual(by_url[url]["offers"]["availability"], "https://schema.org/InStock")
 
-        # Vol. 3 & bundle links must NOT appear until published (zero unverified links)
-        self.assertNotIn("crucifix-atelier-vol3-blacklight-visionary", store_html)
-        self.assertNotIn("crucifix-atelier-complete-107-bundle", store_html)
+        # Complete 3-volume vault + 107-sticker bundle live inside the dedicated shelf (never mixed into Comedy shelf)
+        shelf_match = re.search(r'<section[^>]*id="crucifix-atelier-vault-shelf"[^>]*>(.*?)</section>', store_html, re.S)
+        self.assertIsNotNone(shelf_match)
+        shelf_html = shelf_match.group(1)
+        for card_id in (
+            "card-crucifix-atelier-vol1",
+            "card-crucifix-atelier-vol2",
+            "card-crucifix-atelier-vol3",
+            "card-crucifix-atelier-complete-107",
+        ):
+            self.assertEqual(store_html.count(f'id="{card_id}"'), 1, card_id)
+            self.assertIn(f'id="{card_id}"', shelf_html, card_id)
+
+        # Complete 3-volume vault + 107-sticker bundle live across all 10 pack pages
+        for sub in ("", "biker-regal", "biker-regal-v02", "robot-ai", "holiday-pride", "precious-materials", "stained-glass-student-faith", "neon-blacklight", "shrimp-messiah", "visionary-symbols"):
+            p_html = (cruc_root / sub / "index.html").read_text(encoding="utf-8") if sub else (cruc_root / "index.html").read_text(encoding="utf-8")
+            self.assertIn("nsp-crucifix-instant-vault-bar", p_html, sub or "root")
+            self.assertIn("crucifix-atelier-complete-107-bundle", p_html, sub or "root")
 
 if __name__ == "__main__":
     unittest.main()

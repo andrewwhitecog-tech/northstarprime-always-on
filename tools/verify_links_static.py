@@ -85,18 +85,29 @@ def main() -> None:
     home = HOME.read_text(encoding="utf-8")
     if "<title>NorthStar Prime — Digital Downloads, Music, Games and Merch</title>" not in html:
         raise SystemExit("Links page title is missing or changed")
+    expected_desc = (
+        "Free 7-PDF sampler, holiday printables and music, fonts, game packs "
+        "and ceramic ornaments — every NorthStar Prime link in one place."
+    )
     for required_meta in (
+        f'name="description" content="{expected_desc}"',
+        'property="og:title" content="NorthStar Prime — Digital Downloads, Music, Games and Merch"',
+        f'property="og:description" content="{expected_desc}"',
         'property="og:image" content="https://northstarprime.net/static/og/store-1200x630.jpg"',
         'property="og:image:width" content="1200"',
         'property="og:image:height" content="630"',
         'property="og:image:alt"',
         'name="twitter:card" content="summary_large_image"',
         'name="twitter:title" content="NorthStar Prime — Digital Downloads, Music, Games and Merch"',
+        f'name="twitter:description" content="{expected_desc}"',
         'name="twitter:image" content="https://northstarprime.net/static/og/store-1200x630.jpg"',
         'name="twitter:image:alt"',
     ):
         if required_meta not in html:
             raise SystemExit(f"Links page missing expected social share meta: {required_meta}")
+    og_image_tags = re.findall(r'<meta\b[^>]*\bproperty=["\']og:image["\'][^>]*>', html, re.I)
+    if len(og_image_tags) != 1:
+        raise SystemExit(f"Links page must have exactly 1 og:image meta tag, found {len(og_image_tags)}")
     if 'href="https://northstarprime.net/links/"' not in html:
         raise SystemExit("Canonical links URL is missing")
     if re.search(r"file://|[A-Z]:\\|localhost|127\.0\.0\.1", html, re.I):

@@ -121,4 +121,39 @@ assert.equal(inlineAnchors[6]._href, "https://andrewcog.gumroad.com@evil.com/l/u
 assert.equal(inlineAnchors[7]._href, "https://example.com/l/other");
 assert.equal(inlineAnchors[8]._href, "/store/");
 
+// 5. Wave 8 buy-page attribution coverage (all wired non-frozen English pages)
+const wiredBuyPages = [
+  "3d-prints/index.html",
+  "acid-voxel-halloween/index.html",
+  "brick-alchemy/index.html",
+  "brick-alchemy/studio/index.html",
+  "chromatic/index.html",
+  "ckd-kitchen/index.html",
+  "coloring-studio/index.html",
+  "comics/index.html",
+  "games/index.html",
+  "hire/local-business-website/index.html",
+  "idc-programming/index.html",
+  "literature/index.html",
+  "little-light-library/index.html",
+  "music/index.html",
+  "oracle/index.html",
+  "play/index.html",
+  "rich-yn/index.html",
+  "sacred-worlds/index.html",
+  "stickerforge/comedy-vault/index.html",
+  "stream-overlays/index.html",
+  "tarot/index.html",
+  "unc-v/index.html",
+  "vorath-x-icp-dark-carnival/index.html",
+  "vorath2028/index.html"
+];
+const scriptTag = '<script src="/static/front/nsp-src-attribution.js" defer></script>';
+for (const rel of wiredBuyPages) {
+  const html = fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+  assert.ok(html.includes(scriptTag), `Missing attribution script tag in ${rel}`);
+  assert.equal(html.split(scriptTag).length - 1, 1, `Duplicate attribution script tag in ${rel}`);
+  assert.ok(!html.includes("\r"), `CRLF detected in ${rel}`);
+}
+
 console.log("PASS: nsp-src-attribution.js unit + inline links VM + static HTML checks OK");

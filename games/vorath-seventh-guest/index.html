@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VORATH: THE SEVENTH GUEST — Obsidian Overdrive</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050508'/%3E%3Cpath d='M4 32Q32 4 60 32Q32 60 4 32Z' fill='%239D00FF' stroke='%23FFD700' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%2300F0FF' stroke='%23FFD700' stroke-width='2'/%3E%3Cellipse cx='32' cy='32' rx='3.5' ry='9' fill='%23050508'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./bundle/index-fb8GIfGu.js"></script>
+    <link rel="stylesheet" crossorigin href="./bundle/index-o1vDSb95.css">
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Vorath The Seventh Guest 3D Viewport"></canvas>
+
+    <!-- Fullscreen FX layers -->
+    <div id="screen-flash" aria-hidden="true"></div>
+    <div id="stalker-vignette" aria-hidden="true"></div>
+    <div id="float-text-layer" aria-hidden="true"></div>
+
+    <!-- Top Edge-Mounted Gothic Diegetic HUD (visible during play) -->
+    <header id="top-hud" class="hidden" aria-label="Game Telemetry">
+      <div class="hud-left">
+        <button id="btn-home-foyer" class="crest-btn" type="button" title="Return to Grand Foyer">
+          <span class="eye-glyph">◈</span>
+          <span>FOYER</span>
+        </button>
+        <div class="stat-gem">
+          <span class="lbl">SCORE</span>
+          <strong id="hud-score" class="val text-gold">0</strong>
+        </div>
+        <div class="stat-gem">
+          <span class="lbl">STREAK</span>
+          <strong id="hud-combo" class="val text-cyan">×1</strong>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="overdrive-shell" title="Overdrive Meter — powers Solar Burst, Purify, and Clockwork Purge at 50%">
+          <span class="od-label">OVERDRIVE</span>
+          <div class="od-track">
+            <div id="hud-od-fill" class="od-fill" style="width: 0%"></div>
+          </div>
+          <strong id="hud-od-pct" class="od-pct">0%</strong>
+        </div>
+        <div id="hud-seals" class="seals-row" aria-label="Manor Seals"></div>
+      </div>
+
+      <div class="hud-right">
+        <span id="hud-pad-badge" class="pad-badge hidden" title="Gamepad connected">🎮 PAD</span>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">♫ ON</button>
+        <button id="btn-blitz-open" class="icon-btn" type="button" title="Jump to any Mode">BLITZ</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause / Settings (ESC)">MENU</button>
+      </div>
+    </header>
+
+    <!-- Mode-Specific Sub-HUD (Chase bar, Puzzle quotas, Escape minimap) -->
+    <section id="mode-subhud" aria-live="polite"></section>
+
+    <!-- Foyer Bottom Wing Quick-Selector Crest Bar -->
+    <nav id="foyer-bar" class="hidden" aria-label="Manor Wings"></nav>
+
+    <!-- Virtual Mobile Touch Deck (auto on touchscreens, toggleable in Settings) -->
+    <div id="touch-deck" class="hidden" aria-label="Touch Controls"></div>
+
+    <!-- Foyer 3D Portal Hover Tooltip -->
+    <div id="foyer-tooltip" role="tooltip"></div>
+
+    <!-- Uncle Vorath Rule-59 Audio-Reactive Masked Mirror Host + Gothic Subtitle Ribbon -->
+    <aside id="host-mirror" data-mood="taunt" aria-live="polite">
+      <div class="mirror-oval">
+        <img src="./bundle/vorath_host_mask-C-Uk9xc4.jpg" alt="Uncle Vorath masked apparition" />
+        <div class="mirror-halo"></div>
+        <div id="host-wave" class="mirror-wave" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="mirror-speech">
+        <div id="host-tag" class="speech-tag">UNCLE VORATH</div>
+        <p id="host-line" class="speech-line"></p>
+      </div>
+    </aside>
+
+    <!-- Hybrid-FMV Ghost Apparition Archway Transition (Real Veo/Flow VideoTexture/MP4) -->
+    <div id="fmv-overlay" role="dialog" aria-label="Apparition Vision">
+      <div class="fmv-backdrop"></div>
+      <div class="fmv-stage">
+        <div class="fmv-arch">
+          <video id="fmv-video" playsinline muted loop preload="auto"></video>
+          <div class="fmv-rim"></div>
+        </div>
+        <div class="fmv-copy">
+          <div id="fmv-tag" class="fmv-tag">APPARITION VISION</div>
+          <h2 id="fmv-title" class="fmv-title">THE BANQUET</h2>
+          <p id="fmv-sub" class="fmv-sub"></p>
+          <button id="btn-skip-fmv" class="gold-btn sm" type="button">SKIP VISION [SPACE]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE SCREEN OVERLAY (floats cleanly over live 60FPS 3D Grand Foyer fly-through!) -->
+    <main id="title-screen">
+      <div class="title-crest">
+        <div class="eyebrow">NORTHSTAR INTERACTIVE · OBSIDIAN OVERDRIVE</div>
+        <h1 class="main-title">
+          <span class="t-vorath">VORATH</span>
+          <span class="t-sub">THE SEVENTH GUEST</span>
+        </h1>
+        <p class="title-lead">
+          Hybrid FMV · Corridor Rail-Chases · Six Multi-Phase Boss Puzzles · Attic Boss · Stalker Escape
+        </p>
+
+        <div class="diff-row" role="radiogroup" aria-label="Difficulty">
+          <button class="diff-btn" data-diff="initiate" type="button">INITIATE</button>
+          <button class="diff-btn active" data-diff="overdrive" type="button">OVERDRIVE</button>
+          <button class="diff-btn" data-diff="nightmare" type="button">NIGHTMARE</button>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-enter-manor" class="gold-btn lg" type="button">
+            <span>◈ ENTER THE MANOR</span>
+          </button>
+          <button id="btn-title-blitz" class="cyan-btn lg" type="button">
+            <span>⚡ BLITZ ARCADE JUMP</span>
+          </button>
+        </div>
+
+        <div id="title-meta" class="title-meta"></div>
+      </div>
+    </main>
+
+    <!-- RESULT / TRANSITION MODAL (Boss Fail, Wing Cleared, Victory Vault) -->
+    <div id="result-modal" class="modal-shell hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div id="res-tag" class="modal-tag">SEAL BROKEN</div>
+        <h2 id="res-title" class="modal-title">WING CLEARED</h2>
+        <div id="res-rank" class="rank-badge">S</div>
+        <p id="res-body" class="modal-body"></p>
+        <div id="res-stats" class="modal-stats"></div>
+        <div id="res-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <!-- BLITZ ARCADE QUICK-JUMP MODAL (jump directly to ANY Chase, Puzzle, or Escape!) -->
+    <div id="blitz-modal" class="modal-shell hidden" role="dialog" aria-modal="true" aria-label="Blitz Arcade Selector">
+      <div class="modal-card wide">
+        <div class="modal-tag">DIRECT MODE LAUNCHER</div>
+        <h2 class="modal-title">BLITZ ARCADE VAULT</h2>
+        <p class="modal-body">Drop straight into any corridor rail-chase, 3D boss puzzle room, or live Hollow Reaper escape.</p>
+        <div id="blitz-grid" class="blitz-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-blitz-attic-boss" class="gold-btn" type="button">◈ ATTIC BOSS SHOWDOWN</button>
+          <button id="btn-blitz-final-escape" class="crimson-btn" type="button">☠ FINAL GRAND ESCAPE</button>
+          <button id="btn-blitz-close" class="cyan-btn" type="button">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE / SETTINGS MODAL -->
+    <div id="pause-modal" class="modal-shell hidden" role="dialog" aria-modal="true" aria-label="Settings and Pause">
+      <div class="modal-card">
+        <div class="modal-tag">SANCTUM CONTROLS</div>
+        <h2 class="modal-title">MANOR PAUSED</h2>
+        <div class="settings-list">
+          <label class="set-row">
+            <span>HDR Neon Bloom</span>
+            <input id="set-bloom" type="checkbox" checked />
+          </label>
+          <label class="set-row">
+            <span>Hybrid-FMV Ghost Visions</span>
+            <input id="set-fmv" type="checkbox" checked />
+          </label>
+          <label class="set-row">
+            <span>Host Mirror &amp; Subtitles</span>
+            <input id="set-subs" type="checkbox" checked />
+          </label>
+          <label class="set-row">
+            <span>3D Eye Cursor Tracking</span>
+            <input id="set-eye" type="checkbox" checked />
+          </label>
+          <label class="set-row">
+            <span>Virtual Touch Deck</span>
+            <select id="set-touch-deck" class="vorath-select">
+              <option value="auto">Auto (Mobile)</option>
+              <option value="on">Always On</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <label class="set-row">
+            <span>Music Volume</span>
+            <input id="set-music" type="range" min="0" max="1" step="0.05" value="0.42" />
+          </label>
+          <label class="set-row">
+            <span>SFX &amp; Organ Volume</span>
+            <input id="set-sfx" type="range" min="0" max="1" step="0.05" value="0.72" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="gold-btn" type="button">RESUME</button>
+          <button id="btn-pause-foyer" class="cyan-btn" type="button">GRAND FOYER</button>
+          <button id="btn-reset-save" class="crimson-btn" type="button">RESET SEALS</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>

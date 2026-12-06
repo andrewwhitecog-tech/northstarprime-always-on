@@ -639,22 +639,23 @@ class CustomerStaticTests(unittest.TestCase):
 
         repo_root = Path(__file__).resolve().parents[1]
         cruc_root = repo_root / "stickerforge" / "crucifix"
-        # All 7 legacy PNG packs converted to alpha WebP (0 PNG assets left; 107 stickers + 3 store covers = 110 WebP)
+        # All 7 legacy PNG packs converted to alpha WebP (0 PNG assets left; 107 core + 6 Wave 04 stickers + 6 store covers = 119 WebP)
         self.assertEqual(list(cruc_root.rglob("*.png")), [])
-        self.assertEqual(len(list(cruc_root.rglob("*.webp"))), 111)
+        self.assertEqual(len(list(cruc_root.rglob("*.webp"))), 119)
 
         # Zero doubled "Crucifix Crucifix" guest-order links across stickerforge
         for rel in (
             "stickerforge/catalog.json",
             "stickerforge/index.html",
             "stickerforge/crucifix/biker-regal-v02/index.html",
+            "stickerforge/crucifix/solstice-originals/index.html",
         ):
             txt = (repo_root / rel).read_text(encoding="utf-8")
             self.assertNotIn("Crucifix+Crucifix", txt, rel)
             self.assertNotIn("Crucifix%20Crucifix", txt, rel)
             self.assertIsNone(re.search(r"\bCrucifix\s+Crucifix\b", txt), rel)
 
-        # Storefront JSON-LD & cards for live verified Vol. 1 & Vol. 2 Gumroad vaults
+        # Storefront JSON-LD & cards for live verified Gumroad vaults
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
@@ -674,21 +675,36 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertEqual(float(by_url[url]["offers"]["price"]), price)
             self.assertEqual(by_url[url]["offers"]["availability"], "https://schema.org/InStock")
 
-        # Complete 3-volume vault + 107-sticker bundle live inside the dedicated shelf (never mixed into Comedy shelf)
+        # Do not expose unverified Wave 04 Gumroad checkout URL before it is published live
+        self.assertNotIn("crucifix-atelier-wave04-solstice-originals", store_html)
+
+        # Complete symmetrical 6-card shelf inside #crucifix-atelier-vault-shelf (never mixed into Comedy shelf)
         shelf_match = re.search(r'<section[^>]*id="crucifix-atelier-vault-shelf"[^>]*>(.*?)</section>', store_html, re.S)
         self.assertIsNotNone(shelf_match)
         shelf_html = shelf_match.group(1)
         for card_id in (
+            "card-crucifix-atelier-gallery",
             "card-crucifix-atelier-vol1",
             "card-crucifix-atelier-vol2",
             "card-crucifix-atelier-vol3",
             "card-crucifix-atelier-complete-107",
+            "card-crucifix-atelier-wave04-solstice",
         ):
             self.assertEqual(store_html.count(f'id="{card_id}"'), 1, card_id)
             self.assertIn(f'id="{card_id}"', shelf_html, card_id)
+        # Every card on the shelf uses a distinct cover image (no duplicates)
+        shelf_srcs = re.findall(r'<img[^>]*src="([^"]+)"', shelf_html)
+        self.assertEqual(len(shelf_srcs), 6)
+        self.assertEqual(len(set(shelf_srcs)), 6, f"Duplicate cover on crucifix shelf: {shelf_srcs}")
 
-        # Complete 3-volume vault + 107-sticker bundle live across all 10 pack pages
-        for sub in ("", "biker-regal", "biker-regal-v02", "robot-ai", "holiday-pride", "precious-materials", "stained-glass-student-faith", "neon-blacklight", "shrimp-messiah", "visionary-symbols"):
+        # Permanent discovery links on /links/
+        links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/store/#crucifix-atelier-vault-shelf"', links_html)
+        self.assertIn('href="/stickerforge/crucifix/"', links_html)
+        self.assertIn("crucifix-atelier-complete-107-bundle?utm_source=northstarprime.net", links_html)
+
+        # Complete vault bar live across all 11 pack pages (10 core + Wave 04 Solstice Originals)
+        for sub in ("", "biker-regal", "biker-regal-v02", "robot-ai", "holiday-pride", "precious-materials", "stained-glass-student-faith", "neon-blacklight", "shrimp-messiah", "visionary-symbols", "solstice-originals"):
             p_html = (cruc_root / sub / "index.html").read_text(encoding="utf-8") if sub else (cruc_root / "index.html").read_text(encoding="utf-8")
             self.assertIn("nsp-crucifix-instant-vault-bar", p_html, sub or "root")
             self.assertIn("crucifix-atelier-complete-107-bundle", p_html, sub or "root")

@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+"use strict";
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const fs = require("node:fs");
+const mod = require(path.join(__dirname, "..", "static", "front", "nsp-src-attribution.js"));
+
+// 1. Source sanitization (strict allowlist, no injection)
+assert.equal(mod.sanitizeSource("Facebook"), "facebook");
+assert.equal(mod.sanitizeSource("  yt_shorts-26 "), "yt_shorts-26");
+assert.equal(mod.sanitizeSource("<script>"), "");
+assert.equal(mod.sanitizeSource("bad space"), "");
+assert.equal(mod.sanitizeSource("a".repeat(25)), "");
+assert.equal(mod.sanitizeSource("-leading"), "");
+assert.equal(mod.sanitizeSource(""), "");
+
+// 2. Session carry across internal navigation
+const mem = new Map();
+const fakeStorage = {
+  getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => mem.set(k, String(v)),
+};
+assert.equal(mod.resolveSource("?src=facebook", fakeStorage), "facebook");
+assert.equal(mod.resolveSource("", fakeStorage), "facebook");
+assert.equal(mod.resolveSource("?src=tiktok", fakeStorage), "tiktok");
+assert.equal(mod.resolveSource("?src=bad!!", fakeStorage), "tiktok");
+
+// 3. Outbound Gumroad UTM preservation + non-Gumroad isolation
+const existing = "https://andrewcog.gumroad.com/l/vorath-holiday-complete-box-21?utm_source=northstarprime.net&utm_medium=links_page&utm_campaign=bio_links";
+const tagged = mod.applySourceToHref(existing, "facebook");
+assert.equal(tagged, existing + "&utm_content=facebook");
+
+// Preserve explicit utm_content if already set
+assert.equal(mod.applySourceToHref(existing + "&utm_content=hero", "tiktok"), existing + "&utm_content=hero");
+
+// Fill utm_source if absent on bare storefront root
+assert.equal(
+  mod.applySourceToHref("https://andrewcog.gumroad.com/", "pinterest"),
+  "https://andrewcog.gumroad.com/?utm_source=northstarprime.net&utm_content=pinterest"
+);
+
+// Leave unrelated external hosts untouched
+assert.equal(mod.applySourceToHref("https://example.com/l/foo", "facebook"), "https://example.com/l/foo");
+assert.equal(mod.applySourceToHref("javascript:alert(1)", "facebook"), "javascript:alert(1)");
+
+// 4. Verify real HTML pages all load nsp-src-attribution.js and have 0 bare Gumroad /l/ hrefs
+const root = path.join(__dirname, "..");
+for (const rel of ["index.html", "links/index.html", "store/index.html", "holidays/index.html"]) {
+  const html = fs.readFileSync(path.join(root, rel), "utf8");
+  if (rel === "links/index.html") {
+    assert.ok(html.includes('nsp_src_channel') && html.includes('utm_content'), "links/index.html missing inline src attribution");
+  } else {
+    assert.ok(
+      html.includes('<script src="/static/front/nsp-src-attribution.js" defer></script>'),
+      `${rel} missing nsp-src-attribution.js`
+    );
+  }
+  const re = /href="(https:\/\/andrewcog\.gumroad\.com\/l\/[^"]+)"/g;
+  let m;
+  const bare = [];
+  while ((m = re.exec(html)) !== null) {
+    if (!m[1].includes("utm_source=")) bare.push(m[1]);
+  }
+  assert.deepEqual(bare, [], `${rel} still has bare Gumroad /l/ hrefs: ${bare.slice(0, 5).join(", ")}`);
+}
+
+console.log("PASS: nsp-src-attribution.js unit + static HTML checks OK");

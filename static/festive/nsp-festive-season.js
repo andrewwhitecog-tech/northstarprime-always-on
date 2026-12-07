@@ -107,7 +107,8 @@
     ".nsp-bulb-a{animation:nspBulbTwinkle 2.8s ease-in-out infinite;}",
     ".nsp-bulb-b{animation:nspBulbTwinkle 3.4s ease-in-out 1.1s infinite;}",
     ".nsp-bulb-c{animation:nspBulbTwinkle 2.4s ease-in-out .55s infinite;}",
-    "#nsp-festive-dock{position:fixed;right:14px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(10,14,34,.92);border:1.5px solid #F5B82E;box-shadow:0 8px 28px rgba(5,5,8,.78),0 0 18px rgba(0,229,255,.28);backdrop-filter:blur(12px);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:12px;line-height:1;color:#FFFFFF;}",
+    "body{padding-bottom:54px;}",
+    "#nsp-festive-dock{position:fixed;left:12px;bottom:10px;right:auto;z-index:9999;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;background:rgba(10,14,34,.92);border:1.5px solid #F5B82E;box-shadow:0 8px 24px rgba(5,5,8,.78),0 0 14px rgba(0,229,255,.24);backdrop-filter:blur(12px);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:11.5px;line-height:1;color:#FFFFFF;}",
     "#nsp-festive-dock button,#nsp-festive-dock a{appearance:none;border:0;background:transparent;color:#FFFFFF;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;white-space:nowrap;}",
     "#nsp-festive-dock .nsp-f-theme:hover,#nsp-festive-dock .nsp-f-theme:focus-visible{background:rgba(155,77,255,.35);outline:1.5px solid #00E5FF;}",
     "#nsp-festive-dock .nsp-f-link{background:linear-gradient(90deg,#F5B82E,#00E5FF);color:#050508;padding:4px 9px;}",
@@ -115,7 +116,7 @@
     "#nsp-festive-dock .nsp-f-toggle{color:#B8CEFF;padding:4px 6px;}",
     "#nsp-festive-dock .nsp-f-toggle:hover,#nsp-festive-dock .nsp-f-toggle:focus-visible{color:#FF2A9D;outline:1.5px solid #FF2A9D;}",
     "#nsp-festive-dot{width:9px;height:9px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor;}",
-    "@media(max-width:520px){#nsp-festive-dock{right:8px;bottom:8px;font-size:11px;padding:5px 8px;}}",
+    "@media(max-width:640px){#nsp-festive-dock{left:8px;bottom:8px;right:auto;font-size:11px;padding:4px 7px;gap:4px;}#nsp-festive-dock #nsp-festive-label{display:none;}}",
     "@media(prefers-reduced-motion:reduce){.nsp-bulb-a,.nsp-bulb-b,.nsp-bulb-c{animation:none !important;}}",
     "@media(forced-colors:active){#nsp-festive-dock{border:1px solid ButtonText !important;}#nsp-festive-garland,#nsp-festive-canvas{display:none !important;}}",
     "@media print{#nsp-festive-root{display:none !important;}}"

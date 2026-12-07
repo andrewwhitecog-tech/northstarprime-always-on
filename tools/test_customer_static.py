@@ -544,7 +544,7 @@ class CustomerStaticTests(unittest.TestCase):
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-        self.assertEqual(item_list.get("numberOfItems"), 77)
+        self.assertEqual(item_list.get("numberOfItems"), 78)
 
         for url, (price, cover_rel) in expected.items():
             self.assertIn(url, store_html)
@@ -588,7 +588,7 @@ class CustomerStaticTests(unittest.TestCase):
 
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 77)
+        self.assertEqual(item_list.get("numberOfItems"), 78)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         self.assertIn(url, by_url, "Missing JSON-LD entry for Construct Vault v1.1")
         entry = by_url[url]
@@ -604,7 +604,7 @@ class CustomerStaticTests(unittest.TestCase):
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 77)
+        self.assertEqual(item_list.get("numberOfItems"), 78)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         expected_clis = {
             "https://andrewcog.gumroad.com/l/northstar-stl-preflight-pro-v1": ("moizv", 19.0),
@@ -659,14 +659,15 @@ class CustomerStaticTests(unittest.TestCase):
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
         item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-        self.assertEqual(item_list.get("numberOfItems"), 77)
-        self.assertEqual(len(item_list["itemListElement"]), 77)
+        self.assertEqual(item_list.get("numberOfItems"), 78)
+        self.assertEqual(len(item_list["itemListElement"]), 78)
         by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
         expected = {
             "https://andrewcog.gumroad.com/l/crucifix-atelier-vol1-chrome-steel": ("biwegz", 12.0),
             "https://andrewcog.gumroad.com/l/crucifix-atelier-vol2-cathedral-jewels": ("wzdhl", 12.0),
             "https://andrewcog.gumroad.com/l/crucifix-atelier-vol3-blacklight-visionary": ("iukkwh", 12.0),
             "https://andrewcog.gumroad.com/l/crucifix-atelier-complete-107-bundle": ("nnbvw", 29.0),
+            "https://andrewcog.gumroad.com/l/crucifix-atelier-wave04-solstice-originals": ("ytsjyr", 5.0),
         }
         for url, (sku, price) in expected.items():
             self.assertIn(url, store_html)
@@ -675,8 +676,8 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertEqual(float(by_url[url]["offers"]["price"]), price)
             self.assertEqual(by_url[url]["offers"]["availability"], "https://schema.org/InStock")
 
-        # Do not expose unverified Wave 04 Gumroad checkout URL before it is published live
-        self.assertNotIn("crucifix-atelier-wave04-solstice-originals", store_html)
+        # Wave 04 live checkout verified across store, solstice-originals gallery, and /links/
+        self.assertIn("https://andrewcog.gumroad.com/l/crucifix-atelier-wave04-solstice-originals", store_html)
 
         # Complete symmetrical 6-card shelf inside #crucifix-atelier-vault-shelf (never mixed into Comedy shelf)
         shelf_match = re.search(r'<section[^>]*id="crucifix-atelier-vault-shelf"[^>]*>(.*?)</section>', store_html, re.S)
@@ -702,6 +703,7 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn('href="/store/#crucifix-atelier-vault-shelf"', links_html)
         self.assertIn('href="/stickerforge/crucifix/"', links_html)
         self.assertIn("crucifix-atelier-complete-107-bundle?utm_source=northstarprime.net", links_html)
+        self.assertIn("crucifix-atelier-wave04-solstice-originals?utm_source=northstarprime.net", links_html)
 
         # Complete vault bar live across all 11 pack pages (10 core + Wave 04 Solstice Originals)
         for sub in ("", "biker-regal", "biker-regal-v02", "robot-ai", "holiday-pride", "precious-materials", "stained-glass-student-faith", "neon-blacklight", "shrimp-messiah", "visionary-symbols", "solstice-originals"):

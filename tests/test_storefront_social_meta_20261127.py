@@ -62,10 +62,23 @@ def test_tarot_and_sovereign_merch_meta_surface_direct_buy_paths():
         assert "Gumroad" in val
         assert "Deluxe Bundle" in val
 
-    merch_doc = _read("sovereign-merch/index.html")
+    # /sovereign-merch/ is now an intentional noindex takedown stub (replaced by /merch/).
+    stub_doc = _read("sovereign-merch/index.html")
+    assert _extract_meta(stub_doc, "name", "robots") == "noindex,follow"
+    stub_desc = _extract_meta(stub_doc, "name", "description")
+    assert "taken down" in stub_desc.lower()
+    assert "5 live Zazzle" not in stub_doc
+    stub_ld = _extract_page_ldjson(stub_doc, "WebPage")
+    assert stub_ld.get("url") == "https://northstarprime.net/sovereign-merch/"
+
+    # Live replacement storefront /merch/ surfaces direct Zazzle & DTG buy metadata.
+    merch_doc = _read("merch/index.html")
+    assert _extract_meta(merch_doc, "name", "robots") == "index,follow"
     for val in (
         _extract_meta(merch_doc, "name", "description"),
         _extract_meta(merch_doc, "property", "og:description"),
+        _extract_meta(merch_doc, "name", "twitter:description"),
         _extract_page_ldjson(merch_doc, "CollectionPage")["description"],
     ):
-        assert "5 live Zazzle" in val
+        assert "Zazzle" in val
+        assert "DTG" in val

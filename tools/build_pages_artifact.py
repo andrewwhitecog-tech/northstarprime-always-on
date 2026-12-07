@@ -34,7 +34,7 @@ PUBLISHED_LIMIT_BYTES = 1_000_000_000
 # so deploy-pages can finish under the 10-minute sync timeout (~500 MiB guard).
 RELEASE_GUARD_BYTES = 500_000_000
 GIT_BLOB_LIMIT_BYTES = 100_000_000
-SKIP_TOP_LEVEL = {".git", ".github", "output", "tools", "shots", "__pycache__", ".pytest_cache", ".playwright-cli", ".playwright", "little-light-media", "cookbook-media", "stickerforge-media", "PAGES_CAPACITY_BUDGET.json"}
+SKIP_TOP_LEVEL = {".git", ".github", "output", "tools", "tests", "shots", "__pycache__", ".pytest_cache", ".playwright-cli", ".playwright", "little-light-media", "cookbook-media", "stickerforge-media", "PAGES_CAPACITY_BUDGET.json", "BROKEN_LINKS_20261024.md", "deliver_phase7.py", "deliver_phase8.py"}
 TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".xml", ".txt", ".webmanifest"}
 
 RAW_STICKER_BASE = "https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/main/"
@@ -272,12 +272,17 @@ def rewrite_release_media_refs(raw: str, relative: Path, selected: set[str], com
     def replace(match):
         value = match.group("value")
         parsed = urlsplit(value)
-        if parsed.scheme or parsed.netloc or value.startswith(("#", "?", "//")):
+        is_first_party = (
+            parsed.scheme in {"http", "https"}
+            and parsed.netloc.lower() in {"northstarprime.net", "www.northstarprime.net"}
+        )
+        if ((parsed.scheme or parsed.netloc) and not is_first_party) or value.startswith(("#", "?", "//")):
             return match.group(0)
         path = unquote(parsed.path)
-        resolved = posixpath.normpath(path.lstrip("/") if path.startswith("/") else posixpath.join(relative.parent.as_posix(), path))
+        resolved = posixpath.normpath(path.lstrip("/") if (path.startswith("/") or is_first_party) else posixpath.join(relative.parent.as_posix(), path))
         dynamic_prefix = (
-            "/" in path and bool(path.strip("/.")) and resolved != "."
+            not is_first_party
+            and "/" in path and bool(path.strip("/.")) and resolved != "."
             and not Path(path).suffix
             and raw[match.end() + 1:].lstrip().startswith("+")
             and any(item.startswith(resolved) for item in selected)

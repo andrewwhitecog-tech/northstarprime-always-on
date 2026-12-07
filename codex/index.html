@@ -182,7 +182,14 @@
     .b-emerald { background: #003324; color: var(--emerald); border-color: var(--emerald); }
     .b-crimson { background: #3D0617; color: #FF7898; border-color: var(--crimson); }
 
-    .gallery-card { background: var(--surface-2); border: 1px solid var(--gold); border-radius: 16px; overflow: hidden; cursor: pointer; }
+    .gallery-card {
+      appearance: none; display: block; width: 100%; padding: 0; margin: 0; text-align: left;
+      font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--gold);
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+    }
+    .gallery-card:focus-visible, .tab-btn:focus-visible, .pill-btn:focus-visible {
+      outline: 3px solid var(--gold); outline-offset: 2px;
+    }
     .gallery-card img { width: 100%; height: 290px; object-fit: cover; display: block; border-bottom: 2px solid var(--magenta); }
     .gallery-meta { padding: 12px 14px; }
     .gallery-meta h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
@@ -451,20 +458,29 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 if (location.hash) activateTab(location.hash.replace(/^#/, ""));
 
 document.getElementById("galleryGrid").innerHTML = GALLERY_ITEMS.map(g => `
-  <div class="gallery-card" data-src="${esc(g.file)}" data-cap="${esc(g.title + ' — ' + g.note)}">
+  <button type="button" class="gallery-card" data-src="${esc(g.file)}" data-cap="${esc(g.title + ' — ' + g.note)}" aria-label="Zoom painting: ${esc(g.title)}">
     <img src="${esc(g.file)}" alt="${esc(g.title)}" loading="lazy">
     <div class="gallery-meta"><h3>${esc(g.title)}</h3><p>${esc(g.note)}</p></div>
-  </div>
+  </button>
 `).join("");
+let lastGalleryTrigger = null;
+function closeLightbox() {
+  document.getElementById("lightbox").classList.remove("open");
+  if (lastGalleryTrigger) { lastGalleryTrigger.focus(); lastGalleryTrigger = null; }
+}
 document.querySelectorAll(".gallery-card").forEach(card => {
   card.addEventListener("click", () => {
+    lastGalleryTrigger = card;
     document.getElementById("lbImg").src = card.dataset.src;
+    document.getElementById("lbImg").alt = card.dataset.cap;
     document.getElementById("lbCap").textContent = card.dataset.cap;
     document.getElementById("lightbox").classList.add("open");
+    document.getElementById("lbClose").focus();
   });
 });
-document.getElementById("lbClose").addEventListener("click", () => document.getElementById("lightbox").classList.remove("open"));
-document.getElementById("lightbox").addEventListener("click", e => { if (e.target.id === "lightbox") e.target.classList.remove("open"); });
+document.getElementById("lbClose").addEventListener("click", closeLightbox);
+document.getElementById("lightbox").addEventListener("click", e => { if (e.target.id === "lightbox") closeLightbox(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("lightbox").classList.contains("open")) closeLightbox(); });
 
 const entries = [];
 CODEX_DATA.wave2.forEach(w => entries.push({ bucket: "Original Coinages", word: w.word, script: w.script_alt !== w.word ? w.script_alt : "", lang: w.languages, len: w.metrics.raw_len, icnt: w.metrics.i_count, ipos: w.metrics.i_positions_1based, meaning: w.meaning, extra: w.etymology }));
@@ -507,29 +523,38 @@ renderLex();
 
 function isPrime(n) { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }
 function updateLab() {
-  const raw = document.getElementById("labWordInput").value;
-  const low = raw.toLowerCase();
-  const alpha = raw.replace(/[^A-Za-z]/g, "").toLowerCase();
+  const raw = document.getElementById("labWordInput").value.normalize("NFC");
+  const chars = Array.from(raw);
+  const letters = chars.filter(ch => /\p{L}/u.test(ch)).map(ch => ch.toLocaleLowerCase());
   const ipos = [];
-  for (let k = 0; k < low.length; k++) if (low[k] === "i") ipos.push(k + 1);
-  const pal = alpha.length > 0 && alpha === alpha.split("").reverse().join("");
-  const bookend = alpha.length === 13 && alpha[0] === "i" && alpha[alpha.length - 1] === "i";
+  for (let k = 0; k < chars.length; k++) if (chars[k].toLocaleLowerCase() === "i") ipos.push(k + 1);
+  const pal = letters.length > 0 && letters.join("") === [...letters].reverse().join("");
+  const bookend = letters.length === 13 && letters[0] === "i" && letters[letters.length - 1] === "i";
   document.getElementById("labBadges").innerHTML = [
-    `<span class="badge b-cyan">Raw Len: ${raw.length}</span>`,
-    `<span class="badge b-violet">Letters: ${alpha.length} ${isPrime(alpha.length) ? "(PRIME)" : ""}</span>`,
+    `<span class="badge b-cyan">Raw Len: ${chars.length}</span>`,
+    `<span class="badge b-violet">Letters: ${letters.length} ${isPrime(letters.length) ? "(PRIME)" : ""}</span>`,
     `<span class="badge b-magenta">'i' Count: ${ipos.length} ${ipos.length ? "@ [" + ipos.join(", ") + "]" : ""}</span>`,
     pal ? `<span class="badge b-lime">EXACT PALINDROME</span>` : `<span class="badge b-gold">Not Palindrome</span>`,
     bookend ? `<span class="badge b-emerald">TRUE 13-LETTER I···I BOOKEND</span>` : ""
   ].join("");
-  document.getElementById("labCharStrip").innerHTML = Array.from(raw).map((ch, idx) =>
-    `<div class="char-cell ${ch.toLowerCase() === 'i' ? 'is-i' : ''}"><span class="ch">${esc(ch === ' ' ? '·' : ch)}</span><span class="idx">${idx + 1}</span></div>`
+  document.getElementById("labCharStrip").innerHTML = chars.map((ch, idx) =>
+    `<div class="char-cell ${ch.toLocaleLowerCase() === 'i' ? 'is-i' : ''}"><span class="ch">${esc(ch === ' ' ? '·' : ch)}</span><span class="idx">${idx + 1}</span></div>`
   ).join("");
 }
 document.getElementById("labWordInput").addEventListener("input", updateLab);
 document.querySelectorAll("[data-preset]").forEach(btn => btn.addEventListener("click", () => { document.getElementById("labWordInput").value = btn.dataset.preset; updateLab(); }));
 updateLab();
 
-function freqMap(str) { const m = {}; for (const ch of str.toUpperCase()) if (ch >= "A" && ch <= "Z") m[ch] = (m[ch] || 0) + 1; return m; }
+function freqMap(str) {
+  const m = {};
+  for (const ch of str.normalize("NFC")) {
+    if (/\p{L}/u.test(ch)) {
+      const k = ch.toLocaleUpperCase();
+      m[k] = (m[k] || 0) + 1;
+    }
+  }
+  return m;
+}
 function updateAna() {
   const ma = freqMap(document.getElementById("anaLeft").value);
   const mb = freqMap(document.getElementById("anaRight").value);

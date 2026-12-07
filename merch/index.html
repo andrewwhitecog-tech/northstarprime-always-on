@@ -101,8 +101,9 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font
 
     .merch-finder {margin: 1.25rem 0; max-width: 44rem}
     .merch-finder label {display:block; margin-bottom:.4rem; font-weight:700}
-    .merch-finder input {width:100%; min-height:44px; padding:.6rem .8rem; font:inherit; color:inherit; background:#101018; border:1px solid #837a93; border-radius:.5rem}
-    .merch-finder input:focus-visible, .merch-finder a:focus-visible {outline:2px solid #ffd77a; outline-offset:2px}
+    .merch-finder input {width:100%; min-height:44px; padding:.6rem .8rem; font:inherit; color:inherit; background:var(--card); border:1px solid rgba(230,184,76,0.65); border-radius:.5rem}
+    .merch-finder input:focus-visible, .merch-finder a:focus-visible {outline:3px solid var(--cyan); outline-offset:3px}
+    @media (forced-colors:active){.merch-finder input{background:Field;color:FieldText;border:1px solid ButtonText}}
     .merch-finder ul {padding-left:1.25rem}
     .merch-finder a {display:inline-block; padding:.5rem 0; text-decoration:underline}
     .merch-finder [role=status]:empty {display:none}
@@ -559,11 +560,18 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font
   const results = document.getElementById('merch-matches');
   const status = document.getElementById('merch-count');
   const aliases = {cards:'card', ornaments:'ornament', hoodies:'hoodie', tees:'tee',
-    tshirt:'tee', tshirts:'tee', prints:'print'};
-  function tokens(text) {
-    return (text.toLowerCase().normalize('NFKD').replace(/t-shirts?/g, 'tee')
-      .match(/[a-z0-9]+/g) || []).map(word => aliases[word] || word);
+    tshirt:'tee', tshirts:'tee', prints:'print', garments:'garment', apparel:'garment'};
+  function tokens(text, forIndex) {
+    const norm = text.toLowerCase().normalize('NFKD')
+      .replace(/t-shirts?/g, 'tee')
+      .replace(/\b(nsa|capsule)[\s-]*(\d+)\b/g, '$1-$2');
+    return (norm.match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || []).flatMap(word => {
+      const m = word.match(/^(nsa|capsule)-(\d+)$/);
+      if (m) return forIndex ? [word, m[1]] : [word];
+      return word.split('-').map(part => aliases[part] || part);
+    });
   }
+  const heroTitle = document.getElementById('atelier-title')?.textContent || '';
   const products = [];
   for (const card of document.querySelectorAll('article.piece, article.zazzle-card')) {
     const heading = card.querySelector('h2, h4');
@@ -575,8 +583,14 @@ footer{border-top:1px solid var(--border);padding:24px 0;color:var(--muted);font
       card.id = 'merch-' + id[1];
     }
     const details = [...card.querySelectorAll('.sku-badge, .piece-imprint, .zazzle-date')];
-    const collection = card.closest('section.capsule-grid')?.getAttribute('aria-label') || '';
-    const words = tokens([heading.textContent, card.id, collection, ...details.map(el => el.textContent)].join(' '));
+    const section = card.closest('section');
+    let sub = card.parentElement?.previousElementSibling;
+    while (sub && !sub.matches('h3.zazzle-sub')) sub = sub.previousElementSibling;
+    const collection = card.classList.contains('piece')
+      ? [section?.getAttribute('aria-label') || '', heroTitle]
+      : ['Zazzle', section?.id === 'zazzle-holiday-merch' ? 'holiday merch' : '',
+         /vorath/i.test(sub?.textContent || '') ? 'VORATH' : ''];
+    const words = tokens([heading.textContent, card.id, ...collection, ...details.map(el => el.textContent)].join(' '), true);
     products.push({card, title:heading.textContent.trim(), words:new Set(words)});
   }
   if (!products.length) return;

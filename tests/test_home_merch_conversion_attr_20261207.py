@@ -1,4 +1,4 @@
-"""Regression tests for homepage social meta / paid price cue and /merch/ baseline UTMs (2026-12-07)."""
+"""Regression tests for homepage social meta / mixed-catalog copy and /merch/ baseline UTMs (2026-12-07)."""
 from __future__ import annotations
 
 import html as html_lib
@@ -14,7 +14,7 @@ def _extract_meta(doc: str, attr: str, key: str) -> str:
     return html_lib.unescape(m.group(1))
 
 
-def test_home_social_meta_and_paid_price_cue():
+def test_home_social_meta_and_mixed_catalog_copy():
     doc = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "\r" not in doc
     assert _extract_meta(doc, "property", "og:image:width") == "900"
@@ -24,8 +24,11 @@ def test_home_social_meta_and_paid_price_cue():
     assert _extract_meta(doc, "name", "twitter:description") == _extract_meta(doc, "property", "og:description")
     assert _extract_meta(doc, "name", "twitter:image") == _extract_meta(doc, "property", "og:image")
     assert _extract_meta(doc, "name", "twitter:image:alt") == _extract_meta(doc, "property", "og:image:alt")
-    assert "From $5" in doc
-    assert "start at $5" in doc
+    assert "Store &middot; Downloads, Merch &amp; Custom Services" in doc
+    assert "75+ Packs" not in doc
+    assert "75+ live digital books" not in doc
+    assert "From $5" not in doc
+    assert "Paid digital editions start at $5." not in doc
 
 
 def test_merch_gumroad_baseline_utm_attribution():

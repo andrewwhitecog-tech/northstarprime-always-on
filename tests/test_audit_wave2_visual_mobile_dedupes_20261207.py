@@ -47,6 +47,10 @@ def test_almanac_and_codex_mobile_clip_and_lightbox_src_fixed():
 def test_hire_clean_b2b_override_and_holidays_cutoff_alignment():
     hr = (ROOT / "hire" / "index.html").read_text(encoding="utf-8")
     assert 'id="nsp-institutional-clean-b2b"' in hr
+    assert "@media (prefers-color-scheme: dark)" in hr
+    assert "body.institutional .site-footer a:not(.wordmark)" in hr
+    assert "color: #1d4ed8 !important" in hr
+    assert "forced-colors: active" in hr
 
     hol = (ROOT / "holidays" / "index.html").read_text(encoding="utf-8")
     assert "Thu Dec 10" in hol

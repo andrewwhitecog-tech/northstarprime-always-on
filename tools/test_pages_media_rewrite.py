@@ -75,6 +75,23 @@ class MediaRewrite(unittest.TestCase):
    self.assertEqual(delivered,{**original,"src":base+actual_path.relative_to(ROOT.parent).as_posix()})
  def test_idempotent(self):
   out=self.rewrite("'audio/a.mp3'");self.assertEqual(self.rewrite(out),out)
+ def test_first_party_og_media_rewritten_and_canonical_kept(self):
+  og_selected={"gallery/vorath-dreams/assets/01-dreamer-s-drift.webp","literature/the-vorath-codex-vol1/frontispiece.webp"}
+  og='<meta property="og:image" content="https://northstarprime.net/gallery/vorath-dreams/assets/01-dreamer-s-drift.webp">'
+  canon='<link rel="canonical" href="https://northstarprime.net/gallery/vorath-dreams/">'
+  ext='<meta property="og:image" content="https://example.org/gallery/vorath-dreams/assets/01-dreamer-s-drift.webp">'
+  self.assertEqual(
+   m.rewrite_release_media_refs(og,Path("gallery/vorath-dreams/index.html"),og_selected,commit),
+   '<meta property="og:image" content="'+base+'gallery/vorath-dreams/assets/01-dreamer-s-drift.webp">')
+  self.assertEqual(m.rewrite_release_media_refs(canon,Path("gallery/vorath-dreams/index.html"),og_selected,commit),canon)
+  self.assertEqual(m.rewrite_release_media_refs(ext,Path("gallery/vorath-dreams/index.html"),og_selected,commit),ext)
+ def test_skip_top_level_excludes_dev_tests_and_scripts(self):
+  for forbidden in ("tests","deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md"):
+   self.assertIn(forbidden,m.SKIP_TOP_LEVEL)
+  selected={relative.as_posix() for _,relative in m.iter_source_files()}
+  self.assertFalse(any(p.startswith("tests/") for p in selected))
+  for f in ("deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md"):
+   self.assertNotIn(f,selected)
 
 class ReviewedArtRelease(unittest.TestCase):
  def test_actual_eighteen_source_bindings(self):

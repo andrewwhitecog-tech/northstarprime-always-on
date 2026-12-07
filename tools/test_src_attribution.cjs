@@ -46,7 +46,7 @@ assert.equal(mod.applySourceToHref("javascript:alert(1)", "facebook"), "javascri
 
 // 4. Verify real HTML pages all load nsp-src-attribution.js and have 0 bare Gumroad /l/ hrefs
 const root = path.join(__dirname, "..");
-for (const rel of ["index.html", "links/index.html", "store/index.html", "holidays/index.html"]) {
+for (const rel of ["index.html", "links/index.html", "store/index.html", "holidays/index.html", "merch/index.html"]) {
   const html = fs.readFileSync(path.join(root, rel), "utf8");
   if (rel === "links/index.html") {
     assert.ok(html.includes('nsp_src_channel') && html.includes('utm_content'), "links/index.html missing inline src attribution");

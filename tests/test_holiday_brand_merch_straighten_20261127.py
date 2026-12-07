@@ -48,11 +48,18 @@ def test_sovereign_merch_wires_live_zazzle_stickers():
         assert pid in html
 
 
-def test_brand_displays_3_imprint_architecture():
+def test_brand_displays_5_house_architecture():
     html = (ROOT / "brand" / "index.html").read_text(encoding="utf-8")
-    assert "NorthStar Underground" in html
-    assert "Infinite Drift Library" in html
-    assert "Sovereign Guild" in html
+    assert "Five Clear" in html
+    assert "NorthStar Prime" in html
+    assert "VORATH &amp; Interdimensional Network" in html
+    assert "RICH YN / NorthStar Atelier &amp; Crucifix Atelier" in html
+    assert "NorthStar Minecraft" in html
+    assert "RenalShield" in html
+    assert "Little Light Library" in html
+    assert "Sovereign Guild" not in html
+    assert "Infinite Drift" not in html
+    assert "Tactiboo" not in html
     assert 'href="/holidays/"' in html
     assert 'href="/merch/"' in html
     assert 'href="/store/"' in html

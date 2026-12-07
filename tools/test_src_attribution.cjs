@@ -145,7 +145,6 @@ const wiredBuyPages = [
   "stream-overlays/index.html",
   "tarot/index.html",
   "unc-v/index.html",
-  "vorath-x-icp-dark-carnival/index.html",
   "vorath2028/index.html"
 ];
 const scriptTag = '<script src="/static/front/nsp-src-attribution.js" defer></script>';

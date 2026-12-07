@@ -206,6 +206,10 @@ PAGES_OMIT_DOWNLOAD_NAMES = frozenset({
 # excluded from the curated Pages artifact).
 OMITTED_UNLINKED_ASSET_PREFIXES_2 = frozenset({
     ("parody-drop", "assets"),
+    ("vorath-x-kpop-demon-hunters", "assets"),
+    ("vorath-x-kpop-demon-hunters", "downloads"),
+    ("vorath-x-icp-dark-carnival", "assets"),
+    ("vorath-x-icp-dark-carnival", "downloads"),
     ("sovereign-merch", "assets"),
     ("assets", "holiday_allbrands_20261127"),
     ("assets", "holiday_waveknit_20261127"),

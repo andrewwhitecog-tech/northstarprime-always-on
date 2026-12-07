@@ -28,21 +28,24 @@ def verify_bullion():
         # 3. Essential Elements
         required_tokens = [
             "Julian Sterling",
-            "The Silver Standard",
+            "NorthStar Assay Lab",
+            "Not Financial, Investment, or Tax Advice",
             "updateCalculations",
             "spotPrice",
             "coinType",
             "totalTroyOz",
             "fairOfferRange",
             "lowballThreshold",
-            "show_title_card.jpg",
             "silver_anchor_host.jpg",
             "bullion_motion_macro.jpg"
         ]
         for token in required_tokens:
             if token not in content:
                 errors.append(f"Missing required token in bullion/index.html: '{token}'")
-        print("[PASS] All required UI tokens and calculator functions present")
+        for forbidden in ("1099-b", "C:\\Users\\andre", "legal tender guarantee"):
+            if forbidden.lower() in content.lower():
+                errors.append(f"Forbidden token in bullion/index.html: {forbidden!r}")
+        print("[PASS] All required UI tokens, disclaimer, and hygiene checks present")
 
     # 4. Image Assets on Disk
     required_images = [

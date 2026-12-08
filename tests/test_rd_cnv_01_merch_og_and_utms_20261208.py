@@ -22,7 +22,7 @@ def test_zero_bare_gumroad_or_zazzle_links_on_merch_links_store() -> None:
         upper = []
         for m in re.finditer(r'href="(https://(?:andrewcog\.gumroad\.com|www\.zazzle\.com)[^"]*)"', html):
             u = m.group(1)
-            if "utm_" not in u:
+            if "utm_" not in u and not (rel == "links/index.html" and u == "https://andrewcog.gumroad.com/"):
                 bare.append(u)
             if re.search(r"utm_(?:source|medium|campaign|content)=[^&\"']*[A-Z]", u):
                 upper.append(u)

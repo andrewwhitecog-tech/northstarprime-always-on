@@ -12,16 +12,26 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_store_wires_live_tax_studio_and_winter_arc_logbook() -> None:
     html = (REPO_ROOT / "store" / "index.html").read_text(encoding="utf-8")
 
-    # Visible cards with exact live URLs, UTMs, prices, and honest disclosures
-    assert 'id="card-freelancer-cashflow-2027"' in html
-    assert 'href="https://andrewcog.gumroad.com/l/xjprny?utm_source=northstarprime.net&amp;utm_medium=store_page&amp;utm_campaign=storefront_2026"' in html
-    assert "$192,300" in html
-    assert "not tax or accounting advice" in html
+    # Visible cards with exact live URLs, UTMs, prices, AI lines, and honest disclosures
+    tax_m = re.search(r'<a class="card" id="card-freelancer-cashflow-2027".*?</a>', html, re.S)
+    assert tax_m is not None
+    tax_card = tax_m.group(0)
+    assert 'href="https://andrewcog.gumroad.com/l/xjprny?utm_source=northstarprime.net&amp;utm_medium=store_page&amp;utm_campaign=storefront_2026"' in tax_card
+    assert "USD $24" in tax_card
+    assert "$192,300" in tax_card
+    assert "not tax or accounting advice" in tax_card
+    assert "AI-assisted code" in tax_card and "AI-generated cover art" in tax_card
+    assert "24K gold" not in tax_card
 
-    assert 'id="card-winter-arc-logbook-2027"' in html
-    assert 'href="https://www.amazon.com/dp/B0HV6Z8Y1C"' in html
-    assert "$11.99" in html
-    assert "non-medical" in html
+    arc_m = re.search(r'<a class="card" id="card-winter-arc-logbook-2027".*?</a>', html, re.S)
+    assert arc_m is not None
+    arc_card = arc_m.group(0)
+    assert 'href="https://www.amazon.com/dp/B0HV6Z8Y1C"' in arc_card
+    assert "USD $11.99" in arc_card
+    assert "non-medical" in arc_card
+    assert "AI-generated cover art" in arc_card and "AI-assisted layout" in arc_card
+    assert "24K gold" not in arc_card
+    assert "gold-toned" in arc_card
 
     # Cover WebP assets exist at exact 1280x720
     for rel in (
@@ -42,7 +52,9 @@ def test_store_wires_live_tax_studio_and_winter_arc_logbook() -> None:
     tax = by_url["https://andrewcog.gumroad.com/l/xjprny"]
     assert tax["sku"] == "xjprny"
     assert tax["offers"]["price"] == 24.0
+    assert "AI-assisted code" in tax["description"]
 
     kdp = by_url["https://www.amazon.com/dp/B0HV6Z8Y1C"]
     assert kdp["sku"] == "B0HV6Z8Y1C"
     assert kdp["offers"]["price"] == 11.99
+    assert "AI-generated cover art" in kdp["description"]

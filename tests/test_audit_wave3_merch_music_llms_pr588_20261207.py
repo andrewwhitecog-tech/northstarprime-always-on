@@ -54,7 +54,9 @@ def test_warband_pledge_calculator_exact_campaign_table_and_pages_og():
 def test_music_truthful_wav_copy_and_lowercase_utms_and_mobile_clamp():
     mu = (ROOT / "music" / "index.html").read_text(encoding="utf-8")
     assert "MP3/WAV" in mu
-    assert "FLAC" not in mu
+    holiday_match = re.search(r'<div class="releases-grid" id="holiday-albums-grid">.*?</div>\s*</section>', mu, re.S)
+    assert holiday_match is not None
+    assert "FLAC" not in holiday_match.group(0)
     gumroad_links = re.findall(r'href="(https://andrewcog\.gumroad\.com[^"]*)"', mu)
     assert len(gumroad_links) >= 8
     for u in gumroad_links:

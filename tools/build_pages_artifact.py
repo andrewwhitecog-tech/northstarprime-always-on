@@ -34,7 +34,18 @@ PUBLISHED_LIMIT_BYTES = 1_000_000_000
 # so deploy-pages can finish under the 10-minute sync timeout (~500 MiB guard).
 RELEASE_GUARD_BYTES = 500_000_000
 GIT_BLOB_LIMIT_BYTES = 100_000_000
-SKIP_TOP_LEVEL = {".git", ".github", "output", "tools", "tests", "shots", "__pycache__", ".pytest_cache", ".playwright-cli", ".playwright", "little-light-media", "cookbook-media", "stickerforge-media", "PAGES_CAPACITY_BUDGET.json", "BROKEN_LINKS_20261024.md", "deliver_phase7.py", "deliver_phase8.py"}
+SKIP_TOP_LEVEL = {
+    ".git", ".github", "output", "tools", "tests", "shots", "__pycache__",
+    ".pytest_cache", ".playwright-cli", ".playwright",
+    "little-light-media", "cookbook-media", "stickerforge-media",
+    "PAGES_CAPACITY_BUDGET.json", "BROKEN_LINKS_20261024.md",
+    "deliver_phase7.py", "deliver_phase8.py",
+    "README.md", "DESIGN.md", "ROUTE_MANIFEST.md",
+    "ARCADE_ROUTE_PROVENANCE.md", "SERVICES_ROUTE_PROVENANCE.md",
+    "HOME_FREEZE_MANIFEST.json", "ARCADE_FREEZE_MANIFEST.json",
+    "HIRE_FREEZE_MANIFEST.json", "IDR_FREEZE_MANIFEST.json",
+    "SERVICES_FREEZE_MANIFEST.json", "HARM_REDUCTION_FREEZE_MANIFEST.json",
+}
 TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".xml", ".txt", ".webmanifest"}
 
 RAW_STICKER_BASE = "https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/main/"

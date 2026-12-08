@@ -86,12 +86,20 @@ class MediaRewrite(unittest.TestCase):
   self.assertEqual(m.rewrite_release_media_refs(canon,Path("gallery/vorath-dreams/index.html"),og_selected,commit),canon)
   self.assertEqual(m.rewrite_release_media_refs(ext,Path("gallery/vorath-dreams/index.html"),og_selected,commit),ext)
  def test_skip_top_level_excludes_dev_tests_and_scripts(self):
-  for forbidden in ("tests","deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md"):
+  for forbidden in (
+   "tests","deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md",
+   "README.md","DESIGN.md","ROUTE_MANIFEST.md","ARCADE_ROUTE_PROVENANCE.md",
+   "SERVICES_ROUTE_PROVENANCE.md","HOME_FREEZE_MANIFEST.json","ARCADE_FREEZE_MANIFEST.json",
+   "HIRE_FREEZE_MANIFEST.json","IDR_FREEZE_MANIFEST.json","SERVICES_FREEZE_MANIFEST.json",
+   "HARM_REDUCTION_FREEZE_MANIFEST.json",
+  ):
    self.assertIn(forbidden,m.SKIP_TOP_LEVEL)
   selected={relative.as_posix() for _,relative in m.iter_source_files()}
   self.assertFalse(any(p.startswith("tests/") for p in selected))
-  for f in ("deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md"):
+  for f in ("deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md","README.md","DESIGN.md","HOME_FREEZE_MANIFEST.json","ARCADE_FREEZE_MANIFEST.json"):
    self.assertNotIn(f,selected)
+  for required in ("CHRONOSPHERE_RELEASE_MANIFEST.json","SIDE_STREET_RELEASE_MANIFEST.json"):
+   self.assertIn(required,selected)
 
 class ReviewedArtRelease(unittest.TestCase):
  def test_actual_eighteen_source_bindings(self):

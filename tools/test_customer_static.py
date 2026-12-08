@@ -714,12 +714,12 @@ class CustomerStaticTests(unittest.TestCase):
     def test_merch_social_share_meta_tags(self):
         repo_root = Path(__file__).resolve().parents[1]
         merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
-        og_img = "https://northstarprime.net/merch/assets/zazzle/orn_v2_01_lauscha_golden_eye_og_1200x630.webp"
-        self.assertTrue((repo_root / "merch" / "assets" / "zazzle" / "orn_v2_01_lauscha_golden_eye_og_1200x630.webp").is_file())
+        og_img = "https://northstarprime.net/static/og/merch-1376x720.jpg"
+        self.assertTrue((repo_root / "static" / "og" / "merch-1376x720.jpg").is_file())
         self.assertIn(f'<meta property="og:image" content="{og_img}">', merch_html)
-        self.assertIn('<meta property="og:image:type" content="image/webp">', merch_html)
-        self.assertIn('<meta property="og:image:width" content="1200">', merch_html)
-        self.assertIn('<meta property="og:image:height" content="630">', merch_html)
+        self.assertIn('<meta property="og:image:type" content="image/jpeg">', merch_html)
+        self.assertIn('<meta property="og:image:width" content="1376">', merch_html)
+        self.assertIn('<meta property="og:image:height" content="720">', merch_html)
         self.assertIn('<meta property="og:image:alt" content="', merch_html)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', merch_html)
         self.assertIn('<meta name="twitter:title" content="', merch_html)

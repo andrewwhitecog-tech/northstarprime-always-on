@@ -69,7 +69,7 @@ def test_merch_compact_mobile_nav_and_zero_square1_jargon():
     assert "Rebuilt from Square 1" not in me
     assert "Capsule 01 Lookbook" in me
     assert "nav.links{flex-wrap:nowrap;overflow-x:auto" in me
-    assert 'property="og:image" content="https://northstarprime.net/merch/assets/zazzle/orn_v2_01_lauscha_golden_eye.webp"' in me
+    assert 'property="og:image" content="https://northstarprime.net/static/og/merch-1376x720.jpg"' in me
 
 
 def test_realm_and_minecraft_byte_identical_no_thanksgiving_7_datapacks_and_crossplay_consistent():

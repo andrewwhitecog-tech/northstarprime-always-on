@@ -9,10 +9,16 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 def test_merch_og_and_twitter_use_ornament_hero() -> None:
     html = (REPO_ROOT / "merch" / "index.html").read_text(encoding="utf-8")
-    assert 'property="og:image" content="https://northstarprime.net/merch/assets/zazzle/orn_v2_01_lauscha_golden_eye_og_1200x630.webp"' in html
-    assert 'name="twitter:image" content="https://northstarprime.net/merch/assets/zazzle/orn_v2_01_lauscha_golden_eye_og_1200x630.webp"' in html
+    assert 'property="og:image" content="https://northstarprime.net/static/og/merch-1376x720.jpg"' in html
+    assert 'property="og:image:width" content="1376"' in html
+    assert 'property="og:image:height" content="720"' in html
+    assert 'name="twitter:image" content="https://northstarprime.net/static/og/merch-1376x720.jpg"' in html
     assert 'name="twitter:card" content="summary_large_image"' in html
-    assert (REPO_ROOT / "merch" / "assets" / "zazzle" / "orn_v2_01_lauscha_golden_eye_og_1200x630.webp").exists()
+    og_file = REPO_ROOT / "static" / "og" / "merch-1376x720.jpg"
+    assert og_file.exists()
+    from PIL import Image
+    with Image.open(og_file) as im:
+        assert im.size == (1376, 720)
 
 
 def test_zero_bare_gumroad_or_zazzle_links_on_merch_links_store() -> None:

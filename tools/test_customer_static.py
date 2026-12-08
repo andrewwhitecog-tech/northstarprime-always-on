@@ -168,7 +168,7 @@ class CustomerStaticTests(unittest.TestCase):
         merch_path = root / "merch" / "index.html"
         merch_html = merch_path.read_text(encoding="utf-8")
         lookbook = home.read_page(root / "3d-prints" / "index.html")
-        self.assertIn("Square 1", merch_html)
+        self.assertIn("NorthStar Atelier", merch_html)
         self.assertIn("Capsule 01", merch_html)
         for sku in ("NSA-01", "NSA-02", "NSA-03", "NSA-04"):
             self.assertIn(sku, merch_html)

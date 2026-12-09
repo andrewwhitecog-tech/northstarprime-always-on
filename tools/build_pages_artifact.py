@@ -228,6 +228,9 @@ OMITTED_UNLINKED_ASSET_PREFIXES_2 = frozenset({
     ("assets", "rich_yn_elevated_20261129"),
     ("assets", "rich_yn_mockups_20261125"),
     ("assets", "rich_yn_trap_20261129"),
+    ("mature", "qa"),
+    ("mature", "qa_chromatic_heat"),
+    ("mature", "qa_neon_swears"),
 })
 OMITTED_UNLINKED_ASSET_PREFIXES_3 = frozenset({
     ("static", "campaigns", "social_202610"),
@@ -400,6 +403,10 @@ SUPERSEDED_BY_WEBP = frozenset({
     "static/mystery_school/images/01_MYSTERY_SCHOOL_GRAND_PORTAL.jpg",
     "static/mystery_school/images/02_STARE_INTO_THE_VOID_CHAMBER.jpg",
     "static/mystery_school/images/04_THE_GARDEN_OF_STILLNESS.jpg",
+    # Dec 8 2026 (Audit Wave 5): verified zero-reference exact duplicates kept in git.
+    "static/action_captures/NorthStar_Chrono_Defender_Xbox360_Hero.jpg",
+    "static/drops/comfy_lotus_orb_owl.png",
+    "warband/seventh_veil/03_refraction_convergence_diorama.jpg",
 })
 
 

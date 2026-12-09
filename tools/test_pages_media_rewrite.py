@@ -445,16 +445,26 @@ class IncludedGameAssetRewrite(unittest.TestCase):
    "assets/rich_yn_mockups_20261125/example.webp",
    "assets/rich_yn_trap_20261129/example.webp",
    "static/campaigns/social_202610/example.jpg",
+   "mature/qa/desktop_02_confirmed.png",
+   "mature/qa_chromatic_heat/desktop_02_confirmed.png",
+   "mature/qa_neon_swears/desktop_02_confirmed.png",
   ):
    self.assertTrue(m.omit_unlinked_pages_payload(Path(rel)), rel)
   for live_rel in (
    "parody-drop/index.html",
    "sovereign-merch/index.html",
+   "mature/index.html",
    "assets/merch_gallery/example.webp",
    "assets/merch_mockups_20261123/01_comedy_vault_laptop_walnut_desk.webp",
    "merch/assets/NSA-02_rich_yn_vault_tapestry_hoodie_front.webp",
    "static/campaigns/renalshield/qr_renalshield.png",
   ):
    self.assertFalse(m.omit_unlinked_pages_payload(Path(live_rel)), live_rel)
+  for dup_rel in (
+   "static/action_captures/NorthStar_Chrono_Defender_Xbox360_Hero.jpg",
+   "static/drops/comfy_lotus_orb_owl.png",
+   "warband/seventh_veil/03_refraction_convergence_diorama.jpg",
+  ):
+   self.assertIn(dup_rel, m.SUPERSEDED_BY_WEBP)
 
 if __name__=="__main__":unittest.main()

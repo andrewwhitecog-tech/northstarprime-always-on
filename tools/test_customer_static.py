@@ -397,7 +397,7 @@ class CustomerStaticTests(unittest.TestCase):
 
         oracle_html = (repo_root / "oracle" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("die-cut sticker sheets and 8×10 prints", oracle_html)
-        self.assertIn("8 six-up kiss-cut sticker sheets (48 stickers)", oracle_html)
+        self.assertIn("8 six-up print-and-cut sticker sheets (48 stickers: 45 designs + 3 repeats)", oracle_html)
 
         llms_txt = (repo_root / "llms.txt").read_text(encoding="utf-8")
         self.assertNotIn("Direct ZIP", llms_txt)

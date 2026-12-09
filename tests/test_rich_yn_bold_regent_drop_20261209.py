@@ -161,9 +161,11 @@ def test_rich_yn_bold_regent_hero_and_truth_disclosures():
     html = (ROOT / "rich-yn" / "index.html").read_text(encoding="utf-8")
     low = html.lower()
     assert "deadpan cul-de-sac opulence. zero beige, zero apologies." in low
-    assert "gildan 18500" in low and "bella + canvas 3001" in low
+    # The NSA-03 Bella + Canvas tee was unpublished on Gumroad 2026-12-08; the hub now sells the hoodie only.
+    assert "gildan 18500" in low and "nsa-03" not in low
     assert "nicaragua" in low and "not thread-embroidered" in low
-    assert "composite studio mockup" in low and "us addresses only" in low
+    # The only composite mockup on this page was the NSA-03 tee; the hoodie uses official Printful renders.
+    assert "official printful mockup generator api render" in low and "us addresses only" in low
     assert "/games/rich-yn-drift/" in html
     assert 'id="w2-ryn-heading"' in html
     assert 'id="rich-yn-bold-regent-vault"' in html

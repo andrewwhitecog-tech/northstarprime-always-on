@@ -35,7 +35,9 @@ def test_merch_gumroad_baseline_utm_attribution():
     doc = (ROOT / "merch" / "index.html").read_text(encoding="utf-8")
     assert "\r" not in doc
     gumroad_hrefs = re.findall(r'href="(https://andrewcog\.gumroad\.com/l/[^"]+)"', doc)
-    assert len(gumroad_hrefs) == 4
+    # NSA-03 and NSA-04 tees were unpublished on Gumroad 2026-12-08; only the two hoodies stay linked.
+    assert len(gumroad_hrefs) == 2
+    assert not any("/l/nsa-03" in h or "/l/nsa-04" in h for h in gumroad_hrefs)
     for href in gumroad_hrefs:
         assert "utm_source=northstarprime.net" in href
         assert "utm_medium=merch_page" in href

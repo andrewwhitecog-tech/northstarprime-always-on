@@ -56,8 +56,8 @@ def test_creator_tool_vault_jsonld_itemlist_exact_count_and_schema() -> None:
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
     entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 90
-    assert [e["position"] for e in entries] == list(range(1, 91))
+    assert item_list["numberOfItems"] == len(entries) == 91
+    assert [e["position"] for e in entries] == list(range(1, 92))
     urls = [e["item"]["url"] for e in entries]
     assert len(urls) == len(set(urls)), "Duplicate product URLs in JSON-LD ItemList"
 

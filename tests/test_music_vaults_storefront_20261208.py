@@ -1,4 +1,4 @@
-"""Regression & Playwright mobile/forced-colors tests for the 3 live 2026 IDR Gumroad Music Vaults."""
+"""Regression & Playwright mobile/forced-colors tests for the 4 live 2026 IDR Gumroad Music Vaults."""
 from __future__ import annotations
 
 import functools
@@ -38,6 +38,14 @@ VAULTS = [
         "card-idr-uncle-vorath-vault-2026",
         "vault-card-uncle-vorath",
     ),
+    (
+        "https://andrewcog.gumroad.com/l/idr-creator-instrumental-pack-2026",
+        "trheln",
+        19.0,
+        "static/front/store/idr-creator-instrumental-pack-2026-cover.webp",
+        "card-idr-creator-instrumental-pack-2026",
+        "vault-card-creator-instrumental",
+    ),
 ]
 
 
@@ -71,7 +79,8 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
 
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 90
+    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 91
+    assert [e["position"] for e in item_list["itemListElement"]] == list(range(1, 92))
     by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
 
     for url, sku, price, cover_rel, store_cid, music_cid in VAULTS:
@@ -105,7 +114,15 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
     assert "78+ NorthStar Prime" not in store_html
     assert "85+ NorthStar Prime" in store_html
 
-    # Held vaults (VAULT-03 stream-safe & VAULT-04 idr-vocal-sessions-box-2026 / idr-clean-vocal-sessions-2026) stay excluded
+    # VAULT-03 Creator Instrumental Pack honest license, choir texture & Content ID disclosures
+    for page_name, html in (("music", music_html), ("store", store_html)):
+        low = html.lower()
+        assert "seven include wordless choir or voice textures" in low, f"{page_name} missing VAULT-03 choir disclosure"
+        assert "not registered with youtube content id" in low, f"{page_name} missing VAULT-03 Content ID note"
+        assert "perpetual creator background-music license" in low, f"{page_name} missing VAULT-03 license summary"
+        assert "creator_license.txt" in low, f"{page_name} missing CREATOR_LICENSE.txt reference"
+
+    # Retired stream-safe slug & held VAULT-04 stay excluded
     for held in (
         "stream-safe",
         "vocal-sessions",

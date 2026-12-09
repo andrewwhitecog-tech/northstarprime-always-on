@@ -93,8 +93,8 @@ def test_rich_yn_vault_wired_on_store_and_jsonld():
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
     entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 90
-    assert [e["position"] for e in entries] == list(range(1, 91))
+    assert item_list["numberOfItems"] == len(entries) == 91
+    assert [e["position"] for e in entries] == list(range(1, 92))
     urls = [e["item"]["url"] for e in entries]
     assert len(urls) == len(set(urls)), "Duplicate product URLs in ItemList"
 
@@ -104,6 +104,7 @@ def test_rich_yn_vault_wired_on_store_and_jsonld():
         "https://andrewcog.gumroad.com/l/ifqgib",
         "https://andrewcog.gumroad.com/l/vorath-celestial-astrolabe-solstice-vault",
         "https://andrewcog.gumroad.com/l/ahfns",
+        "https://andrewcog.gumroad.com/l/trheln",
     ):
         assert existing_url in by_url
 

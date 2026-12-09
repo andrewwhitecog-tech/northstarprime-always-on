@@ -268,7 +268,7 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
                 "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/stack-guardian-public-v1.0.0",
             ],
             (
-                "mit licensed",
+                "all rights reserved — free to download & play",
                 "12-block multiplayer proximity guard",
                 "ai-assisted",
                 "not an official minecraft product. not approved by or associated with mojang or microsoft.",

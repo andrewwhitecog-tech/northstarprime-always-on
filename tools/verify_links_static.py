@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "links" / "index.html"
 HOME = ROOT / "index.html"
 EXPECTED = (
+    "https://open.spotify.com/artist/3wXSg9ZVfnx8VLCaLFUtqm",
+    "https://soundcloud.com/northstarprimenet",
     "https://www.tiktok.com/@northstarprimenet",
     "https://www.youtube.com/@northstarprimenet",
     "https://www.instagram.com/northstarprimenet/",

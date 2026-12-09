@@ -71,7 +71,7 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
 
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) >= 84
+    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 85
     by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
 
     for url, sku, price, cover_rel, store_cid, music_cid in VAULTS:
@@ -103,7 +103,7 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
 
     # Store meta / OG / JSON-LD count updated past stale 78+
     assert "78+ NorthStar Prime" not in store_html
-    assert "84+ NorthStar Prime" in store_html
+    assert "85+ NorthStar Prime" in store_html
 
     # Held vaults (VAULT-03 stream-safe & VAULT-04 idr-vocal-sessions-box-2026 / idr-clean-vocal-sessions-2026) stay excluded
     for held in (

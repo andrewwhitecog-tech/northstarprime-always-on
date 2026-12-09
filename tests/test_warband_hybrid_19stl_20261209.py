@@ -63,6 +63,10 @@ def test_warband_hybrid_assets_and_copy_truthfulness():
         assert "C04_Umbral_Hex_Coven_Void_Matriarch_32mm.stl" in names
         assert "COMMUNITY_BETA_PRINTER_README.txt" in names
         assert "BACKER_POD_AND_PRINTING_GUIDE.md" in names
+        readme = z.read("COMMUNITY_BETA_PRINTER_README.txt").decode("utf-8")
+        assert "19-STL Hybrid Vault" in readme
+        assert "10-STL Hybrid Vault" not in readme
+        assert "refraction-the-five-covenants-occult-sci-fi-skirmish-zine" not in readme
 
 
 def test_warband_hybrid_calculator_images_and_responsive_320_390_1280(base_url):

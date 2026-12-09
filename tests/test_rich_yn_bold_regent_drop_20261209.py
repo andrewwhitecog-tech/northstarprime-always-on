@@ -104,7 +104,7 @@ def test_rich_yn_vault_wired_on_store_and_jsonld():
         "https://andrewcog.gumroad.com/l/ifqgib",
         "https://andrewcog.gumroad.com/l/vorath-celestial-astrolabe-solstice-vault",
         "https://andrewcog.gumroad.com/l/ahfns",
-        "https://andrewcog.gumroad.com/l/trheln",
+        "https://andrewcog.gumroad.com/l/idr-creator-instrumental-pack-2026",
     ):
         assert existing_url in by_url
 

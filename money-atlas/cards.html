@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>24 Sovereign Collector Cards — Interactive 3D Foil Vault | The Money Atlas</title>
+  <meta name="description" content="Flip and inspect all 24 bespoke hand-painted Sovereign Collector Cards in 3D with holographic gold foil tilt — pitch-black obsidian fronts and 24K gold guilloche backs covering money secrets, material physics, myths, and scam defense.">
+  <link rel="canonical" href="https://northstarprime.net/money-atlas/cards.html">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NorthStar Prime">
+  <meta property="og:title" content="24 Sovereign Collector Cards — Interactive 3D Foil Vault">
+  <meta property="og:description" content="Tap any of the 24 bespoke hand-painted cards to flip to its 24K gold guilloche answer back, shuffle the deck, and test your money mastery.">
+  <meta property="og:url" content="https://northstarprime.net/money-atlas/cards.html">
+  <meta property="og:image" content="https://northstarprime.net/money-atlas/og-money-atlas-1376x720.jpg">
+  <meta property="og:image:width" content="1376">
+  <meta property="og:image:height" content="720">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://northstarprime.net/money-atlas/og-money-atlas-1376x720.jpg">
+  <meta name="theme-color" content="#050508">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/front-door.css">
+  <link rel="stylesheet" href="/money-atlas/money-atlas.css">
+  <style>
+    .cv-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 0.65rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid #1E3A8A;
+    }
+    .cv-filters { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .cv-pill {
+      padding: 0.45rem 0.85rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      cursor: pointer; background: #050508; color: #CCF6FF; border: 1.5px solid #1E3A8A;
+      transition: all 0.15s ease;
+    }
+    .cv-pill:hover { border-color: #FFD700; color: #FFFFFF; }
+    .cv-pill.active { background: #FFD700; color: #050508; border-color: #FFFFFF; }
+
+    .cv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 1.15rem;
+    }
+    .cv-slot { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    /* 3D FOIL CARD SCENE */
+    .cv-scene {
+      perspective: 1400px;
+      width: 100%;
+      aspect-ratio: 513 / 675;
+      cursor: pointer;
+      outline: none;
+    }
+    .cv-scene:focus-visible { outline: 3px solid #00F0FF; outline-offset: 4px; border-radius: 16px; }
+
+    .cv-tilt {
+      width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+      will-change: transform;
+    }
+    .cv-card {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 15px;
+    }
+    .cv-card.flipped { transform: rotateY(180deg); }
+
+    .cv-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 15px; overflow: hidden;
+      background: #050508;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 0 1.5px rgba(255, 215, 0, 0.45);
+    }
+    .cv-face img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .cv-face-back { transform: rotateY(180deg); }
+
+    /* HOLOGRAPHIC FOIL SHEEN OVERLAY */
+    .cv-sheen {
+      position: absolute; inset: 0; pointer-events: none; border-radius: 15px;
+      opacity: 0; transition: opacity 0.22s ease; mix-blend-mode: screen;
+      background:
+        radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 245, 190, 0.34) 0%, rgba(0, 240, 255, 0.16) 28%, rgba(255, 30, 142, 0.12) 52%, transparent 74%),
+        linear-gradient(125deg, transparent 20%, rgba(255, 215, 0, 0.2) 45%, rgba(0, 240, 255, 0.18) 55%, transparent 80%);
+    }
+    .cv-scene:hover .cv-sheen, .cv-scene:focus-visible .cv-sheen { opacity: 1; }
+    .cv-slot.mastered .cv-face { box-shadow: 0 10px 28px rgba(0, 230, 118, 0.28), 0 0 0 2px #00E676; }
+
+    .cv-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;
+    }
+    .cv-mini-btn {
+      flex: 1; padding: 0.38rem 0.5rem; border-radius: 9px; font-size: 0.73rem; font-weight: 800;
+      cursor: pointer; background: #090E24; color: #CCF6FF; border: 1px solid #1E3A8A;
+      transition: all 0.14s ease;
+    }
+    .cv-mini-btn:hover { border-color: #00F0FF; color: #FFFFFF; }
+    .cv-mini-btn.done { background: #00E676; color: #050508; border-color: #A8FF00; }
+
+    /* LIGHTBOX INSPECTOR */
+    .cv-modal {
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(5, 5, 8, 0.94);
+      display: none; align-items: center; justify-content: center;
+      padding: 1rem;
+    }
+    .cv-modal.open { display: flex; }
+    .cv-modal-inner {
+      width: 100%; max-width: 470px; display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
+    }
+    .cv-modal-scene { width: min(86vw, 410px); aspect-ratio: 513 / 675; }
+    .cv-modal-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; width: 100%; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cv-tilt, .cv-card, .cv-sheen { transition: none !important; }
+    }
+    @media (forced-colors: active) {
+      .cv-pill, .cv-mini-btn { background: ButtonFace !important; color: ButtonText !important; border: 1px solid ButtonText !important; }
+      .cv-sheen { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="ma-skip" href="#main">Skip to 3D Collector Card Vault</a>
+  <div class="ma-prism" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <img src="/static/front/nsp_signal_eye_v15.webp" width="720" height="720" alt="">
+        <span>NorthStar Prime</span>
+      </a>
+      <nav class="menu" aria-label="Primary">
+        <a href="/money-atlas/">Money Atlas Hub</a>
+        <a href="/money-atlas/atlas.html">Interactive Atlas</a>
+        <a href="/money-atlas/island-mint.html">Island Mint Game</a>
+        <a href="/education/">Commons</a>
+        <a href="/">Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="ma-wrap">
+    <section class="ma-panel" style="border-color:#FFD700;">
+      <div class="ma-pills">
+        <span class="ma-pill ma-pill-gold">24 BESPOKE HAND-PAINTED CARDS</span>
+        <span class="ma-pill ma-pill-cyan">3D HOLOGRAPHIC FOIL FLIP</span>
+        <span id="masteryPill" class="ma-pill ma-pill-emerald">MASTERED: 0 / 24</span>
+      </div>
+      <h1 class="ma-h1">Sovereign Collector <span style="color:#FFD700;">3D Card Vault</span></h1>
+      <p class="ma-lead" style="margin-bottom:0.85rem;">Tap or click any hand-painted card to flip it in 3D onto its <strong>pitch-black &amp; 24K gold guilloché</strong> answer back. Tilt across cards for foil shimmer, shuffle for study mode, or open full-size 3D inspection.</p>
+
+      <div class="ma-actions">
+        <button id="btnShuffle" type="button" class="ma-btn ma-btn-cyan">Shuffle Deck</button>
+        <button id="btnFlipAll" type="button" class="ma-btn ma-btn-gold">Flip All Cards</button>
+        <button id="btnReset" type="button" class="ma-btn ma-btn-ghost">Reset Progress</button>
+        <a class="ma-btn ma-btn-magenta" href="/money-atlas/downloads/THE_MONEY_ATLAS_24_FLASHCARDS.pdf" download>Download 8-Sheet Duplex PDF &darr;</a>
+      </div>
+
+      <div class="cv-toolbar">
+        <div class="cv-filters" id="filterBar" role="toolbar" aria-label="Filter cards by suit">
+          <button type="button" data-suit="all" class="cv-pill active" aria-pressed="true">All 24 Cards</button>
+          <button type="button" data-suit="secret" class="cv-pill" aria-pressed="false">Hidden Secrets (6)</button>
+          <button type="button" data-suit="material" class="cv-pill" aria-pressed="false">Material Science (6)</button>
+          <button type="button" data-suit="myth" class="cv-pill" aria-pressed="false">Myths &amp; Wealth (8)</button>
+          <button type="button" data-suit="scam" class="cv-pill" aria-pressed="false">Scam X-Ray (4)</button>
+        </div>
+        <span id="shownCount" style="font-size:0.8rem; font-weight:800; color:#CCF6FF;">Showing 24 of 24 cards</span>
+      </div>
+    </section>
+
+    <section aria-label="Interactive 3D Collector Cards">
+      <div id="cardGrid" class="cv-grid"></div>
+    </section>
+  </main>
+
+  <!-- FULLSCREEN 3D INSPECTOR LIGHTBOX -->
+  <div id="modal" class="cv-modal" role="dialog" aria-modal="true" aria-label="3D Collector Card Inspector">
+    <div class="cv-modal-inner">
+      <div id="modalTitle" style="font-size:0.9rem; font-weight:900; color:#FFD700; letter-spacing:0.08em; text-align:center;"></div>
+      <div id="modalScene" class="cv-scene cv-modal-scene" tabindex="0" aria-label="Press Space or click to flip card">
+        <div class="cv-tilt" id="modalTilt">
+          <div class="cv-card" id="modalCard">
+            <div class="cv-face"><img id="modalFront" src="" alt=""><div class="cv-sheen"></div></div>
+            <div class="cv-face cv-face-back"><img id="modalBack" src="" alt=""><div class="cv-sheen"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="cv-modal-nav">
+        <button id="mPrev" type="button" class="ma-btn ma-btn-ghost">&larr; Prev</button>
+        <button id="mFlip" type="button" class="ma-btn ma-btn-gold">Flip Card (Space)</button>
+        <button id="mMaster" type="button" class="ma-btn ma-btn-emerald">Mark Mastered</button>
+        <button id="mNext" type="button" class="ma-btn ma-btn-ghost">Next &rarr;</button>
+        <button id="mClose" type="button" class="ma-btn ma-btn-magenta">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>&copy; 2026 NorthStar Prime · Part of <a href="/money-atlas/">The Money Atlas Free All-Ages Commons Drop</a>.</p>
+      <nav aria-label="Footer navigation">
+        <a href="/money-atlas/">Money Atlas Hub</a>
+        <a href="/money-atlas/atlas.html">Interactive Atlas</a>
+        <a href="/money-atlas/island-mint.html">Island Mint</a>
+        <a href="/education/">Education Commons</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+      </nav>
+    </div>
+  </footer>
+
+<script>
+const CARDS = [
+  { id: 1, suit: 'secret', title: 'The Favor Tab' },
+  { id: 2, suit: 'secret', title: 'The Magic Pencil' },
+  { id: 3, suit: 'secret', title: 'The Magic Eraser' },
+  { id: 4, suit: 'secret', title: 'The Overnight Pawn Shop' },
+  { id: 5, suit: 'secret', title: 'Offshore Dollar Banks' },
+  { id: 6, suit: 'secret', title: 'Front of the Lunch Line' },
+  { id: 7, suit: 'material', title: 'Star-Forged Gold' },
+  { id: 8, suit: 'material', title: 'Electric Silver' },
+  { id: 9, suit: 'material', title: 'The 6.5c Nickel Law' },
+  { id: 10, suit: 'material', title: '11.3c Cloth Bills' },
+  { id: 11, suit: 'material', title: 'Salt & Yap Stones' },
+  { id: 12, suit: 'material', title: 'Energy Fortress' },
+  { id: 13, suit: 'myth', title: 'The Melting Vault' },
+  { id: 14, suit: 'myth', title: 'The Pizza Crumb Trap' },
+  { id: 15, suit: 'myth', title: 'The Leverage Secret' },
+  { id: 16, suit: 'myth', title: 'Win the Big Three' },
+  { id: 17, suit: 'myth', title: 'Plant Before Harvest' },
+  { id: 18, suit: 'myth', title: 'Run the Real Math' },
+  { id: 19, suit: 'myth', title: 'Hollow Crown' },
+  { id: 20, suit: 'myth', title: 'Scoreboard vs. Wealth' },
+  { id: 21, suit: 'scam', title: 'Wind-Up Lambo Guru' },
+  { id: 22, suit: 'scam', title: 'The 3% Daily Bot Lie' },
+  { id: 23, suit: 'scam', title: 'The Bubble Pyramid' },
+  { id: 24, suit: 'scam', title: 'Hook vs. Real Craft' }
+];
+
+const pad2 = n => String(n).padStart(2, '0');
+const frontSrc = id => `/money-atlas/cards/card_${pad2(id)}_front.webp`;
+const backSrc = id => `/money-atlas/cards/card_${pad2(id)}_back.webp`;
+
+let order = CARDS.map((_, i) => i);
+let activeSuit = 'all';
+let flippedSet = new Set();
+let masteredSet = new Set();
+let modalPos = -1;
+
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function visibleList() {
+  return order.map(i => CARDS[i]).filter(c => activeSuit === 'all' || c.suit === activeSuit);
+}
+
+function attachTilt(scene, tiltEl) {
+  if (reduceMotion) return;
+  scene.addEventListener('pointermove', e => {
+    const r = scene.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    const rx = (0.5 - py) * 16;
+    const ry = (px - 0.5) * 18;
+    tiltEl.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    scene.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+    scene.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+  });
+  scene.addEventListener('pointerleave', () => {
+    tiltEl.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  });
+}
+
+function updateStats(shownLen) {
+  document.getElementById('masteryPill').textContent = `MASTERED: ${masteredSet.size} / 24`;
+  document.getElementById('shownCount').textContent = `Showing ${shownLen} of 24 cards`;
+}
+
+function renderGrid() {
+  const list = visibleList();
+  updateStats(list.length);
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+
+  list.forEach((c, pos) => {
+    const slot = document.createElement('div');
+    slot.className = 'cv-slot' + (masteredSet.has(c.id) ? ' mastered' : '');
+    const isFlip = flippedSet.has(c.id);
+
+    slot.innerHTML = `
+      <div class="cv-scene" tabindex="0" role="button" aria-pressed="${isFlip}" aria-label="Card ${pad2(c.id)}: ${c.title}. Click or press Enter to flip.">
+        <div class="cv-tilt">
+          <div class="cv-card${isFlip ? ' flipped' : ''}">
+            <div class="cv-face"><img src="${frontSrc(c.id)}" width="513" height="675" loading="lazy" decoding="async" alt="Card ${pad2(c.id)} Front — ${c.title}"><div class="cv-sheen"></div></div>
+            <div class="cv-face cv-face-back"><img src="${backSrc(c.id)}" width="513" height="675" loading="lazy" decoding="async" alt="Card ${pad2(c.id)} Answer Back — ${c.title}"><div class="cv-sheen"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="cv-bar">
+        <button type="button" class="cv-mini-btn" data-zoom="${pos}">Zoom 3D</button>
+        <button type="button" class="cv-mini-btn${masteredSet.has(c.id) ? ' done' : ''}" data-master="${c.id}">${masteredSet.has(c.id) ? 'Mastered' : 'Got It'}</button>
+      </div>
+    `;
+
+    const scene = slot.querySelector('.cv-scene');
+    const tiltEl = slot.querySelector('.cv-tilt');
+    const cardEl = slot.querySelector('.cv-card');
+    attachTilt(scene, tiltEl);
+
+    function toggleFlip() {
+      if (flippedSet.has(c.id)) flippedSet.delete(c.id);
+      else flippedSet.add(c.id);
+      const now = flippedSet.has(c.id);
+      cardEl.classList.toggle('flipped', now);
+      scene.setAttribute('aria-pressed', String(now));
+    }
+    scene.addEventListener('click', toggleFlip);
+    scene.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFlip(); }
+    });
+
+    slot.querySelector('[data-zoom]').addEventListener('click', () => openModal(pos));
+    slot.querySelector('[data-master]').addEventListener('click', () => {
+      if (masteredSet.has(c.id)) masteredSet.delete(c.id);
+      else masteredSet.add(c.id);
+      renderGrid();
+    });
+
+    grid.appendChild(slot);
+  });
+}
+
+// LIGHTBOX LOGIC
+const modal = document.getElementById('modal');
+const modalCard = document.getElementById('modalCard');
+const modalScene = document.getElementById('modalScene');
+const modalTilt = document.getElementById('modalTilt');
+attachTilt(modalScene, modalTilt);
+
+function syncModal() {
+  const list = visibleList();
+  if (modalPos < 0 || modalPos >= list.length) return;
+  const c = list[modalPos];
+  document.getElementById('modalTitle').textContent = `CARD ${pad2(c.id)} / 24  •  ${c.title.toUpperCase()}`;
+  document.getElementById('modalFront').src = frontSrc(c.id);
+  document.getElementById('modalFront').alt = `Card ${pad2(c.id)} Front — ${c.title}`;
+  document.getElementById('modalBack').src = backSrc(c.id);
+  document.getElementById('modalBack').alt = `Card ${pad2(c.id)} Back — ${c.title}`;
+  modalCard.classList.toggle('flipped', flippedSet.has(c.id));
+  document.getElementById('mMaster').textContent = masteredSet.has(c.id) ? 'Mastered ✓' : 'Mark Mastered';
+}
+
+function openModal(pos) {
+  modalPos = pos;
+  syncModal();
+  modal.classList.add('open');
+  modalScene.focus();
+}
+function closeModal() {
+  modal.classList.remove('open');
+  modalPos = -1;
+  renderGrid();
+}
+function flipModalCard() {
+  const list = visibleList();
+  if (modalPos < 0 || modalPos >= list.length) return;
+  const c = list[modalPos];
+  if (flippedSet.has(c.id)) flippedSet.delete(c.id);
+  else flippedSet.add(c.id);
+  syncModal();
+}
+
+modalScene.addEventListener('click', flipModalCard);
+document.getElementById('mFlip').addEventListener('click', flipModalCard);
+document.getElementById('mClose').addEventListener('click', closeModal);
+document.getElementById('mPrev').addEventListener('click', () => {
+  const n = visibleList().length;
+  modalPos = (modalPos - 1 + n) % n;
+  syncModal();
+});
+document.getElementById('mNext').addEventListener('click', () => {
+  const n = visibleList().length;
+  modalPos = (modalPos + 1) % n;
+  syncModal();
+});
+document.getElementById('mMaster').addEventListener('click', () => {
+  const list = visibleList();
+  const c = list[modalPos];
+  if (masteredSet.has(c.id)) masteredSet.delete(c.id);
+  else masteredSet.add(c.id);
+  updateStats(list.length);
+  syncModal();
+});
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (!modal.classList.contains('open')) return;
+  if (e.key === 'Escape') closeModal();
+  else if (e.key === ' ') { e.preventDefault(); flipModalCard(); }
+  else if (e.key === 'ArrowRight') { const n = visibleList().length; modalPos = (modalPos + 1) % n; syncModal(); }
+  else if (e.key === 'ArrowLeft') { const n = visibleList().length; modalPos = (modalPos - 1 + n) % n; syncModal(); }
+});
+
+// TOOLBAR CONTROLS
+document.querySelectorAll('#filterBar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeSuit = btn.dataset.suit;
+    document.querySelectorAll('#filterBar button').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    renderGrid();
+  });
+});
+
+document.getElementById('btnShuffle').addEventListener('click', () => {
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  renderGrid();
+});
+
+document.getElementById('btnFlipAll').addEventListener('click', () => {
+  const list = visibleList();
+  const allFlipped = list.every(c => flippedSet.has(c.id));
+  list.forEach(c => { if (allFlipped) flippedSet.delete(c.id); else flippedSet.add(c.id); });
+  renderGrid();
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  order = CARDS.map((_, i) => i);
+  flippedSet.clear();
+  masteredSet.clear();
+  activeSuit = 'all';
+  document.querySelectorAll('#filterBar button').forEach(b => {
+    const on = b.dataset.suit === 'all';
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  renderGrid();
+});
+
+renderGrid();
+</script>
+  <script src="/static/festive/nsp-festive-season.js" defer></script>
+</body>
+</html>

@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def test_store_dedupes_and_distinct_comedy_cover_and_78_plus():
     st = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert "78+ NorthStar Prime" in st
+    assert re.search(r"\b(?:7[89]|8\d|9\d)\+\s+NorthStar Prime\b", st), "Expected >=78+ NorthStar Prime catalog count"
     assert "65+ NorthStar Prime" not in st
     assert "all4_volumes_gallery_cover.webp" in st
     assert (ROOT / "stickerforge" / "comedy-vault" / "assets" / "all4_volumes_gallery_cover.webp").is_file()

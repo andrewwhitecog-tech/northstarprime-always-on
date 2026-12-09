@@ -16,14 +16,16 @@ def test_warband_pledge_calculator_exact_campaign_table_and_pages_og():
     assert f'name="twitter:image" content="{hero_og}"' in wb
     assert (ROOT / "static" / "front" / "warband" / "five_covenant_sanctum_hero.jpg").is_file()
 
-    # Claude B1: exact tier-to-band mapping and exact campaign shipping table
+    # Claude B1 + PR #620 REFRACTION Hybrid 2D + 19-STL tier-to-band mapping
     expected_bands = {
         "1": "digital",
         "12": "digital",
         "25": "zine",
+        "29": "digital",
         "49": "kit",
-        "89": "collector",
-        "149": "bundle",
+        "99": "collector",
+        "139": "digital",
+        "159": "bundle",
         "175": "bundle",
     }
     options = dict(re.findall(r'<option value="(\d+)\|([a-z]+)"', wb))
@@ -40,13 +42,13 @@ def test_warband_pledge_calculator_exact_campaign_table_and_pages_og():
         pat = rf"{band}\s*:\s*\{{\s*us:\s*{us}\s*,\s*ca:\s*{ca}\s*,\s*eu:\s*{eu}\s*,\s*row:\s*{row}\s*\}}"
         assert re.search(pat, wb), f"Missing/wrong shipping row for {band}: expected {(us, ca, eu, row)}"
 
-    # Claude #3, #4, #5, #6, 320px grid
-    assert "planned Kickstarter campaign table" in wb
+    # Claude #3, #4, #5, #6, 320px grid (aligned to PR #620 REFRACTION Hybrid 2D + 19-STL edition)
+    assert "planned Hybrid 2D + 19-STL Kickstarter tiers" in wb
     assert "live Kickstarter campaign table" not in wb
     assert "(Digital Credit)" not in wb
-    assert "Updates + Pledge Manager access" in wb
+    assert "Signal Witness + Free Beta Sample STL" in wb
     addons = re.findall(r'class="ks-addon" value="(\d+)"', wb)
-    assert addons == ["20", "19", "12", "45", "8"], f"Expected all 5 add-ons, got {addons}"
+    assert addons == ["19", "20", "19", "12", "45"], f"Expected all 5 PR #620 add-ons, got {addons}"
     assert "minmax(min(260px,100%),1fr)" in wb
     assert "nsp-src-attribution.js" in wb
 

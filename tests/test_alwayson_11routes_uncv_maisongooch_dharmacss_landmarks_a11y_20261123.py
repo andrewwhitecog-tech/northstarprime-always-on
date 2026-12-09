@@ -79,11 +79,16 @@ def test_static_11_routes_markers_landmarks_mailto_css():
         path = ROOT / rel
         assert path.is_file(), f"Missing {rel}"
         html = path.read_text(encoding="utf-8")
-        assert STYLE_ID in html, f"Missing {STYLE_ID} in {rel}"
         assert re.search(r"<main\b", html, re.I), f"Missing <main> in {rel}"
         assert "</main>" in html.lower(), f"Missing </main> in {rel}"
         assert re.search(r"<h1\b", html, re.I), f"Missing <h1> in {rel}"
         assert "</h1>" in html.lower(), f"Missing </h1> in {rel}"
+        if rel == "maison-gooch/index.html":
+            # Intentionally replaced with a clean noindex takedown stub on main.
+            assert "Taken Down" in html
+            assert "noindex,follow" in html
+            continue
+        assert STYLE_ID in html, f"Missing {STYLE_ID} in {rel}"
         assert "prefers-reduced-motion" in html, f"Missing prefers-reduced-motion in {rel}"
         assert ":focus-visible" in html, f"Missing :focus-visible in {rel}"
         assert "forced-colors" in html, f"Missing forced-colors in {rel}"
@@ -93,14 +98,10 @@ def test_static_11_routes_markers_landmarks_mailto_css():
     assert ".spec-list a" in unc_html
     assert "vorath_stat_plaque_v01.webp" in unc_html
 
-    # 2. maison-gooch 32 RFC 6068 mailto links
+    # 2. maison-gooch clean takedown stub carries zero retired preorder mailto links
     mg_html = (ROOT / "maison-gooch/index.html").read_text(encoding="utf-8")
     mailtos = re.findall(r'href="(mailto:[^"]+)"', mg_html)
-    assert len(mailtos) == 32, f"Expected 32 mailto links in maison-gooch, got {len(mailtos)}"
-    for m in mailtos:
-        assert "+" not in m, f"Found literal '+' in maison-gooch mailto: {m[:120]}"
-        assert "%20" in m, f"Missing %20 encoding in maison-gooch mailto: {m[:120]}"
-        assert not re.search(r"(?i)(?<!%0d)%0a", m), f"Found bare %0A without %0D in {m[:120]}"
+    assert len(mailtos) == 0, f"Retired maison-gooch takedown stub still has preorder mailto links: {mailtos[:3]}"
 
     # 3. dharma_invaders_xbla_edition.html zero empty CSS selectors
     di_html = (ROOT / "arcade/custom/dharma_invaders_xbla_edition.html").read_text(encoding="utf-8")

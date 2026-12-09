@@ -1683,14 +1683,35 @@
     if (clearBtn) clearBtn.addEventListener("click", resetAll);
     if (emptyReset) emptyReset.addEventListener("click", function () { resetAll(); searchInput.focus(); });
 
+    function revealAndScrollToId(id) {
+      if (!id) return false;
+      var target = document.getElementById(id);
+      if (!target) return false;
+      var wasHidden = target.classList.contains("sf-hidden") || !!target.closest(".sf-hidden");
+      if (wasHidden) {
+        resetAll();
+      }
+      requestAnimationFrame(function () {
+        target.scrollIntoView({ behavior: "auto", block: "center" });
+      });
+      return true;
+    }
+
     function revealHashTarget() {
       var hash = (location.hash || "").replace(/^#/, "");
       if (!hash) return;
-      var target = document.getElementById(hash);
-      if (target && (target.classList.contains("sf-hidden") || target.closest(".sf-hidden"))) {
-        resetAll();
-      }
+      revealAndScrollToId(hash);
     }
+
+    document.addEventListener("click", function (ev) {
+      var link = ev.target && ev.target.closest ? ev.target.closest('a[href^="#"]') : null;
+      if (!link) return;
+      var id = (link.getAttribute("href") || "").slice(1);
+      if (!id || !document.getElementById(id)) return;
+      if (revealAndScrollToId(id) && location.hash === "#" + id) {
+        ev.preventDefault();
+      }
+    });
     window.addEventListener("hashchange", revealHashTarget);
     applyFilter();
     revealHashTarget();

@@ -235,6 +235,22 @@ def test_wave1_playwright_store_search_filter_and_all4_viewports(static_url):
             page.wait_for_timeout(80)
             assert not page.locator("#store-filter-empty").is_visible()
             assert f"Showing {total_items} of {total_items} releases" in page.locator("#store-filter-count").inner_text()
+
+            # Hash shortcut to a filtered-out product reveals, scrolls into view, and works on repeated click
+            hero_shortcut = page.locator('a[href="#card-vorath-font-studio-master"]')
+            target_card = page.locator("#card-vorath-font-studio-master")
+            for attempt in range(2):
+                page.click('.cat-pill[data-cat="stickers"]')
+                page.wait_for_timeout(80)
+                assert not target_card.is_visible(), f"attempt {attempt}: target should be hidden under stickers filter"
+                page.evaluate("window.scrollTo(0, 0)")
+                hero_shortcut.click()
+                page.wait_for_timeout(120)
+                assert target_card.is_visible(), f"attempt {attempt}: target should be revealed after shortcut click"
+                assert f"Showing {total_items} of {total_items} releases" in page.locator("#store-filter-count").inner_text()
+                box = target_card.bounding_box()
+                assert box is not None and 0 <= box["y"] < 900, f"attempt {attempt}: target not scrolled into viewport: {box}"
+
             assert not errs, f"/store/ interactive pageerrors: {errs}"
             ctx.close()
 

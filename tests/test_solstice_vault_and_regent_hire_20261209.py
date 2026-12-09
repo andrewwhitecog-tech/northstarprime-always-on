@@ -82,8 +82,8 @@ def test_solstice_vault_wired_on_store_and_jsonld():
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
     entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 88
-    assert [e["position"] for e in entries] == list(range(1, 89))
+    assert item_list["numberOfItems"] == len(entries) == 89
+    assert [e["position"] for e in entries] == list(range(1, 90))
     by_url = {e["item"]["url"]: e["item"] for e in entries}
     # Preserve recently merged #606 (tnpdlx) & #609 (ifqgib) alongside #608 (xemmuq)
     assert "https://andrewcog.gumroad.com/l/tnpdlx" in by_url

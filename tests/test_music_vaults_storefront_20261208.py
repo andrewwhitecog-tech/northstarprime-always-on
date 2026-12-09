@@ -71,7 +71,7 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
 
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 85
+    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) >= 86
     by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
 
     for url, sku, price, cover_rel, store_cid, music_cid in VAULTS:

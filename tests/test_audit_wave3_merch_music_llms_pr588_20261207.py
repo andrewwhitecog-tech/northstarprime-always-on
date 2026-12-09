@@ -95,7 +95,7 @@ def test_llms_txt_flagship_coverage_and_zero_retired_links():
     llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
     assert "redbubble" not in llms.lower()
     assert "patreon" not in llms.lower()
-    assert "78+ Digital Vaults" in llms
+    assert "91+ Live Gumroad Digital Vaults" in llms
     required_routes = [
         "https://northstarprime.net/merch/",
         "https://northstarprime.net/music/",

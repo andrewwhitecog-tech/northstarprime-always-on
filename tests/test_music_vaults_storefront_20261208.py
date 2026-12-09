@@ -71,7 +71,7 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
 
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) >= 81
+    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 85
     by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
 
     for url, sku, price, cover_rel, store_cid, music_cid in VAULTS:
@@ -86,11 +86,36 @@ def test_music_vaults_wired_on_music_store_and_jsonld():
         assert entry["sku"] == sku
         assert float(entry["offers"]["price"]) == price
         assert entry["image"] == f"https://northstarprime.net/{cover_rel}"
+        assert "generated with ai music tools" in entry["description"].lower()
 
-    # Held vaults (03/04) stay excluded until second-seat conditions clear
-    for held in ("idr-stream-safe-instrumental-vault", "idr-vocal-sessions-box-2026"):
-        assert held not in music_html
-        assert held not in store_html
+    # PR #597 post-merge truth & P07 AI-disclosure conditions
+    for page_name, html in (("music", music_html), ("store", store_html)):
+        low = html.lower()
+        assert "generated with ai music tools" in low, f"{page_name} missing AI disclosure"
+        assert "yuletide remixes and alternate holiday takes are sold separately" in low, f"{page_name} missing Yuletide Remixes disclaimer"
+        assert "solstice in the censer deeps ep and three singles" in low, f"{page_name} missing exact Solstice phrasing"
+        assert "mostly instrumental, with a few vocal cuts" in low, f"{page_name} missing Vorath vocal-cuts note"
+        assert "no explicit-flagged tracks" in low, f"{page_name} missing exact explicit-flag phrasing"
+        assert "clean catalog" not in low, f"{page_name} still carries unverified 'Clean Catalog'"
+        assert "solstice singles" not in low, f"{page_name} still carries imprecise 'solstice singles'"
+        assert "every 2026 uncle vorath release" not in low, f"{page_name} still carries Vorath oversell"
+        assert "every public northstar prime" not in low, f"{page_name} still carries Master oversell"
+
+    # Store meta / OG / JSON-LD count updated past stale 78+
+    assert "78+ NorthStar Prime" not in store_html
+    assert "85+ NorthStar Prime" in store_html
+
+    # Held vaults (VAULT-03 stream-safe & VAULT-04 idr-vocal-sessions-box-2026 / idr-clean-vocal-sessions-2026) stay excluded
+    for held in (
+        "stream-safe",
+        "vocal-sessions",
+        "idr-stream-safe-instrumental-vault",
+        "idr-stream-safe-instrumental-vault-2026",
+        "idr-vocal-sessions-box-2026",
+        "idr-clean-vocal-sessions-2026",
+    ):
+        assert held not in music_html.lower(), f"held vault token {held} leaked into music/index.html"
+        assert held not in store_html.lower(), f"held vault token {held} leaked into store/index.html"
 
 
 def test_music_and_store_zero_overflow_all_viewports(static_url):
@@ -120,6 +145,17 @@ def test_music_and_store_zero_overflow_all_viewports(static_url):
                     )
                     assert sw <= vw + 1, f"{route}@{vw}px fc={fc}: scrollWidth={sw}"
                     assert not errs, f"{route}@{vw}px pageerrors: {errs}"
+                    if route == "/music/" and vw in (390, 320):
+                        # PR #597 Condition #8: buy buttons >= 44px tap target & Master CTA arrow stays glued to ($49)
+                        min_btn_h = page.evaluate(
+                            "Math.min(...Array.from(document.querySelectorAll('#catalog-vaults-grid .release-actions .button')).map(b => b.getBoundingClientRect().height))"
+                        )
+                        assert min_btn_h >= 43.9, f"/music/@{vw}px vault CTA height={min_btn_h} < 44"
+                        if vw == 320:
+                            span_rects = page.evaluate(
+                                "document.querySelector('#vault-card-master-collection .release-actions .button span').getClientRects().length"
+                            )
+                            assert span_rects == 1, f"Master CTA ($49) arrow wrapped at 320px (rects={span_rects})"
                 ctx.close()
         finally:
             browser.close()

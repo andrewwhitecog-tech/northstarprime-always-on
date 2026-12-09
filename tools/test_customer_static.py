@@ -170,19 +170,20 @@ class CustomerStaticTests(unittest.TestCase):
         lookbook = home.read_page(root / "3d-prints" / "index.html")
         self.assertIn("NorthStar Atelier", merch_html)
         self.assertIn("Capsule 01", merch_html)
-        for sku in ("NSA-01", "NSA-02", "NSA-03", "NSA-04"):
+        # NSA-03 and NSA-04 tees were unpublished on Gumroad 2026-12-08; only the two hoodies stay listed.
+        for sku in ("NSA-01", "NSA-02"):
             self.assertIn(sku, merch_html)
+        for sku in ("NSA-03", "NSA-04"):
+            self.assertNotIn(sku, merch_html)
         for slug in (
             "NSA-01_vorath_sovereign_astrolabe_hoodie",
             "NSA-02_rich_yn_vault_tapestry_hoodie",
-            "NSA-03_bad_manners_bullion_boxy_tee",
-            "NSA-04_dark_carnival_coalition_boxy_tee",
         ):
             for view in ("back", "front"):
                 rel = f"merch/assets/{slug}_{view}.webp"
                 self.assertTrue((root / rel).is_file(), f"Missing capsule editorial asset {rel}")
                 self.assertIn(f"/{rel}", merch_html)
-        for sku_id in ("img-nsa-01", "img-nsa-02", "img-nsa-03", "img-nsa-04"):
+        for sku_id in ("img-nsa-01", "img-nsa-02"):
             self.assertIn(f'data-img="{sku_id}"', merch_html)
         rich_yn_page = home.read_page(root / "rich-yn" / "index.html")
         home.check_local_links(root, root / "rich-yn" / "index.html", rich_yn_page)
@@ -276,15 +277,17 @@ class CustomerStaticTests(unittest.TestCase):
         for url in (
             "https://andrewcog.gumroad.com/l/nsa-01-sovereign-astrolabe-hoodie",
             "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
-            "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
-            "https://andrewcog.gumroad.com/l/nsa-04-dark-carnival-coalition-tee",
         ):
             self.assertIn(url, merch_html, f"/merch/ missing live Atelier checkout {url}")
-        for url in (
+        self.assertIn(
             "https://andrewcog.gumroad.com/l/nsa-02-rich-yn-vault-tapestry-hoodie",
-            "https://andrewcog.gumroad.com/l/nsa-03-bad-manners-bullion-lounge-tee",
-        ):
-            self.assertIn(url, rich_yn_html, f"/rich-yn/ missing live Atelier checkout {url}")
+            rich_yn_html,
+            "/rich-yn/ missing live Atelier checkout for NSA-02",
+        )
+        # Unpublished on Gumroad 2026-12-08: no page may send buyers to these checkouts.
+        for dead in ("/l/nsa-03-bad-manners-bullion-lounge-tee", "/l/nsa-04-dark-carnival-coalition-tee"):
+            for label, html_doc in (("merch", merch_html), ("rich-yn", rich_yn_html)):
+                self.assertNotIn(dead, html_doc, f"/{label}/ still links unpublished {dead}")
         links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         for label, html_doc in (("merch", merch_html), ("rich-yn", rich_yn_html), ("store", store_html), ("links", links_html)):

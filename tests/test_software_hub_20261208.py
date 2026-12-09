@@ -1,4 +1,4 @@
-"""Strict mutation-proof regression & behavior tests for /software/ hub (PR #605).
+"""Strict mutation-proof regression & behavior tests for /software/ hub (PR #605 + Wave 3 live links).
 
 Can run either:
   - Pure-stdlib static CI check (including built-in mutation self-tests):
@@ -185,7 +185,7 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
         "spacecash",
         "$9–$29",
         "$9-$29",
-        "apex-eclipse",
+        "9 native glsl shaders",
     ):
         assert banned not in lower, f"Disallowed/false/firewalled string found on /software/: {banned}"
 
@@ -194,12 +194,20 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
     cp = json.loads(parser.jsonld_blocks[0])
     il = json.loads(parser.jsonld_blocks[1])
     assert cp["@type"] == "CollectionPage" and cp["mainEntity"]["softwareVersion"] == "1.0.0"
-    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 9
+    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 14
     jsonld_prices = {e["item"]["url"]: float(e["item"]["offers"]["price"]) for e in il["itemListElement"]}
     assert jsonld_prices["https://andrewcog.gumroad.com/l/tnpdlx"] == 19.0
     assert jsonld_prices["https://andrewcog.gumroad.com/l/vorath-dast-360"] == 9.0
     assert jsonld_prices["https://andrewcog.gumroad.com/l/xjprny"] == 24.0
     assert jsonld_prices["https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault"] == 15.0
+    for free_url in (
+        "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/apex-eclipse-v4.6.0",
+        "https://andrewwhitecog-tech.itch.io/northstar-stack-guardian-public-26-3",
+        "https://github.com/andrewwhitecog-tech/nsp-quietrun",
+        "https://github.com/andrewwhitecog-tech/nsp-drop-sorter",
+        "https://github.com/andrewwhitecog-tech/nsp-dir-fts",
+    ):
+        assert jsonld_prices[free_url] == 0.0, f"Expected $0 JSON-LD offer for {free_url}"
 
     # 5. Paid pro cards: EXACT primary <a href> binding AND EXACT numeric parity between visible prices & JSON-LD!
     paid_specs = [
@@ -242,6 +250,30 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
 
     # 6. Non-paid cards: real <a href> attributes + required visible disclosures
     free_specs = {
+        "mc-apex-eclipse": (
+            [
+                "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/apex-eclipse-v4.6.0",
+                "https://andrewwhitecog-tech.itch.io/apex-eclipse-v4-6-minecraft-26-3",
+            ],
+            (
+                "all-rights-reserved",
+                "9 glsl post-effect presets (1 shader file)",
+                "24 ai-generated neural sfx",
+                "not an official minecraft product. not approved by or associated with mojang or microsoft.",
+            ),
+        ),
+        "mc-stack-guardian": (
+            [
+                "https://andrewwhitecog-tech.itch.io/northstar-stack-guardian-public-26-3",
+                "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/stack-guardian-public-v1.0.0",
+            ],
+            (
+                "mit licensed",
+                "12-block multiplayer proximity guard",
+                "ai-assisted",
+                "not an official minecraft product. not approved by or associated with mojang or microsoft.",
+            ),
+        ),
         "mc-datapacks-itch": (
             ["https://andrewwhitecog-tech.itch.io/", "/minecraft/"],
             ("not an official minecraft product. not approved by or associated with mojang or microsoft.", "ai-assisted"),
@@ -257,6 +289,20 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
         "halo-mod-pack": (
             ["/halo/"],
             ("microsoft game content usage rules", "slayer"),
+        ),
+        "nsp-windows-clis": (
+            [
+                "https://github.com/andrewwhitecog-tech/nsp-quietrun",
+                "https://github.com/andrewwhitecog-tech/nsp-drop-sorter",
+            ],
+            ("mit", "sha-256", "ai-assisted"),
+        ),
+        "nsp-dir-fts": (
+            [
+                "https://github.com/andrewwhitecog-tech/nsp-dir-fts",
+                "https://github.com/andrewwhitecog-tech/nsp-dir-fts/releases/tag/v1.1.0",
+            ],
+            ("mit", "sqlite fts5", "ai-assisted"),
         ),
         "creator-web-forges": (
             ["/sigil-forge/", "/stickerforge/", "/memeforge/", "/bullion/"],
@@ -316,6 +362,10 @@ def test_static_checker_rejects_broken_mutations() -> None:
         (
             "Brand firewall leak (/mature/ injected)",
             base.replace("</body>", '<a href="/mature/">leak</a></body>'),
+        ),
+        (
+            "APEX ECLIPSE false shader count injected",
+            base.replace("9 GLSL post-effect presets (1 shader file)", "9 native GLSL shaders"),
         ),
     ]
     for label, mutated in mutations:
@@ -379,11 +429,11 @@ def test_software_hub_render_filters_and_tap_targets() -> None:
                         assert not bad_local, f"Broken local responses at {vw}x{vh}: {bad_local}"
                         assert not metrics["broken"], f"Broken images at {vw}x{vh}: {metrics['broken']}"
                         assert metrics["sw"] <= metrics["iw"], f"Overflow at {vw}x{vh}: {metrics['sw']} > {metrics['iw']}"
-                        assert metrics["totalItems"] == 14
+                        assert metrics["totalItems"] == 18
                         assert not metrics["smallLinks"], f"Tap targets under 24px at {vw}x{vh}: {metrics['smallLinks']}"
                         assert all(1.65 <= r <= 1.90 for r in metrics["cardRatios"]), f"Bad card ratios at {vw}x{vh}: {metrics['cardRatios']}"
 
-                        for tier, expected in [("pro", 4), ("mods", 4), ("oss", 3), ("web", 3), ("all", 14)]:
+                        for tier, expected in [("pro", 4), ("mods", 6), ("oss", 5), ("web", 3), ("all", 18)]:
                             page.locator(f'button.filter-btn[data-filter="{tier}"]').click()
                             page.wait_for_timeout(100)
                             state = page.evaluate("""(activeTier) => {
@@ -408,4 +458,4 @@ if __name__ == "__main__":
     test_static_checker_rejects_broken_mutations()
     if "--static-only" not in sys.argv:
         test_software_hub_render_filters_and_tap_targets()
-    print("OK: software hub truth, prices, links, firewalls, and 5/5 mutation guards verified")
+    print("OK: software hub truth, prices, links, firewalls, and 6/6 mutation guards verified")

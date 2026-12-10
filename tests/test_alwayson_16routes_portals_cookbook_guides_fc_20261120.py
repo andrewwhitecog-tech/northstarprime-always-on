@@ -267,11 +267,11 @@ def test_normal_mode_vorath_plaques_remain_intact(static_base_url):
 
             checks = [
                 ("/IDR_YOUTUBE_TASTE_MINER_WEB.html", "button.btn-action", "vorath_btn_primary.webp"),
-                ("/family/", "section.shelf article a.button", "vorath_stat_plaque_v01.webp"),
+                # /family/ (Brand Line 5B Little Light Library) and /renalshield/ (plain-medical firewall)
+                # intentionally exclude VORATH plaques in normal mode while preserving forced-colors checks above.
                 ("/harbor/", "div.cta a.btn-primary", "vorath_btn_primary.webp"),
                 ("/herbal/", "div.actions a.button", "vorath_btn_primary.webp"),
                 ("/quant/", "button.primary[type=submit]", "vorath_btn_primary.webp"),
-                ("/renalshield/", "div.actions a.button:not(.alt)", "vorath_btn_primary.webp"),
                 ("/sigil-forge/tarot.html", "main a", "vorath_btn_primary.webp"),
                 ("/static/cookbook_v10/fantasy_table/wave096.html", "main > a", "vorath_cartouche_9slice.webp"),
                 ("/static/experiences/digital_terrarium/", "div.actions a.button.primary", "vorath_btn_primary.webp"),

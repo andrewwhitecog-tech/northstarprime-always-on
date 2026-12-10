@@ -76,10 +76,10 @@ def test_oracle_lenses_synthesis_and_storefront_conversion_funnel():
         "https://andrewcog.gumroad.com/l/acid-voxel-halloween-45-pack",
         "https://andrewcog.gumroad.com/l/vdquzp",
         "/acid-voxel-halloween/downloads/NorthStar_Acid_Voxel_Halloween_Free_Sticker_Sheet.pdf",
-        "/vorath-x-icp-dark-carnival/downloads/NorthStar_Vorath_x_ICP_Dark_Carnival_Free_Sticker_Sheet.pdf",
         "/store/",
     ):
         assert product_url in html
+    assert "/vorath-x-icp-dark-carnival/" not in html
 
     # Strict zero-emoji check on oracle/index.html
     for line_num, line in enumerate(html.splitlines(), start=1):

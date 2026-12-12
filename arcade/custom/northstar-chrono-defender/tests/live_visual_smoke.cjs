@@ -9,7 +9,9 @@ const weaponModuleURL=publicURL+'weapon_atlas.js';
 const weaponAssetURL=publicURL+'assets/weapons-v01.png';
 const hostileURL=publicURL+'assets/hostiles-v02.png';
 const farURL=publicURL+'assets/far-environment-v01.png';
-const engine=s=>{const m=s.match(/<script>\s*'use strict';([\s\S]*?)<\/script>/);assert.ok(m,'actual engine script must exist');return m[1].replace(/\r\n/g,'\n');};
+// The site builder points large sound files at this repository's own copy for the deployed commit; that is the same file, so read it back as the source address.
+const HOSTED=/https:\/\/raw\.githubusercontent\.com\/andrewwhitecog-tech\/northstarprime-always-on\/[0-9a-f]{40}(?=\/static\/games\/hq\/shared\/h_[0-9a-f]{10}\.mp3')/g;
+const engine=s=>{const m=s.match(/<script>\s*'use strict';([\s\S]*?)<\/script>/);assert.ok(m,'actual engine script must exist');return m[1].replace(/\r\n/g,'\n').replace(HOSTED,'');};
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 function layoutHash(html) {
   const styles = Array.from(html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi),

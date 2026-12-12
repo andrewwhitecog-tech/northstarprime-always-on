@@ -8,6 +8,9 @@
   <title>Quantum Chandelier Pinball FX 3D — NorthStar IDG</title>
   <meta name="description" content="Play Quantum Chandelier Pinball FX 3D free in your browser — 3D PBR physics table with prism multipliers on NorthStar IDG.">
   <script src="../three.min.js"></script>
+  <script src="../../static/games/hq_audio.js"></script>
+  <script src="../../static/games/hq_audio_bind.js"></script>
+  <script src="../../static/games/hq_cabinet_sound.js"></script>
   <style>
     :root {
       --gold: #f7c957;
@@ -366,6 +369,14 @@
   #top-dmd, #missions-pane, #bottom-bar { max-width: 100%; min-width: 0; }
   .cab-brand { flex-wrap: wrap; gap: 4px; }
 }
+/* Upright phones: two big flipper pads under the thumbs, nudge and plunge between them. */
+@media (max-width: 620px) {
+  .flipper-touch-row { display: grid !important; grid-template: "l n r" 46px "l p r" 46px / minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px !important; }
+  .flipper-touch-row > #btn-left-flip { grid-area: l; } .flipper-touch-row > #btn-right-flip { grid-area: r; }
+  .flipper-touch-row > #btn-nudge { grid-area: n; } .flipper-touch-row > #btn-plunge { grid-area: p; }
+  .flipper-touch-row > button { width: 100%; height: 100%; margin: 0 !important; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #jackpot-banner { font-size: 0.95rem !important; }
+}
 </style>
 </head>
 <body>
@@ -450,46 +461,16 @@
     const jsErrors = [];
     window.addEventListener('error', (e) => jsErrors.push(e.message || 'error'));
 
-    // --- Pinball Solenoid & Quantum Chime WebAudio ---
-    let audioCtx = null;
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
-    function sfxPin(kind) {
-      try {
-        ensureAudio();
-        if (!audioCtx) return;
-        const t = audioCtx.currentTime;
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.connect(g); g.connect(audioCtx.destination);
-        if (kind === 'flipper') {
-          o.type = 'triangle'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.055);
-          g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-          o.start(t); o.stop(t + 0.06);
-        } else if (kind === 'bumper') {
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(580 + Math.random() * 240, t); o.frequency.exponentialRampToValueAtTime(190, t + 0.11);
-          g.gain.setValueAtTime(0.10, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-          o.start(t); o.stop(t + 0.12);
-        } else if (kind === 'spinner') {
-          o.type = 'sine'; o.frequency.setValueAtTime(1180, t); o.frequency.exponentialRampToValueAtTime(1620, t + 0.04);
-          g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-          o.start(t); o.stop(t + 0.045);
-        } else if (kind === 'multiball') {
-          [440, 554, 659, 880, 1108].forEach((f, i) => {
-            const o2 = audioCtx.createOscillator(); const g2 = audioCtx.createGain();
-            o2.type = 'triangle'; o2.frequency.setValueAtTime(f, t + i * 0.055);
-            g2.gain.setValueAtTime(0.09, t + i * 0.055); g2.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.22);
-            o2.connect(g2); g2.connect(audioCtx.destination);
-            o2.start(t + i * 0.055); o2.stop(t + i * 0.055 + 0.22);
-          });
-        }
-      } catch (_) {}
-    }
+    // --- Recorded sound and music (files in this game's own audio/ folder; nothing is generated in code) ---
+    const hq = HQAudio({
+      base: 'audio/', music: 'music', musicVol: 0.3, master: 0.85, muteKey: 'nsp_quantum_pinball_3d_muted',
+      files: { flipper: ['flipper_flip_1', 'flipper_flip_2'], bumper: ['bumper_hit_1', 'bumper_hit_2', 'bumper_hit_3', 'bumper_hit_4'], spinner: ['rollover_lane_1', 'rollover_lane_2', 'rollover_lane_3', 'rollover_lane_4'], multiball: ['wormhole_lock'] },
+      vol: { flipper: 0.55, bumper: 0.6, spinner: 0.35, multiball: 0.8 }
+    });
+    const hqSound = HQCabinetSound(hq, { into: { row: ':has(> #btn-cam)', before: '#btn-mobile-scores' } });
+    document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('p-btn'));
+    function ensureAudio() { hq.unlock(); }
+    function sfxPin(kind) { hq.play(kind, { limit: kind === 'spinner' ? 90 : 35 }); }
 
     // --- Persistent High-Score Table ---
     const HS_KEY = 'nsp_quantum_chandelier_pinball_hs_20261115';
@@ -1349,11 +1330,35 @@
       event.currentTarget.setAttribute('aria-expanded', String(open));
     };
 
-    window.addEventListener('resize', () => {
+    // Upright phones: frame the whole table, flippers included, in the gap between the header and the flipper pads.
+    const tallView = { on: false, pos: new THREE.Vector3(), shift: 0 };
+    function frameTallView() {
+      const w = window.innerWidth, h = window.innerHeight;
+      tallView.on = w / h < 0.8;
+      camera.clearViewOffset();
+      if (!tallView.on) return;
+      const top = document.getElementById('missions-pane').getBoundingClientRect(), bar = document.getElementById('bottom-bar').getBoundingClientRect();
+      const free0 = Math.min(h * 0.4, document.getElementById('missions-pane').classList.contains('ph-open') ? top.top + 44 : top.bottom) + 4, free1 = bar.top - 4;
+      const probe = camera.clone(), v = new THREE.Vector3();
+      for (let d = 18; d < 70; d += 0.5) {
+        probe.position.set(0, d, d * 0.42 + 0.6); probe.lookAt(0, 0.2, 0.6); probe.updateMatrixWorld(true);
+        let x = 0, lo = 1e9, hi = -1e9;
+        for (const [px, pz] of [[-6.4, -11.8], [6.4, -11.8], [-6.4, 11.4], [6.4, 11.4]]) {
+          v.set(px, 0.5, pz).project(probe); const sy = (1 - v.y) * h / 2;
+          x = Math.max(x, Math.abs(v.x)); lo = Math.min(lo, sy); hi = Math.max(hi, sy);
+        }
+        if (x <= 0.99 && hi - lo <= free1 - free0) { tallView.pos.copy(probe.position); tallView.shift = (lo + hi) / 2 - (free0 + free1) / 2; return; }
+      }
+      tallView.on = false;
+    }
+    function fitScreen() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      frameTallView();
+    }
+    window.addEventListener('resize', fitScreen);
+    window.addEventListener('load', fitScreen);
 
     resetNewGame();
 
@@ -1430,10 +1435,15 @@
 
       // Dynamic Camera Modes
       const leadBall = balls[0];
-      if (game.camMode === 0) {
+      if (tallView.on && game.camMode === 0) {
+        camera.setViewOffset(window.innerWidth, window.innerHeight, 0, tallView.shift, window.innerWidth, window.innerHeight);
+        camera.position.lerp(tallView.pos, Math.min(1, dt * 6));
+        camera.lookAt(0, 0.2, 0.6);
+      } else if (game.camMode === 0) {
         camera.position.lerp(new THREE.Vector3(0, 21.5, 19.2), Math.min(1, dt * 6));
         camera.lookAt(0, 0.2, 0.6);
       } else if (game.camMode === 1 && leadBall) {
+        if (tallView.on) camera.clearViewOffset();
         camera.position.lerp(new THREE.Vector3(leadBall.x * 0.55, 12.5, leadBall.z + 10.5), Math.min(1, dt * 7));
         camera.lookAt(leadBall.x * 0.4, 0.5, leadBall.z - 2.2);
       } else {
@@ -1479,5 +1489,7 @@
   <a class="nsp-hub-return" href="/arcade/" target="_top">Arcade (60)</a>
 </div>
 
+<script src="../../static/games/phone_hud.js"></script>
+<script>PhoneHud({ title: '.cab-brand', strip: '.dmd-strip', pane: '#missions-pane', head: '.sec-hdr', hide: '#bottom-bar > div:last-child' });</script>
 </body>
 </html>

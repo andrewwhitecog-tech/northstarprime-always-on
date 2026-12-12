@@ -445,7 +445,7 @@ header,
       </div>
       <div>
         <button class="toggle-btn active" id="btn-scanlines">CRT SCANLINES</button>
-        <button class="toggle-btn active" id="btn-audio">AUDIO 528HZ</button>
+        <button class="toggle-btn active" id="btn-audio">AUDIO ON</button>
       </div>
     </div>
   </main>
@@ -454,7 +454,7 @@ header,
     <div class="dossier-card">
       <h3>CHRONO LOG: THE METATRON BREACH</h3>
       <p>In 2049, the temporal gateway above Neo-Kyoto fractured. Chrono Blade is the cyber-tactical defense unit commissioned by NorthStar IDG. Armed with dual tachyon blades vibrating at 528Hz and the Metatron resonant shield, your mission is to intercept the Void Incursion before the timeline decoheres.</p>
-      <p style="margin-top:8px; color:var(--text-dim);">Audio: procedural Web Audio synthesis (bass drone, blade, cannon and 528Hz shield tones). Keyboard and standard gamepads supported, with dual-rumble feedback on browsers that expose it.</p>
+      <p style="margin-top:8px; color:var(--text-dim);">Sound: recorded music and effects. M turns it off. Keyboard and standard gamepads work, with rumble on browsers that support it.</p>
     </div>
     <div class="dossier-card">
       <h3>ACHIEVEMENTS ARCHIVE</h3>
@@ -467,6 +467,8 @@ header,
     </div>
   </div>
 
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -478,77 +480,27 @@ header,
     const CELL={spike:[570,500,300,500],claw:[40,20,420,450],boss:[930,380,600,640],wing:[60,500,380,440],ship:[60,30,400,400]};
     function spr(img,key,x,y,h,rot){const r=CELL[key];if(!img.complete||!img.naturalWidth)return false;const w=h*r[2]/r[3];ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(img,r[0],r[1],r[2],r[3],-w/2,-h/2,w,h);ctx.restore();return true;}
     
-    // Web Audio Synthesizer
-    let audioCtx = null;
-    let audioEnabled = true;
+    // Recorded sound only: our own music and effects (Claude, 2026-12-12).
+    const SOUND = typeof HQAudio === 'function' ? HQAudio({
+      base: 'audio/', muteKey: 'nsp_chrono_blade_muted', master: 0.8, music: 'night_city_bed', musicVol: 0.35, tracks: ['night_city_bed'],
+      files: {'slash': ['whoosh'], 'laser': ['prism_spread_shot_1', 'prism_spread_shot_2', 'prism_spread_shot_3', 'prism_spread_shot_4'], 'hit': ['ram_impact_1', 'ram_impact_2', 'ram_impact_3', 'ram_impact_4'], 'shield': ['block'], 'wave': ['nova_wave'], 'win': ['new_best_score'], 'over': ['run_over_sting']},
+      vol: {'slash': 0.45, 'laser': 0.35, 'hit': 0.45, 'shield': 0.55, 'wave': 0.5, 'win': 0.7, 'over': 0.7}
+    }) : null;
+    let soundBind = null;
     function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        startAmbientDrone();
-      }
+      if (!SOUND || soundBind) return;
+      soundBind = HQAudioBind(SOUND, { paused: () => paused });
+      SOUND.unlock(); SOUND.music(true);
     }
-    
-    function startAmbientDrone() {
-      if (!audioCtx || !audioEnabled) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(66.0, audioCtx.currentTime); // C2 bass
-      
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(140, audioCtx.currentTime);
-      
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-    }
-    
-    function playSfx(type) {
-      if (!audioCtx || !audioEnabled) return;
-      const t = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      
-      if (type === 'slash') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, t);
-        osc.frequency.exponentialRampToValueAtTime(120, t + 0.12);
-        gain.gain.setValueAtTime(0.2, t);
-        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.12);
-        osc.start(t);
-        osc.stop(t + 0.12);
-      } else if (type === 'laser') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(880, t);
-        osc.frequency.exponentialRampToValueAtTime(220, t + 0.08);
-        gain.gain.setValueAtTime(0.15, t);
-        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
-        osc.start(t);
-        osc.stop(t + 0.08);
-      } else if (type === 'hit') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(150, t);
-        osc.frequency.exponentialRampToValueAtTime(40, t + 0.15);
-        gain.gain.setValueAtTime(0.25, t);
-        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
-        osc.start(t);
-        osc.stop(t + 0.15);
-      } else if (type === 'shield') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(528, t);
-        osc.frequency.setValueAtTime(660, t + 0.08);
-        gain.gain.setValueAtTime(0.2, t);
-        gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
-        osc.start(t);
-        osc.stop(t + 0.2);
-      }
-    }
+    function playSfx(type) { if (SOUND) SOUND.play(type); }
+    function soundSync() { if (soundBind) soundBind.sync(); }
 
+    // One switch for all sound: the AUDIO button and the M key. The choice is remembered.
+    function soundLabel() {
+      const b = document.getElementById('btn-audio'), off = !SOUND || SOUND.isMuted();
+      b.textContent = off ? 'AUDIO OFF' : 'AUDIO ON'; b.classList.toggle('active', !off); b.setAttribute('aria-pressed', String(!off));
+    }
+    function toggleSound() { if (SOUND) SOUND.toggle(); soundLabel(); }
 
     // Session controls sit beside the playfield, never over its artwork.
     function mountSessionControls(extra, summary) {
@@ -821,7 +773,7 @@ header,
         wave++;
         shields=Math.min(3,shields+1);
         document.getElementById('val-shield').innerText=shields+' / 3';
-        if(wave>5){ended=true;keysReset();}
+        if(wave>5){ended=true;keysReset();if(SOUND)SOUND.music(false);playSfx('win');}else playSfx('wave');
         refreshSession();
         document.getElementById('val-wave').innerText = wave;
         if (wave >= 5) unlockAch('ach-wave-5');
@@ -943,9 +895,9 @@ header,
     }
 
     function keysReset(){for(const key in keys)keys[key]=false;}
-    function togglePause(){if(ended)return;paused=!paused;keysReset();if(audioCtx){if(paused)audioCtx.suspend();else if(audioEnabled)audioCtx.resume();}refreshSession();}
-    function damageHull(){if(invulnerable||ended)return;hull=Math.max(0,hull-1);invulnerable=60;if(!hull){ended=true;keysReset();}refreshSession();}
-    function restartSession(){paused=false;ended=false;hull=6;invulnerable=60;score=0;wave=1;frame=0;shields=3;energy=100;keysReset();particles.length=bullets.length=enemies.length=slashEffects.length=0;Object.assign(player,{x:100,y:300,slashTimer:0,shieldActive:false,shieldTimer:0});document.getElementById('val-score').innerText='000000';document.getElementById('val-wave').innerText='1';document.getElementById('val-shield').innerText='3 / 3';if(audioCtx&&audioEnabled)audioCtx.resume();refreshSession();}
+    function togglePause(){if(ended)return;paused=!paused;keysReset();soundSync();refreshSession();}
+    function damageHull(){if(invulnerable||ended)return;hull=Math.max(0,hull-1);invulnerable=60;if(!hull){ended=true;keysReset();if(SOUND)SOUND.music(false);playSfx('over');}refreshSession();}
+    function restartSession(){paused=false;ended=false;hull=6;invulnerable=60;score=0;wave=1;frame=0;shields=3;energy=100;keysReset();particles.length=bullets.length=enemies.length=slashEffects.length=0;Object.assign(player,{x:100,y:300,slashTimer:0,shieldActive:false,shieldTimer:0});document.getElementById('val-score').innerText='000000';document.getElementById('val-wave').innerText='1';document.getElementById('val-shield').innerText='3 / 3';soundSync();if(SOUND&&soundBind)SOUND.music(true);refreshSession();}
     const refreshSession=mountSessionControls([['←','ArrowLeft','ArrowLeft'],['↑','ArrowUp','ArrowUp'],['↓','ArrowDown','ArrowDown'],['→','ArrowRight','ArrowRight'],['Slash','Space',' '],['Laser','KeyX','x'],['Shield','KeyC','c']],()=> (ended?(hull?'FIVE SECTORS CLEARED':'HULL LOST'):(paused?'PAUSED':'Hull '+hull+' / 6'))+' · Best '+highScore);
     window.addEventListener('blur',()=>{if(!paused&&!ended)togglePause();});
     // Toggle controls
@@ -954,11 +906,9 @@ header,
       el.style.display = el.style.display === 'none' ? 'block' : 'none';
       e.target.classList.toggle('active');
     });
-    document.getElementById('btn-audio').addEventListener('click', e => {
-      audioEnabled = !audioEnabled;
-      e.target.classList.toggle('active');
-      if (audioEnabled) initAudio();
-    });
+    document.getElementById('btn-audio').addEventListener('click', () => { initAudio(); toggleSound(); });
+    window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) toggleSound(); });
+    soundLabel();
 
     render();
   </script>

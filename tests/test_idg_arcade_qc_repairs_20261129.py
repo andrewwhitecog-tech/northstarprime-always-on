@@ -67,6 +67,29 @@ def _recorded_sounds(page: Path, txt: str) -> dict[str, Path]:
     return cues
 
 
+def _lost_plain_sounds(page: Path, txt: str) -> list[str]:
+    """Sound files a page names outright, in new Audio('x.mp3') or <audio src="x.mp3">, that are not on the site."""
+    named = re.findall(r"""new Audio\(\s*['"`]([^'"`$]+)['"`]""", txt)
+    for tag in re.findall(r"<audio\b[^>]*/>|<audio\b.*?</audio>", txt, re.S | re.I):
+        named += re.findall(r"""\bsrc=["']([^"']+)["']""", tag)
+    lost = []
+    for url in named:
+        if re.match(r"(?:https?:)?//|data:|blob:", url):
+            continue
+        path = url.split("?")[0].split("#")[0]
+        f = ROOT / path.lstrip("/") if path.startswith("/") else page.parent / path
+        if not f.is_file() or f.stat().st_size <= 500 or (f.suffix == ".mp3" and not _is_mp3(f)):
+            lost.append(url)
+    return sorted(set(lost))
+
+
+def test_a_named_sound_file_that_is_missing_is_caught(tmp_path):
+    page = tmp_path / "index.html"
+    (tmp_path / "fake.mp3").write_bytes(b"not a recording " * 60)
+    txt = """<audio><source src="gone.ogg"></audio><script>new Audio('missing.mp3'); new Audio("fake.mp3"); new Audio(`${x}.mp3`)</script>"""
+    assert _lost_plain_sounds(page, txt) == ["fake.mp3", "gone.ogg", "missing.mp3"]
+
+
 def test_all_eligible_arcade_games_pass_a11y_touch_audio_and_zoom():
     manifest = json.loads((ROOT / "ARCADE_FREEZE_MANIFEST.json").read_text(encoding="utf-8"))
     targets = [ROOT / g["output_relative"] for g in manifest["games"] if g["slug"] not in LOCKED_SLUGS]
@@ -90,6 +113,8 @@ def test_all_eligible_arcade_games_pass_a11y_touch_audio_and_zoom():
             assert not lost, f"Sounds named but missing or not MP3 in {p}: {lost}"
         else:
             assert ("audiocontext" in low or "webaudio" in low or "<audio" in low or "new audio(" in low), f"Missing audio support in {p}"
+            lost = _lost_plain_sounds(p, txt)
+            assert not lost, f"Sounds named but missing in {p}: {lost}"
 
 
 def test_idg_transit_redirect_exists():

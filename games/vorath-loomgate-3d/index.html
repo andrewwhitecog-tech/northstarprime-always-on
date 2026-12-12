@@ -8,6 +8,9 @@
   <title>Vorath Loomgate: Sovereign 3D Rhythm Runner — VL-001 Loomgate (Standalone 3D WebGL Playable)</title>
   <meta name="description" content="Play Vorath Loomgate: Sovereign 3D Rhythm Runner in your browser — standalone 3D WebGL rhythm-action arcade from NorthStar IDG.">
   <script src="../three.min.js"></script>
+  <script src="../../static/games/hq_audio.js"></script>
+  <script src="../../static/games/hq_audio_bind.js"></script>
+  <script src="../../static/games/hq_cabinet_sound.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; }
     html, body {
@@ -324,37 +327,32 @@
     }
 
     // =========================================================================
-    // 1. SYNTHESIZED 128 BPM COSMIC LOOM RHYTHM ENGINE (ZERO EXTERNAL MP3 NEEDED)
+    // 1. RECORDED SOUND AND MUSIC (files in audio/), AND THE SONG'S OWN BEAT
     // =========================================================================
-    let audioCtx = null;
-    let lastBeatIndex = -1;
-    const BPM = 128;
-    const BEAT_SEC = 60 / BPM;
-
-    function ensureAudio() {
-      if (IS_PROMO_MODE) return;
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    const hq = HQAudio({
+      base: 'audio/', music: 'music', musicVol: 0.4, master: 0.85, muteKey: 'nsp_vorath_loomgate_3d_muted',
+      files: { portal: ['portal_warp_1', 'portal_warp_2', 'portal_warp_3', 'portal_warp_4'], orb: ['orb_eat_1', 'orb_eat_2'], jump: ['jump'], crash: ['shatter'] },
+      vol: { portal: 0.6, orb: 0.6, jump: 0.22, crash: 0.55 }
+    });
+    if (!IS_PROMO_MODE) {
+      HQCabinetSound(hq, { into: { row: ':has(> #btn-practice)', before: '#btn-practice' } });
+      document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('gd-btn'));
     }
+    function ensureAudio() { if (!IS_PROMO_MODE) hq.unlock(); }
 
-    function playBeatPulse(beatIdx) {
-      if (!audioCtx || IS_PROMO_MODE) return;
-      try {
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const scaleNotes = [110, 130.81, 146.83, 164.81, 196.00, 220.00, 261.63, 293.66];
-        osc.type = beatIdx % 2 === 0 ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(scaleNotes[beatIdx % scaleNotes.length], now);
-        gain.gain.setValueAtTime(0.10, now);
-        gain.gain.exponentialRampToValueAtTime(0.002, now + 0.22);
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.23);
-      } catch (e) {}
+    // The track's measured beats (the first, then the gaps, in ms). The loom gears kick on each one while the music plays.
+    let beatAt = 0;
+    const BEATS = [12,511,511,499,511,511,499,511,510,500,511,510,500,510,511,500,510,511,499,511,511,499,511,499,511,511,511,499,511,499,511,511,499,511,511,511,510,500,511,499,511,499,511,511,510,500,510,500,522,499,511,499,511,511,511,499,511,488,522,511,511,499,511,499,511,499,523,499,511,499,511,511,499,511,510,500,511,510,511,499,511,499,511,511,511,499,511,499,511,511,499,511,499,511,511,499,511,511,511,499,511,499,511,511,511,499,511,510,511,488,511,511,510,511,511,499,511,511,499,511,511,499,511,511,511,499,511,499,511,511,510,500,511,499,511,510,500,510,511,511,499,511,511,499,511,511,499,499,511,511,511,511,499,499,499,523,499,511,511,511,511,499,511,510,500,510,511,511,499,511,511,499,511,511,511,499,511,499,511,511,499,511,511,487,500,499,511,510,535,510,500,510].map(ms => (beatAt += ms) / 1000);
+    let songClock = 0, lastBeat = -1, beatKick = 0;
+    function followBeat(dt) {
+      const s = hq.status();
+      beatKick *= Math.exp(-dt * 7);
+      if (!hq.isPlayingMusic()) return;
+      songClock += dt;
+      const off = (s.musicTime || 0) - songClock;
+      songClock = Math.abs(off) > 0.3 ? (s.musicTime || 0) : songClock + off * 0.25;
+      let i = 0; while (i < BEATS.length && BEATS[i] <= songClock) i++;
+      if (i !== lastBeat) { lastBeat = i; beatKick = 1; }
     }
 
     // =========================================================================
@@ -590,6 +588,7 @@
     }
 
     function spawnShockwave(x, y, colorHex, scaleTarget = 3.2) {
+      hq.play(scaleTarget > 4 ? 'portal' : scaleTarget > 2.5 ? 'orb' : 'jump', { limit: 70 });
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(0.45, 0.09, 10, 28),
         new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 })
@@ -850,14 +849,11 @@
         camera.updateProjectionMatrix();
       }
 
-      const beatIdx = Math.floor(elapsed / BEAT_SEC);
-      if (beatIdx !== lastBeatIndex) {
-        lastBeatIndex = beatIdx;
-        playBeatPulse(beatIdx);
-      }
+      followBeat(dt);
 
       loomGears.forEach((g, idx) => {
-        g.rotation.z += dt * (idx % 2 === 0 ? 0.65 : -0.55);
+        g.rotation.z += dt * (idx % 2 === 0 ? 0.65 : -0.55) * (1 + beatKick * 2.2);
+        g.scale.setScalar(1 + beatKick * 0.05);
       });
       loomShuttles.forEach(sh => {
         sh.mesh.position.y = sh.baseY + Math.sin(elapsed * 3.5 + sh.phase) * 1.75;
@@ -942,6 +938,7 @@
         for (const hz of hazards) {
           if (Math.abs(state.x - hz.x) < (0.34 + hz.hw) && Math.abs(state.y - hz.y) < (0.34 + hz.hh)) {
             state.attempts++;
+            hq.play('crash', { limit: 200 });
             resetRun(false);
             break;
           }
@@ -1024,5 +1021,7 @@
   <a class="nsp-hub-return" href="/arcade/" target="_top">Arcade (60)</a>
 </div>
 
+<script src="../../static/games/phone_hud.js"></script>
+<script>PhoneHud({ title: '.brand-pill', strip: '.ctrl-row', hide: '.bottom-bar' });</script>
 </body>
 </html>

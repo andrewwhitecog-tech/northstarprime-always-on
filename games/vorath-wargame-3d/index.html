@@ -8,6 +8,9 @@
   <title>The Vorathic Procession: 5-Covenant 3D Tactical Skirmish — NorthStar IDG</title>
   <meta name="description" content="Play The Vorathic Procession: 5-Covenant 3D Tactical Skirmish free in your browser on NorthStar IDG.">
   <script src="../three.min.js"></script>
+  <script src="../../static/games/hq_audio.js"></script>
+  <script src="../../static/games/hq_audio_bind.js"></script>
+  <script src="../../static/games/hq_cabinet_sound.js"></script>
   <style>
     :root {
       --bg-void: #05060b;
@@ -459,6 +462,12 @@
   #top-banner, #left-drawer, #bottom-command { max-width: 100%; min-width: 0; }
   .crest-group { flex-wrap: wrap; gap: 6px; }
 }
+/* Phones: the six orders sit in two even rows. */
+@media (max-width: 620px) {
+  #bottom-command { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px !important; }
+  #bottom-command .action-cluster { display: contents !important; }
+  #bottom-command .g-btn { width: 100%; min-height: 48px; margin: 0 !important; padding: 2px 4px !important; font-size: 12px !important; white-space: normal; line-height: 1.15; }
+}
 </style>
 </head>
 <body>
@@ -590,49 +599,23 @@
     const jsErrors = [];
     window.addEventListener('error', (e) => jsErrors.push(e.message || 'error'));
 
-    // --- WebAudio Liturgical Synth & Physical Foley ---
-    let audioCtx = null;
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
-    function playTone(freq, dur, type, vol, slideTo) {
-      try {
-        ensureAudio();
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type || 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), now + dur);
-        gain.gain.setValueAtTime(vol || 0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + dur);
-      } catch (_) {}
-    }
+    // --- Recorded sound and music (files in this game's own audio/ folder; nothing is generated in code) ---
+    const hq = HQAudio({
+      base: 'audio/', music: 'music', musicVol: 0.26, master: 0.85, muteKey: 'nsp_vorath_wargame_3d_muted',
+      files: { dice: ['dice_1', 'dice_2', 'dice_3', 'dice_4'], beam: ['shot_prism_rifle_1', 'shot_prism_rifle_2', 'shot_prism_rifle_3', 'shot_prism_rifle_4'], lance: ['shot_plasma_lance_1', 'shot_plasma_lance_2'], hex: ['shot_rainbow_scatter_1', 'shot_rainbow_scatter_2', 'shot_rainbow_scatter_3', 'shot_rainbow_scatter_4'], clash: ['melee_clash_1', 'melee_clash_2', 'melee_clash_3', 'melee_clash_4'], pick: ['pick_unit_1', 'pick_unit_2', 'pick_unit_3', 'pick_unit_4'], march: ['march_1', 'march_2', 'march_3'], shift: ['mode_shift'] },
+      vol: { dice: 0.6, beam: 0.55, lance: 0.6, hex: 0.5, clash: 0.6, pick: 0.55, march: 0.7, shift: 0.5 }
+    });
+    const hqSound = HQCabinetSound(hq, { into: { row: ':has(> #btn-mobile-inspector)', before: '#btn-mobile-inspector' } });
+    document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('g-btn'));
+    function ensureAudio() { hq.unlock(); }
     function sfxDiceClatter() {
-      [0, 45, 95, 150].forEach((ms, i) => {
-        setTimeout(() => playTone(620 + i * 170 + Math.random() * 140, 0.055, 'triangle', 0.06, 280), ms);
-      });
+      [0, 45, 95, 150].forEach((ms, i) => setTimeout(() => hq.play('dice', { rate: 0.92 + i * 0.07 }), ms));
     }
-    function sfxBeam(covId, sparkMode) {
-      if (covId === 5 && !sparkMode) {
-        playTone(980, 0.28, 'sine', 0.09, 220);
-      } else if (covId === 5 && sparkMode) {
-        playTone(180, 0.34, 'sawtooth', 0.11, 920);
-        playTone(1320, 0.25, 'triangle', 0.08, 310);
-      } else if (covId === 4) {
-        playTone(540, 0.30, 'sawtooth', 0.08, 190);
-      } else {
-        playTone(760, 0.24, 'triangle', 0.09, 360);
-      }
+    // Charges clash steel; the Fifth Covenant fires a lance, or a spark burst when ignited; the Fourth casts a scatter hex.
+    function sfxBeam(covId, sparkMode, melee) {
+      if (melee) hq.play('clash');
+      else if (covId === 5) { hq.play('lance'); if (sparkMode) hq.play('hex', { rate: 0.8 }); }
+      else hq.play(covId === 4 ? 'hex' : 'beam');
     }
 
     // --- 5 Canonical Vorathic Covenants ---
@@ -1558,7 +1541,7 @@
         ? (attacker.quantumSpark ? 0xff6b2b : 0x38e9ff)
         : COVENANTS[attacker.covId].glow;
       spawnBeamVFX(fromV, toV, vfxCol, attacker.covId === 4 || (attacker.covId === 5 && attacker.quantumSpark));
-      sfxBeam(attacker.covId, attacker.quantumSpark);
+      sfxBeam(attacker.covId, attacker.quantumSpark, isMelee);
 
       const mods = [
         highGround ? '+HighGround' : '',
@@ -1614,7 +1597,7 @@
       unit.slitMat.color.setHex(col);
       unit.slitMat.emissive.setHex(col);
       unit.stateRing.material.color.setHex(col);
-      playTone(unit.quantumSpark ? 260 : 940, 0.25, 'sawtooth', 0.08, unit.quantumSpark ? 880 : 320);
+      hq.play('shift', { rate: unit.quantumSpark ? 1.15 : 0.9 });
       logCombat(
         `${unit.name} shifted to ${unit.quantumSpark ? '5,000 K SPARK-GAP IGNITION (+3D6 AP)' : '15 mK QUANTUM COHERENCE (Tunneling +1 DEF)'}!`,
         'cov5'
@@ -1852,7 +1835,7 @@
       if (clickedUnit) {
         if (clickedUnit.team === 'player') {
           selectUnit(clickedUnit);
-          playTone(520, 0.08, 'triangle', 0.06, 680);
+          hq.play('pick');
           return;
         } else if (selectedUnit && selectedUnit.team === 'player' && !selectedUnit.activated) {
           executeAttack(selectedUnit, clickedUnit, currentAction === 'charge');
@@ -1875,7 +1858,7 @@
             selectedUnit.moved = true;
             selectedUnit.mesh.position.set(gx, getTerrainHeight(gx, gz), gz);
             selectedUnit.mesh.rotation.y = selectedUnit.rotY;
-            playTone(340, 0.11, 'sine', 0.07, 480);
+            hq.play('march');
             evaluateShrines();
             currentAction = 'shoot';
             selectUnit(selectedUnit);
@@ -2217,5 +2200,7 @@
   <a class="nsp-hub-return" href="/arcade/" target="_top">Arcade (60)</a>
 </div>
 
+<script src="../../static/games/phone_hud.js"></script>
+<script>PhoneHud({ title: '.crest-group', strip: '.phase-strip', hide: '#tactical-hint' });</script>
 </body>
 </html>

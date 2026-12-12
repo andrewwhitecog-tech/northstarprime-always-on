@@ -8,6 +8,9 @@
   <title>Precision Armory &amp; Relic Restoration 3D Sim — NorthStar IDG</title>
   <meta name="description" content="Play Precision Armory & Relic Restoration 3D Sim on NorthStar IDG — interactive browser 3D mechanical assembly and restoration.">
   <script src="../three.min.js"></script>
+  <script src="../../static/games/hq_audio.js"></script>
+  <script src="../../static/games/hq_audio_bind.js"></script>
+  <script src="../../static/games/hq_cabinet_sound.js"></script>
   <style>
     :root {
       --amber: #f5a623;
@@ -367,6 +370,7 @@
   .bench-title { flex-wrap: wrap; gap: 4px; }
   .w-tab { min-width: 124px; }
 }
+@media (max-width: 620px) { #btn-step-auto { order: -2; } #btn-exploded { order: -1; } }   /* on a phone the next step comes first */
 @media (max-width: 900px) and (max-height: 620px) {
   #tool-dock, #tool-dock .tool-cluster { flex-wrap: nowrap; }
   #tool-dock { overflow-x: auto; justify-content: flex-start; }
@@ -468,46 +472,16 @@
     const jsErrors = [];
     window.addEventListener('error', (e) => jsErrors.push(e.message || 'error'));
 
-    // --- Mechanical & Range WebAudio Foley ---
-    let audioCtx = null;
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
-    function playFoley(kind) {
-      try {
-        ensureAudio();
-        if (!audioCtx) return;
-        const t = audioCtx.currentTime;
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.connect(g); g.connect(audioCtx.destination);
-        if (kind === 'pin') {
-          o.type = 'triangle'; o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.07);
-          g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-          o.start(t); o.stop(t + 0.08);
-        } else if (kind === 'scrub') {
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(320 + Math.random() * 180, t);
-          g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-          o.start(t); o.stop(t + 0.05);
-        } else if (kind === 'ultrasonic') {
-          o.type = 'sine'; o.frequency.setValueAtTime(1480, t); o.frequency.linearRampToValueAtTime(1640, t + 0.35);
-          g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-          o.start(t); o.stop(t + 0.36);
-        } else if (kind === 'shot') {
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(195, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.22);
-          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-          o.start(t); o.stop(t + 0.24);
-        } else if (kind === 'steel_ping') {
-          o.type = 'sine'; o.frequency.setValueAtTime(1760, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.38);
-          g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-          o.start(t); o.stop(t + 0.4);
-        }
-      } catch (_) {}
-    }
+    // --- Recorded sound and music (files in this game's own audio/ folder; nothing is generated in code) ---
+    const hq = HQAudio({
+      base: 'audio/', music: 'music', musicVol: 0.22, master: 0.85, muteKey: 'nsp_precision_armory_3d_muted',
+      files: { pin: ['brass_tick_1', 'brass_tick_2', 'brass_tick_3', 'brass_tick_4'], scrub: ['scrub_1', 'scrub_2', 'scrub_3'], ultrasonic: ['ultrasonic'], shot: ['rail_shot_1', 'rail_shot_2', 'rail_shot_3'], steel_ping: ['steel_ping_1', 'steel_ping_2', 'steel_ping_3', 'steel_ping_4'] },
+      vol: { pin: 0.7, scrub: 0.4, ultrasonic: 0.5, shot: 0.8, steel_ping: 0.55 }
+    });
+    const hqSound = HQCabinetSound(hq, { into: { row: ':has(> #btn-mobile-diag)', before: '#btn-mobile-diag' } });
+    document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('a-btn'));
+    function ensureAudio() { hq.unlock(); }
+    function playFoley(kind) { hq.play(kind, { limit: kind === 'scrub' ? 120 : 40 }); }
 
     // --- Save State & Upgrades ---
     const SAVE_KEY = 'nsp_precision_armory_3d_20261115';
@@ -1523,5 +1497,7 @@
   </script>
 
 
+<script src="../../static/games/phone_hud.js"></script>
+<script>PhoneHud({ title: '.bench-title', strip: '.bench-title + div', pane: '#left-bench', head: '.sec-lbl', rows: '.tool-cluster', gather: { from: '#btn-step-auto,#btn-exploded', into: '.tool-cluster' }, hide: '.tool-cluster + .tool-cluster' });</script>
 </body>
 </html>

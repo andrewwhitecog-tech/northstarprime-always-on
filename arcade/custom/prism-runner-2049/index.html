@@ -562,166 +562,29 @@ html, body {
   </div>
 </main>
 
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
+  <script src="/static/games/hq_cabinet_sound.js"></script>
   <script>
-    /* ==========================================================================
-       WEB AUDIO PROCEDURAL SFX & SYNTH ENGINE (NO EXTERNAL AUDIO FILES NEEDED)
-       ========================================================================== */
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-        this.jetOsc = null;
-        this.jetGain = null;
-        this.musicStep = 0;
-        this.musicTimer = null;
-      }
-      init() {
-        if (this.ctx) return;
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        this.ctx = new AudioContext();
-
-        // Continuous engine jet rumble
-        this.jetOsc = this.ctx.createOscillator();
-        this.jetOsc.type = 'sawtooth';
-        this.jetOsc.frequency.setValueAtTime(55, this.ctx.currentTime); // 55Hz low rumble
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(140, this.ctx.currentTime);
-
-        this.jetGain = this.ctx.createGain();
-        this.jetGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
-
-        this.jetOsc.connect(filter);
-        filter.connect(this.jetGain);
-        this.jetGain.connect(this.ctx.destination);
-        this.jetOsc.start();
-
-        // Start background procedural Solfeggio bassline
-        this.startMusic();
-      }
-
-      setJetThrottle(ratio) {
-        if (!this.ctx || this.muted) return;
-        const targetFreq = 55 + ratio * 85;
-        this.jetOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.05);
-      }
-
-      playPrismChime(mult) {
-        if (!this.ctx || this.muted) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        // 528 Hz Solfeggio harmonic scale based on multiplier
-        const baseFreq = 528;
-        const noteFactor = [1, 1.125, 1.25, 1.333, 1.5, 1.666, 1.875, 2.0][Math.min(mult-1, 7)];
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(baseFreq * noteFactor, this.ctx.currentTime);
-
-        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.46);
-      }
-
-      playBoostSound() {
-        if (!this.ctx || this.muted) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(220, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.3);
-
-        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.36);
-      }
-
-      playImpactSound() {
-        if (!this.ctx || this.muted) return;
-        const bufferSize = this.ctx.sampleRate * 0.4;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.08));
-        }
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(250, this.ctx.currentTime);
-
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.ctx.destination);
-        noise.start();
-      }
-
-      playAchievementFanfare() {
-        if (!this.ctx || this.muted) return;
-        const notes = [440, 554.37, 659.25, 880];
-        notes.forEach((freq, idx) => {
-          setTimeout(() => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-            gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start();
-            osc.stop(this.ctx.currentTime + 0.31);
-          }, idx * 90);
-        });
-      }
-
-      startMusic() {
-        // Procedural 130 BPM Cybernetic Synth Arp
-        const scale = [110, 130.81, 146.83, 164.81, 196, 220, 261.63, 293.66]; // A minor
-        this.musicTimer = setInterval(() => {
-          if (!this.ctx || this.muted || gameState !== 'PLAYING') return;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          const filter = this.ctx.createBiquadFilter();
-
-          const freq = scale[this.musicStep % scale.length];
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(450 + (isWarp ? 600 : 0), this.ctx.currentTime);
-
-          gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
-
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + 0.19);
-
-          this.musicStep++;
-        }, 130);
-      }
-    }
+    // Recorded sound only: our own music and effects (Claude, 2026-12-12).
+    const CABINET = typeof HQCabinetSound === 'function' ? HQCabinetSound(HQAudio({
+      base: 'audio/', muteKey: 'nsp_prism_runner_muted', master: 0.8, music: 'aurora_sector_bed', musicVol: 0.35, tracks: ['aurora_sector_bed'],
+      files: {'press': ['ui_click'], 'gate': ['shield_cell_drop'], 'boost': ['run_launch'], 'impact': ['ram_impact_1', 'ram_impact_2', 'ram_impact_3', 'ram_impact_4'], 'award': ['nova_powerup'], 'over': ['run_over_sting']},
+      vol: {'press': 0.4, 'gate': 0.45, 'boost': 0.5, 'impact': 0.55, 'award': 0.5, 'over': 0.7}
+    }), { press: 'press', place: { bottom: '170px' } }) : null;
+    const sounds = {
+      cue(key) { if (CABINET) CABINET.cue(key); },
+      playPrismChime(mult) { if (CABINET) CABINET.cue('gate', { rate: [1, 1.06, 1.12, 1.19, 1.26, 1.33, 1.41, 1.5][Math.min(mult - 1, 7)] }); },
+      playBoostSound() { this.cue('boost'); },
+      playImpactSound() { this.cue('impact'); },
+      playAchievementFanfare() { this.cue('award'); }
+    };
 
     /* ==========================================================================
        GAME ENGINE & STATE
        ========================================================================== */
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const sounds = new SoundEngine();
 
     let width = 0, height = 0;
     function resize() {
@@ -809,13 +672,19 @@ html, body {
     const keys = {};
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
-      if (e.code === 'KeyM') sounds.muted = !sounds.muted;
       if (gameState === 'TITLE' && (e.code === 'Space' || e.code === 'Enter')) startGame();
       if (gameState === 'GAMEOVER' && (e.code === 'Space' || e.code === 'Enter')) startGame();
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-    // Gamepad API Poll
+    // Gamepad API Poll. A trigger lets go of its key again, but never of a key held on the keyboard.
+    let wasBoosting = false;
+    const padHeld = {};
+    function padKey(button, code) {
+      const down = !!(button && button.pressed);
+      if (down) keys[code] = true; else if (padHeld[code]) keys[code] = false;
+      padHeld[code] = down;
+    }
     function pollGamepad() {
       const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = gamepads[0];
@@ -826,9 +695,9 @@ html, body {
       if (Math.abs(gp.axes[1]) > deadzone) ship.vy += gp.axes[1] * 1.8;
 
       // RT (Right Trigger Button 7) -> Boost
-      if (gp.buttons[7] && gp.buttons[7].pressed) keys['Space'] = true;
+      padKey(gp.buttons[7], 'Space');
       // LT (Left Trigger Button 6) -> Brake
-      if (gp.buttons[6] && gp.buttons[6].pressed) keys['ShiftLeft'] = true;
+      padKey(gp.buttons[6], 'ShiftLeft');
       // A Button (Button 0) -> Start
       if (gp.buttons[0] && gp.buttons[0].pressed) {
         if (gameState !== 'PLAYING') startGame();
@@ -848,7 +717,6 @@ html, body {
     }
 
     function startGame() {
-      sounds.init();
       score = 0;
       speed = 450;
       targetSpeed = 450;
@@ -869,7 +737,7 @@ html, body {
 
     function gameOver() {
       gameState = 'GAMEOVER';
-      sounds.playImpactSound();
+      sounds.cue('over');
       cameraShake = 35;
       if (score > highScore) {
         highScore = score;
@@ -930,9 +798,11 @@ html, body {
       ship.pitch = (ship.vy / 300) * 0.3;
 
       // Speed control
-      if (keys['Space']) {
+      const boosting = !!keys['Space'];
+      if (boosting && !wasBoosting) sounds.playBoostSound();
+      wasBoosting = boosting;
+      if (boosting) {
         targetSpeed = isWarp ? 1200 : 750;
-        sounds.playBoostSound();
         // Spawn thruster particles
         for (let p = 0; p < 3; p++) {
           particles.push({
@@ -952,7 +822,6 @@ html, body {
         targetSpeed = isWarp ? 950 : 450;
       }
       speed += (targetSpeed - speed) * 3.5 * dt;
-      sounds.setJetThrottle(speed / 900);
 
       // Score accumulation
       score += (speed * 0.05 * multiplier) * dt;

@@ -133,3 +133,10 @@ def test_start_screen_sits_above_the_arcade_hud():
     hud = (ROOT / "static" / "games" / "northstar_arcade_hud.js").read_text(encoding="utf-8")
     bar = int(re.search(r"z-index: (\d+)", hud[:hud.index("z-index: 1;")]).group(1))
     assert attract > bar
+
+
+def test_container_yard_has_a_start_button_by_the_board_on_phones():
+    html = (Path(__file__).resolve().parents[1] / "arcade/custom/container-yard/index.html").read_text(encoding="utf-8")
+    assert html.index('id="viewport"') < html.index('id="startPhone"') < html.index('id="touch"')
+    assert '$("startPhone").addEventListener("click",()=>$("start").click())' in html
+    assert '$("startPhone").classList.toggle("running",S.phase==="running")' in html

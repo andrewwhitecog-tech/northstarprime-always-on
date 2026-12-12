@@ -140,3 +140,31 @@ def test_container_yard_has_a_start_button_by_the_board_on_phones():
     assert html.index('id="viewport"') < html.index('id="startPhone"') < html.index('id="touch"')
     assert '$("startPhone").addEventListener("click",()=>$("start").click())' in html
     assert '$("startPhone").classList.toggle("running",S.phase==="running")' in html
+
+
+def test_published_game_pages_ask_for_sounds_where_they_are_served():
+    """The builder moves sound files to the release host. Eleven live games kept a bare folder name and were silent."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_pages_artifact as pages
+
+    moved = pages.release_media_index()
+    sounds = {p for p in moved if p.endswith((".mp3", ".ogg", ".wav", ".m4a"))}
+    folders = {p.rsplit("/", 1)[0] + "/" for p in sounds}
+    checked, silent = 0, []
+    for source in pages.tracked_source_paths():
+        if source.parts[0] not in {"arcade", "games"} or source.suffix not in {".html", ".js"} or pages.omit_unlinked_pages_payload(source):
+            continue
+        built = pages.rewrite_release_media_refs((ROOT / source).read_text(encoding="utf-8", errors="replace"), source, moved, "0" * 40)
+        for match in re.finditer(r"(?:\bbase\s*:\s*\(?|(?:const|let|var)\s+\w+\s*=\s*)[\"'`]([^\"'`\s]*/)[\"'`]", built):
+            value = match.group(1)
+            checked += value.startswith("https://raw.githubusercontent.com/")
+            local = value.lstrip("/") if value.startswith("/") else f"{source.parent.as_posix()}/{value}"
+            if local in folders:
+                silent.append((source.as_posix(), value))
+    assert checked >= 30
+    assert silent == []
+
+    bundle = next((ROOT / "games" / "vorath-seventh-guest" / "bundle").glob("index-*.js"))
+    built = pages.rewrite_release_media_refs(bundle.read_text(encoding="utf-8"), bundle.relative_to(ROOT), moved, "0" * 40)
+    assert '"./assets/audio/' not in built

@@ -497,43 +497,50 @@
 </div>
 
 <div id="pauseOverlay" class="pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div><p class="eyebrow">THE SIGNAL CAN WAIT</p><h2 id="pauseTitle">Workshop paused</h2><p>Your circuits are saved on this device.</p><button id="resumeGame" class="btn">Resume workshop</button></div></div>
-<script src="/static/games/hq_audio.js"></script>
 <script>
 (() => {
   'use strict';
 
   // Audio synthesis for premium instrument feedback
-  let soundEnabled = false, soundVolume = .4, paused = false;
+  let audioCtx = null, soundEnabled = false, soundVolume = .4, paused = false;
   let reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   try { const prefs=JSON.parse(localStorage.getItem('NORTHSTAR_FOUNDRY_PREFS')||'{}'); reducedMotion=typeof prefs.reducedMotion==='boolean'?prefs.reducedMotion:reducedMotion; soundVolume=Number.isFinite(prefs.volume)?Math.max(0,Math.min(1,prefs.volume)):.4; } catch {}
   function savePrefs(){try{localStorage.setItem('NORTHSTAR_FOUNDRY_PREFS',JSON.stringify({reducedMotion,volume:soundVolume}));}catch{}}
 
-  // Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/. Sound stays off until the player turns it on.
-  const AUDIO = HQAudio({
-    base: '/arcade/custom/logic-foundry/audio/' + '',
-    _unusedMuteKey: 'nsp_vorath_logic_foundry_muted',
-    master: 0.8,
-    music: 'h_736d7632c3',
-    musicVol: 0.35,
-    tracks: ['h_736d7632c3'],
-    urls: {'h_736d7632c3': '/static/games/hq/shared/h_736d7632c3.mp3'},
-    files: {'move': ['move'], 'turn': ['turn'], 'win': ['win'], 'bad': ['bad'], 'sound_on': ['sound_on']},
-    vol: {'move': 0.65, 'turn': 0.65, 'win': 0.65, 'bad': 0.65, 'sound_on': 0.65}
-  });
-  function soundLevels() { try { AUDIO.setLevels({ sfx: soundEnabled ? soundVolume : 0, music: soundEnabled ? soundVolume : 0 }); } catch (e) {} }
-  function cue(k, o) {
+  function playTone(freq, duration, type, gainVol) {
     if (!soundEnabled || paused || document.hidden || soundVolume === 0) return;
-    try { AUDIO.unlock(); AUDIO.play(k, o || {}); musicOn(); } catch (e) {}
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      audioCtx = audioCtx || new AudioCtor();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(Math.max(.0001,(gainVol ?? 0.05)*soundVolume), audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
   }
-  function musicOn() {
-    if (!soundEnabled || paused || document.hidden || soundVolume === 0) return;
-    try { AUDIO.setMusic('h_736d7632c3'); AUDIO.music(true); } catch (e) {}
-  }
+
   const Sound = {
-    click: () => cue('turn', { limit: 40 }),
-    switchGate: () => cue('move', { limit: 40 }),
-    pass: () => cue('win'),
-    fail: () => cue('bad')
+    click: () => playTone(540, 0.04, 'triangle', 0.03),
+    switchGate: () => playTone(680, 0.05, 'sine', 0.04),
+    pass: () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.14, 'triangle', 0.05), i * 75);
+      });
+    },
+    fail: () => {
+      playTone(180, 0.2, 'sawtooth', 0.06);
+      setTimeout(() => playTone(130, 0.25, 'sawtooth', 0.06), 90);
+    }
   };
 
   // Gate Definitions
@@ -1350,15 +1357,15 @@
   }
   document.getElementById('replayFailure').onclick=()=>{if(lastVerificationResult?.failingCase){probeInputs={...lastVerificationResult.failingCase.inputs};drawCircuit();updateStatusStrip('Failing input loaded. Follow the HIGH and LOW signals.');}};
   document.getElementById('undoGate').onclick=()=>{if(paused||!undoAssignments)return;socketAssignments=undoAssignments;undoAssignments=null;invalidateVerification();document.getElementById('undoGate').disabled=true;renderSocketsList();drawCircuit();saveProgress();};
-  function setPaused(value){paused=value;document.getElementById('pauseOverlay').hidden=!paused;document.getElementById('stage').inert=paused;document.getElementById('campaignNav').inert=paused;if(paused){try{AUDIO.pause();}catch(e){}document.getElementById('resumeGame').focus();}else{try{AUDIO.resume();}catch(e){}musicOn();document.getElementById('pauseToggle').focus();}drawCircuit();}
+  function setPaused(value){paused=value;document.getElementById('pauseOverlay').hidden=!paused;document.getElementById('stage').inert=paused;document.getElementById('campaignNav').inert=paused;if(paused){audioCtx?.suspend();document.getElementById('resumeGame').focus();}else document.getElementById('pauseToggle').focus();drawCircuit();}
   document.getElementById('pauseToggle').onclick=()=>setPaused(!paused);
   document.getElementById('resumeGame').onclick=()=>setPaused(false);
   document.getElementById('soundVolume').value=String(soundVolume*100);
-  document.getElementById('soundVolume').oninput=e=>{soundVolume=Number(e.target.value)/100;savePrefs();soundLevels();};
-  document.getElementById('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;document.getElementById('soundToggle').textContent=soundEnabled?'Sound on':'Sound off';document.getElementById('soundToggle').setAttribute('aria-pressed',String(soundEnabled));soundLevels();if(soundEnabled){try{AUDIO.unlock();AUDIO.play('sound_on');}catch(e){}musicOn();}else{try{AUDIO.music(false);}catch(e){}}};
+  document.getElementById('soundVolume').oninput=e=>{soundVolume=Number(e.target.value)/100;savePrefs();};
+  document.getElementById('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;document.getElementById('soundToggle').textContent=soundEnabled?'Sound on':'Sound off';document.getElementById('soundToggle').setAttribute('aria-pressed',String(soundEnabled));if(soundEnabled)Sound.click();else audioCtx?.suspend();};
   function showMotion(){document.getElementById('motionToggle').textContent=reducedMotion?'Still display':'Motion on';document.getElementById('motionToggle').setAttribute('aria-pressed',String(!reducedMotion));document.body.classList.toggle('still',reducedMotion);}
   document.getElementById('motionToggle').onclick=()=>{reducedMotion=!reducedMotion;showMotion();savePrefs();drawCircuit();};showMotion();
-  
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)audioCtx?.suspend();});
   window.addEventListener('foundry:ready',()=>drawCircuit());
   window.addEventListener('foundry:select',event=>{const socket=getActiveLevel().sockets[event.detail];if(socket&&!paused){activeSocketId=socket.id;renderSocketsList();drawCircuit();}});
   let previousButtons=[],lastController=0;

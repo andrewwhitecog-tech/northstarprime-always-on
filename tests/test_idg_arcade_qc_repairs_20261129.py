@@ -32,6 +32,15 @@ def _settings_block(code: str, at: int) -> str:
     raise AssertionError("Player settings never close")
 
 
+def _is_mp3(f: Path) -> bool:
+    """A real MP3 stream: an optional ID3 tag, then an MPEG Layer III frame header."""
+    if not f.is_file() or f.stat().st_size <= 500:
+        return False
+    b = f.read_bytes()
+    at = 10 + (b[6] << 21 | b[7] << 14 | b[8] << 7 | b[9]) if b[:3] == b"ID3" else 0
+    return len(b) > at + 4 and b[at] == 0xFF and b[at + 1] & 0xE6 == 0xE2 and b[at + 2] >> 4 not in (0, 15)
+
+
 def _recorded_sounds(page: Path, txt: str) -> dict[str, Path]:
     """Every sound a page (or a script beside it) names to the shared player, hq_audio.js, and the file it will ask for."""
     code = txt + "".join((page.parent / n).read_text(encoding="utf-8")
@@ -77,8 +86,8 @@ def test_all_eligible_arcade_games_pass_a11y_touch_audio_and_zoom():
         if '<script src="/static/games/hq_audio.js">' in txt:
             cues = _recorded_sounds(p, txt)
             assert cues, f"Recorded-sound player that names no sounds in {p}"
-            lost = sorted(n for n, f in cues.items() if not f.is_file() or f.stat().st_size <= 500)
-            assert not lost, f"Sounds named but missing or empty in {p}: {lost}"
+            lost = sorted(n for n, f in cues.items() if not _is_mp3(f))
+            assert not lost, f"Sounds named but missing or not MP3 in {p}: {lost}"
         else:
             assert ("audiocontext" in low or "webaudio" in low or "<audio" in low), f"Missing audio support in {p}"
 

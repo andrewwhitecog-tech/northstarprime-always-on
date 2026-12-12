@@ -141,6 +141,8 @@ def test_start_screen_title_art_is_sized_by_height_too():
     art = re.search(r"\.nsp-aaa-attract-art \{([^}]*)\}", shell).group(1)
     width = re.search(r"\n\s*width: ([^;]+);", art).group(1)
     assert "aspect-ratio: 16 / 9" in art and "vh" in width
+    image = re.search(r"\.nsp-aaa-attract-art img \{([^}]*)\}", shell).group(1)
+    assert "object-fit: contain" in image
 
 
 def test_container_yard_has_a_start_button_by_the_board_on_phones():

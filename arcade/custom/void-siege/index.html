@@ -450,6 +450,13 @@ header > div {
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+
+    // Painted sprites from the repo (hypernova_swarm atlases). Circles/triangles are only a fallback until they load.
+    const ART_BASE='/static/art/games/vorath_overhaul_v01/hypernova_swarm/';
+    const ART_H=new Image();ART_H.src=ART_BASE+'hypernova_enemy_houses_atlas_v01.png';
+    const ART_I=new Image();ART_I.src=ART_BASE+'vorath_interceptor_atlas_v01.png';
+    const CELL={spike:[570,500,300,500],claw:[40,20,420,450],boss:[930,380,600,640],wing:[60,500,380,440],ship:[60,30,400,400]};
+    function spr(img,key,x,y,h,rot){const r=CELL[key];if(!img.complete||!img.naturalWidth)return false;const w=h*r[2]/r[3];ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(img,r[0],r[1],r[2],r[3],-w/2,-h/2,w,h);ctx.restore();return true;}
     const W = canvas.width, H = canvas.height;
 
     // Web Audio Synthesizer (639Hz Solfeggio Bed)
@@ -789,17 +796,22 @@ header > div {
 
       // Enemies
       for (const en of enemies) {
-        ctx.strokeStyle = en.type === 'swarmer' ? '#ff0077' : '#ffd700';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
-        ctx.stroke();
+        const face = Math.atan2(player.y - en.y, player.x - en.x) + Math.PI / 2;
+        if (!spr(ART_H, en.type === 'swarmer' ? 'spike' : 'claw', en.x, en.y, en.radius * 4.6, face)) {
+          ctx.strokeStyle = en.type === 'swarmer' ? '#ff0077' : '#ffd700';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       // Player Ship (Vector Triangle)
       ctx.save();
       ctx.translate(player.x, player.y);
       ctx.rotate(player.angle);
+      ctx.save(); ctx.rotate(Math.PI / 2); const drewShip = spr(ART_I, 'ship', 0, 0, 52, 0); ctx.restore();
+      if (!drewShip) {
       ctx.strokeStyle = '#00f0ff';
       ctx.fillStyle = 'rgba(0, 240, 255, 0.2)';
       ctx.lineWidth = 2;
@@ -812,6 +824,7 @@ header > div {
       ctx.stroke();
       ctx.fill();
 
+      }
       // Shield ring
       if (player.shield > 20) {
         ctx.strokeStyle = 'rgba(0, 240, 255, 0.3)';

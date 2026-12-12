@@ -465,6 +465,13 @@ header,
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+
+    // Painted sprites from the repo (hypernova_swarm atlases). Circles/triangles are only a fallback until they load.
+    const ART_BASE='/static/art/games/vorath_overhaul_v01/hypernova_swarm/';
+    const ART_H=new Image();ART_H.src=ART_BASE+'hypernova_enemy_houses_atlas_v01.png';
+    const ART_I=new Image();ART_I.src=ART_BASE+'vorath_interceptor_atlas_v01.png';
+    const CELL={spike:[570,500,300,500],claw:[40,20,420,450],boss:[930,380,600,640],wing:[60,500,380,440],ship:[60,30,400,400]};
+    function spr(img,key,x,y,h,rot){const r=CELL[key];if(!img.complete||!img.naturalWidth)return false;const w=h*r[2]/r[3];ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(img,r[0],r[1],r[2],r[3],-w/2,-h/2,w,h);ctx.restore();return true;}
     
     // Web Audio Synthesizer
     let audioCtx = null;
@@ -852,14 +859,11 @@ header,
       
       // Enemies
       enemies.forEach(en => {
-        ctx.fillStyle = en.type === 'carrier' ? '#ffbe3b' : (en.type === 'interceptor' ? '#ff007f' : '#a855f7');
-        ctx.beginPath();
-        if (en.type === 'carrier') {
-          ctx.rect(en.x - en.size/2, en.y - en.size/2, en.size, en.size);
-        } else {
-          ctx.arc(en.x, en.y, en.size, 0, Math.PI * 2);
+        const key = en.type === 'carrier' ? 'boss' : (en.type === 'interceptor' ? 'claw' : 'spike');
+        if (!spr(ART_H, key, en.x, en.y, en.size * 4.4, -Math.PI / 2)) {
+          ctx.fillStyle = en.type === 'carrier' ? '#ffbe3b' : (en.type === 'interceptor' ? '#ff007f' : '#a855f7');
+          ctx.beginPath(); ctx.arc(en.x, en.y, en.size, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fill();
         // HP bar
         ctx.fillStyle = 'rgba(255,255,255,0.3)';
         ctx.fillRect(en.x - 20, en.y - en.size - 8, 40, 4);
@@ -871,6 +875,7 @@ header,
       ctx.save();
       ctx.translate(player.x, player.y);
       // Thruster flame
+      if (!spr(ART_I, 'ship', 0, 0, player.size * 3.6, Math.PI / 2)) {
       ctx.fillStyle = '#00f0ff';
       ctx.beginPath();
       ctx.moveTo(-player.size, -6);
@@ -896,6 +901,7 @@ header,
       ctx.beginPath();
       ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
       ctx.fill();
+      }
       ctx.restore();
       
       // Shield

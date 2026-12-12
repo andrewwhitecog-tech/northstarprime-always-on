@@ -607,8 +607,17 @@
       view.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
       // Grow both sides together, so a narrow phone shows round pegs instead of ovals.
       const fit = Math.max(1, 540 / Math.max(1, rect.width), 600 / Math.max(1, rect.height));
+      const oldW = view.w, oldH = view.h;
       view.w = rect.width * fit;
       view.h = rect.height * fit;
+      // Rotation must not move a live bead past the prize line.
+      if (state.bead && oldW > 0 && oldH > 124 && view.h > 124 &&
+          (oldW !== view.w || oldH !== view.h)) {
+        state.bead.x *= view.w / oldW;
+        state.bead.y *= (view.h - 124) / (oldH - 124);
+        state.bead.r = Math.max(9, Math.min(14, view.w * 0.015));
+        state.trails.length = 0;
+      }
       canvas.width = Math.floor(view.w * view.dpr);
       canvas.height = Math.floor(view.h * view.dpr);
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);

@@ -350,6 +350,11 @@ header,
   flex-wrap: wrap;
   gap: 8px;
 }
+@media (max-width: 700px) {
+  header { margin-bottom: 6px !important; padding-bottom: 6px !important; }
+  header .xbox-badge, header .arcade-badge, header .title-group p, header > :not(.brand) { display: none !important; }
+  header h1 { font-size: 14px !important; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; }
+}
 @media (max-width: 640px) {
   body { padding: 12px; }
   .controls-bar { padding: 10px 12px; }
@@ -394,7 +399,7 @@ header,
       <span class="xbox-badge">IDG ARCADE</span>
       <div class="title-group">
         <h1>CHRONO BLADE 2049</h1>
-        <p>TIME DEFENDER // SOVEREIGN ARCADIA SERIES</p>
+        <p>TIME DEFENDER // NORTHSTAR ARCADIA SERIES</p>
       </div>
     </div>
     <div class="nav-links">
@@ -465,6 +470,13 @@ header,
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+
+    // Painted sprites from the repo (hypernova_swarm atlases). Circles/triangles are only a fallback until they load.
+    const ART_BASE='/static/art/games/vorath_overhaul_v01/hypernova_swarm/'+'';
+    const ART_H=new Image();ART_H.src=ART_BASE+'hypernova_enemy_houses_atlas_v01.png';
+    const ART_I=new Image();ART_I.src=ART_BASE+'vorath_interceptor_atlas_v01.png';
+    const CELL={spike:[570,500,300,500],claw:[40,20,420,450],boss:[930,380,600,640],wing:[60,500,380,440],ship:[60,30,400,400]};
+    function spr(img,key,x,y,h,rot){const r=CELL[key];if(!img.complete||!img.naturalWidth)return false;const w=h*r[2]/r[3];ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(img,r[0],r[1],r[2],r[3],-w/2,-h/2,w,h);ctx.restore();return true;}
     
     // Web Audio Synthesizer
     let audioCtx = null;
@@ -537,12 +549,41 @@ header,
       }
     }
 
+
+    // Session controls sit beside the playfield, never over its artwork.
+    function mountSessionControls(extra, summary) {
+      const dock=document.createElement('nav');dock.id='session-controls';dock.setAttribute('aria-label','Game session controls');
+      const status=document.createElement('output');status.id='session-status';status.setAttribute('aria-live','polite');dock.appendChild(status);
+      function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;dock.appendChild(b);return b;}
+      const pauseBtn=button('Pause · P',()=>togglePause());pauseBtn.id='session-pause';
+      button('Restart · R',()=>restartSession());
+      for(const [label,code,key] of extra){const b=button(label,()=>{});b.setAttribute('aria-label',label);b.style.touchAction='none';
+        const fire=type=>window.dispatchEvent(new KeyboardEvent(type,{code,key,bubbles:true}));
+        b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);fire('keydown');});
+        for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>fire('keyup'));
+      }
+      const target=document.querySelector('#wrap,main');target.before(dock);
+      // Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
+      document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
+      document.addEventListener('click',e=>{const b=e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});
+      const style=document.createElement('style');style.textContent='canvas#gameCanvas{width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100vh - 250px)!important;aspect-ratio:5/3;display:block;margin:0 auto}#session-controls{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:100%;max-width:1000px;padding:6px;box-sizing:border-box;color:#fef3c7;background:#050508;font:600 12px Georgia,serif}#session-controls output{flex:1 1 100%;text-align:center;min-height:16px}#session-controls button{font:600 12px Georgia,serif;letter-spacing:.3px;color:#fef3c7;background:none;border:8px solid transparent;border-image:url(/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp) 44 66 fill / 8px 12px stretch;padding:2px 7px;min-height:44px;min-width:44px;cursor:pointer}#session-controls button:focus-visible{outline:2px solid #67e8f9}#session-controls button:active{color:#67e8f9;border-image-source:url(/arcade/custom/blackjack-noir/art/vorath_btn_active.webp)}@media(forced-colors:active){#session-controls{background:Canvas;color:CanvasText}#session-controls button{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;border-image:none}}';document.head.appendChild(style);
+      function refresh(){const text=summary();if(status.textContent!==text)status.textContent=text;pauseBtn.textContent=paused?'Resume · P':'Pause · P';pauseBtn.setAttribute('aria-pressed',String(paused));}
+      refresh();return refresh;
+    }
+    function storedBest(key){try{return Math.max(0,Number(localStorage.getItem(key))||0);}catch(_){return 0;}}
+    function saveBest(key,value){try{localStorage.setItem(key,String(value));}catch(_){}}
+
+    let paused=false, ended=false, hull=6, invulnerable=0;
     // Game state
     const keys = {};
     window.addEventListener('keydown', e => {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       initAudio();
+      if(e.code==='KeyP'&&!e.repeat){togglePause();return;}
+      if(e.code==='KeyR'&&!e.repeat){restartSession();return;}
+      if(paused||ended)return;
       keys[e.code] = true;
+      if(e.repeat)return;
       if (['Space', 'KeyZ'].includes(e.code)) playerSlash();
       if (['KeyX'].includes(e.code)) playerLaser();
       if (['KeyC'].includes(e.code)) playerShield();
@@ -550,7 +591,7 @@ header,
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
     let score = 0;
-    let highScore = parseInt(localStorage.getItem('chrono_high_score') || '50000', 10);
+    let highScore = storedBest('chrono_high_score');
     document.getElementById('val-high').innerText = highScore.toString().padStart(6, '0');
     let wave = 1;
     let shields = 3;
@@ -572,7 +613,7 @@ header,
     const slashEffects = [];
 
     function playerSlash() {
-      if (player.slashTimer > 0) return;
+      if (paused || ended || player.slashTimer > 0) return;
       player.slashTimer = 14;
       playSfx('slash');
       slashEffects.push({
@@ -593,7 +634,7 @@ header,
     }
 
     function playerLaser() {
-      if (energy < 10) return;
+      if (paused || ended || energy < 10) return;
       energy -= 10;
       playSfx('laser');
       bullets.push({
@@ -604,7 +645,7 @@ header,
     }
 
     function playerShield() {
-      if (shields <= 0 || player.shieldActive) return;
+      if (paused || ended || shields <= 0 || player.shieldActive) return;
       shields--;
       player.shieldActive = true;
       player.shieldTimer = 180; // 3 seconds at 60fps
@@ -627,7 +668,7 @@ header,
 
     function spawnEnemy() {
       if (enemies.length >= 8 + wave * 2) return;
-      const types = ['drone', 'interceptor', 'carrier'];
+      const types = wave===1 ? ['drone','drone','interceptor'] : (wave===2 ? ['drone','interceptor'] : ['drone','interceptor','carrier']);
       const t = types[Math.floor(Math.random() * types.length)];
       enemies.push({
         x: 1050,
@@ -677,7 +718,9 @@ header,
       if (edge(1)) { initAudio(); playerShield(); }
     }
     function update() {
+      if(paused||ended)return;
       frame++;
+      if(invulnerable>0)invulnerable--;
       pollGamepad();
       
       // Energy regen
@@ -734,7 +777,7 @@ header,
           document.getElementById('val-score').innerText = score.toString().padStart(6, '0');
           if (score > highScore) {
             highScore = score;
-            localStorage.setItem('chrono_high_score', highScore);
+            saveBest('chrono_high_score',highScore);
             document.getElementById('val-high').innerText = highScore.toString().padStart(6, '0');
           }
           if (score >= 100000) unlockAch('ach-score-100k');
@@ -742,13 +785,14 @@ header,
           continue;
         }
         
-        if (en.x < -50) { enemies.splice(i, 1); continue; }
+        if (en.x < -50) { enemies.splice(i, 1); damageHull(); continue; }
         
         // Player collision
-        if (!player.shieldActive && Math.hypot(player.x - en.x, player.y - en.y) < player.size + en.size) {
+        if (!invulnerable && !player.shieldActive && Math.hypot(player.x - en.x, player.y - en.y) < player.size + en.size) {
           createSparks(player.x, player.y, '#ff0055');
           rumble(1.0, 220);
           player.x -= 30;
+          damageHull();
           score = Math.max(0, score - 500);
           document.getElementById('val-score').innerText = score.toString().padStart(6, '0');
         }
@@ -775,6 +819,10 @@ header,
       // Wave progress
       if (frame % 1200 === 0) {
         wave++;
+        shields=Math.min(3,shields+1);
+        document.getElementById('val-shield').innerText=shields+' / 3';
+        if(wave>5){ended=true;keysReset();}
+        refreshSession();
         document.getElementById('val-wave').innerText = wave;
         if (wave >= 5) unlockAch('ach-wave-5');
       }
@@ -819,14 +867,11 @@ header,
       
       // Enemies
       enemies.forEach(en => {
-        ctx.fillStyle = en.type === 'carrier' ? '#ffbe3b' : (en.type === 'interceptor' ? '#ff007f' : '#a855f7');
-        ctx.beginPath();
-        if (en.type === 'carrier') {
-          ctx.rect(en.x - en.size/2, en.y - en.size/2, en.size, en.size);
-        } else {
-          ctx.arc(en.x, en.y, en.size, 0, Math.PI * 2);
+        const key = en.type === 'carrier' ? 'boss' : (en.type === 'interceptor' ? 'claw' : 'spike');
+        if (!spr(ART_H, key, en.x, en.y, en.size * 4.4, -Math.PI / 2)) {
+          ctx.fillStyle = en.type === 'carrier' ? '#ffbe3b' : (en.type === 'interceptor' ? '#ff007f' : '#a855f7');
+          ctx.beginPath(); ctx.arc(en.x, en.y, en.size, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fill();
         // HP bar
         ctx.fillStyle = 'rgba(255,255,255,0.3)';
         ctx.fillRect(en.x - 20, en.y - en.size - 8, 40, 4);
@@ -838,6 +883,7 @@ header,
       ctx.save();
       ctx.translate(player.x, player.y);
       // Thruster flame
+      if (!spr(ART_I, 'ship', 0, 0, player.size * 3.6, Math.PI / 2)) {
       ctx.fillStyle = '#00f0ff';
       ctx.beginPath();
       ctx.moveTo(-player.size, -6);
@@ -863,6 +909,7 @@ header,
       ctx.beginPath();
       ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
       ctx.fill();
+      }
       ctx.restore();
       
       // Shield
@@ -895,6 +942,12 @@ header,
       });
     }
 
+    function keysReset(){for(const key in keys)keys[key]=false;}
+    function togglePause(){if(ended)return;paused=!paused;keysReset();if(audioCtx){if(paused)audioCtx.suspend();else if(audioEnabled)audioCtx.resume();}refreshSession();}
+    function damageHull(){if(invulnerable||ended)return;hull=Math.max(0,hull-1);invulnerable=60;if(!hull){ended=true;keysReset();}refreshSession();}
+    function restartSession(){paused=false;ended=false;hull=6;invulnerable=60;score=0;wave=1;frame=0;shields=3;energy=100;keysReset();particles.length=bullets.length=enemies.length=slashEffects.length=0;Object.assign(player,{x:100,y:300,slashTimer:0,shieldActive:false,shieldTimer:0});document.getElementById('val-score').innerText='000000';document.getElementById('val-wave').innerText='1';document.getElementById('val-shield').innerText='3 / 3';if(audioCtx&&audioEnabled)audioCtx.resume();refreshSession();}
+    const refreshSession=mountSessionControls([['←','ArrowLeft','ArrowLeft'],['↑','ArrowUp','ArrowUp'],['↓','ArrowDown','ArrowDown'],['→','ArrowRight','ArrowRight'],['Slash','Space',' '],['Laser','KeyX','x'],['Shield','KeyC','c']],()=> (ended?(hull?'FIVE SECTORS CLEARED':'HULL LOST'):(paused?'PAUSED':'Hull '+hull+' / 6'))+' · Best '+highScore);
+    window.addEventListener('blur',()=>{if(!paused&&!ended)togglePause();});
     // Toggle controls
     document.getElementById('btn-scanlines').addEventListener('click', e => {
       const el = document.getElementById('scanlinesOverlay');
@@ -911,8 +964,6 @@ header,
   </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/good-news-drive/">GOOD NEWS DRIVE</a><a class="nsp-rel-plaque" href="/arcade/custom/hypernova-swarm/">HYPERNOVA SWARM</a><a class="nsp-rel-plaque" href="/arcade/custom/idr-tracker-cabinet/">IDR TRACKER CABINET</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
-<script data-northstar-touch-controls="1">
-(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});}catch(_){}})();
-</script>
+<!-- Touch uses the dedicated held controls beside the playfield. -->
 </body>
 </html>

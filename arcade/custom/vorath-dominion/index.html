@@ -288,8 +288,33 @@ nav#nsp-related {
   const T=32;                 // tile px at zoom 1
   const MAPW=64, MAPH=64;     // tiles
   const cam={x:0,y:0};
+
+    // Session controls sit beside the playfield, never over its artwork.
+    function mountSessionControls(extra, summary) {
+      const dock=document.createElement('nav');dock.id='session-controls';dock.setAttribute('aria-label','Game session controls');
+      const status=document.createElement('output');status.id='session-status';status.setAttribute('aria-live','polite');dock.appendChild(status);
+      function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;dock.appendChild(b);return b;}
+      const pauseBtn=button('Pause · P',()=>togglePause());pauseBtn.id='session-pause';
+      button('Restart · R',()=>restartSession());
+      for(const [label,code,key] of extra){const b=button(label,()=>{});b.setAttribute('aria-label',label);b.style.touchAction='none';
+        const fire=type=>window.dispatchEvent(new KeyboardEvent(type,{code,key,bubbles:true}));
+        b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);fire('keydown');});
+        for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>fire('keyup'));
+      }
+      const target=document.querySelector('#wrap,main');target.before(dock);
+      // Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
+      document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
+      document.addEventListener('click',e=>{const b=e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});
+      const style=document.createElement('style');style.textContent='#session-controls{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:100%;max-width:1000px;padding:6px;box-sizing:border-box;color:#fef3c7;background:#050508;font:600 12px Georgia,serif}#session-controls output{flex:1 1 100%;text-align:center;min-height:16px}#session-controls button{font:600 12px Georgia,serif;letter-spacing:.3px;color:#fef3c7;background:none;border:8px solid transparent;border-image:url(/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp) 44 66 fill / 8px 12px stretch;padding:2px 7px;min-height:44px;min-width:44px;cursor:pointer}#session-controls button:focus-visible{outline:2px solid #67e8f9}#session-controls button:active{color:#67e8f9;border-image-source:url(/arcade/custom/blackjack-noir/art/vorath_btn_active.webp)}@media(forced-colors:active){#session-controls{background:Canvas;color:CanvasText}#session-controls button{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;border-image:none}}';document.head.appendChild(style);
+      function refresh(){const text=summary();if(status.textContent!==text)status.textContent=text;pauseBtn.textContent=paused?'Resume · P':'Pause · P';pauseBtn.setAttribute('aria-pressed',String(paused));}
+      refresh();return refresh;
+    }
+    function storedBest(key){try{return Math.max(0,Number(localStorage.getItem(key))||0);}catch(_){return 0;}}
+    function saveBest(key,value){try{localStorage.setItem(key,String(value));}catch(_){}}
+
+  let paused=false,touchOrders=false,highScore=storedBest('vorath_dominion_best');
   const G={
-    running:false, tick:0,
+    running:false, tick:0, score:0,
     res:{food:200,wood:200,crystal:150,stone:100}, pop:0, popCap:8,
     units:[], buildings:[], resources:[], relics:[], projectiles:[], fx:[],
     sel:[], drag:null, build:null,
@@ -307,8 +332,8 @@ nav#nsp-related {
     pyramid:{name:"Great Pyramid",w:4,h:4,hp:3000, color:"#f3d98b", cost:{stone:400,crystal:300,wood:200}, wonder:true, key:"pyramid"},
   };
   const UNITS={
-    villager:{name:"Villager", hp:60, atk:4, spd:0.055, r:0.32, cost:{food:50}, build:22, color:"#d8cbae", worker:true, trainT:180},
-    warrior: {name:"Crystal Warrior", hp:130, atk:16, spd:0.05, r:0.34, cost:{food:70,crystal:30}, color:"#7fd7ff", trainT:300},
+    villager:{name:"Villager", hp:60, atk:4, spd:0.055, r:0.32, cost:{food:50}, build:22, color:"#d8cbae", worker:true, trainT:4500},
+    warrior: {name:"Crystal Warrior", hp:130, atk:16, spd:0.05, r:0.34, cost:{food:70,crystal:30}, color:"#7fd7ff", trainT:7000},
   };
 
   // ---------- audio (chiptune.js) ----------
@@ -427,7 +452,7 @@ nav#nsp-related {
       cmds.appendChild(btn); }); }
 
   // ---------- input ----------
-  cv.addEventListener("mousedown",e=>{ if(!G.running)return; const r=cv.getBoundingClientRect(); const sx=e.clientX-r.left, sy=e.clientY-r.top;
+  cv.addEventListener("mousedown",e=>{ if(!G.running||paused)return; const r=cv.getBoundingClientRect(); const sx=e.clientX-r.left, sy=e.clientY-r.top;
     if(e.button===0){
       if(G.build){ placeBuilding(sx,sy); return; }
       G.drag={x0:sx,y0:sy,x1:sx,y1:sy};
@@ -436,10 +461,10 @@ nav#nsp-related {
   cv.addEventListener("mousemove",e=>{ const r=cv.getBoundingClientRect(); G.mx=e.clientX-r.left; G.my=e.clientY-r.top; if(G.drag){G.drag.x1=G.mx;G.drag.y1=G.my;} });
   cv.addEventListener("mouseup",e=>{ if(e.button===0&&G.drag){ const d=G.drag; G.drag=null; if(Math.hypot(d.x1-d.x0,d.y1-d.y0)<6) selectBox(d.x0-14,d.y0-14,d.x0+14,d.y0+14); else selectBox(d.x0,d.y0,d.x1,d.y1); } });
   cv.addEventListener("contextmenu",e=>e.preventDefault());
-  addEventListener("keydown",e=>{ const k=e.key.toLowerCase(); G.keys[k]=true; if(k==="h"&&G.myTown)centerOn(G.myTown.x,G.myTown.y); if(k==="escape"){G.build=null;clearSel();updSelPanel();} });
+  addEventListener("keydown",e=>{ const k=e.key.toLowerCase();if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(k==='p'&&!e.repeat){togglePause();return;}if(k==='r'&&!e.repeat){restartSession();return;}if(paused)return;G.keys[k]=true; if(k==="h"&&G.myTown)centerOn(G.myTown.x,G.myTown.y); if(k==="escape"){G.build=null;clearSel();updSelPanel();} });
   addEventListener("keyup",e=>{ G.keys[e.key.toLowerCase()]=false; });
   G.keys={};
-  mini.addEventListener("mousedown",e=>{ const r=mini.getBoundingClientRect(); const fx=(e.clientX-r.left)/168, fy=(e.clientY-r.top)/168; centerOn(fx*MAPW,fy*MAPH); });
+  mini.addEventListener("mousedown",e=>{ const r=mini.getBoundingClientRect(); const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height; centerOn(fx*MAPW,fy*MAPH); });
 
   function placeBuilding(sx,sy){ const w=s2w(sx,sy); const bp=B[G.build.key]; const tx=Math.round(w.x-bp.w/2), ty=Math.round(w.y-bp.h/2);
     for(let x=tx;x<tx+bp.w;x++)for(let y=ty;y<ty+bp.h;y++){ if(!tileFree(x,y)){ msg("Blocked — pick open ground","#ff9f6b"); return; } }
@@ -498,11 +523,12 @@ nav#nsp-related {
       else if(u.atkCd<=0){ t.hp-=u.u.atk*(u.owner==="you"?G.bonus.atk:1); u.atkCd=34; G.fx.push({type:"hit",x:tx,y:ty,t:1}); S("hit",90); if(t.hp<=0)onKill(t); }
       return; }
   }
-  function claimRelic(rl){ rl.taken=true; G.bonus[rl.bonus]+=rl.amt; msg("Relic claimed: "+rl.name+" ("+rl.desc+")","#c9a0ff"); S("gate");
+  function claimRelic(rl){ rl.taken=true;G.score+=500;recordScore(); G.bonus[rl.bonus]+=rl.amt; msg("Relic claimed: "+rl.name+" ("+rl.desc+")","#c9a0ff"); S("gate");
     if(rl.bonus==="hp"){ G.units.filter(u=>u.owner==="you").forEach(u=>{ u.maxhp*=(1+rl.amt); u.hp*=(1+rl.amt); }); }
     if(window.Juice)Juice.flash("rgba(201,160,255,.14)",400); }
 
-  function onKill(t){ if(t.bp){ const i=G.buildings.indexOf(t); if(i>=0)G.buildings.splice(i,1); S("explode",120); if(t===G.foeTown){ win("Shadow Town Center destroyed. The valley is yours."); } if(t.owner==="you")refreshRes(); }
+  function recordScore(){if(G.score>highScore){highScore=G.score;saveBest('vorath_dominion_best',highScore);}refreshSession();}
+  function onKill(t){ if(t.owner==='foe'){G.score+=t.bp?750:100;recordScore();}if(t.bp){ const i=G.buildings.indexOf(t); if(i>=0)G.buildings.splice(i,1); S("explode",120); if(t===G.foeTown){ win("Shadow Town Center destroyed. The valley is yours."); } if(t.owner==="you")refreshRes(); }
     else { const i=G.units.indexOf(t); if(i>=0)G.units.splice(i,1); S("stomp",60); if(t.owner==="you")refreshRes(); } G.sel=G.sel.filter(s=>s!==t); }
 
   // ---------- enemy AI ----------
@@ -519,7 +545,7 @@ nav#nsp-related {
     if(Math.hypot(t.x-u.x,t.y-u.y)>reach)stepTo(u,t.x,t.y,spd);
     else if(u.atkCd<=0){ t.hp-=u.u.atk; u.atkCd=34; G.fx.push({type:"hit",x:t.x,y:t.y,t:1}); S("hit",90); if(t.hp<=0)onKill(t); }
   }
-  function enemyBrain(dt){ G.enemyTimer-=dt*0.1; if(G.enemyTimer<=0){ G.enemyWave++; G.enemyTimer=2600-Math.min(1700,G.enemyWave*180);
+  function enemyBrain(dt){ G.enemyTimer-=dt*0.1; if(G.enemyTimer<=0){ G.enemyWave++; G.enemyTimer=3200-Math.min(1800,G.enemyWave*160);
       const n=1+Math.min(6,Math.floor(G.enemyWave/1.2)); const et=G.foeTown; if(!et)return;
       for(let i=0;i<n;i++) G.units.push(mkUnit("warrior",et.x+ (Math.random()-.5)*2, et.y+3+i*0.3,"foe"));
       msg("⚔ Shadow raiders incoming (wave "+G.enemyWave+")","#ff9f6b"); S("hurt");
@@ -530,7 +556,7 @@ nav#nsp-related {
 
   // ---------- building production ----------
   function updateBuildings(dt){ for(const b of G.buildings){ if(b.owner!=="you"||!b.done||!b.queue.length)continue;
-      b.qT-=dt; if(b.qT<=0){ const type=b.queue.shift(); if(G.pop<G.popCap){ G.units.push(mkUnit(type,b.x,b.y+b.h/2+0.6,"you")); refreshRes(); S("pop",100); } if(b.queue.length)b.qT=UNITS[b.queue[0]].trainT; if(G.sel.includes(b))updSelPanel(); }
+      b.qT-=dt; if(b.qT<=0&&G.pop<G.popCap){ const type=b.queue.shift(); if(G.pop<G.popCap){ G.units.push(mkUnit(type,b.x,b.y+b.h/2+0.6,"you")); refreshRes(); S("pop",100); } if(b.queue.length)b.qT=UNITS[b.queue[0]].trainT; if(G.sel.includes(b))updSelPanel(); }
     }
     // pyramid victory hold
     const pyr=G.buildings.find(b=>b.owner==="you"&&b.key==="pyramid"&&b.done);
@@ -649,8 +675,8 @@ nav#nsp-related {
     if(G.keys.arrowup||G.keys.w||G.my<18)cam.y-=sp; if(G.keys.arrowdown||G.keys.s||G.my>VH-18)cam.y+=sp; clampCam(); }
 
   // ---------- win/lose ----------
-  function win(t){ if(G.over)return; G.over=true; G.running=false; stopMusic(); S("oneUp"); endScreen("✦ DOMINION",t,"#e9c86a"); }
-  function lose(t){ if(G.over)return; G.over=true; G.running=false; stopMusic(); S("death"); endScreen("✦ FALLEN",t,"#ff5b6b"); }
+  function win(t){ if(G.over)return; G.score+=2000;recordScore();G.over=true; G.running=false;paused=false;refreshSession(); stopMusic(); S("oneUp"); endScreen("✦ DOMINION",t,"#e9c86a"); }
+  function lose(t){ if(G.over)return; G.over=true; G.running=false;paused=false;refreshSession(); stopMusic(); S("death"); endScreen("✦ FALLEN",t,"#ff5b6b"); }
   function endScreen(h,body,c){ const card=document.querySelector(".card"); card.querySelector("h1").textContent=h; card.querySelector("h1").style.animation="none"; card.querySelector("h1").style.color=c; card.querySelector("h1").style.webkitTextFillColor=c;
     card.querySelectorAll("p").forEach((p,i)=>p.style.display=i===0?"block":"none"); card.querySelector("p").innerHTML=body;
     document.getElementById("startBtn").textContent="Play again"; document.getElementById("overlay").hidden=false; }
@@ -658,7 +684,7 @@ nav#nsp-related {
   // ---------- loop ----------
   let last=performance.now();
   function frame(now){ const dt=Math.min(40,now-last); last=now;
-    if(G.running){ G.tick++; panCam(dt);
+    if(G.running&&!paused){ G.tick++; panCam(dt);
       for(const u of G.units) updateUnit(u,dt);
       updateBuildings(dt); enemyBrain(dt);
       for(const f of G.fx) f.t-=dt*0.03; G.fx=G.fx.filter(f=>f.t>0);
@@ -671,23 +697,34 @@ nav#nsp-related {
   // ---------- start ----------
   document.getElementById("startBtn").addEventListener("click",()=>{
     // reset
-    Object.assign(G,{running:true,tick:0,units:[],buildings:[],resources:[],relics:[],projectiles:[],fx:[],sel:[],drag:null,build:null,
+    paused=false;touchOrders=false;orderButton.textContent='Touch: select';orderButton.setAttribute('aria-pressed','false');
+    Object.assign(G,{running:true,tick:0,score:0,keys:{},units:[],buildings:[],resources:[],relics:[],projectiles:[],fx:[],sel:[],drag:null,build:null,
       res:{food:200,wood:200,crystal:150,stone:100},pop:0,popCap:8,pyramidHeld:0,pyramidDone:false,over:false,bonus:{gather:1,atk:1,hp:1},enemyTimer:4500,enemyWave:0});
     const mEl=document.getElementById("msg"); mEl.textContent=""; mEl.style.opacity=0; clearTimeout(mEl._t);
-    genWorld(); foundBase(); refreshRes(); updSelPanel();
+    genWorld(); foundBase(); refreshRes(); updSelPanel();refreshSession();
     try{ if(window.Chiptune)Chiptune.resume(); }catch(e){}
     S("gate"); startMusic();
     document.getElementById("overlay").hidden=true;
     document.getElementById("obj").textContent="Objective: raise the Great Pyramid — or crush the Shadow tribunal.";
   });
+  function togglePause(){if(!G.running)return;paused=!paused;G.keys={};G.drag=null;if(paused)stopMusic();else startMusic();refreshSession();}
+  function restartSession(){document.getElementById('startBtn').click();}
+  const refreshSession=mountSessionControls([['←','ArrowLeft','ArrowLeft'],['↑','ArrowUp','ArrowUp'],['↓','ArrowDown','ArrowDown'],['→','ArrowRight','ArrowRight'],['Home','KeyH','h']],()=> (G.over?'CAMPAIGN ENDED':paused?'PAUSED':G.running?'Tribunal '+G.score:'READY')+' · Best '+highScore);
+  const orderButton=document.createElement('button');orderButton.type='button';orderButton.textContent='Touch: select';orderButton.setAttribute('aria-pressed','false');
+  orderButton.onclick=()=>{touchOrders=!touchOrders;orderButton.textContent=touchOrders?'Touch: order':'Touch: select';orderButton.setAttribute('aria-pressed',String(touchOrders));};document.getElementById('session-controls').appendChild(orderButton);
+  const surrenderButton=document.createElement('button');surrenderButton.type='button';surrenderButton.textContent='Surrender';surrenderButton.onclick=()=>{if(G.running)lose('You withdrew the tribunal. Found a new settlement to try another strategy.');};document.getElementById('session-controls').appendChild(surrenderButton);
+  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!G.running||paused)return;e.preventDefault();const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*VW/r.width,y=(e.clientY-r.top)*VH/r.height;
+    if(G.build)placeBuilding(x,y);else if(touchOrders)commandTo(x,y);else selectBox(x-16,y-16,x+16,y+16);
+  });
+  mini.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||paused)return;e.preventDefault();const r=mini.getBoundingClientRect();centerOn((e.clientX-r.left)/r.width*MAPW,(e.clientY-r.top)/r.height*MAPH);});
+  resize();
+  window.addEventListener('blur',()=>{if(G.running&&!paused)togglePause();});
 })();
 </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/vorath-incursion/">VORATH INCURSION</a><a class="nsp-rel-plaque" href="/arcade/custom/vorath-pinball/">VORATH CYBER PINBALL</a><a class="nsp-rel-plaque" href="/arcade/custom/vorath-prism-runner/">VORATH PRISM RUNNER</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/vorath-dominion.webp" data-nsp-title="Vorath Dominion" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false"></script>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
-<script data-northstar-touch-controls="1">
-(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});}catch(_){}})();
-</script>
+<!-- Touch has explicit selection/order mode and map navigation controls. -->
 <script data-northstar-webaudio-sfx="1">
 (function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
 </script>

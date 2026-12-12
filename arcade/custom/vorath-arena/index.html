@@ -23,6 +23,8 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#05030a;color:var(--paper);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
   #wrap{position:relative;width:100vw;height:100vh}
+  #touchpad{display:none}
+  @media (pointer:coarse){body{display:flex;flex-direction:column}#wrap{height:auto;flex:1 1 auto;min-height:0}#touchpad{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px;background:#0a0714;border-top:1px solid var(--line);touch-action:none;user-select:none}#touchpad button{min-width:48px;min-height:48px;font:700 14px 'Segoe UI',system-ui,sans-serif;color:#f3ecd8;background:none;border:8px solid transparent;border-image:url(/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp) 44 66 fill / 8px 12px stretch;padding:0 4px;touch-action:none}#touchpad button.on{color:#67e8f9;border-image-source:url(/arcade/custom/blackjack-noir/art/vorath_btn_active.webp)}@media(forced-colors:active){#touchpad button{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;border-image:none}}#touchpad .sp{flex:1 0 100%;height:0}}
   canvas{display:block;width:100%;height:100%;cursor:none;image-rendering:auto}
   #hud{position:absolute;inset:0;pointer-events:none;z-index:5}
   .h{position:absolute;font-weight:800;letter-spacing:2px;text-shadow:0 2px 8px #000;text-transform:uppercase;
@@ -248,7 +250,12 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="600" aria-label="VORATH ARENA // Neon Plasma FPS Game Canvas"></canvas>
-  <script src="/static/games/juice.js"></script>
+  <div id="touchpad" aria-label="Touch controls">
+  <button type="button" data-k="turnl">&#8630; Turn</button><button type="button" data-k="w">&uarr;</button><button type="button" data-k="turnr">Turn &#8631;</button><button type="button" data-k="shift">Dash</button><button type="button" data-k="fire">Fire</button><button type="button" id="tp-gun">Gun</button><button type="button" id="tp-pause">Pause</button>
+  <span class="sp"></span>
+  <button type="button" data-k="a">&larr;</button><button type="button" data-k="s">&darr;</button><button type="button" data-k="d">&rarr;</button>
+</div>
+<script src="/static/games/juice.js"></script>
   <script src="/static/games/chiptune.js"></script>
   <svg id="reticle" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="#2fe6ff" stroke-width="1.5" opacity=".8"/><circle cx="11" cy="11" r="1.5" fill="#ff2d55"/></svg>
   <div id="hud">
@@ -359,12 +366,17 @@
   for (let y=1;y<MH-1;y++) for(let x=1;x<MW-1;x++) if(!cell(x,y)) OPEN.push([x+.5,y+.5]);
   function spawnWave() {
     S.wave++; S.wi = S.wi;
-    const n = 3 + S.wave * 2;
+    const n = S.wave===1 ? 3 : 3 + S.wave * 2;
+    S.grace = 2500; S.wl = 0;   // no damage for ~2.5 s at run start and after each wave appears
+    const inView = (p)=>{ const dx=p[0]-S.px, dy=p[1]-S.py, d=Math.hypot(dx,dy); if(d<6||d>13) return false;
+      let a=Math.atan2(dy,dx)-S.pa; while(a<-Math.PI)a+=2*Math.PI; while(a>Math.PI)a-=2*Math.PI; if(Math.abs(a)>0.55) return false;
+      for(let t=0.3;t<d;t+=0.15){ if(cell(S.px+dx/d*t,S.py+dy/d*t)) return false; } return true; };
     for (let i=0;i<n;i++){
       let p; let tries=0;
-      do { p = OPEN[(Math.random()*OPEN.length)|0]; tries++; }
-      while (tries<30 && Math.hypot(p[0]-S.px,p[1]-S.py) < 5);
-      S.enemies.push({ x:p[0], y:p[1], hp:40+S.wave*8, r:0.32, t:Math.random()*6, hit:0, atk:0 });
+      if (S.wave===1){ do { p = OPEN[(Math.random()*OPEN.length)|0]; tries++; } while (tries<600 && !inView(p)); }
+      else { do { p = OPEN[(Math.random()*OPEN.length)|0]; tries++; }
+      while (tries<30 && Math.hypot(p[0]-S.px,p[1]-S.py) < 5); }
+      S.enemies.push({ x:p[0], y:p[1], hp:40+S.wave*8, r:0.32, t:Math.random()*6, hit:0, atk:0, wind:0 });
     }
     document.getElementById("hWave").textContent = "Wave " + S.wave;
     if (S.wave>1) sfxWave();
@@ -381,16 +393,31 @@
   // ---------- input ----------
   addEventListener("keydown", e=>{ S.keys[e.key.toLowerCase()]=true; if(e.key==="Escape"&&document.pointerLockElement)document.exitPointerLock(); });
   addEventListener("keyup", e=>{ S.keys[e.key.toLowerCase()]=false; });
+  addEventListener("keydown", e=>{ if((e.key==="p"||e.key==="P")&&S.running&&!e.repeat){ S.paused=!S.paused; S.firing=false; if(S.paused){ if(document.pointerLockElement)document.exitPointerLock(); } else lockView(); } });
+  // Mouse look and fire need the lock, so every way back into a run asks for it again: P, or a mouse click on the view.
+  function lockView(){ try { const l=cv.requestPointerLock&&cv.requestPointerLock(); if(l&&l.catch)l.catch(()=>{}); } catch(_e){} }
+  cv.addEventListener("pointerdown", e=>{ if(e.pointerType==="mouse"&&S.running&&document.pointerLockElement!==cv){ S.paused=false; lockView(); } });
+  addEventListener("blur", ()=>{ if(S.running)S.paused=true; });
   addEventListener("mousemove", e=>{ if(document.pointerLockElement===cv) S.pa += e.movementX * 0.0022; });
   cv.addEventListener("mousedown", ()=>{ if(document.pointerLockElement===cv){ S.firing=true; } });
   addEventListener("mouseup", ()=>{ S.firing=false; });
   for (const k of ["1","2","3"]) {}
   addEventListener("keydown", e=>{ if(["1","2","3"].includes(e.key)){ S.wi=+e.key-1; updWeaponHud(); } });
 
+  // touch: held buttons feed the same key table; drag on the view turns
+  document.body.appendChild(document.getElementById('touchpad'));
+  for(const b of document.querySelectorAll('#touchpad [data-k]')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');aud();if(k==='fire')S.firing=true;else S.keys[k]=true;});
+    for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{b.classList.remove('on');if(k==='fire')S.firing=false;else S.keys[k]=false;});}
+  const tpp=document.getElementById('tp-pause');if(tpp)tpp.addEventListener('click',()=>{if(S.running)S.paused=!S.paused;});
+  const tpg=document.getElementById('tp-gun');if(tpg)tpg.addEventListener('click',()=>{S.wi=(S.wi+1)%WEAPONS.length;updWeaponHud();});
+  let _dragX=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')_dragX=e.clientX;});
+  cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&_dragX!==null){S.pa+=(e.clientX-_dragX)*0.006;_dragX=e.clientX;}});
+  for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{_dragX=null;});
   function updWeaponHud(){ const w=WEAPONS[S.wi]; document.getElementById("hWeapon").innerHTML="<b>"+w.name+"</b>1 · 2 · 3 to swap"; }
 
   function begin(){
-    aud(); S.running=true; S.hp=100; S.score=0; S.wave=0; S.wi=0;
+    S.clock=0; S.hitLog=[]; S.hurtCue=0; S.grace=0;
+    aud(); S.running=true; S.paused=false; S.hp=100; S.score=0; S.wave=0; S.wi=0;
     S.px=8; S.py=8; S.pa=0; S.enemies=[]; S.bolts=[]; S.parts=[]; S.grade=null;
     S.teamScore=0; S.foeScore=0; S.carrying=false; S.stun=0; S.ball=null; S.goals=[];
     S.party = document.getElementById("partyToggle").checked;
@@ -399,7 +426,7 @@
     ovHide();
     document.getElementById("hGoal").style.display = S.mode==="griffball" ? "block" : "none";
     document.getElementById("hWave").style.display = S.mode==="griffball" ? "none" : "block";
-    try { const _pl = cv.requestPointerLock && cv.requestPointerLock(); if (_pl && _pl.catch) _pl.catch(()=>{}); } catch(_e){}
+    lockView();
     if (S.mode==="griffball") setupGriffball(); else spawnWave();
     try{Chiptune&&Chiptune.resume();}catch(e){} startArenaMusic();
     updWeaponHud();
@@ -417,8 +444,10 @@
   document.getElementById("startBtn").addEventListener("click", begin);
 
   function end(){
+    let _best=0;try{_best=+localStorage.getItem('vorathArena_best')||0;if(S.score>_best){_best=S.score;localStorage.setItem('vorathArena_best',String(_best));}}catch(_e){}
+    S._best=_best;
     S.running=false; stopArenaMusic(); try{Chiptune&&Chiptune.SFX.death()}catch(e){} document.exitPointerLock && document.exitPointerLock();
-    document.getElementById("ovBody").innerHTML = "You fell in the arena at <b style='color:var(--gold)'>Wave "+S.wave+"</b> — score <b style='color:var(--gold)'>"+S.score.toLocaleString()+"</b>.<br>The tribunal remembers. Enter again.";
+    document.getElementById("ovBody").innerHTML = "You fell in the arena at <b style='color:var(--gold)'>Wave "+S.wave+"</b> — score <b style='color:var(--gold)'>"+S.score.toLocaleString()+"</b>.<br>The tribunal remembers. Best: <b style=\x27color:var(--gold)\x27>"+S._best.toLocaleString()+"</b>. Enter again.";
     document.getElementById("startBtn").textContent = "Re-enter the Arena";
     ovShow();
     if (window.Juice) Juice.flash("rgba(180,40,60,.25)", 500);
@@ -442,6 +471,7 @@
   function move(dt){
     if (S.stun>0) return;
     const spd = (0.0045 * dt) * (S.carrying?0.72:1);   // ~4.5 tiles/sec (dt is ms, capped 40)
+    if (S.keys.turnl) S.pa -= 0.0028*dt; if (S.keys.turnr) S.pa += 0.0028*dt;
     let mx=0,my=0;
     if (S.keys.w){ mx+=Math.cos(S.pa); my+=Math.sin(S.pa); }
     if (S.keys.s){ mx-=Math.cos(S.pa); my-=Math.sin(S.pa); }
@@ -513,7 +543,10 @@
   }
 
   function update(dt){
-    if (!S.running) return;
+    if (!S.running || S.paused) return;
+    S.clock=(S.clock||0)+dt; if(!S.hitLog)S.hitLog=[]; if(S.hitLog.length>8)S.hitLog=S.hitLog.filter(t=>S.clock-t<900);
+    if (S.grace>0) S.grace-=dt; if (S.hurtCue>0) S.hurtCue-=dt;
+    if (S.fadeIn>0) S.fadeIn=Math.max(0,S.fadeIn-dt/600);   // fade-in from black (was never counted down: the view stayed black)
     move(dt);
     if (S.mode==="griffball" && (S.firing||S.keys.f)) melee();
     if (S.meleeCd>0) S.meleeCd-=dt*0.1;
@@ -547,11 +580,17 @@
         if (e.hp<=0) continue;
         e.t += dt*0.02;
         const dx=S.px-e.x, dy=S.py-e.y, d=Math.hypot(dx,dy)||1;
-        if (d>0.9){
+        if (d>0.9){ e.wind=0;
           const s=0.0022*dt, nx=e.x+dx/d*s, ny=e.y+dy/d*s;   // ~2.2 tiles/sec
           if(!cell(nx,e.y)) e.x=nx; if(!cell(e.x,ny)) e.y=ny;
         } else {
-          e.atk -= dt; if (e.atk<=0){ e.atk=850; damagePlayer(6+S.wave); }   // ~1 hit / 0.85s
+          // wind-up tell (0.5 s) before a hit; at most 2 hits land in any 0.85 s window, the rest wait
+          if (e.wind>0){ e.wind-=dt; if (e.wind<=0){
+              const recent = S.hitLog.filter(t=>S.clock-t<850).length;
+              if (recent<2 && S.grace<=0){ S.hitLog.push(S.clock); e.atk=850; e.wind=0; damagePlayer(6+S.wave, e); }
+              else { e.wind=120; }
+          } }
+          else { e.atk-=dt; if (e.atk<=0 && S.grace<=0) e.wind=500; }
         }
         if (e.hit>0) e.hit-=dt*0.2;
       }
@@ -566,7 +605,8 @@
     S.flashes = S.flashes.filter(f=>f.life>0);
   }
 
-  function damagePlayer(n){ S.hp-=n; sfxHurt(); if(window.Juice)Juice.shake(cv.parentElement,6,180); document.getElementById("hHealth").textContent=Math.max(0,S.hp|0); if(S.hp<=0) end(); }
+  function damagePlayer(n, src){ if (S.grace>0) return; if(src){ let a=Math.atan2(src.y-S.py,src.x-S.px)-S.pa; while(a<-Math.PI)a+=2*Math.PI; while(a>Math.PI)a-=2*Math.PI; S.hurtDir=a; S.hurtCue=600; }
+    S.hp-=n; sfxHurt(); if(window.Juice)Juice.shake(cv.parentElement,6,180); document.getElementById("hHealth").textContent=Math.max(0,S.hp|0); if(S.hp<=0) end(); }
   function killEnemy(e){ e.hp=0; S.score+=100*S.wave; sfxKill();
     S.hitStop=2;   // brief impact freeze (visual punch; update skips 2 frames)
     for(let i=0;i<14;i++) S.parts.push({sx:e.x,sy:e.y,x:e.x,y:e.y,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3-.1,life:1,hue:Math.random()*360});
@@ -693,6 +733,13 @@
     // hurt vignette
     if (S.hp<40){ ctx.fillStyle="rgba(180,20,50,"+((40-S.hp)/40*0.28)+")"; ctx.fillRect(0,0,W,H); }
     // smooth fade-in from black at round start
+    if (S.hurtCue>0 && S.running){ const k=Math.min(1,S.hurtCue/600), sx=Math.sin(S.hurtDir), cx_=Math.cos(S.hurtDir);
+      const edge=(x0,y0,x1,y1,rx,ry,rw,rh)=>{ const g=ctx.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,"rgba(255,30,60,"+(0.55*k)+")"); g.addColorStop(1,"rgba(255,30,60,0)"); ctx.fillStyle=g; ctx.fillRect(rx,ry,rw,rh); };
+      if (sx>0.3) edge(W,0,W-W*0.22,0,W-W*0.22,0,W*0.22,H);
+      if (sx<-0.3) edge(0,0,W*0.22,0,0,0,W*0.22,H);
+      if (cx_<-0.3) edge(0,H,0,H-H*0.25,0,H-H*0.25,W,H*0.25);
+      if (cx_>0.7) edge(0,0,0,H*0.2,0,0,W,H*0.2); }
+    if (S.paused && S.running){ ctx.fillStyle="rgba(5,3,10,.55)"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#e9c86a"; ctx.font="800 40px Segoe UI,system-ui,sans-serif"; ctx.textAlign="center"; ctx.fillText("PAUSED",W/2,H/2); ctx.font="600 16px Segoe UI,system-ui,sans-serif"; ctx.fillStyle="#f3ecd8"; ctx.fillText("P to resume",W/2,H/2+30); ctx.textAlign="left"; }
     if (S.fadeIn>0){ ctx.fillStyle="rgba(5,3,10,"+S.fadeIn+")"; ctx.fillRect(0,0,W,H); }
   }
 
@@ -701,6 +748,7 @@
     const pulse=0.5+0.5*Math.sin(e.t*3), rim="rgba(47,230,255,"+Math.max(.25,1-d/12)+")", flash=e.hit>0;
     const mh=e.maxhp||(e.maxhp=e.hp);
     ctx.save(); ctx.translate(0,bob);
+    if (e.wind>0){ const wp=1-e.wind/500, rr=w*(0.7+0.5*wp); const tg=ctx.createRadialGradient(cx,H/2,1,cx,H/2,rr); tg.addColorStop(0,"rgba(255,230,230,"+(0.35+0.5*wp)+")"); tg.addColorStop(.5,"rgba(255,40,70,"+(0.3+0.4*wp)+")"); tg.addColorStop(1,"transparent"); ctx.fillStyle=tg; ctx.fillRect(cx-rr,H/2-rr,rr*2,rr*2); }
     // aura
     const ag=ctx.createRadialGradient(cx,H/2,1,cx,H/2,w); ag.addColorStop(0,"rgba(255,45,85,"+(0.26+0.18*pulse)+")"); ag.addColorStop(1,"transparent"); ctx.fillStyle=ag; ctx.fillRect(cx-w,top,w*2,h);
     // AI-art wraith sprite billboard (falls back to procedural crystal figure if not loaded)
@@ -772,6 +820,7 @@
     render(now);
     if (S.running){
       document.getElementById("hHealth").textContent=Math.max(0,S.hp|0);
+      if (S.mode!=="griffball") hScoreEl.textContent=S.score.toLocaleString();   // score HUD was never updated
     }
     requestAnimationFrame(frame);
   }

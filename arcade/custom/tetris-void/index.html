@@ -168,6 +168,13 @@ canvas#c {
 }
 </style>
 <link rel="stylesheet" href="/static/games/nsp_aaa_cabinet_shell.css">
+<style id="run-control-style">
+#run-controls{position:static;margin:8px auto;z-index:250;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:calc(100vw - 16px);font:700 11px Georgia,serif;color:#ffe4a1}
+#run-controls button{font:inherit;min-width:44px;min-height:44px;color:#fff4d5;background:none;border:8px solid transparent;border-image:url('/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp') 44 66 fill / 8px 12px stretch;cursor:pointer;padding:2px 7px;touch-action:manipulation}
+#run-controls button:focus-visible{outline:2px solid #72edff;outline-offset:2px}
+#run-best{align-self:center;text-shadow:0 1px 3px #000}
+@media(max-width:620px){#run-controls button{padding:2px 4px}}
+</style>
 </head>
 <body>
 <div id="wrap">
@@ -184,6 +191,7 @@ canvas#c {
 <b>&darr;</b> Soft drop<br>
 <b>Space</b> Hard drop<br>
 </div>
+<nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><button type="button" data-run-key="ArrowLeft">←</button><button type="button" data-run-key="ArrowUp">Rotate</button><button type="button" data-run-key="ArrowRight">→</button><button type="button" data-run-key="Space">Drop</button><span id="run-best" aria-live="polite"></span></nav>
 </div>
 </div>
 <script src="/static/games/chiptune.js"></script>
@@ -229,7 +237,26 @@ const SHAPES=[
   {blocks:[[1,0],[2,0],[0,1],[1,1]],color:'#ff2d55',name:'Z'},   // Z
 ];
 
+
+// Run controls: score storage is optional; a denied storage permission cannot stop play.
+let runPaused=false,runBest=0;
+try{runBest=Number(localStorage.getItem('prismWell_best'))||0;}catch(_){}
+const runPause=document.getElementById('run-pause');
+function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('prismWell_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(runPaused)stopMusic();else if(!gameOver)startMusic();}
+runPause.addEventListener('click',()=>setRunPaused(!runPaused));
+// Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
+document.addEventListener('click',e=>{const b=e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});
+document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunPaused(true);});
+window.addEventListener('blur',()=>setRunPaused(true));
+saveRunBest(0);
+
 let grid,current,next,score,level,lines,gameOver,dropTimer,dropInterval,phase;
+let pieceBag=[];
+document.getElementById('run-retry').onclick=()=>{setRunPaused(false);init();startMusic();};
+for(const button of document.querySelectorAll('[data-run-key]'))button.addEventListener('click',()=>{const code=button.dataset.runKey;document.dispatchEvent(new KeyboardEvent('keydown',{key:code==='Space'?' ':code,code,bubbles:true}));});
 let lockDelay=0,lockLimit=500;
 
 // ============================================================
@@ -449,13 +476,14 @@ const NEXT_PANEL=bakeNextPanel();
 // ============================================================
 
 function newPiece(shape){
-  const s=shape||SHAPES[Math.floor(Math.random()*SHAPES.length)];
+  if(!shape&&!pieceBag.length){pieceBag=SHAPES.slice();for(let i=pieceBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pieceBag[i],pieceBag[j]]=[pieceBag[j],pieceBag[i]];}}
+  const s=shape||pieceBag.pop();
   return{blocks:s.blocks.map(b=>[b[0],b[1]]),color:s.color,name:s.name,x:3,y:0};
 }
 
 function init(){
   grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
-  next=newPiece();current=newPiece();next=newPiece();
+  pieceBag=[];current=newPiece();next=newPiece();lockDelay=0;
   score=0;level=1;lines=0;gameOver=false;dropTimer=0;dropInterval=800;phase=0;
   updateHUD();
 }
@@ -529,7 +557,7 @@ function lock(){
     }
     if(level>prevLevel)fxFlash('#e9c86a',0.4);
   }
-  current=next;next=newPiece();
+  current=next;next=newPiece();lockDelay=0;
   if(!valid(current,0,0)){gameOver=true;SND('death');stopMusic();fxFlash('#ff2d55',0.5);fxShake(6,20)}
   updateHUD();
 }
@@ -547,12 +575,13 @@ function hardDrop(){
 }
 
 document.addEventListener('keydown',e=>{
+  if(runPaused)return;
   try{ if(window.Chiptune) Chiptune.resume(); }catch(e2){}
   if(IS_PLAYTEST){
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
     return;
   }
-  if(gameOver){if(e.key===' '){init();startMusic()}return}
+  if(gameOver){if(e.key===' '||e.key==='Enter'){init();startMusic()}return}
   startMusic();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
   if(e.key==='ArrowLeft'&&valid(current,-1,0)){current.x--;TICK()}
@@ -654,16 +683,13 @@ function drawNext(){
 
 let lastTime=0;
 function loop(ts){
-  const dt=ts-lastTime;lastTime=ts;phase+=0.02;
+  const dt=Math.min(100,Math.max(0,ts-lastTime));lastTime=ts;if(!runPaused)phase+=0.02;
   fxUpdate();
 
-  if(!gameOver&&!IS_PLAYTEST){
-    dropTimer+=dt;
-    if(dropTimer>dropInterval){
-      dropTimer=0;
-      if(valid(current,0,1))current.y++;
-      else lock();
-    }
+  if(!runPaused&&!gameOver&&!IS_PLAYTEST){
+    if(valid(current,0,1)){lockDelay=0;dropTimer+=dt;if(dropTimer>=dropInterval){dropTimer=0;current.y++;}}
+    else{lockDelay+=dt;if(lockDelay>=lockLimit)lock();}
+    saveRunBest(score);
   }
 
   ctx.save();
@@ -790,7 +816,7 @@ requestAnimationFrame(loop);
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/prism-well.webp" data-nsp-title="Prism Well" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false"></script>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
 <script data-northstar-touch-controls="1">
-(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});}catch(_){}})();
+(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{document.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}canvas.addEventListener('pointerdown',onDown,{passive:true});canvas.addEventListener('pointerup',onUp,{passive:true});}catch(_){}})();
 </script>
 <script data-northstar-webaudio-sfx="1">
 (function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();

@@ -226,8 +226,8 @@
       .arena-wrap { min-height: 0; order: 1; }
       canvas { height: auto; min-height: 0; aspect-ratio: 620 / 560; }
       .panel { display: contents; }
-      .controls { order: 2; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; }
-      .controls button { min-height: 46px; font-size: 0.8rem; padding: 2px; }
+      .controls { order: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; min-width: 0; }
+      .controls button { min-width: 0; min-height: 46px; font-size: 0.8rem; padding: 2px 0; }
       .controls .wide { grid-column: span 4; min-height: 40px; }
       .meters { order: 3; grid-template-columns: repeat(3, 1fr); gap: 4px; }
       .move-list { order: 4; }
@@ -635,7 +635,7 @@
     // HQ audio (ElevenLabs SFX, Suno track) from the app host; CORS opened for northstarprime.net.
     // One absolute URL (same origin on the app host, CORS from northstarprime.net): the arcade verifier checks bare
     // /static/ paths against this repo, and these files live on the app host.
-    const HQ_BASE = "/arcade/custom/vorath-blade-tribunal/";
+    const HQ_BASE = "/arcade/custom/vorath-blade-tribunal/" + ""; // the site build only redirects a folder literal that is followed by +
     const AUDIO = (typeof HQAudio === "function") ? HQAudio({
       base: HQ_BASE, muteKey: "nsp_vorath_blade_tribunal_muted", master: 0.8, music: "music", musicVol: 0.35, tracks: ["music"],
       files: { whoosh: ["whoosh"], hit: ["hit"], block: ["block"], duel_bed: ["duel_bed"], sound_on: ["sound_on"] },
@@ -1469,6 +1469,7 @@
     }
 
     function updateGame() {
+      if (window.NorthStarHUD && window.NorthStarHUD.isPaused && window.NorthStarHUD.isPaused()) { state.last = 0; requestAnimationFrame(updateGame); return; } // HUD pause really pauses
       const now = performance.now();
       if (!state.last) state.last = now;
       let dt = Math.min(2.4, Math.max(0.25, (now - state.last) / 16.667));

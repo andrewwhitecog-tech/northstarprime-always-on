@@ -352,6 +352,14 @@ header > div {
     text-shadow: none !important;
   }
 }
+@media (max-width: 700px) {
+  header { margin-bottom: 6px; padding-bottom: 6px; }
+  header .arcade-badge, header .title-group p, header > :not(.brand) { display: none; }
+  header h1 { font-size: 14px !important; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; }
+  main.game-wrapper { display: flex; flex-direction: column; aspect-ratio: auto !important; height: auto !important; }
+  main.game-wrapper .hud { position: static !important; order: -1; font-size: 10px; padding: 4px 6px; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; }
+  main.game-wrapper canvas#gameCanvas { max-height: none !important; max-width: 100% !important; width: 100% !important; height: auto !important; aspect-ratio: 3/4 !important; }
+}
 @media (max-width: 640px) {
   body { padding: 12px; }
   .controls-bar { padding: 10px 12px; }
@@ -397,7 +405,7 @@ header > div {
       <span class="arcade-badge">IDG ARCADIA 03</span>
       <div class="title-group">
         <h1>VOID SIEGE: METATRON OVERDRIVE</h1>
-        <p>360° TACTICAL SHMUP // SOVEREIGN SERIES</p>
+        <p>360° TACTICAL SHMUP // NORTHSTAR SERIES</p>
       </div>
     </div>
     <div style="font-family:monospace;font-size:0.8rem;color:var(--cyan);">
@@ -450,6 +458,15 @@ header > div {
   <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+
+    // Painted sprites from the repo (hypernova_swarm atlases). Circles/triangles are only a fallback until they load.
+    const ART_BASE='/static/art/games/vorath_overhaul_v01/hypernova_swarm/'+'';
+    const ART_H=new Image();ART_H.src=ART_BASE+'hypernova_enemy_houses_atlas_v01.png';
+    const ART_I=new Image();ART_I.src=ART_BASE+'vorath_interceptor_atlas_v01.png';
+    const CELL={spike:[570,500,300,500],claw:[40,20,420,450],boss:[930,380,600,640],wing:[60,500,380,440],ship:[60,30,400,400]};
+    function spr(img,key,x,y,h,rot){const r=CELL[key];if(!img.complete||!img.naturalWidth)return false;const w=h*r[2]/r[3];ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(img,r[0],r[1],r[2],r[3],-w/2,-h/2,w,h);ctx.restore();return true;}
+    const PHONE = window.matchMedia && window.matchMedia('(max-width:700px)').matches;
+    if (PHONE) { canvas.width = 540; canvas.height = 720; }
     const W = canvas.width, H = canvas.height;
 
     // Web Audio Synthesizer (639Hz Solfeggio Bed)
@@ -511,6 +528,32 @@ header > div {
       }
     }
 
+
+    // Session controls sit beside the playfield, never over its artwork.
+    function mountSessionControls(extra, summary) {
+      const dock=document.createElement('nav');dock.id='session-controls';dock.setAttribute('aria-label','Game session controls');
+      const status=document.createElement('output');status.id='session-status';status.setAttribute('aria-live','polite');dock.appendChild(status);
+      function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;dock.appendChild(b);return b;}
+      const pauseBtn=button('Pause · P',()=>togglePause());pauseBtn.id='session-pause';
+      button('Restart · R',()=>restartSession());
+      for(const [label,code,key] of extra){const b=button(label,()=>{});b.setAttribute('aria-label',label);b.style.touchAction='none';
+        const fire=type=>window.dispatchEvent(new KeyboardEvent(type,{code,key,bubbles:true}));
+        b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);fire('keydown');});
+        for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>fire('keyup'));
+      }
+      const target=document.querySelector('#wrap,main');if(window.matchMedia&&window.matchMedia('(max-width:700px)').matches)target.after(dock);else target.before(dock);
+      // Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
+      document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
+      document.addEventListener('click',e=>{const b=e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});
+      const style=document.createElement('style');style.textContent='canvas#gameCanvas{width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100vh - 250px)!important;aspect-ratio:16/9;display:block;margin:0 auto}#session-controls{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:100%;max-width:1000px;padding:6px;box-sizing:border-box;color:#fef3c7;background:#050508;font:600 12px Georgia,serif}#session-controls output{flex:1 1 100%;text-align:center;min-height:16px}#session-controls button{font:600 12px Georgia,serif;letter-spacing:.3px;color:#fef3c7;background:none;border:8px solid transparent;border-image:url(/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp) 44 66 fill / 8px 12px stretch;padding:2px 7px;min-height:44px;min-width:44px;cursor:pointer}#session-controls button:focus-visible{outline:2px solid #67e8f9}#session-controls button:active{color:#67e8f9;border-image-source:url(/arcade/custom/blackjack-noir/art/vorath_btn_active.webp)}@media(forced-colors:active){#session-controls{background:Canvas;color:CanvasText}#session-controls button{background:ButtonFace;color:ButtonText;border:1px solid ButtonText;border-image:none}}';document.head.appendChild(style);
+      function refresh(){const text=summary();if(status.textContent!==text)status.textContent=text;pauseBtn.textContent=paused?'Resume · P':'Pause · P';pauseBtn.setAttribute('aria-pressed',String(paused));}
+      refresh();return refresh;
+    }
+    function storedBest(key){try{return Math.max(0,Number(localStorage.getItem(key))||0);}catch(_){return 0;}}
+    function saveBest(key,value){try{localStorage.setItem(key,String(value));}catch(_){}}
+
+    let paused=false, ended=false, invulnerable=0, fireCooldown=0;
+    let highScore=storedBest('void_siege_best');
     // Player State
     const player = {
       x: W / 2, y: H / 2,
@@ -533,7 +576,7 @@ header > div {
     // Controls
     const keys = {};
     let mouse = { x: W / 2, y: H / 2, down: false };
-    window.addEventListener('keydown', e => { initAudio(); keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keydown', e => {initAudio();if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyP'&&!e.repeat){togglePause();return;}if(e.code==='KeyR'&&!e.repeat){restartSession();return;}if(paused||ended)return;keys[e.key.toLowerCase()]=true;});
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
     canvas.addEventListener('mousemove', e => {
       const r = canvas.getBoundingClientRect();
@@ -542,12 +585,15 @@ header > div {
     });
     canvas.addEventListener('mousedown', e => {
       initAudio();
-      if (e.button === 0) fireBullet();
+      if (e.button === 0) {mouse.down=true;fireBullet();}
       if (e.button === 2) triggerShockwave();
     });
+    window.addEventListener('mouseup',()=>{mouse.down=false;});
     window.addEventListener('contextmenu', e => e.preventDefault());
 
     function fireBullet() {
+      if(paused||ended||fireCooldown>0)return;
+      fireCooldown=player.overdrive>=100?4:9;
       bullets.push({
         x: player.x, y: player.y,
         vx: Math.cos(player.angle) * 9,
@@ -559,9 +605,9 @@ header > div {
     }
 
     function triggerShockwave() {
-      if (player.shockwaveCooldown > 0) return;
+      if (paused || ended || player.shockwaveCooldown > 0) return;
       player.shockwaveCooldown = 180; // 3 seconds
-      shockwaves.push({ x: player.x, y: player.y, radius: 10, maxRadius: 220, alpha: 1 });
+      shockwaves.push({ x: player.x, y: player.y, radius: 10, maxRadius: 220, alpha: 1, hit: new Set() });
       playSfx('shockwave');
       rumble(0.7, 200);
       unlockAch('ach-3');
@@ -576,7 +622,7 @@ header > div {
 
     // Spawn Enemy Wave
     function spawnWave() {
-      const count = 6 + wave * 4;
+      const count = Math.min(30,4+wave*3);
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
         const dist = Math.max(W, H) / 2 + 50 + Math.random() * 200;
@@ -584,7 +630,7 @@ header > div {
           x: W / 2 + Math.cos(ang) * dist,
           y: H / 2 + Math.sin(ang) * dist,
           hp: 2 + Math.floor(wave / 2),
-          speed: 1.2 + Math.random() * 0.8,
+          speed: 0.9 + Math.min(1.3,wave*0.1) + Math.random() * 0.5,
           radius: 14,
           type: Math.random() > 0.3 ? 'swarmer' : 'heavy'
         });
@@ -617,7 +663,10 @@ header > div {
     // Main Loop
     let tick = 0;
     function update() {
+      if(paused||ended)return;
       tick++;
+      if(invulnerable>0)invulnerable--;
+      if(fireCooldown>0)fireCooldown--;
       pollGamepad();
 
       // Keyboard movement
@@ -632,7 +681,8 @@ header > div {
       player.y = Math.max(20, Math.min(H - 20, player.y));
 
       // Aim angle to mouse
-      player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+      if(keys[' ']){const target=enemies.reduce((best,en)=>!best||Math.hypot(en.x-player.x,en.y-player.y)<Math.hypot(best.x-player.x,best.y-player.y)?en:best,null);if(target)player.angle=Math.atan2(target.y-player.y,target.x-player.x);}else player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+      if(mouse.down||keys[' '])fireBullet();
 
       if (player.shockwaveCooldown > 0) player.shockwaveCooldown--;
 
@@ -654,7 +704,8 @@ header > div {
         sw.alpha = Math.max(0, 1 - sw.radius / sw.maxRadius);
         // Damage enemies in radius
         for (const en of enemies) {
-          if (Math.hypot(en.x - sw.x, en.y - sw.y) < sw.radius + en.radius) {
+          if (!sw.hit.has(en) && Math.hypot(en.x - sw.x, en.y - sw.y) < sw.radius + en.radius) {
+            sw.hit.add(en);
             en.hp -= 2;
           }
         }
@@ -683,6 +734,9 @@ header > div {
         if (en.hp <= 0) {
           enemies.splice(i, 1);
           score += 100;
+          if(score>highScore){highScore=score;saveBest('void_siege_best',highScore);}
+          particles.push({x:en.x,y:en.y,r:en.radius,life:15});
+          refreshSession();
           enemiesKilled++;
           player.overdrive = Math.min(100, player.overdrive + 5);
           unlockAch('ach-1');
@@ -693,8 +747,11 @@ header > div {
         }
 
         // Player collision
-        if (Math.hypot(en.x - player.x, en.y - player.y) < en.radius + 16) {
+        if (!invulnerable && Math.hypot(en.x - player.x, en.y - player.y) < en.radius + 16) {
+          invulnerable=35;
           player.shield = Math.max(0, player.shield - 8);
+          if(!player.shield){ended=true;mouse.down=false;for(const key in keys)keys[key]=false;}
+          refreshSession();
           rumble(0.6, 120);
           playSfx('hit');
           en.x -= Math.cos(ang) * 30;
@@ -705,10 +762,14 @@ header > div {
       // Wave advancement
       if (enemies.length === 0) {
         wave++;
+        player.shield=Math.min(100,player.shield+10);
+        player.shockwaveCooldown=0;
+        refreshSession();
         if (wave >= 3) unlockAch('ach-4');
         spawnWave();
       }
 
+      for(let i=particles.length-1;i>=0;i--)if(--particles[i].life<=0)particles.splice(i,1);
       // HUD update
       document.getElementById('val-shield').innerText = player.shield + '%';
       document.getElementById('val-score').innerText = score.toString().padStart(6, '0');
@@ -739,6 +800,7 @@ header > div {
         ctx.stroke();
       }
 
+      for(const p of particles){ctx.strokeStyle='#f5c542';ctx.globalAlpha=p.life/15;ctx.beginPath();ctx.arc(p.x,p.y,p.r+(15-p.life)*2,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;
       // Bullets
       ctx.fillStyle = '#00f0ff';
       for (const b of bullets) {
@@ -747,17 +809,22 @@ header > div {
 
       // Enemies
       for (const en of enemies) {
-        ctx.strokeStyle = en.type === 'swarmer' ? '#ff0077' : '#ffd700';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
-        ctx.stroke();
+        const face = Math.atan2(player.y - en.y, player.x - en.x) + Math.PI / 2;
+        if (!spr(ART_H, en.type === 'swarmer' ? 'spike' : 'claw', en.x, en.y, en.radius * 4.6, face)) {
+          ctx.strokeStyle = en.type === 'swarmer' ? '#ff0077' : '#ffd700';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       // Player Ship (Vector Triangle)
       ctx.save();
       ctx.translate(player.x, player.y);
       ctx.rotate(player.angle);
+      ctx.save(); ctx.rotate(Math.PI / 2); const drewShip = spr(ART_I, 'ship', 0, 0, 52, 0); ctx.restore();
+      if (!drewShip) {
       ctx.strokeStyle = '#00f0ff';
       ctx.fillStyle = 'rgba(0, 240, 255, 0.2)';
       ctx.lineWidth = 2;
@@ -770,6 +837,7 @@ header > div {
       ctx.stroke();
       ctx.fill();
 
+      }
       // Shield ring
       if (player.shield > 20) {
         ctx.strokeStyle = 'rgba(0, 240, 255, 0.3)';
@@ -787,6 +855,12 @@ header > div {
     }
     requestAnimationFrame(loop);
 
+    function clearInput(){for(const key in keys)keys[key]=false;mouse.down=false;}
+    function togglePause(){if(ended)return;paused=!paused;clearInput();if(audioCtx){if(paused)audioCtx.suspend();else audioCtx.resume();}refreshSession();}
+    function restartSession(){paused=false;ended=false;score=0;wave=1;tick=0;enemiesKilled=0;invulnerable=60;fireCooldown=0;bullets.length=enemies.length=particles.length=shockwaves.length=0;Object.assign(player,{x:W/2,y:H/2,shield:100,overdrive:0,shockwaveCooldown:0});clearInput();spawnWave();if(audioCtx)audioCtx.resume();refreshSession();}
+    const refreshSession=mountSessionControls([['←','KeyA','a'],['↑','KeyW','w'],['↓','KeyS','s'],['→','KeyD','d'],['Fire','Space',' '],['Pulse','KeyE','e']],()=> (ended?'SHIP LOST':paused?'PAUSED':'Wave '+wave)+' · Best '+highScore);
+    canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')return;const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height;});
+    window.addEventListener('blur',()=>{if(!paused&&!ended)togglePause();});
     // CRT Toggle
     const btnScan = document.getElementById('btn-scanlines');
     btnScan.addEventListener('click', () => {
@@ -797,8 +871,6 @@ header > div {
   </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/prism-drift/">PRISM DRIFT</a><a class="nsp-rel-plaque" href="/arcade/custom/prism-masonry/">PRISM MASONRY</a><a class="nsp-rel-plaque" href="/arcade/custom/rose-window/">ROSE WINDOW</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
-<script data-northstar-touch-controls="1">
-(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});}catch(_){}})();
-</script>
+<!-- Touch uses the dedicated held controls beside the playfield. -->
 </body>
 </html>

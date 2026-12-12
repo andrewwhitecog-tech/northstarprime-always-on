@@ -277,6 +277,8 @@ button:focus-visible,
 <div class="weapon-dock" aria-label="Weapon selection"><button class="weapon-card active" id="wCard0" data-weapon="0">Twin plasma<span class="weapon-key"> · 1</span></button><button class="weapon-card" id="wCard1" data-weapon="1">Tachyon beam<span class="weapon-key"> · 2</span></button><button class="weapon-card" id="wCard2" data-weapon="2">Micro-missiles<span class="weapon-key"> · 3</span></button></div>
 <footer class="page-footer"><p>Bombs: <b id="bombVal">3</b> <span id="milestone" role="status"></span> <a id="chronoThread" href="https://northstarprime.net/404.html" target="_blank" rel="noopener" title="Optional VORATH fiction trail; opens in a new tab without ending this sortie" hidden>Signal found →</a></p><nav id="nsp-related" aria-label="More games"><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav><small class="story-disclosure">An NSP story game; fiction; no purchase needed.</small></footer>
 </div>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script src="/arcade/custom/northstar-chrono-defender/weapon_atlas.js"></script>
 <script>
 'use strict';
@@ -285,151 +287,32 @@ button:focus-visible,
  * Canvas 2D wave combat with Gamepad API and Web Audio.
  */
 
-// --- Audio Synthesizer Engine ---
+// --- Recorded sound: our own music and effects through the shared player (Claude, 2026-12-12) ---
+// One switch and one pause cover everything. Before, "Sound off" and Pause left the effects playing.
+const SOUND = typeof HQAudio === 'function' ? HQAudio({
+  muteKey: 'nsp_northstar_chrono_defender_muted', master: 0.8, music: 'h_666b3d1f55', musicVol: 0.35, tracks: ['h_666b3d1f55'],
+  urls: {'h_666b3d1f55': '/static/games/hq/shared/h_666b3d1f55.mp3', 'player_shot_1': '/arcade/custom/galaga-interdimensional/audio/player_shot_1.mp3', 'player_shot_2': '/arcade/custom/galaga-interdimensional/audio/player_shot_2.mp3', 'player_shot_3': '/arcade/custom/galaga-interdimensional/audio/player_shot_3.mp3', 'player_shot_4': '/arcade/custom/galaga-interdimensional/audio/player_shot_4.mp3', 'prism_spread_shot_1': '/arcade/custom/hypernova-swarm/audio/prism_spread_shot_1.mp3', 'prism_spread_shot_2': '/arcade/custom/hypernova-swarm/audio/prism_spread_shot_2.mp3', 'prism_spread_shot_3': '/arcade/custom/hypernova-swarm/audio/prism_spread_shot_3.mp3', 'prism_spread_shot_4': '/arcade/custom/hypernova-swarm/audio/prism_spread_shot_4.mp3', 'interceptor_launch_1': '/arcade/custom/missile-command/audio/interceptor_launch_1.mp3', 'interceptor_launch_2': '/arcade/custom/missile-command/audio/interceptor_launch_2.mp3', 'interceptor_launch_3': '/arcade/custom/missile-command/audio/interceptor_launch_3.mp3', 'interceptor_launch_4': '/arcade/custom/missile-command/audio/interceptor_launch_4.mp3', 'bug_kill_1': '/arcade/custom/galaga-interdimensional/audio/bug_kill_1.mp3', 'bug_kill_2': '/arcade/custom/galaga-interdimensional/audio/bug_kill_2.mp3', 'bug_kill_3': '/arcade/custom/galaga-interdimensional/audio/bug_kill_3.mp3', 'bug_kill_4': '/arcade/custom/galaga-interdimensional/audio/bug_kill_4.mp3', 'nova_explode': '/arcade/custom/hypernova-swarm/audio/nova_explode.mp3', 'nova_powerup': '/arcade/custom/hypernova-swarm/audio/nova_powerup.mp3', 'nova_wave': '/arcade/custom/hypernova-swarm/audio/nova_wave.mp3', 'run_over_sting': '/arcade/custom/hypernova-swarm/audio/run_over_sting.mp3'},
+  files: {'laser': ['player_shot_1', 'player_shot_2', 'player_shot_3', 'player_shot_4'], 'tachyon': ['prism_spread_shot_1', 'prism_spread_shot_2', 'prism_spread_shot_3', 'prism_spread_shot_4'], 'missile': ['interceptor_launch_1', 'interceptor_launch_2', 'interceptor_launch_3', 'interceptor_launch_4'], 'boom': ['bug_kill_1', 'bug_kill_2', 'bug_kill_3', 'bug_kill_4'], 'bigboom': ['nova_explode'], 'chrono': ['nova_powerup'], 'wave': ['nova_wave'], 'over': ['run_over_sting']},
+  vol: {'laser': 0.34, 'tachyon': 0.4, 'missile': 0.38, 'boom': 0.45, 'bigboom': 0.7, 'chrono': 0.6, 'wave': 0.5, 'over': 0.7}
+}) : null;
 class ChronoAudio {
-  constructor() {
-    this.ctx = null;
-    this.masterGain = null;
-    this.bgmTimer = null;
-    this.step = 0;
-    this.bpm = 124;
-  }
+  constructor() { this.ctx = null; this.bind = null; }
   init() {
-    if (this.ctx) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioCtx();
-    this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
-    this.masterGain.connect(this.ctx.destination);
-    this.startBGM();
+    if (!SOUND) return;
+    if (!this.bind) this.bind = HQAudioBind(SOUND, { paused: () => gameState === 'PAUSED' });
+    SOUND.unlock(); SOUND.rewindMusic(); SOUND.music(true);
   }
-  laser() {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(750, now);
-    osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
-    g.gain.setValueAtTime(0.35, now);
-    g.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-    osc.connect(g); g.connect(this.masterGain);
-    osc.start(now); osc.stop(now + 0.12);
-  }
-  tachyon() {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1400, now);
-    osc.frequency.linearRampToValueAtTime(600, now + 0.2);
-    g.gain.setValueAtTime(0.4, now);
-    g.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-    osc.connect(g); g.connect(this.masterGain);
-    osc.start(now); osc.stop(now + 0.2);
-  }
-  missile() {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.linearRampToValueAtTime(550, now + 0.18);
-    g.gain.setValueAtTime(0.3, now);
-    g.gain.linearRampToValueAtTime(0.01, now + 0.18);
-    osc.connect(g); g.connect(this.masterGain);
-    osc.start(now); osc.stop(now + 0.18);
-  }
-  explosion(heavy = false) {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const dur = heavy ? 0.6 : 0.3;
-    const bufSize = this.ctx.sampleRate * dur;
-    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buf;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(heavy ? 280 : 500, now);
-    filter.frequency.exponentialRampToValueAtTime(40, now + dur);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(heavy ? 0.8 : 0.5, now);
-    g.gain.exponentialRampToValueAtTime(0.01, now + dur);
-    noise.connect(filter); filter.connect(g); g.connect(this.masterGain);
-    noise.start(now);
-  }
-  chrono() {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(600, now);
-    osc.frequency.exponentialRampToValueAtTime(80, now + 0.8);
-    g.gain.setValueAtTime(0.6, now);
-    g.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
-    osc.connect(g); g.connect(this.masterGain);
-    osc.start(now); osc.stop(now + 0.8);
-  }
-  achievement() {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    // Existing ascending two-tone cue
-    [740, 988].forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      const t = now + idx * 0.16;
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.5, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
-      osc.connect(g); g.connect(this.masterGain);
-      osc.start(t); osc.stop(t + 0.6);
-    });
-  }
-  startBGM() {
-    const playNote = (freq, duration, type = 'sawtooth', gainVal = 0.12) => {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(gainVal, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(g); g.connect(this.masterGain);
-      osc.start(now); osc.stop(now + duration);
-    };
-
-    // Bassline in D minor: D2, D2, F2, G2, A2, G2, F2, C2
-    const bassScale = [73.42, 73.42, 87.31, 98.00, 110.00, 98.00, 87.31, 65.41];
-    // Arp lead: D4, F4, A4, D5, C5, A4, F4, E4
-    const leadScale = [293.66, 349.23, 440.00, 587.33, 523.25, 440.00, 349.23, 329.63];
-
-    const stepInterval = (60 / this.bpm) / 4 * 1000;
-    this.bgmTimer = setInterval(() => {
-      if (!this.ctx) return;
-      const step16 = this.step % 16;
-      // Kick on 0, 4, 8, 12
-      if (step16 % 4 === 0) {
-        this.explosion(false);
-      }
-      // Bassline on 8th notes
-      if (this.step % 2 === 0) {
-        const noteIdx = Math.floor(this.step / 2) % bassScale.length;
-        playNote(bassScale[noteIdx], 0.25, 'sawtooth', 0.15);
-      }
-      // Lead arp
-      if (this.step % 4 === 0) {
-        const leadIdx = Math.floor(this.step / 4) % leadScale.length;
-        playNote(leadScale[leadIdx], 0.35, 'triangle', 0.12);
-      }
-      this.step++;
-    }, stepInterval);
-  }
+  sync() { if (this.bind) this.bind.sync(); }
+  toggle() { return SOUND ? SOUND.toggle() : false; }
+  muted() { return !!SOUND && SOUND.isMuted(); }
+  cue(key) { if (SOUND) SOUND.play(key); }
+  laser() { this.cue('laser'); }
+  tachyon() { this.cue('tachyon'); }
+  missile() { this.cue('missile'); }
+  explosion(heavy = false) { this.cue(heavy ? 'bigboom' : 'boom'); }
+  chrono() { this.cue('chrono'); }
+  wave() { this.cue('wave'); }
+  over() { if (SOUND) { SOUND.music(false); SOUND.play('over'); } }
 }
 
 // --- Main Game Engine ---
@@ -612,7 +495,7 @@ document.addEventListener('keydown',()=>setInputDevice('Keyboard / mouse'),true)
 const keys = {};
 const mouse = { x: W / 2, y: H / 2, down: false };
 let aimSource = 'mouse';
-let muted = false;
+let muted = audio.muted();
 const touch = { move:{x:0,y:0}, aim:{x:0,y:0}, aimFire:false, fire:new Set() };
 const stickOwners = { move:null, aim:null };
 const captures = new Map();
@@ -641,12 +524,12 @@ function updateModeUi() {
 }
 function pauseGame() {
   clearHeldInput();
-  if(gameState==='PLAYING') { gameState='PAUSED'; updateModeUi(); audio.ctx?.suspend().catch(()=>{}); }
+  if(gameState==='PLAYING') { gameState='PAUSED'; updateModeUi(); audio.sync(); }
 }
 function resumeGame() {
   if(gameState!=='PAUSED') return;
   clearHeldInput(); gameState='PLAYING'; updateModeUi();
-  if(!muted) audio.ctx?.resume().catch(()=>{});
+  audio.sync();
   canvas.focus({preventScroll:true});
 }
 function togglePause() { if(gameState==='PLAYING') pauseGame(); else if(gameState==='PAUSED') resumeGame(); }
@@ -687,7 +570,9 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('blur', pauseGame);
 document.addEventListener('visibilitychange', () => { if(document.hidden) pauseGame(); });
 bindPress(pauseButton,togglePause);
-bindPress(soundButton, () => { muted=!muted; soundButton.textContent=muted?'Sound off':'Sound on'; if(audio.ctx)(muted?audio.ctx.suspend():audio.ctx.resume()).catch(()=>{}); });
+function labelSound() { soundButton.textContent=muted?'Sound off':'Sound on'; }
+labelSound();
+bindPress(soundButton, () => { muted=audio.toggle(); labelSound(); });
 function capture(element,id) { try { element.setPointerCapture(id); captures.set(id,element); } catch (_) {} }
 for (const kind of ['move','aim']) {
   const element=stickElements[kind];
@@ -842,6 +727,7 @@ function spawnWave(w) {
   enemiesRemaining = 8 + w * 6;
   document.getElementById('waveVal').textContent = `Wave ${String(w).padStart(2, '0')}`;
   document.getElementById('enemyCount').textContent = 'Enemies: '+enemiesRemaining;
+  if (w > 1) audio.wave();
   triggerAchievement('first_contact', 'First Contact', '10');
 
   // Spawn scouts & gunships
@@ -1085,7 +971,7 @@ function gameLoop(now) {
     if (player.hull <= 0) {
       gameState = 'GAMEOVER';
       clearHeldInput(); updateModeUi();
-      audio.explosion(true);
+      audio.explosion(true); audio.over();
       vibrate(500, 1.0, 1.0);
       document.getElementById('finalStats').textContent = `FINAL SCORE: ${score} // REACHED WAVE ${wave}`;
       document.getElementById('gameOverScreen').classList.remove('hidden');
@@ -1099,7 +985,7 @@ function gameLoop(now) {
 // A new sortie clears every held device and transient combat state.
 function startGame() {
   portalDiscovered=false;updatePortalThread();
-  audio.init(); if(muted)audio.ctx.suspend().catch(()=>{});else audio.ctx.resume().catch(()=>{});
+  audio.init();
   clearHeldInput();
   player.shield=100;player.hull=100;player.chrono=100;player.bombs=3;
   player.angle=-Math.PI/2;aimSource='default';

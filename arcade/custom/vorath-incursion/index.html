@@ -232,7 +232,8 @@ nav#nsp-related {
 <div id="wrap">
   <canvas id="game" aria-label="VORATH INCURSION // Cover Shooter Game Canvas"></canvas>
   <script src="/static/games/juice.js"></script>
-  <script src="/static/games/chiptune.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
   <div id="hud">
     <div class="h" id="hWave">Wave 1</div>
     <div class="h" id="hScore">0</div>
@@ -313,7 +314,8 @@ nav#nsp-related {
     if(S.wave>1){S.reserve+=12;S.p.hp=Math.min(S.p.maxhp,S.p.hp+12);document.getElementById("hpfill").style.width=S.p.hp+"%";}
     document.getElementById("hWave").textContent="Wave "+S.wave+(boss?" \u2014 COLOSSUS":"");
     if(window.Juice)Juice.pop(boss?"\u26a0 COLOSSUS":"WAVE "+S.wave,W/2,H*0.3,boss?"#ff2d55":"#c9a0ff");
-    try{ if(S.wave>1&&window.Chiptune)Chiptune.SFX.gate(); }catch(e){}
+    if(S.wave>1)snd(boss?'colossus_arrival':'wave_incoming');
+    if(boss){ try{ AUDIO.setMusic('h_862a1384f3'); AUDIO.rewindMusic(); AUDIO.music(true); }catch(e){} bed('colossus_presence_loop',1); }
     if(boss) spawnBoss();
     if(S.wave>1) dropCrate(); }
   function spawnBoss(){ S.enemies.push({x:W/2,y:-40,r:30,hp:500+S.wave*40,maxhp:500+S.wave*40,spd:0.45,fireCd:120,boss:true,heavy:true,t:Math.random()*6}); }
@@ -346,24 +348,41 @@ nav#nsp-related {
     el.querySelector(".perfect").style.left=(S.rl.perfA*100)+"%";
   }
   function tryActiveReload(){ if(!S.reloading||S.rl.tapped)return; S.rl.tapped=true; const t=S.rl.t;
-    if(t>=S.rl.perfA&&t<=S.rl.perfB){ finishReload(true); if(window.Juice){Juice.pop("PERFECT!",W/2,H-70,"#e9c86a");Juice.flash("rgba(233,200,106,.12)",250);} tone(880,0.12,'triangle',0.06,1320); }
-    else if(t>=S.rl.sweetA&&t<=S.rl.sweetB){ finishReload(false); S.rl.t=0.92; if(window.Juice)Juice.pop("RELOAD",W/2,H-70,"#8fe388"); tone(560,0.09,'triangle',0.05); }
-    else { S.rl.jam=18; tone(140,0.18,'sawtooth',0.05,70); } // miss = jam, bar keeps going to end
+    if(t>=S.rl.perfA&&t<=S.rl.perfB){ finishReload(true); if(window.Juice){Juice.pop("PERFECT!",W/2,H-70,"#e9c86a");Juice.flash("rgba(233,200,106,.12)",250);} snd('perfect_reload'); }
+    else if(t>=S.rl.sweetA&&t<=S.rl.sweetB){ finishReload(false); S.rl.t=0.92; if(window.Juice)Juice.pop("RELOAD",W/2,H-70,"#8fe388"); snd('fast_reload'); }
+    else { S.rl.jam=18; snd('reload_jam'); } // miss = jam, bar keeps going to end
   }
   function finishReload(perfect){ const need=S.mag-S.ammo, take=Math.min(need,S.reserve); S.ammo+=take; S.reserve-=take;
     S.reloading=false; document.getElementById("reload").style.display="none"; S.p.dmg=perfect?1.6:1; if(perfect)setTimeout(()=>S.p.dmg=1,4000); updAmmo(); }
   function updAmmo(){ document.querySelector("#ammo b").textContent=S.ammo; document.querySelector("#ammo").lastChild.textContent=" / "+S.reserve; }
 
-  // ---------- audio ----------
-  let actx=null,mg=null; function aud(){ if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();mg=actx.createGain();mg.gain.value=.45;mg.connect(actx.destination);} if(actx.state==="suspended")actx.resume(); }
-  function tone(f,d,t,v,g2){ if(!actx)return; const o=actx.createOscillator(),g=actx.createGain(),n=actx.currentTime; o.type=t;o.frequency.setValueAtTime(f,n); if(g2)o.frequency.exponentialRampToValueAtTime(g2,n+d); g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.01);g.gain.exponentialRampToValueAtTime(.0001,n+d); o.connect(g);g.connect(mg);o.start(n);o.stop(n+d+.02); }
+  // ---------- audio: recorded effects and Suno tracks from ./audio/ (Andrew's rule, 2026-10-16) ----------
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/vorath-incursion/audio/' + '',
+    muteKey: 'nsp_vorath_incursion_muted',
+    master: 0.8,
+    music: 'h_abb5bb5b53',
+    musicVol: 0.35,
+    tracks: ['h_abb5bb5b53', 'h_862a1384f3', 'h_ff10ea73dc'],
+    urls: {'h_862a1384f3': '/static/games/hq/shared/h_862a1384f3.mp3', 'h_abb5bb5b53': '/static/games/hq/shared/h_abb5bb5b53.mp3', 'h_ff10ea73dc': '/static/games/hq/shared/h_ff10ea73dc.mp3'},
+    files: {'wave_incoming': ['wave_incoming'], 'perfect_reload': ['perfect_reload'], 'fast_reload': ['fast_reload'], 'reload_jam': ['reload_jam'], 'plasma_shot': ['plasma_shot_1', 'plasma_shot_2', 'plasma_shot_3'], 'stalker_lunge_hit': ['stalker_lunge_hit_1', 'stalker_lunge_hit_2', 'stalker_lunge_hit_3'], 'boss_volley': ['boss_volley_1', 'boss_volley_2', 'boss_volley_3', 'boss_volley_4'], 'enemy_shot': ['enemy_shot_1', 'enemy_shot_2', 'enemy_shot_3', 'enemy_shot_4'], 'supply_pickup': ['supply_pickup'], 'player_hit': ['player_hit_1', 'player_hit_2', 'player_hit_3', 'player_hit_4'], 'enemy_kill': ['enemy_kill_1', 'enemy_kill_2', 'enemy_kill_3', 'enemy_kill_4'], 'boss_kill': ['boss_kill'], 'overrun_death': ['overrun_death'], 'ui_deploy': ['ui_deploy'], 'heavy_kill': ['heavy_kill_1'], 'stalker_kill': ['stalker_kill_1', 'stalker_kill_2', 'stalker_kill_3', 'stalker_kill_4'], 'colossus_arrival': ['colossus_arrival'], 'combo_up': ['combo_up_1', 'combo_up_2', 'combo_up_3'], 'dry_fire': ['dry_fire_1', 'dry_fire_2', 'dry_fire_3'], 'reload_start': ['reload_start_1', 'reload_start_2', 'reload_start_3', 'reload_start_4'], 'reload_complete': ['reload_complete'], 'ruins_siege_bed': ['ruins_siege_bed'], 'colossus_presence_loop': ['colossus_presence_loop'], 'low_vitals_loop': ['low_vitals_loop']},
+    loops: {'ruins_siege_bed': true, 'colossus_presence_loop': true, 'low_vitals_loop': true},
+    vol: {'wave_incoming': 0.65, 'perfect_reload': 0.65, 'fast_reload': 0.65, 'reload_jam': 0.65, 'plasma_shot': 0.5, 'stalker_lunge_hit': 0.65, 'boss_volley': 0.65, 'enemy_shot': 0.5, 'supply_pickup': 0.65, 'player_hit': 0.65, 'enemy_kill': 0.5, 'boss_kill': 0.8, 'overrun_death': 0.8, 'ui_deploy': 0.8, 'heavy_kill': 0.65, 'stalker_kill': 0.65, 'colossus_arrival': 0.8, 'combo_up': 0.65, 'dry_fire': 0.5, 'reload_start': 0.65, 'reload_complete': 0.65, 'ruins_siege_bed': 0.3, 'colossus_presence_loop': 0.3, 'low_vitals_loop': 0.3}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => paused });
+  function snd(k,o){ try{ AUDIO.play(k,o); }catch(e){} }
+  function aud(){ try{ AUDIO.unlock(); }catch(e){} }
+  function tone(){}
+  const bedLv={}; function bed(k,lv){ lv=Math.round(Math.max(0,Math.min(1,lv))*20)/20; if(bedLv[k]===lv)return; bedLv[k]=lv; try{ AUDIO.loop(k,lv); }catch(e){} }
+  addEventListener("pointerdown",aud,true);
+  addEventListener("keydown",e=>{ aud(); const a=document.activeElement,typing=!!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); if((e.key==="m"||e.key==="M")&&!e.repeat&&!typing){ try{AUDIO.toggle();}catch(err){} } },true);
 
   // ---------- shooting ----------
-  function shoot(){ if(!S.running||paused||S.reloading)return; if(S.ammo<=0){ startReload(); return; } if(S.p.fireCd>0)return;
+  function shoot(){ if(!S.running||paused||S.reloading)return; if(S.ammo<=0){ snd('dry_fire',{limit:200}); startReload(); return; } if(S.p.fireCd>0)return;
     S.p.fireCd=9; S.ammo--; updAmmo();
     const a=Math.atan2(S.my-S.p.y,S.mx-S.p.x)+(Math.random()-.5)*(S.p.inCover?0.02:0.06);
     S.bolts.push({x:S.p.x,y:S.p.y,dx:Math.cos(a)*9,dy:Math.sin(a)*9,life:60,dmg:22*S.p.dmg});
-    tone(680,0.06,'sawtooth',0.04,1300);
+    snd('plasma_shot',{limit:60});
   }
 
   // ---------- update ----------
@@ -397,8 +416,7 @@ nav#nsp-related {
         if(e.lungeCd>0)e.lungeCd-=dt*0.1;
         if(d>p.r+e.r+2){ let ex=e.x+dx/d*e.spd*dt*0.16, ey=e.y+dy/d*e.spd*dt*0.16; if(!blocked(ex,e.y))e.x=ex; if(!blocked(e.x,ey))e.y=ey; }
         else if(e.lungeCd<=0){ e.lungeCd=55; S.p.hp-=10; document.getElementById("hpfill").style.width=Math.max(0,S.p.hp/S.p.maxhp*100)+"%";
-          if(window.Juice)Juice.shake(cv.parentElement,7,180); tone(90,0.16,'sawtooth',0.06,50);
-          try{ if(window.Chiptune)Chiptune.SFX.bump(); }catch(_){}
+          if(window.Juice)Juice.shake(cv.parentElement,7,180); snd('stalker_lunge_hit',{limit:100});
           if(S.p.hp<=0)lose(); }
         continue; }
       const want=e.boss?260:(e.heavy?150:220);
@@ -406,8 +424,8 @@ nav#nsp-related {
       e.fireCd-=dt*0.1;
       if(e.boss){ if(e.fireCd<=0){ e.fireCd=240; // radial burst every ~2.4s - get behind cover
           for(let k=0;k<8;k++){ const a=k/8*6.283+e.t; S.ebolts.push({x:e.x,y:e.y,dx:Math.cos(a)*4.4,dy:Math.sin(a)*4.4,life:150,dmg:12}); }
-          tone(180,0.14,'sawtooth',0.05,60); } }
-      else if(e.fireCd<=0&&d<520){ e.fireCd=e.heavy?55:80; const a=Math.atan2(dy,dx)+(Math.random()-.5)*0.1; S.ebolts.push({x:e.x,y:e.y,dx:Math.cos(a)*5.5,dy:Math.sin(a)*5.5,life:120,dmg:e.heavy?14:8}); tone(240,0.05,'square',0.02,120); }
+          snd('boss_volley'); } }
+      else if(e.fireCd<=0&&d<520){ e.fireCd=e.heavy?55:80; const a=Math.atan2(dy,dx)+(Math.random()-.5)*0.1; S.ebolts.push({x:e.x,y:e.y,dx:Math.cos(a)*5.5,dy:Math.sin(a)*5.5,life:120,dmg:e.heavy?14:8}); snd('enemy_shot',{limit:90}); }
     }
     // combo decay
     if(S.combo.t>0){ S.combo.t-=dt*0.1; if(S.combo.t<=0){ S.combo.n=0; S.combo.mult=1; updScore(); } }
@@ -416,7 +434,7 @@ nav#nsp-related {
       if(Math.hypot(c.x-p.x,c.y-p.y)<p.r+16){ c.got=true; S.reserve+=24; S.p.hp=Math.min(S.p.maxhp,S.p.hp+15);
         document.getElementById("hpfill").style.width=Math.max(0,S.p.hp/S.p.maxhp*100)+"%"; updAmmo();
         if(window.Juice)Juice.pop("+24 AMMO  +15 HP",c.x,c.y-18,"#8fe388");
-        try{ if(window.Chiptune)Chiptune.SFX.coin(); }catch(_){} } }
+        snd('supply_pickup'); } }
     S.crates=S.crates.filter(c=>!c.got);
     // enemy bolts
     for(const b of S.ebolts){ b.x+=b.dx*dt*0.1; b.y+=b.dy*dt*0.1; b.life-=dt*0.1;
@@ -439,14 +457,14 @@ nav#nsp-related {
     // if bolt is on the far side of cover relative to player, cover blocks it
     return Math.sign(fromDX||0)===Math.sign(c.x-p.x||0) || Math.abs(b.y-c.y)<c.h; }
   function blocked(x,y){ for(const c of S.covers){ if(x>c.x-c.w/2-S.p.r+4&&x<c.x+c.w/2+S.p.r-4&&y>c.y-c.h/2-S.p.r+4&&y<c.y+c.h/2+S.p.r-4)return true; } return false; }
-  function hurt(n){ if(S.p.inCover)n*=0.35; S.p.hp-=n; document.getElementById("hpfill").style.width=Math.max(0,S.p.hp/S.p.maxhp*100)+"%"; if(window.Juice)Juice.shake(cv.parentElement,5,150); tone(120,0.14,'sawtooth',0.05,60); if(S.p.hp<=0)lose(); }
+  function hurt(n){ if(S.p.inCover)n*=0.35; S.p.hp-=n; document.getElementById("hpfill").style.width=Math.max(0,S.p.hp/S.p.maxhp*100)+"%"; if(window.Juice)Juice.shake(cv.parentElement,5,150); snd('player_hit',{limit:100}); if(S.p.hp<=0)lose(); }
   function killEnemy(e){ e.hp=0;
     S.combo.n++; S.combo.t=28; const newMult=Math.min(5,1+((S.combo.n/3)|0));
     if(newMult>S.combo.mult&&window.Juice)Juice.pop("COMBO x"+newMult,e.x,e.y-24,"#e9c86a");
+    if(newMult>S.combo.mult)snd('combo_up');
     S.combo.mult=newMult;
     S.score+=(e.boss?1000:e.heavy?250:e.stalker?150:100)*S.combo.mult; updScore();
-    tone(520,0.1,'triangle',0.05);
-    try{ if(window.Chiptune){ if(e.boss){Chiptune.SFX.explode();Chiptune.SFX.oneUp();} else Chiptune.noise(Chiptune.AC().currentTime,0.07,{vol:0.1,lp:2600}); } }catch(_){}
+    if(e.boss){ snd('boss_kill'); bed('colossus_presence_loop',0); try{ AUDIO.setMusic('h_abb5bb5b53'); }catch(_){} } else snd(e.heavy?'heavy_kill':e.stalker?'stalker_kill':'enemy_kill',{limit:60});
     const burst=e.boss?40:12;
     for(let i=0;i<burst;i++)S.parts.push({x:e.x,y:e.y,vx:(Math.random()-.5)*(e.boss?10:6),vy:(Math.random()-.5)*(e.boss?10:6),life:1,hue:Math.random()*60+330}); S.enemies=S.enemies.filter(x=>x.hp>0); }
   function updScore(){if(S.score>highScore){highScore=S.score;saveBest('vorath_incursion_best',highScore);}refreshSession(); document.getElementById("hScore").textContent=S.score.toLocaleString()+(S.combo.mult>1?"  \u00d7"+S.combo.mult:""); }
@@ -531,8 +549,7 @@ nav#nsp-related {
   }
 
   // ---------- win/lose ----------
-  function lose(){ if(S.over)return; S.over=true;S.running=false;paused=false;refreshSession(); stopIncMusic();
-    try{ if(window.Chiptune)Chiptune.SFX.death(); }catch(e){}
+  function lose(){ if(S.over)return; S.over=true;S.running=false;paused=false;refreshSession(); stopIncMusic(); snd('overrun_death');
     const c=document.querySelector(".card");
     c.querySelector("h1").textContent="✦ OVERRUN"; c.querySelector("h1").style.animation="none"; c.querySelector("h1").style.color="#ff2d55"; c.querySelector("h1").style.webkitTextFillColor="#ff2d55";
     c.querySelectorAll("p").forEach((pp,i)=>pp.style.display=i===0?"block":"none"); c.querySelector("p").innerHTML="You held to <b style='color:#c9a0ff'>Wave "+S.wave+"</b> — score <b style='color:var(--gold)'>"+S.score.toLocaleString()+"</b>. The tribunal will remember the stand.";
@@ -540,24 +557,20 @@ nav#nsp-related {
 
   // ---------- loop ----------
   let last=performance.now();
-  function frame(now){ const dt=Math.min(40,now-last); last=now; update(dt); draw(); requestAnimationFrame(frame); }
+  function frame(now){ const dt=Math.min(40,now-last); last=now; update(dt); AB.sync(); bed('low_vitals_loop',S.running&&!paused&&S.p&&S.p.hp<30?0.8:0); draw(); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 
-  let incMusic=null;
-  function startIncMusic(){ stopIncMusic(); try{ if(!window.Chiptune)return;
-    incMusic=Chiptune.Music({bpm:120,vol:0.4,melType:"square",
-      mel:[52,null,55,52,null,57,55,null,52,null,58,57,55,null,52,null, 52,null,55,52,null,57,55,null,60,null,58,57,55,null,57,null],
-      bass:[28,null,28,28,null,28,31,null,26,null,26,26,null,26,29,null, 28,null,28,28,null,28,31,null,33,null,31,null,29,null,28,null]}); }catch(e){} }
-  function stopIncMusic(){ try{ if(incMusic){incMusic.stop();incMusic=null;} }catch(e){} }
+  function startIncMusic(){ try{ AUDIO.setMusic('h_abb5bb5b53'); AUDIO.rewindMusic(); AUDIO.music(true); }catch(e){} bed('ruins_siege_bed',1); }
+  function stopIncMusic(){ try{ AUDIO.stopMusic(); }catch(e){} bed('ruins_siege_bed',0); bed('colossus_presence_loop',0); bed('low_vitals_loop',0); }
   document.getElementById("startBtn").addEventListener("click",()=>{ aud();
-    try{ if(window.Chiptune)Chiptune.resume(); }catch(e){} startIncMusic();
+    startIncMusic(); snd('ui_deploy');
     paused=false;
     Object.assign(S,{running:true,keys:{},score:0,wave:0,firing:false,enemies:[],bolts:[],ebolts:[],parts:[],crates:[],over:false,ammo:12,mag:12,reserve:36,reloading:false,combo:{n:0,t:0,mult:1}});
     S.p={x:W/2,y:H/2,r:14,hp:100,maxhp:100,inCover:null,dashCd:0,fireCd:0,dmg:1};
     buildArena(); updAmmo(); document.getElementById("hpfill").style.width="100%"; document.getElementById("hScore").textContent="0";
     document.getElementById("overlay").hidden=true; nextWave();refreshSession();
   });
-  function togglePause(){if(!S.running)return;paused=!paused;S.keys={};S.firing=false;if(paused){stopIncMusic();if(actx)actx.suspend();}else{if(actx)actx.resume();startIncMusic();}refreshSession();}
+  function togglePause(){if(!S.running)return;paused=!paused;S.keys={};S.firing=false;AB.sync();refreshSession();}
   function restartSession(){document.getElementById('startBtn').click();}
   const refreshSession=mountSessionControls([['←','KeyA','a'],['↑','KeyW','w'],['↓','KeyS','s'],['→','KeyD','d'],['Cover','Space',' '],['Reload','KeyR','r']],()=> (S.over?'OVERRUN':paused?'PAUSED':S.running?'Wave '+S.wave:'READY')+' · Best '+highScore);
   function aimTouch(e){const r=cv.getBoundingClientRect();S.mx=(e.clientX-r.left)*W/r.width;S.my=(e.clientY-r.top)*H/r.height;}

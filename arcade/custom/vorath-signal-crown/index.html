@@ -422,6 +422,8 @@ section.stage .hud .pill {
 </main>
 
 <script src="/static/games/northstar_arcade_hud.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 (()=>{
   const c = document.getElementById('game');
@@ -433,56 +435,25 @@ section.stage .hud .pill {
   let p, shards = [], staticBursts = [], orbits = [], sparks = [], logLines = [];
   const $ = id => document.getElementById(id);
 
-  // --- Web Audio Procedural Synthesizer ---
-  let audioCtx = null;
-  function getAudioCtx() {
-    if (!audioCtx) {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (Audio) audioCtx = new Audio();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    return audioCtx;
-  }
-
-  function playTone(freq, type = 'sine', duration = 0.15, vol = 0.25, pitchDrop = 0) {
-    try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      if (pitchDrop !== 0) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + pitchDrop), ctx.currentTime + duration);
-      }
-      gain.gain.setValueAtTime(vol, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration + 0.02);
-    } catch(e) {}
-  }
-
-  function playShardChime(combo) {
-    const baseFreq = 523.25; // C5
-    const freqs = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
-    const f = freqs[Math.min(combo, freqs.length - 1)];
-    playTone(f, 'sine', 0.18, 0.22, 120);
-  }
-
-  function playRuptureHit() {
-    playTone(160, 'sawtooth', 0.35, 0.35, -120);
-  }
-
-  function playIgnitionFanfare() {
-    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
-    notes.forEach((f, i) => {
-      setTimeout(() => playTone(f, 'triangle', 0.45, 0.25), i * 110);
-    });
-  }
+  // Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/vorath-signal-crown/audio/' + '',
+    muteKey: 'nsp_vorath_signal_crown_muted',
+    master: 0.8,
+    music: 'h_736d7632c3',
+    musicVol: 0.35,
+    tracks: ['h_736d7632c3'],
+    urls: {'h_736d7632c3': '/static/games/hq/shared/h_736d7632c3.mp3'},
+    files: {'catch': ['catch'], 'hit': ['hit'], 'milestone': ['milestone'], 'ignite': ['ignite'], 'sound_on': ['sound_on']},
+    vol: {'catch': 0.65, 'hit': 0.65, 'milestone': 0.65, 'ignite': 0.65, 'sound_on': 0.65}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => ownPaused });
+  function HQ(k, o) { try { AUDIO.play(k, o || { limit: 70 }); } catch (e) {} }
+  function getAudioCtx() { try { AUDIO.unlock(); if (!AUDIO.isPlayingMusic()) AUDIO.music(true); } catch (e) {} }
+  function playShardChime(combo) { HQ(combo >= 7 ? "milestone" : "catch"); }
+  function playRuptureHit() { HQ("hit"); }
+  function playIgnitionFanfare() { HQ("ignite"); }
+  document.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { if (!AUDIO.toggle()) HQ("sound_on"); } catch (err) {} } });
 
   // --- Gamepad Subsystem with Dual-Rumble Haptics ---
   function triggerRumble(durationMs = 120, strongMag = 0.4, weakMag = 0.4) {
@@ -635,7 +606,7 @@ section.stage .hud .pill {
     const tier = tierNow(), sm = 1 + 0.1 * tier;
     if (tick > 0 && tick % 600 === 0) {
       addLog('Static tier ' + (tier + 1) + ': the field speeds up.');
-      playTone(120 + tier * 30, 'sawtooth', 0.4, 0.2, -40);
+      HQ('milestone');
     }
     // ramp: more static, fewer free shards, hunters from tier 2
     const wantStatic = 4 + Math.floor(tier * 0.8);
@@ -965,6 +936,7 @@ section.stage .hud .pill {
 
   function loop() {
     update();
+    AB.sync();
     setTimeout(loop, 1000 / 60);
   }
 

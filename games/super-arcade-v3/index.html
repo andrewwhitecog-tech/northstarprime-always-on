@@ -7,6 +7,7 @@
   <title>NORTHSTAR AAA 3D PBR SUPER ARCADE V3 — 12 Deluxe Cabinets + Pro AI + Daily Gauntlet (Andrew White)</title>
   <meta name="description" content="Play NorthStar AAA 3D PBR Super Arcade V3 — 12 deluxe 3D browser arcade cabinets, Pro AI opponents, and Daily Gauntlet challenges.">
   <script src="../three.min.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
   <style>
     :root {
       --nsp-primary: #f5c451;
@@ -866,6 +867,43 @@
     outline: 2px solid Highlight !important;
   }
 }
+/* A phone held sideways: the stick and buttons float over the two lower corners, and the game bar fits. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  .marquee-hud { height: 50px; padding: 0 6px; gap: 4px; }
+  .marquee-hud .hud-btn { min-height: 44px; min-width: 44px; padding: 2px 8px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  #btnDemoAi, #btnCrt, #btnTouchToggle, #activeCabFps, #activeCabStage, #activeCabMedal { display: none !important; }
+  .controls-footer { display: none; }
+  #stageWrap { margin: 3px 6px; }
+  #mobileTouchDeck.visible { position: absolute; left: 0; right: 0; bottom: 0; height: auto; padding: 0 18px 14px; background: none; border: 0; pointer-events: none; z-index: 6; }
+  #mobileTouchDeck .stick-zone, #mobileTouchDeck .t-btn { pointer-events: auto; opacity: 0.86; }
+  .stick-zone { width: 124px; height: 124px; }
+  .active-cab-title { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+}
+/* While a game is open its own Hall button is the way out: the page links would sit on the attack buttons. */
+html.in-cabinet .nsp-hub-return-bar { display: none !important; }
+/* Phones: the games come first, the colours and the daily run after them, and the game bar fits the screen. */
+@media (max-width: 840px), (pointer: coarse) and (max-height: 500px) {
+  #hallView { display: flex; flex-direction: column; padding: 12px 12px 84px; }
+  .hall-hero { margin-bottom: 14px; flex: none; }
+  .hall-3d-wrap { height: min(190px, 34vh); }
+  .hall-toolbar { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 10px; }
+  .colorway-row, .meta-pills-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; }
+  .colorway-row > *, .meta-pills-row > * { flex: none; }
+  .meta-pills-row { order: -1; }
+  #btnHallSound { order: -1; }
+  #dailyGauntletBar { order: 3; }
+  #hallView > .sec-header:nth-of-type(2), #hallView > .sec-header ~ .sec-header { order: 4; }
+  #vaultGrid { order: 5; }
+  .marquee-hud .hud-btn { min-height: 44px; min-width: 40px; font-size: 12px; letter-spacing: 0; }
+  .marquee-hud { height: 56px; }
+  #btnDemoAi { display: none; }
+}
+@media (max-width: 600px) { .active-cab-title { display: none; } }
+@media (max-width: 420px) {
+  .marquee-hud .hud-btn { padding: 2px 3px; }
+  .marquee-hud { gap: 2px; padding: 0 4px; }
+}
+@media (max-width: 359px) { #btnPrevCab, #btnNextCab { display: none; } }
 </style>
 </head>
 <body>
@@ -876,7 +914,7 @@
       <div class="hall-3d-wrap">
         <canvas id="hall3dCanvas"></canvas>
         <div class="hall-hero-overlay">
-          <div class="eyebrow-neon">NORTHSTAR PRIME 3D PBR ENGINE · ENGINEERED FOR ANDREW WHITE</div>
+          <div class="eyebrow-neon">INTERDIMENSIONAL GAMES</div>
           <h1 class="hall-title">NORTHSTAR AAA SUPER ARCADE · V3</h1>
         </div>
       </div>
@@ -886,6 +924,7 @@
           <div class="xp-pill" id="hallShardsBadge">◆ 350 SHARDS</div>
           <button class="xp-pill codex-open-btn" id="btnHallCodex"><span id="hallCodexBadge">★ 0/36 CODEX</span> · ARMORY</button>
           <div class="xp-pill" id="totalXpBadge">0 ARCADE XP</div>
+          <button class="xp-pill codex-open-btn" id="btnHallSound" aria-label="Sound">SOUND ON</button>
         </div>
       </div>
     </section>
@@ -893,12 +932,12 @@
     <section class="gauntlet-banner" id="dailyGauntletBar"></section>
 
     <div class="sec-header">
-      <h2>12 BUILT-IN THREE.JS 3D PBR DELUXE CABINETS (LOADOUTS · TECH-TREE · BOSSES)</h2>
+      <h2>TWELVE GAMES, ONE BOSS EACH</h2>
     </div>
     <section class="cabinet-grid" id="cabinetGrid"></section>
 
     <div class="sec-header">
-      <h2>VERIFIED NORTHSTAR VAULT &amp; REALM LAUNCHER</h2>
+      <h2>MORE FROM THE ARCADE</h2>
     </div>
     <section class="vault-grid" id="vaultGrid"></section>
   </main>
@@ -924,8 +963,8 @@
         <button class="hud-btn" id="btnDemoAi" title="Toggle Pro-Skill Demo Autopilot AI [P]">◆ DEMO AI</button>
         <button class="hud-btn armory-cta" id="btnArmory">ARMORY</button>
         <button class="hud-btn hide-mobile" id="btnTouchToggle">DECK</button>
-        <button class="hud-btn" id="btnCrt">CRT: ON</button>
-        <button class="hud-btn hide-mobile" id="btnMute">AUDIO: ON</button>
+        <button class="hud-btn hide-mobile" id="btnCrt">CRT: ON</button>
+        <button class="hud-btn" id="btnMute" aria-label="Sound">SOUND ON</button>
       </div>
     </header>
 
@@ -972,7 +1011,7 @@
  *     plus 1024x512 Panoramic Sky Domes & PMREM HDRI Reflection Environments.
  *  2. MeshForge & NSPArcadeStage3D: Shared Three.js WebGLRenderer (ACESFilmicToneMapping, PCFSoftShadowMap, sRGBEncoding)
  *     + 3D World-Space Additive Particle Pool + Sculpted Multi-Part Geometry Builders.
- *  3. NSPArcadeAudio: Multi-oscillator + filtered noise WebAudio Foley & 120-132 BPM Adaptive Groove Synth.
+ *  3. NSPArcadeAudio: recorded effects and three Interdimensional Records tracks, with the lights on the beat.
  *  4. NSPArcadeJuice: Spring-damped trauma shake, 45ms hit-stop, kinetic vector popups, bloom & CRT bezel pass.
  *  5. NSPArcadeInput: Keyboard + HTML5 Gamepad API (analog + dual-rumble) + Responsive 390x844 Mobile Touch Deck.
  *  6. NSPArcadePersistence: localStorage leaderboards, Medals, NorthStar Shards, 3 Loadouts/Cabinet,
@@ -2035,26 +2074,36 @@
   }
 
   // ============================================================================
-  // 3. PROCEDURAL WEBAUDIO SYNTHESIZER & FOLEY JUICE ENGINE
+  // 3. RECORDED SOUND (Claude, 2026-12-12)
+  // Every sound here is a recording: effects from the arcade's own library and three tracks by Interdimensional Records.
+  // The record scratch is our own "Queensbridge Preemo Chop" pushed back and forth. Nothing is synthesised.
+  // BEATS holds each track's measured beats (the first, then the gaps, in ms), so the lights pulse on the real kick.
   // ============================================================================
+  const GROOVES = {
+    SYNTHWAVE_126: { track: 'music_neon', bpm: 118 },      // Second Moon Transmission
+    DARK_ELECTRO_132: { track: 'music_dark', bpm: 123 },   // Aurora Squelch
+    BOOM_BAP_120: { track: 'music_boombap', bpm: 94 }      // Queensbridge Preemo Chop
+  };
+  const BEATS = {
+    music_neon: [12,511,511,499,511,511,499,511,510,500,511,510,500,510,511,500,510,511,499,511,511,499,511,499,511,511,511,499,511,499,511,511,499,511,511,511,510,500,511,499,511,499,511,511,510,500,510,500,522,499,511,499,511,511,511,499,511,488,522,511,511,499,511,499,511,499,523,499,511,499,511,511,499,511,510,500,511,510,511,499,511,499,511,511,511,499,511,499,511,511,499,511,499,511,511,499,511,511,511,499,511,499,511,511,511,499,511,510,511,488,511,511,510,511,511,499,511,511,499,511,511,499,511,511,511,499,511,499,511,511,510,500,511,499,511,510,500,510,511,511,499,511,511,499,511,511,499,499,511,511,511,511,499,499,499,523,499,511,511,511,511,499,511,510,500,510,511,511,499,511,511,499,511,511,511,499,511,499,511,511,499,511,511,487,500,499,511,510,535,510,500,510],
+    music_dark: [12,488,487,488,499,476,488,487,488,488,487,488,499,488,487,488,488,487,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,499,488,487,488,488,476,487,488,488,487,499,488,488,476,499,488,487,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488,488,487,499,477,487,488,487,488,499,488,487,488,488,476,487,488,499,476,499,476,500,476,499,476,499,488,487,488,488,487,488,487,488,476,499,488,488,487,488,487,488,488,487,488,487,488,488,487,488,488,487,488,487,488],
+    music_boombap: [12,639,650,638,650,639,650,627,650,639,638,639,638,651,650,627,650,638,651,626,651,638,650,639,638,639,650,639,638,639,650,627,650,639,650,638,650,639,639,638,639,650,638,627,639,650,639,638,639,650,638,639,638,639,650,639,638,639,638,639,638,639,650,639,627,650,638,639,650,639,638,627,627,650,639,627,638,639,638,639,650,627,650,627,650,627,650,639,638,639,639,638,639,638,639,638,639,638,651,626,651,627,638,639,638,639,638,627,639,638,639,627,638,639,638,639,639,638,650,616,638,639,638,627,639,638,639,627]
+  };
+  for (const k in BEATS) { let at = 0; BEATS[k] = BEATS[k].map(ms => (at += ms) / 1000); }
+
   class NSPArcadeAudio {
     constructor() {
-      this.ctx = null;
-      this.masterGain = null;
-      this.sfxGain = null;
-      this.musicGain = null;
-      this.noiseBuffer = null;
       this.unlocked = false;
-      this.muted = false;
-      this.volume = 0.72;
+      this.volume = 0.8;
       this.groovePlaying = true;
       this.grooveStyle = 'SYNTHWAVE_126'; // SYNTHWAVE_126 | DARK_ELECTRO_132 | BOOM_BAP_120
-      this.bpm = 126;
+      this.bpm = GROOVES.SYNTHWAVE_126.bpm;
       this.stepIndex = 0;
-      this.stepAccum = 0;
       this.bassPulse = 0;
       this.snarePulse = 0;
       this.hatPulse = 0;
+      this._clock = 0;        // where the track is, smoothed between the player's readings
+      this._sinceRead = 1;
       this.patchNames = [
         'plasmaBlaster',
         'railGrindSweep',
@@ -2067,285 +2116,78 @@
       ];
       this.patchCallCounts = {};
       for (const p of this.patchNames) this.patchCallCounts[p] = 0;
+      this.player = typeof HQAudio === 'function' ? HQAudio({
+        base: 'audio/', muteKey: 'nsp_super_arcade_v3_muted', master: 0.8,
+        music: 'music_neon', tracks: ['music_neon', 'music_dark', 'music_boombap'], musicVol: 0.42,
+        files: {
+          blaster: ['shot_prism_rifle_1', 'shot_prism_rifle_2', 'shot_prism_rifle_3', 'shot_prism_rifle_4'],
+          grind: ['rail_grind_1', 'rail_grind_2'],
+          flipper: ['flipper_flip_1', 'flipper_flip_2'],
+          bumper: ['bumper_hit_1', 'bumper_hit_2', 'bumper_hit_3', 'bumper_hit_4'],
+          boom: ['big_explosion_1', 'big_explosion_2'],
+          thud: ['hammer_impact_1', 'hammer_impact_2', 'hammer_impact_3'],
+          crit: ['multiplier_up_1', 'multiplier_up_2', 'multiplier_up_3', 'multiplier_up_4'],
+          boost: ['dash_1', 'dash_2', 'dash_3', 'dash_4'],
+          scratch: ['scratch_1', 'scratch_2', 'scratch_3']
+        },
+        vol: { blaster: 0.34, grind: 0.5, flipper: 0.9, bumper: 0.5, boom: 0.5, thud: 0.45, crit: 0.36, boost: 0.42, scratch: 0.5 }
+      }) : null;
+      if (this.player) this.player.music(true);
     }
 
+    get muted() { return !!(this.player && this.player.isMuted()); }
+
     unlock() {
-      if (this.unlocked && this.ctx) {
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-        return true;
-      }
-      try {
-        const AudioCtx = global.AudioContext || global.webkitAudioContext;
-        if (!AudioCtx) return false;
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.sfxGain = this.ctx.createGain();
-        this.musicGain = this.ctx.createGain();
-
-        this.sfxGain.gain.value = 0.88;
-        this.musicGain.gain.value = 0.34;
-        this.masterGain.gain.value = this.muted ? 0.0 : this.volume;
-
-        this.sfxGain.connect(this.masterGain);
-        this.musicGain.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
-
-        const sr = this.ctx.sampleRate || 44100;
-        const len = Math.floor(sr * 1.2);
-        this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
-        const data = this.noiseBuffer.getChannelData(0);
-        let b0 = 0, b1 = 0, b2 = 0;
-        for (let i = 0; i < len; i++) {
-          const white = Math.random() * 2 - 1;
-          b0 = 0.99765 * b0 + white * 0.0990460;
-          b1 = 0.96300 * b1 + white * 0.2965164;
-          b2 = 0.57000 * b2 + white * 1.0526913;
-          data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.35) * 0.28));
-        }
-
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
-        this.unlocked = true;
-        return true;
-      } catch (_err) {
-        return false;
-      }
+      if (!this.player) return false;
+      this.player.unlock();
+      this.unlocked = true;
+      return true;
     }
 
     setMuted(flag) {
-      this.muted = !!flag;
-      if (this.masterGain && this.ctx) {
-        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.02);
-      }
+      if (this.player && this.player.isMuted() !== !!flag) this.player.toggle();
     }
 
     setVolume(val) {
-      this.volume = Math.max(0, Math.min(1, Number(val) || 0));
-      if (this.masterGain && this.ctx && !this.muted) {
-        this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
-      }
+      this.volume = Math.max(0, Math.min(1, val));
+      if (this.player) this.player.setLevels({ sfx: this.volume, music: this.volume });
     }
 
     setGrooveStyle(style) {
+      if (!GROOVES[style]) return;
       this.grooveStyle = style;
-      if (style === 'BOOM_BAP_120') this.bpm = 120;
-      else if (style === 'DARK_ELECTRO_132') this.bpm = 132;
-      else this.bpm = 126;
+      this.bpm = GROOVES[style].bpm;
+      this.stepIndex = 0;
+      this._clock = 0;
+      this._sinceRead = 1;
+      if (this.player) this.player.setMusic(GROOVES[style].track);
     }
 
-    _canPlay() {
-      return !!(this.unlocked && this.ctx && !this.muted && this.ctx.state === 'running');
+    _play(patch, key, o) {
+      this.patchCallCounts[patch]++;
+      if (this.player && this.unlocked) this.player.play(key, o);
     }
 
-    plasmaBlaster(pitchMul = 1.0) {
-      this.patchCallCounts.plasmaBlaster++;
-      if (!this._canPlay()) return;
-      const t = this.ctx.currentTime;
-      const osc1 = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
-      const filt = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
+    plasmaBlaster(pitchMul = 1.0) { this._play('plasmaBlaster', 'blaster', { rate: Math.max(0.6, Math.min(1.6, pitchMul)), limit: 70 }); }
 
-      osc1.type = 'sawtooth';
-      osc2.type = 'square';
-      const f0 = 920 * pitchMul;
-      osc1.frequency.setValueAtTime(f0, t);
-      osc1.frequency.exponentialRampToValueAtTime(135 * pitchMul, t + 0.13);
-      osc2.frequency.setValueAtTime(f0 * 1.015, t);
-      osc2.frequency.exponentialRampToValueAtTime(95 * pitchMul, t + 0.13);
+    railGrindSweep(intensity = 1.0) { this._play('railGrindSweep', 'grind', { vol: Math.min(1.2, intensity), limit: 380 }); }
 
-      filt.type = 'lowpass';
-      filt.Q.value = 6.5;
-      filt.frequency.setValueAtTime(3400, t);
-      filt.frequency.exponentialRampToValueAtTime(320, t + 0.13);
+    pinballSolenoid(mode = 'bumper') { this._play('pinballSolenoid', mode === 'flipper' ? 'flipper' : 'bumper', { limit: 45 }); }
 
-      gain.gain.setValueAtTime(0.24, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-
-      osc1.connect(filt);
-      osc2.connect(filt);
-      filt.connect(gain);
-      gain.connect(this.sfxGain);
-      osc1.start(t);
-      osc2.start(t);
-      osc1.stop(t + 0.145);
-      osc2.stop(t + 0.145);
-    }
-
-    railGrindSweep(intensity = 1.0) {
-      this.patchCallCounts.railGrindSweep++;
-      if (!this._canPlay() || !this.noiseBuffer) return;
-      const t = this.ctx.currentTime;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.Q.value = 9.0;
-      bp.frequency.setValueAtTime(1100 * intensity, t);
-      bp.frequency.exponentialRampToValueAtTime(2850 * intensity, t + 0.16);
-
-      const ring = this.ctx.createOscillator();
-      ring.type = 'triangle';
-      ring.frequency.setValueAtTime(540 * intensity, t);
-      ring.frequency.linearRampToValueAtTime(880 * intensity, t + 0.16);
-
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.18, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
-
-      src.connect(bp);
-      ring.connect(bp);
-      bp.connect(gain);
-      gain.connect(this.sfxGain);
-      src.start(t);
-      ring.start(t);
-      src.stop(t + 0.18);
-      ring.stop(t + 0.18);
-    }
-
-    pinballSolenoid(mode = 'bumper') {
-      this.patchCallCounts.pinballSolenoid++;
-      if (!this._canPlay()) return;
-      const t = this.ctx.currentTime;
-      if (mode === 'flipper') {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(220, t);
-        osc.frequency.exponentialRampToValueAtTime(58, t + 0.075);
-        gain.gain.setValueAtTime(0.32, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(t);
-        osc.stop(t + 0.085);
-      } else {
-        const osc1 = this.ctx.createOscillator();
-        const osc2 = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc1.type = 'sine';
-        osc2.type = 'triangle';
-        osc1.frequency.setValueAtTime(1318.5, t);
-        osc2.frequency.setValueAtTime(1975.5, t);
-        gain.gain.setValueAtTime(0.24, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(this.sfxGain);
-        osc1.start(t);
-        osc2.start(t);
-        osc1.stop(t + 0.25);
-        osc2.stop(t + 0.25);
-      }
-    }
-
+    // a small hit thuds, a big one explodes, and a bigger one sits lower
     subBassExplosion(scale = 1.0) {
-      this.patchCallCounts.subBassExplosion++;
-      if (!this._canPlay()) return;
-      const t = this.ctx.currentTime;
-      const sub = this.ctx.createOscillator();
-      const subGain = this.ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(135 * scale, t);
-      sub.frequency.exponentialRampToValueAtTime(28, t + 0.42);
-      subGain.gain.setValueAtTime(0.45, t);
-      subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
-      sub.connect(subGain);
-      subGain.connect(this.sfxGain);
-      sub.start(t);
-      sub.stop(t + 0.45);
-
-      if (this.noiseBuffer) {
-        const src = this.ctx.createBufferSource();
-        src.buffer = this.noiseBuffer;
-        const lp = this.ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(1600, t);
-        lp.frequency.exponentialRampToValueAtTime(140, t + 0.36);
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.32, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-        src.connect(lp);
-        lp.connect(ng);
-        ng.connect(this.sfxGain);
-        src.start(t);
-        src.stop(t + 0.39);
-      }
+      this._play('subBassExplosion', scale < 1.2 ? 'thud' : 'boom', { rate: Math.max(0.7, 1.25 - scale * 0.2), vol: Math.min(1.25, 0.6 + scale * 0.35), limit: 90 });
     }
 
+    // the chime climbs with the combo: a major scale, one step a hit, for an octave
     critHitChime(comboStep = 1) {
-      this.patchCallCounts.critHitChime++;
-      if (!this._canPlay()) return;
-      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
-      const idx = Math.max(0, Math.min(pentatonic.length - 1, (comboStep - 1) % pentatonic.length));
-      const f = pentatonic[idx];
-      const t = this.ctx.currentTime;
-      const o1 = this.ctx.createOscillator();
-      const o2 = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      o1.type = 'triangle';
-      o2.type = 'sine';
-      o1.frequency.setValueAtTime(f, t);
-      o2.frequency.setValueAtTime(f * 1.5, t + 0.03);
-      g.gain.setValueAtTime(0.22, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-      o1.connect(g);
-      o2.connect(g);
-      g.connect(this.sfxGain);
-      o1.start(t);
-      o2.start(t + 0.03);
-      o1.stop(t + 0.27);
-      o2.stop(t + 0.27);
+      const scale = [0, 2, 4, 5, 7, 9, 11, 12], n = scale[Math.max(0, Math.min(7, Math.round(comboStep) - 1))];
+      this._play('critHitChime', 'crit', { rate: 0.8 * Math.pow(2, n / 12), limit: 90 });
     }
 
-    turboBoostWhoosh(pitch = 1.0) {
-      this.patchCallCounts.turboBoostWhoosh++;
-      if (!this._canPlay() || !this.noiseBuffer) return;
-      const t = this.ctx.currentTime;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.Q.value = 3.5;
-      bp.frequency.setValueAtTime(260 * pitch, t);
-      bp.frequency.exponentialRampToValueAtTime(2400 * pitch, t + 0.26);
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.26, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(this.sfxGain);
-      src.start(t);
-      src.stop(t + 0.29);
-    }
+    turboBoostWhoosh(pitch = 1.0) { this._play('turboBoostWhoosh', 'boost', { rate: Math.max(0.6, Math.min(1.5, pitch)), limit: 110 }); }
 
-    scratchCrossfader(dir = 1) {
-      this.patchCallCounts.scratchCrossfader++;
-      if (!this._canPlay()) return;
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const filt = this.ctx.createBiquadFilter();
-      const g = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      const startF = dir >= 0 ? 190 : 940;
-      const midF = dir >= 0 ? 1050 : 210;
-      osc.frequency.setValueAtTime(startF, t);
-      osc.frequency.exponentialRampToValueAtTime(midF, t + 0.065);
-      osc.frequency.exponentialRampToValueAtTime(startF * 1.15, t + 0.13);
-      filt.type = 'bandpass';
-      filt.Q.value = 5.5;
-      filt.frequency.setValueAtTime(1350, t);
-      g.gain.setValueAtTime(0.24, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      osc.connect(filt);
-      filt.connect(g);
-      g.connect(this.sfxGain);
-      osc.start(t);
-      osc.stop(t + 0.145);
-    }
+    scratchCrossfader(dir = 1) { this._play('scratchCrossfader', 'scratch', { rate: dir < 0 ? 0.88 : 1.06, limit: 110, pan: Math.max(-0.5, Math.min(0.5, dir * 0.4)) }); }
 
     updateGroove(dt) {
       this.bassPulse = Math.max(0, this.bassPulse - dt * 4.5);
@@ -2353,13 +2195,24 @@
       this.hatPulse = Math.max(0, this.hatPulse - dt * 8.0);
       if (!this.groovePlaying) return;
 
-      const stepDur = (60 / this.bpm) / 4;
-      this.stepAccum += dt;
-      while (this.stepAccum >= stepDur) {
-        this.stepAccum -= stepDur;
-        this._triggerGrooveStep(this.stepIndex % 16);
-        this.stepIndex = (this.stepIndex + 1) % 64;
+      // Follow the track. Before the first press (or with no sound at all) the lights keep the same beat on their own.
+      const beats = BEATS[GROOVES[this.grooveStyle].track], end = beats[beats.length - 1] + 60 / this.bpm;
+      this._clock += dt;
+      this._sinceRead += dt;
+      if (this._sinceRead > 0.25 && this.player && this.player.isPlayingMusic()) {
+        this._sinceRead = 0;
+        const s = this.player.status(), off = s.musicTime - this._clock;
+        if (s.musicName === GROOVES[this.grooveStyle].track) this._clock = Math.abs(off) > 0.3 ? s.musicTime : this._clock + off * 0.25;
       }
+      if (this._clock > end) this._clock -= end;
+
+      let lo = 0, hi = beats.length - 1;   // the beat we are on
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (beats[m] <= this._clock) lo = m; else hi = m - 1; }
+      const from = beats[lo], len = (lo + 1 < beats.length ? beats[lo + 1] : end) - from;
+      const step = lo * 4 + Math.max(0, Math.min(3, Math.floor((this._clock - from) / len * 4)));
+      if (step === this.stepIndex) return;
+      this.stepIndex = step;
+      this._triggerGrooveStep(step % 16);
     }
 
     _triggerGrooveStep(s) {
@@ -2369,81 +2222,9 @@
         : (s === 0 || s === 4 || s === 8 || s === 12);
       const isSnare = (s === 4 || s === 12);
       const isHat = (s % 2 === 0) || (this.grooveStyle === 'DARK_ELECTRO_132' && s === 15);
-
       if (isKick) this.bassPulse = 1.0;
       if (isSnare) this.snarePulse = 1.0;
       if (isHat) this.hatPulse = 0.7;
-
-      if (!this._canPlay()) return;
-      const t = this.ctx.currentTime;
-
-      if (isKick) {
-        const ko = this.ctx.createOscillator();
-        const kg = this.ctx.createGain();
-        ko.type = 'sine';
-        ko.frequency.setValueAtTime(128, t);
-        ko.frequency.exponentialRampToValueAtTime(38, t + 0.11);
-        kg.gain.setValueAtTime(0.28, t);
-        kg.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        ko.connect(kg);
-        kg.connect(this.musicGain);
-        ko.start(t);
-        ko.stop(t + 0.125);
-      }
-
-      if (isSnare && this.noiseBuffer) {
-        const ns = this.ctx.createBufferSource();
-        ns.buffer = this.noiseBuffer;
-        const hp = this.ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(900, t);
-        const sg = this.ctx.createGain();
-        sg.gain.setValueAtTime(0.16, t);
-        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
-        ns.connect(hp);
-        hp.connect(sg);
-        sg.connect(this.musicGain);
-        ns.start(t);
-        ns.stop(t + 0.1);
-      }
-
-      if (isHat && this.noiseBuffer) {
-        const hs = this.ctx.createBufferSource();
-        hs.buffer = this.noiseBuffer;
-        const hp = this.ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(5800, t);
-        const hg = this.ctx.createGain();
-        hg.gain.setValueAtTime(0.06, t);
-        hg.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-        hs.connect(hp);
-        hp.connect(hg);
-        hg.connect(this.musicGain);
-        hs.start(t);
-        hs.stop(t + 0.04);
-      }
-
-      const bassNotes = this.grooveStyle === 'BOOM_BAP_120'
-        ? [55, 0, 55, 65.41, 0, 55, 73.42, 0, 55, 0, 82.41, 0, 73.42, 65.41, 55, 0]
-        : [65.41, 65.41, 130.81, 65.41, 77.78, 77.78, 155.56, 77.78, 87.31, 87.31, 174.61, 87.31, 98.0, 98.0, 146.83, 98.0];
-      const bf = bassNotes[s];
-      if (bf > 0) {
-        const bo = this.ctx.createOscillator();
-        const bflt = this.ctx.createBiquadFilter();
-        const bg = this.ctx.createGain();
-        bo.type = this.grooveStyle === 'DARK_ELECTRO_132' ? 'sawtooth' : 'triangle';
-        bo.frequency.setValueAtTime(bf, t);
-        bflt.type = 'lowpass';
-        bflt.frequency.setValueAtTime(780, t);
-        bflt.frequency.exponentialRampToValueAtTime(210, t + 0.11);
-        bg.gain.setValueAtTime(0.14, t);
-        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        bo.connect(bflt);
-        bflt.connect(bg);
-        bg.connect(this.musicGain);
-        bo.start(t);
-        bo.stop(t + 0.125);
-      }
     }
   }
 
@@ -9145,7 +8926,7 @@
         return `
           <article class="cab-card" data-cab-id="${c.id}" style="--card-col:${col}">
             <div class="cab-marquee">
-              <span class="cab-num">#${String(idx + 1).padStart(2, '0')} · 3D PBR V3</span>
+              <span class="cab-num">#${String(idx + 1).padStart(2, '0')} </span>
               <span class="cab-medal medal-${rec.medal}">${rec.medal === 'NONE' ? 'READY' : rec.medal.replace(/_/g, ' ')}</span>
             </div>
             <h3 class="cab-name">${c.title}</h3>
@@ -9159,7 +8940,7 @@
               <span>BOSSES: <strong>${rec.bossesDefeated || 0}</strong></span>
             </div>
             <div style="display:flex;gap:8px;margin-top:4px;">
-              <button class="cab-play-btn" style="flex:1;margin:0;" data-launch="${c.id}">LAUNCH 3D CABINET</button>
+              <button class="cab-play-btn" style="flex:1;margin:0;" data-launch="${c.id}">PLAY</button>
               <button class="cab-play-btn" style="margin:0;padding:10px 11px;border-color:#f5c451;" data-demo-launch="${c.id}" title="Watch Pro-Skill Autopilot AI">◆ AI</button>
             </div>
           </article>
@@ -9356,7 +9137,7 @@
         input.touch.active = false;
         return false;
       }
-      const isPortraitOrNarrow = global.innerWidth <= 840 || global.innerHeight > global.innerWidth;
+      const isPortraitOrNarrow = global.innerWidth <= 840 || global.innerHeight > global.innerWidth || global.matchMedia('(pointer: coarse)').matches;
       const show = mode === 'playing' && (isPortraitOrNarrow || forceTouchDeck);
       dom.mobileDeck.classList.toggle('visible', show);
       input.touch.active = show;
@@ -9465,6 +9246,7 @@
       dom.armoryDrawer.classList.remove('open');
       dom.hallView.style.display = 'none';
       dom.cabinetView.style.display = 'flex';
+      document.documentElement.classList.add('in-cabinet');
       dom.cabTitle.textContent = cab.title;
       dom.cabHint.textContent = cab.controlsHint + ' | [P] Pro Demo AI';
 
@@ -9494,6 +9276,7 @@
       armoryOpen = false;
       dom.armoryDrawer.classList.remove('open');
       dom.cabinetView.style.display = 'none';
+      document.documentElement.classList.remove('in-cabinet');
       dom.hallView.style.display = 'block';
       updateMobileDeckVisibility();
       renderHallCards();
@@ -9508,11 +9291,18 @@
     dom.btnArmory.addEventListener('click', () => toggleArmory());
     dom.btnHallCodex.addEventListener('click', () => toggleArmory(true));
     dom.armoryClose.addEventListener('click', () => toggleArmory(false));
-    dom.btnMute.addEventListener('click', () => {
-      audio.unlock();
-      audio.setMuted(!audio.muted);
-      dom.btnMute.textContent = audio.muted ? 'AUDIO: MUTED' : 'AUDIO: ON';
-    });
+    const labelSound = () => {
+      for (const b of [dom.btnMute, document.getElementById('btnHallSound')]) {
+        b.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON';
+        b.setAttribute('aria-pressed', String(!audio.muted));
+      }
+    };
+    const toggleSound = () => { audio.unlock(); audio.setMuted(!audio.muted); labelSound(); };
+    labelSound();
+    dom.btnMute.addEventListener('click', toggleSound);
+    document.getElementById('btnHallSound').addEventListener('click', toggleSound);
+    // the first press anywhere starts the music, not only a press on the playfield
+    ['pointerdown', 'touchend', 'click'].forEach(ev => global.addEventListener(ev, () => audio.unlock(), true));
     dom.btnCrt.addEventListener('click', () => {
       juice.crtEnabled = !juice.crtEnabled;
       dom.crtOverlay.style.display = juice.crtEnabled ? 'block' : 'none';
@@ -9526,6 +9316,8 @@
     global.addEventListener('keydown', (e) => {
       if (e.code === 'Tab') {
         toggleArmory();
+      } else if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey) {
+        toggleSound();
       } else if (e.code === 'KeyP') {
         setDemoAutopilot(!autopilot.enabled);
       } else if (mode === 'playing') {

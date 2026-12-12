@@ -191,6 +191,7 @@ def verify(artifact: Path, network: bool) -> dict:
                 "/static/action_captures/",
                 "/static/curated/",
                 "/static/games/models/",
+                "/static/games/hq/shared/",
                 "/static/idc_covers/",
                 "/tarot/",
                 "/warband/",

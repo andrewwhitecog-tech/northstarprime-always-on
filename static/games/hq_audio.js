@@ -5,7 +5,7 @@
    Nothing is synthesized (Andrew's rule, 2026-10-16: only HQ Suno / ElevenLabs / custom generated audio, never procedural 8-bit).
    A file that fails to load is skipped quietly, so a game never breaks without sound.
 
-   opts = { base: '/static/games/hq/<game>/', paths: {name: other folder} (optional), files: {key: [file names without .mp3/.wav]}, vol: {key: gain},
+   opts = { base: '/static/games/hq/<game>/', urls: {name: '/full/path.mp3'} (optional, for files kept elsewhere), files: {key: [file names without .mp3/.wav]}, vol: {key: gain},
             loops: {key: true} (looped beds), music: 'music' (streams music.mp3), tracks: [names setMusic may load],
             musicVol: 0.4, master: 0.8,
             muteKey: 'localStorage key' }
@@ -25,8 +25,9 @@ function HQAudio(opts) {
   function keyOf(name) { for (const k in opts.files) if (opts.files[k].indexOf(name) >= 0) return k; return ''; }
   // Loops are MP3 too: Chromium and Firefox honour the LAME gapless header, so the seam is sample-exact (measured
   // 2026-10-16: a 4 s loop decoded to the same 176,399 samples as its WAV). opts.loopExt can force '.wav'.
-  function dirOf(name) { return (opts.paths && opts.paths[name]) || base; }   // opts.paths = { name: '/other/folder/' }: a file shared by several games lives once
-  function url(name) { return dirOf(name) + name + (loopKeys[keyOf(name)] ? (opts.loopExt || '.mp3') : '.mp3'); }
+  // opts.urls = { name: '/full/path/file.mp3' }: a file that lives elsewhere (long music shared by several games, served from the release host). Written as complete quoted paths so the site builder can rewrite them.
+  function urlOf(name, ext) { return (opts.urls && opts.urls[name]) || (base + name + ext); }
+  function url(name) { return urlOf(name, loopKeys[keyOf(name)] ? (opts.loopExt || '.mp3') : '.mp3'); }
   // The files' bytes are fetched as soon as the player starts (fetching needs no gesture; low priority, so the page's
   // own pictures come first), and the first gesture only has to decode them. Before this, a launch or first shot in
   // the first second after the first key could be silent while 40-90 files were still downloading (play-test
@@ -131,7 +132,7 @@ function HQAudio(opts) {
   function ensureMusic() {
     if (musicEl || !musicName || (!ctx && !noWebAudio)) return;   // wait for unlock, unless this browser has no Web Audio
     // createElement, not new Audio(): a game script may shadow the global Audio name.
-    musicEl = document.createElement('audio'); musicEl.crossOrigin = 'anonymous'; musicEl.src = dirOf(musicName) + musicName + '.mp3'; musicEl.loop = true; musicEl.preload = 'auto';
+    musicEl = document.createElement('audio'); musicEl.crossOrigin = 'anonymous'; musicEl.src = urlOf(musicName, '.mp3'); musicEl.loop = true; musicEl.preload = 'auto';
     loadedName = musicName;
     if (!ctx) { musicEl.volume = musicVol * musicLevel; musicEl.muted = muted; return; }   // no Web Audio: plain element
     try {   // through Web Audio, so mute and the depth filter apply to it
@@ -218,7 +219,7 @@ function HQAudio(opts) {
         if (musicName !== name) return;          // a newer switch won
         switching = false;
         const wasOn = musicWanted, at = resume ? (positions[name] || 0) : 0;
-        musicEl.pause(); musicEl.src = dirOf(name) + name + '.mp3'; loadedName = name; try { musicEl.currentTime = 0; } catch (e) {}
+        musicEl.pause(); musicEl.src = urlOf(name, '.mp3'); loadedName = name; try { musicEl.currentTime = 0; } catch (e) {}
         if (at > 0) musicEl.addEventListener('loadedmetadata', () => {
           try { musicEl.currentTime = musicEl.duration ? at % musicEl.duration : at; } catch (e) {} }, { once: true });
         if (musicGain && ctx) { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setValueAtTime(0, ctx.currentTime);

@@ -10,7 +10,7 @@ HTML = PAGE.read_text(encoding="utf-8")
 
 def test_no_generated_sound_left():
     assert "createOscillator" not in HTML and "createBufferSource" not in HTML and "new AudioCtx" not in HTML
-    assert 'src="/static/games/hq_audio.js"' in HTML
+    assert 'src="../../static/games/hq_audio.js"' in HTML
 
 
 def test_every_named_sound_file_exists():

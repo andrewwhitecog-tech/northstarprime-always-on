@@ -106,9 +106,10 @@ def test_mobile_desktop_zero_overflow_and_hud_bounds_with_webgl_fallback(static_
                     assert m["fbLink"], f"{route} missing /games/ fallback link"
                     if route == "/games/precision-armory-3d/":
                         dock = page.locator("#tool-dock").bounding_box()
-                        links = page.locator(".nsp-hub-return-bar").bounding_box()
+                        # On phones the way back sits in the header row (static/games/phone_hud.js); wider, in its own bar.
+                        links = page.locator("a.nsp-hub-return").locator("visible=true").first.bounding_box()
                         assert dock and links
-                        assert links["y"] >= dock["y"] + dock["height"]
+                        assert links["y"] >= dock["y"] + dock["height"] or links["y"] + links["height"] <= dock["y"]
                         assert links["y"] + links["height"] <= height
                     assert not page_errs, f"{route} page errors at {width}x{height}: {page_errs}"
                     assert not bad_http, f"{route} HTTP>=400 at {width}x{height}: {bad_http}"

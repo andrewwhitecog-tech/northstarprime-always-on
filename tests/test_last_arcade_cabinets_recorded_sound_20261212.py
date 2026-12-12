@@ -1,0 +1,87 @@
+"""The last arcade cabinets that made their sound in code now play recordings.
+
+Logic Foundry is the one cabinet folder left with tones; it is a locked page (LOCKED_SLUGS) and is not edited here.
+The loose arcade/custom/*.html files are older copies nothing links to, except cascade-salmon-run.html, whose river
+and animals still need recordings of their own.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+GAMES = (
+    "container-yard", "dharma-invaders", "gem-shark", "good-news-drive", "super-arcade-archive",
+    "system1-arena", "tai-chi-flow", "vorath-circus-midnight",
+)
+LOCKED = {"arcade/custom/logic-foundry/index.html"}
+
+
+def page(slug: str) -> str:
+    return (ROOT / "arcade" / "custom" / slug / "index.html").read_text(encoding="utf-8")
+
+
+def test_no_other_cabinet_folder_makes_tones_in_code():
+    pages = list((ROOT / "arcade" / "custom").glob("*/index.html"))
+    assert len(pages) > 50
+    found = {p.relative_to(ROOT).as_posix() for p in pages
+             if "createOscillator" in p.read_text(encoding="utf-8", errors="replace")}
+    assert found <= LOCKED
+
+
+@pytest.mark.parametrize("slug", GAMES)
+def test_changed_page_matches_the_freeze_manifest(slug):
+    relative = f"arcade/custom/{slug}/index.html"
+    data = (ROOT / relative).read_bytes().replace(b"\r\n", b"\n")
+    rows = [row for row in json.loads((ROOT / "ARCADE_FREEZE_MANIFEST.json").read_text(encoding="utf-8"))["games"]
+            if row.get("output_relative") == relative]
+    assert len(rows) == 1
+    assert rows[0]["output_bytes"] == len(data)
+    assert rows[0]["output_sha256"] == hashlib.sha256(data).hexdigest()
+
+
+@pytest.mark.parametrize("slug", GAMES)
+def test_every_recording_named_by_the_page_exists(slug):
+    text = page(slug)
+    files = set(re.findall(r"'(/(?:static/games/hq/shared|arcade/custom/[\w-]+/audio)/[\w-]+\.(?:mp3|wav))'", text))
+    if slug == "tai-chi-flow":
+        files |= {f"/static/games/audio/{name}.mp3" for name in ("taichi_monastery", "taichi_flow", "taichi_storm")}
+    assert len(files) >= 3
+    assert [f for f in sorted(files) if not (ROOT / f[1:]).is_file()] == []
+
+
+def test_every_cue_a_page_plays_is_one_it_loads():
+    for slug in GAMES:
+        text = page(slug)
+        if "const GAME_SOUND = HQAudio(" not in text:
+            continue
+        block = re.search(r"\n  files: (\{.*\}),\n", text).group(1)
+        loaded = set(re.findall(r"'(\w+)': \[", block))
+        played = set(re.findall(r"GAME_SOUND\.(?:play|loop)\(\s*['\"](\w+)['\"]", text))
+        assert played <= loaded, (slug, played - loaded)
+
+
+def test_tribute_drive_keeps_m_for_the_memorial():
+    assert "HQCabinetSound(GAME_SOUND, { press: 'press', key: false })" in page("good-news-drive")
+    helper = (ROOT / "static" / "games" / "hq_cabinet_sound.js").read_text(encoding="utf-8")
+    assert "if (opts.key === false ||" in helper
+
+
+def test_tai_chi_waits_for_its_recording():
+    text = page("tai-chi-flow")
+    start = text.index("async function beginPractice()")
+    body = text[start:text.index("function nextForm()", start)]
+    assert body.index("await Promise.race([loadTierTrack(tierKey)") < body.index("S.running = true")
+
+
+def test_games_page_offers_the_offline_packs_on_its_first_screen():
+    text = (ROOT / "games" / "index.html").read_text(encoding="utf-8")
+    hero = text[text.index('aria-labelledby="games-heading"'):text.index('class="hero-preview-frame"')]
+    assert 'href="#gumroad-offline-vaults">Own the Games Offline, from $9' in hero
+    vaults = text[text.index('id="gumroad-offline-vaults"'):]
+    prices = [int(p) for p in re.findall(r">Buy [^<(]*\(\$(\d+)\)", vaults)]
+    assert min(prices) == 9

@@ -967,7 +967,20 @@ header.topbar .chip {
     initStatic();
     render();
   </script>
-  <script>
+  <script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
+<script>
+/* Recorded sound only: our own music and effects (Claude, 2026-12-12). */
+const GAME_SOUND = HQAudio({
+  muteKey: 'nsp_super_arcade_archive_muted', master: 0.8, music: 'h_736d7632c3', musicVol: 0.32, tracks: ['h_736d7632c3'],
+  urls: {'h_736d7632c3': '/static/games/hq/shared/h_736d7632c3.mp3', 'ui_click': '/arcade/custom/hypernova-swarm/audio/ui_click.mp3', 'relic_claimed': '/arcade/custom/vorath-dominion/audio/relic_claimed.mp3', 'contract_start': '/arcade/custom/signal-gallery/audio/contract_start.mp3', 'ship_hit': '/arcade/custom/galaga-interdimensional/audio/ship_hit.mp3', 'shard_catch': '/arcade/custom/rose-window/audio/shard_catch.mp3', 'nova_powerup': '/arcade/custom/hypernova-swarm/audio/nova_powerup.mp3'},
+  files: {'press': ['ui_click'], 'form': ['relic_claimed'], 'open': ['contract_start'], 'hurt': ['ship_hit'], 'catch': ['shard_catch'], 'power': ['nova_powerup']},
+  vol: {'press': 0.35, 'form': 0.55, 'open': 0.45, 'hurt': 0.45, 'catch': 0.35, 'power': 0.45}
+});
+HQCabinetSound(GAME_SOUND, { press: 'press' });
+</script>
+<script>
   (() => {
     "use strict";
     const canvas = document.querySelector("#archiveField");
@@ -979,7 +992,6 @@ header.topbar .chip {
       { vault:"NULL QUARANTINE", roman:"III", form:"VEIL CONSERVATOR · QUARANTINE TRAIN", role:"Null Quarantine · floating stride · corruption seal", power:"[E] GHOST SEAL", hue:274 }
     ];
     const S = { running:false, stage:0, score:0, integrity:100, x:.5, vx:0, held:{left:false,right:false}, relics:[], particles:[], powerUsed:[false,false,false], twin:false, freeze:0, spawn:0, last:0, padLatch:false };
-    let audio = null;
 
     function fit() {
       const rect = canvas.getBoundingClientRect();
@@ -991,16 +1003,7 @@ header.topbar .chip {
     addEventListener("resize", fit);
     fit();
 
-    function tone(freq=220, duration=.12, type="triangle", gain=.035) {
-      try {
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        if (audio.state === "suspended") audio.resume();
-        const osc = audio.createOscillator(), amp = audio.createGain(), now = audio.currentTime;
-        osc.type = type; osc.frequency.setValueAtTime(freq, now); osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq*.66), now + duration);
-        amp.gain.setValueAtTime(gain, now); amp.gain.exponentialRampToValueAtTime(.0001, now + duration);
-        osc.connect(amp); amp.connect(audio.destination); osc.start(now); osc.stop(now + duration);
-      } catch (_) {}
-    }
+    const cue = name => GAME_SOUND.play(name);
     function burst(x, y, hue, count=18) {
       for (let i=0;i<count;i++) S.particles.push({x,y,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,life:1,r:2+Math.random()*4,h:hue+Math.random()*30});
     }
@@ -1021,11 +1024,11 @@ header.topbar .chip {
       S.stage = stage; S.relics = []; S.freeze = .65;
       const rect = canvas.getBoundingClientRect();
       burst(rect.width*.5, rect.height*.45, FORMS[stage].hue, 52);
-      sync(); tone(stage===0?174:stage===1?294:116,.48,"triangle",.055);
+      sync(); cue("form");
     }
     function start() {
       S.running=true;S.stage=0;S.score=0;S.integrity=100;S.x=.5;S.vx=0;S.relics=[];S.particles=[];S.powerUsed=[false,false,false];S.twin=false;S.freeze=.4;S.spawn=0;
-      $("archiveIntro").classList.add("hidden");sync();tone(164,.55,"triangle",.055);
+      $("archiveIntro").classList.add("hidden");sync();cue("open");
     }
     function spawn() {
       const corruption = Math.random() < [.24,.31,.42][S.stage];
@@ -1034,10 +1037,10 @@ header.topbar .chip {
     }
     function collect(kind, x=S.x, y=.82) {
       if (kind === "corrupt") {
-        S.integrity -= S.stage===2?15:11; burst(x*canvas.clientWidth,y*canvas.clientHeight,350,26); tone(92,.2,"sawtooth",.04);
+        S.integrity -= S.stage===2?15:11; burst(x*canvas.clientWidth,y*canvas.clientHeight,350,26); cue("hurt");
       } else {
         const value = S.twin && S.stage===1 ? 2 : 1;
-        S.score += value; S.integrity = Math.min(100,S.integrity+1.5*value); burst(x*canvas.clientWidth,y*canvas.clientHeight,kind==="echo"?190:42,18); tone(300+S.score*8,.1,"triangle",.028);
+        S.score += value; S.integrity = Math.min(100,S.integrity+1.5*value); burst(x*canvas.clientWidth,y*canvas.clientHeight,kind==="echo"?190:42,18); GAME_SOUND.play("catch",{limit:50});
         if (S.stage===0 && S.score>=5) setStage(1);
         else if (S.stage===1 && S.score>=12) setStage(2);
       }
@@ -1056,7 +1059,7 @@ header.topbar .chip {
         S.relics.filter(r=>r.kind==="corrupt").forEach(r=>burst(r.x*rect.width,r.y*rect.height,274,14));
         S.relics=S.relics.filter(r=>r.kind!=="corrupt");S.integrity=Math.min(100,S.integrity+18);S.freeze=3.2;
       }
-      const rect=canvas.getBoundingClientRect();burst(rect.width*S.x,rect.height*.76,FORMS[S.stage].hue,58);sync();tone(480,.4,"sine",.06);
+      const rect=canvas.getBoundingClientRect();burst(rect.width*S.x,rect.height*.76,FORMS[S.stage].hue,58);sync();cue("power");
     }
     function finish() {
       S.running=false;sync();$("archiveIntro").classList.remove("hidden");

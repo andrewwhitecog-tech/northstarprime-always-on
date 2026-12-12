@@ -229,6 +229,7 @@ div.shell div.hud .metric {
     <script src="/static/games/juice.js"></script>
     <script src="/static/games/hq_audio.js"></script>
   <script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
     <div class="overlay" id="overlay">
       <div class="card">
         <h2 id="ovTitle">Choose Your Practice</h2>
@@ -269,7 +270,7 @@ div.shell div.hud .metric {
     loops: {'temple_void_bed': true, 'prism_storm_shimmer': true},
     vol: {'practice_begin': 0.65, 'tier_select': 0.65, 'flow_break': 0.65, 'chi_half': 0.65, 'chi_full': 0.8, 'hold_complete_strong': 0.65, 'hold_complete': 0.65, 'end_master': 0.8, 'end_student': 0.8, 'end_begin_again': 0.8, 'end_jade_master': 0.8, 'tier_monastery_pick': 0.65, 'tier_flow_pick': 0.65, 'tier_storm_pick': 0.65, 'combo_peak': 0.8, 'breath_hold_begin': 0.65, 'temple_void_bed': 0.3, 'prism_storm_shimmer': 0.3}
   });
-  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  const AB = HQCabinetSound(AUDIO, { music: false });
   const SFX = (k, o) => { try { AUDIO.play(k, o); } catch (e) {} };
   const chipResume = () => { try { AUDIO.unlock(); } catch (e) {} };
   window.addEventListener("pointerdown", chipResume, { once: false });
@@ -412,70 +413,24 @@ div.shell div.hud .metric {
     return pts[pts.length - 1];
   }
 
-  // ---------- audio: procedural tracks + user music + tier soundtracks ----------
-  let actx = null, masterGain = null, musicNodes = [], userBuffer = null, userSource = null, beatTimes = null;
+  // ---------- audio: the three recorded tier tracks, or the player's own song ----------
+  let actx = null, masterGain = null, userBuffer = null, userSource = null, beatTimes = null;
   const TIER_TRACKS = { monastery: "taichi_monastery", flow: "taichi_flow", storm: "taichi_storm" };
-  const tierBuffers = {}; let tierSource = null;
-  async function loadTierTracks() {
-    for (const [k, name] of Object.entries(TIER_TRACKS)) {
-      try { const r = await fetch("/static/games/audio/" + name + ".mp3"); if (!r.ok) continue;
-        tierBuffers[k] = await actx.decodeAudioData(await r.arrayBuffer()); } catch (e) {}
-    }
+  const tierBuffers = {}, tierLoads = {}; let tierSource = null;
+  // Each track loads once; a failed load is tried again at the next start.
+  function loadTierTrack(k) {
+    if (!tierLoads[k]) tierLoads[k] = fetch("/static/games/audio/" + TIER_TRACKS[k] + ".mp3")
+      .then(r => { if (!r.ok) throw new Error("no track"); return r.arrayBuffer(); })
+      .then(a => actx.decodeAudioData(a)).then(d => { tierBuffers[k] = d; })
+      .catch(() => { tierLoads[k] = null; });
+    return tierLoads[k];
   }
   function ensureAudio() {
     if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); masterGain = actx.createGain(); masterGain.gain.value = 0.8; masterGain.connect(actx.destination); }
     if (actx.state === "suspended") actx.resume();
-    if (!actx.__tierLoaded) { actx.__tierLoaded = true; loadTierTracks(); }
-  }
-  function tone(freq, t0, dur, type, vol, glideTo) {
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t0);
-    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(masterGain); o.start(t0); o.stop(t0 + dur + 0.05);
-    musicNodes.push(o);
-  }
-  function noiseHit(t0, dur, vol, low) {
-    const buf = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const src = actx.createBufferSource(); src.buffer = buf;
-    const g = actx.createGain(); g.gain.value = vol;
-    if (low) { const f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; src.connect(f); f.connect(g); }
-    else src.connect(g);
-    g.connect(masterGain); src.start(t0); musicNodes.push(src);
-  }
-  const PENTA = [220, 261.6, 293.7, 349.2, 392, 440, 523.3];
-  function scheduleBar(t0, beatDur, barIndex) {
-    const tier = TIERS[tierKey];
-    if (tierKey === "monastery") {
-      if (barIndex % 2 === 0) tone(55, t0, beatDur * 8, "sine", 0.10);           // drone
-      if (barIndex % 2 === 0) tone(110.5, t0, beatDur * 8, "sine", 0.045);       // beat drone
-      tone(PENTA[barIndex % 5] * 2, t0 + beatDur * (barIndex % 3), beatDur * 3, "sine", 0.05); // bowl
-      if (barIndex % 4 === 3) tone(523.3, t0, beatDur * 4, "triangle", 0.03, 520); // bell shimmer
-    } else if (tierKey === "flow") {
-      for (let b = 0; b < 4; b++) {
-        noiseHit(t0 + b * beatDur, 0.05, b % 2 ? 0.05 : 0.09, b % 2 === 0);      // kick/hat
-        tone(PENTA[(barIndex * 4 + b * 2) % 7] * 2, t0 + b * beatDur, beatDur * 0.9, "triangle", 0.05);
-      }
-      tone(PENTA[barIndex % 7] / 2, t0, beatDur * 4, "sine", 0.07);              // bass
-    } else {
-      for (let b = 0; b < 4; b++) {
-        noiseHit(t0 + b * beatDur, 0.06, b % 2 ? 0.06 : 0.13, true);             // heavy kick
-        if (b % 2) noiseHit(t0 + b * beatDur, 0.03, 0.05, false);                // snare tick
-        noiseHit(t0 + (b + 0.5) * beatDur, 0.02, 0.03, false);                   // hats
-      }
-      const root = [55, 55, 65.4, 49][barIndex % 4];
-      tone(root, t0, beatDur * 2, "square", 0.06, root * 0.75);                  // bass riff
-      tone(root * 2, t0 + beatDur * 2, beatDur, "square", 0.04);
-      if (barIndex % 2) tone(root * 4, t0 + beatDur * 3, beatDur * 0.5, "sawtooth", 0.03);
-    }
+    loadTierTrack(tierKey);
   }
   function stopMusic() {
-    musicNodes.forEach(n => { try { n.stop(); } catch (e) {} });
-    musicNodes = [];
     if (userSource) { try { userSource.stop(); } catch (e) {} userSource = null; }
     if (tierSource) { try { tierSource.stop(); } catch (e) {} tierSource = null; }
   }
@@ -514,20 +469,26 @@ div.shell div.hud .metric {
     formIdx: -1, formName: "—", path: null, orb: { x: W/2, y: H/2 },
     phase: "idle", phaseT0: 0, phaseDur: 0, hold: null,
     pointer: { x: W/2, y: H/2, down: false }, trail: [], sparks: [],
-    startT: 0, beatDur: 0.6, nextBarT: 0, barIndex: 0, ratings: { perfect: 0, good: 0, drift: 0 },
+    startT: 0, beatDur: 0.6, ratings: { perfect: 0, good: 0, drift: 0 },
     grade: null, elapsedMusical: 0,
   };
 
-  function beginPractice() {
-    chipResume(); SFX("practice_begin"); bedsOn(true);
-    ensureAudio(); stopMusic();
+  let opening = false;
+  async function beginPractice() {
+    if (opening) return;
+    chipResume(); ensureAudio();
+    if (!(userBuffer && beatTimes) && !tierBuffers[tierKey]) {   // the practice opens with its music, never ahead of it
+      const btn = document.getElementById("btnStart"), was = btn.textContent;
+      opening = true; btn.textContent = "Tuning the room…";
+      await Promise.race([loadTierTrack(tierKey), new Promise(r => setTimeout(r, 9000))]);
+      opening = false; btn.textContent = was;
+    }
+    SFX("practice_begin"); bedsOn(true); stopMusic();
     const tier = TIERS[tierKey];
     S.running = true; S.score = 0; S.chi = 0; S.combo = 1; S.comboT = 0;
     S.formIdx = -1; S.trail = []; S.sparks = []; S.ratings = { perfect: 0, good: 0, drift: 0 }; S.grade = null;
     S.beatDur = 60 / tier.bpm;
     S.startT = actx.currentTime + 0.25;
-    S.nextBarT = S.startT; S.barIndex = 0;
-    S.useTierTrack = false;
     if (userBuffer && beatTimes) {
       userSource = actx.createBufferSource(); userSource.buffer = userBuffer;
       userSource.connect(masterGain); userSource.start(S.startT);
@@ -538,7 +499,6 @@ div.shell div.hud .metric {
       tierSource = actx.createBufferSource(); tierSource.buffer = tierBuffers[tierKey];
       const tg = actx.createGain(); tg.gain.value = 0.85;
       tierSource.connect(tg); tg.connect(masterGain); tierSource.start(S.startT);
-      S.useTierTrack = true;
     }
     document.getElementById("overlay").hidden = true;
     document.getElementById("hudTier").textContent = tier.label;
@@ -596,15 +556,17 @@ div.shell div.hud .metric {
     el.classList.add("on"); tierKey = el.dataset.tier; chipResume(); SFX("tier_" + tierKey + "_pick");
   }));
   document.getElementById("btnStart").addEventListener("click", beginPractice);
+  // Leaving the tab holds the practice where it is.
+  let leftAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { leftAt = performance.now(); if (actx) actx.suspend(); }
+    else { if (leftAt) S.phaseT0 += (performance.now() - leftAt) / 1000; leftAt = 0; if (actx) actx.resume(); }
+  });
 
   // ---------- loop ----------
   function update(nowS) {
     const tier = TIERS[tierKey];
-    // schedule procedural music a bar ahead
-    if (S.running && !userBuffer && !S.useTierTrack && actx && actx.currentTime + 1.2 > S.nextBarT) {
-      scheduleBar(S.nextBarT, S.beatDur, S.barIndex);
-      S.nextBarT += S.beatDur * 4; S.barIndex += 1;
-    }
+    if (masterGain) masterGain.gain.value = AUDIO.isMuted() ? 0 : 0.8;   // the Sound switch covers the music too
     if (!S.running) return;
     const prism = S.chi / 100;
     hueBase = (hueBase + 0.4 + prism * 3.2) % 360;

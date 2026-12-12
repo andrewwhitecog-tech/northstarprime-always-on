@@ -181,6 +181,19 @@ html,body{margin:0;height:100%;background:#050208;overflow:hidden;font-family:Co
     <button id="startBtn" class="hidden" type="button">Start the Show</button>
   </div>
 </div>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
+<script>
+/* Recorded sound only: our own music and effects (Claude, 2026-12-12). */
+const GAME_SOUND = HQAudio({
+  muteKey: 'nsp_vorath_circus_midnight_muted', master: 0.8, music: 'circus_bed', musicVol: 0.32, tracks: ['circus_bed'],
+  urls: {'circus_bed': '/arcade/custom/vorath-circus/audio/circus_bed.mp3', 'ui_click': '/arcade/custom/hypernova-swarm/audio/ui_click.mp3', 'shoot': '/arcade/custom/vorath-circus/audio/shoot.mp3', 'hit': '/arcade/custom/vorath-circus/audio/hit.mp3', 'kill': '/arcade/custom/vorath-circus/audio/kill.mp3', 'player_hurt_1': '/arcade/custom/vorath-arena/audio/player_hurt_1.mp3', 'player_hurt_2': '/arcade/custom/vorath-arena/audio/player_hurt_2.mp3', 'player_hurt_3': '/arcade/custom/vorath-arena/audio/player_hurt_3.mp3', 'player_hurt_4': '/arcade/custom/vorath-arena/audio/player_hurt_4.mp3', 'wave_incoming': '/arcade/custom/vorath-incursion/audio/wave_incoming.mp3', 'overlord_arrival': '/arcade/custom/hypernova-swarm/audio/overlord_arrival.mp3'},
+  files: {'press': ['ui_click'], 'shoot': ['shoot'], 'hit': ['hit'], 'kill': ['kill'], 'hurt': ['player_hurt_1', 'player_hurt_2', 'player_hurt_3', 'player_hurt_4'], 'wave': ['wave_incoming'], 'boss': ['overlord_arrival']},
+  vol: {'press': 0.35, 'shoot': 0.32, 'hit': 0.35, 'kill': 0.45, 'hurt': 0.45, 'wave': 0.5, 'boss': 0.65}
+});
+HQCabinetSound(GAME_SOUND, { press: 'press' });
+</script>
 <script type="importmap">
 {"imports": {"three": "/static/vendor/three/0.160.0/build/three.module.js", "three/addons/": "/static/vendor/three/0.160.0/examples/jsm/"}}
 </script>
@@ -264,26 +277,8 @@ function burst(p, color, n) {
   }
 }
 
-// audio
-let ac = null;
-function blip(freq, dur, type, vol, delay) {
-  if (!ac) return;
-  const t0 = ac.currentTime + (delay || 0);
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type || 'square'; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol || 0.05, t0);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 0.12));
-  o.connect(g); g.connect(ac.destination);
-  o.start(t0); o.stop(t0 + (dur || 0.12) + 0.02);
-}
-const sfx = {
-  shoot() { blip(720, 0.07, 'square', 0.035); },
-  hit() { blip(300, 0.08, 'square', 0.05); },
-  kill() { blip(392, 0.1, 'triangle', 0.06); blip(523, 0.12, 'triangle', 0.06, 0.06); blip(659, 0.16, 'triangle', 0.06, 0.12); },
-  hurt() { blip(75, 0.55, 'sawtooth', 0.1); },
-  wave() { [523, 659, 784, 1047].forEach((f, i) => blip(f, 0.14, 'triangle', 0.05, i * 0.09)); },
-  boss() { [98, 92, 87].forEach((f, i) => blip(f, 0.4, 'sawtooth', 0.08, i * 0.3)); },
-};
+// recorded sound: the player is GAME_SOUND, set up above this module
+const sfx = Object.fromEntries(['shoot', 'hit', 'kill', 'hurt', 'wave', 'boss'].map(k => [k, () => GAME_SOUND.play(k)]));
 
 // clown models
 const loader = new GLTFLoader();
@@ -381,7 +376,6 @@ function startWave() {
 }
 
 startBtn.addEventListener('click', () => {
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); }
   clowns.forEach(c => scene.remove(c)); clowns = [];
   score = 0; hearts = 3; wave = 0; alive = 0; combo = 0;
   msg.classList.add('hidden');

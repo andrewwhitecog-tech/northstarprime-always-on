@@ -489,6 +489,8 @@ main.cabinet section.hud .stat {
   <section class="stage" aria-label="Vorath Prism Runner game stage">
     <canvas id="game" width="960" height="540" aria-label="Vorath Prism Runner Game Canvas"></canvas>
 <script src="/static/games/juice.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>addEventListener("DOMContentLoaded",function(){if(window.Juice){var c=document.getElementById("game");if(c)Juice.attachFX(c,{vignette:0.5,scanlines:0.035,glow:0.06});}});</script>
     <div class="overlay" id="overlay">
       <div class="start-card">
@@ -696,7 +698,7 @@ main.cabinet section.hud .stat {
     hud.overlay.classList.add("hidden");
     setMessage("Sprint live. Double jump, dash gates, keep the cloud line.");
     addBurst(player.x + player.w / 2, player.y + player.h, "#f5c542", 56, 24, "cloud");
-    sound([330, 440, 660], 0.08, "triangle", 0.035);
+    musicOn();
   }
 
   function practiceDash() {
@@ -713,34 +715,24 @@ main.cabinet section.hud .stat {
     hud.message.textContent = text;
   }
 
-  function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-  }
-
-  function tone(freq, duration = 0.08, type = "sine", gain = 0.035) {
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const amp = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(50, freq * 0.78), now + duration);
-    amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.exponentialRampToValueAtTime(gain, now + 0.01);
-    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(amp).connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
-  }
-
-  function sound(freqs, duration, type, gain) {
-    if (!audioCtx) return;
-    freqs.forEach((freq, index) => window.setTimeout(() => tone(freq, duration, type, gain), index * 30));
-  }
+  // Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/vorath-prism-runner/audio/' + '',
+    muteKey: 'nsp_vorath_prism_runner_muted',
+    master: 0.8,
+    music: 'h_fdbc51d7ca',
+    musicVol: 0.35,
+    tracks: ['h_fdbc51d7ca'],
+    urls: {'h_fdbc51d7ca': '/static/games/hq/shared/h_fdbc51d7ca.mp3'},
+    files: {'jump': ['jump'], 'dash': ['dash'], 'hurt': ['hurt'], 'collect': ['collect'], 'gate': ['gate'], 'finish': ['finish'], 'shatter': ['shatter'], 'sound_on': ['sound_on']},
+    vol: {'jump': 0.65, 'dash': 0.65, 'hurt': 0.65, 'collect': 0.65, 'gate': 0.65, 'finish': 0.65, 'shatter': 0.65, 'sound_on': 0.65}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  function ensureAudio() { try { AUDIO.unlock(); } catch (e) {} }
+  function cue(k) { try { AUDIO.play(k, { limit: 40 }); } catch (e) {} }
+  function musicOn() { try { AUDIO.setMusic("h_fdbc51d7ca"); AUDIO.rewindMusic(); AUDIO.music(true); } catch (e) {} }
+  function musicOff() { try { AUDIO.stopMusic(); } catch (e) {} }
+  window.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { if (!AUDIO.toggle()) cue("sound_on"); } catch (err) {} } });
 
   function rectsOverlap(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -802,7 +794,7 @@ main.cabinet section.hud .stat {
       player.jumps += 1;
       addParticles(player.x + 18, player.y + player.h, "#22d3ee", 12, 2.2);
       addBurst(player.x + 20, player.y + player.h, "#22d3ee", player.jumps === 1 ? 42 : 54, 21, "jump");
-      tone(player.jumps === 1 ? 392 : 560, 0.08, "triangle", 0.035);
+      cue("jump");
     }
   }
 
@@ -814,7 +806,7 @@ main.cabinet section.hud .stat {
       player.score += 25;
       addParticles(player.x + player.w, player.y + player.h / 2, "#ec4899", 18, 4);
       addBurst(player.x + player.w, player.y + player.h / 2, "#ec4899", 76, 22, "dash");
-      sound([220, 440, 880], 0.055, "square", 0.03);
+      cue("dash");
       setMessage("Neon dash armed.");
     }
   }
@@ -825,8 +817,9 @@ main.cabinet section.hud .stat {
     player.invuln = 80;
     addParticles(player.x + player.w / 2, player.y + player.h / 2, "#ef4444", 22, 4);
     addBurst(player.x + player.w / 2, player.y + player.h / 2, "#ef4444", 68, 28, "hit");
-    tone(120, 0.16, "sawtooth", 0.035);
+    cue("hurt");
     if (player.lives <= 0) {
+      musicOff();
       running = false;
       gameOver = true;
       hud.overlay.classList.remove("hidden");
@@ -847,7 +840,7 @@ main.cabinet section.hud .stat {
     addParticles(ring.x, ring.y, "#f5c542", 16, 2.8);
     addParticles(ring.x, ring.y, "#ec4899", 8, 2.2);
     addBurst(ring.x, ring.y, ["#ef4444", "#f5c542", "#22c55e", "#22d3ee", "#ec4899"][ring.index % 5], 54, 27, "pickup");
-    sound([660, 990], 0.055, "triangle", 0.03);
+    cue("collect");
     if (player.rings === MAX_RINGS) setMessage("All rainbow rings captured. The cloud crown is complete.");
     else setMessage("Rainbow ring captured.");
   }
@@ -863,7 +856,7 @@ main.cabinet section.hud .stat {
     addParticles(gate.x + gate.w / 2, gate.y + gate.h / 2, "#22c55e", 34, 4.8);
     addParticles(gate.x + gate.w / 2, gate.y + gate.h / 2, "#ec4899", 18, 3.8);
     addBurst(gate.x + gate.w / 2, gate.y + gate.h / 2, "#f5c542", 112, 34, "gate");
-    sound([392, 523, 784, 1046], 0.07, "triangle", 0.034);
+    cue("gate");
     setMessage("Prism gate pierced. Dash cooldown shortened.");
   }
 
@@ -873,7 +866,7 @@ main.cabinet section.hud .stat {
     player.score += 1200 + player.rings * 40 + Math.max(0, Math.round((150 - elapsed) * 7));
     addParticles(FINISH_X, 318, "#22c55e", 50, 5.2);
     addBurst(FINISH_X, 318, "#22c55e", 150, 46, "finish");
-    sound([523, 659, 784, 1046], 0.11, "triangle", 0.035);
+    cue("finish"); musicOff();
     hud.overlay.classList.remove("hidden");
     setMessage("Rainbow auspicious cloud cleared. Vorath Prism Runner run complete.");
     exportSession(false);
@@ -918,7 +911,7 @@ main.cabinet section.hud .stat {
         player.score += 260;
         addParticles(crystal.x + crystal.w / 2, crystal.y + crystal.h / 2, "#ec4899", 28, 4.2);
         addBurst(crystal.x + crystal.w / 2, crystal.y + crystal.h / 2, "#ec4899", 76, 25, "shatter");
-        tone(740, 0.07, "square", 0.032);
+        cue("shatter");
         setMessage("Crystal drone shattered by dash.");
       } else {
         hurtPlayer(crystal.type === "drone" ? "Crystal drone impact" : "Neon crystal spike");

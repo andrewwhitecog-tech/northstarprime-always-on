@@ -295,7 +295,8 @@ nav#nsp-related {
 <div id="gameContainer">
   <canvas id="gameCanvas"></canvas>
 <script src="/static/games/juice.js"></script>
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
   <div id="pauseOverlay">
     <h2>PAUSED</h2>
     <button class="menu-btn" onclick="togglePause()" style="pointer-events:all">RESUME</button>
@@ -384,21 +385,6 @@ function drawMotionPlate(){
   bgX.restore();
 }
 
-// sampled SFX layer (ElevenLabs) — synth tones stay as fallback; respects sfxVol
-const SFX_SAMPLES={};
-['rotate','lock','clear','tetris','harddrop','levelup','powerup','gameover'].forEach(name=>{
-  const clip=new Audio('/static/games/sfx/tetris_'+name+'.mp3');
-  clip.preload='auto';SFX_SAMPLES[name]=clip;
-});
-function playSfxSample(name,volume=0.5){
-  const base=SFX_SAMPLES[name];
-  if(!base||base.readyState<2)return false;
-  const v=volume*settings.sfxVol;
-  if(v<.001)return true; // muted: swallow so fallback stays silent too
-  const inst=base.cloneNode();inst.volume=Math.min(1,v);
-  const attempt=inst.play();if(attempt&&attempt.catch)attempt.catch(()=>{});
-  return true;
-}
 let stars=[], menuBlocks=[];
 let game=null;
 function initBg(){
@@ -449,102 +435,50 @@ function drawBg(t){
 initBg();drawBg();
 window.addEventListener('resize',()=>{initBg();if(game&&game.running)resizeGame()});
 
-// ═══════════════════════════════════════════════════════════════════════
-//   AUDIO ENGINE — WEB AUDIO API
-// ═══════════════════════════════════════════════════════════════════════
-let actx=null;
-function ensureAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
-  if(actx.state==='suspended')actx.resume()}
-
-function tone(freq,dur,type='sine',vol=.3,detune=0){
-  if(!actx)return;const v=vol*settings.sfxVol;if(v<.001)return;
-  const o=actx.createOscillator(),g=actx.createGain();
-  o.type=type;o.frequency.value=freq;o.detune.value=detune;
-  g.gain.setValueAtTime(v,actx.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur);
-  o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur);
-}
-function noise(dur,vol=.15){
-  if(!actx)return;const v=vol*settings.sfxVol;if(v<.001)return;
-  const buf=actx.createBuffer(1,actx.sampleRate*dur,actx.sampleRate);
-  const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);
-  const src=actx.createBufferSource();src.buffer=buf;
-  const g=actx.createGain();g.gain.setValueAtTime(v,actx.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+dur);
-  src.connect(g);g.connect(actx.destination);src.start();
-}
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects, zone beds and Suno tracks from ./audio/ and the shared music folder.
+const AUDIO = HQAudio({
+    base: '/arcade/custom/tetris-plus/audio/' + '',
+    muteKey: 'nsp_tetris_plus_scifi_muted',
+    master: 0.8,
+    music: 'h_a48f1498e2',
+    musicVol: 0.35,
+    tracks: ['h_a48f1498e2', 'h_7f1504c599', 'h_47ac4bcd62'],
+    urls: {'h_47ac4bcd62': '/static/games/hq/shared/h_47ac4bcd62.mp3', 'h_7f1504c599': '/static/games/hq/shared/h_7f1504c599.mp3', 'h_a48f1498e2': '/static/games/hq/shared/h_a48f1498e2.mp3'},
+    files: {'move': ['move_1', 'move_2', 'move_3', 'move_4'], 'rotate': ['rotate_1', 'rotate_2', 'rotate_3'], 'harddrop': ['harddrop'], 'lock': ['lock_1', 'lock_2', 'lock_3', 'lock_4'], 'tspin': ['tspin'], 'tetris': ['tetris'], 'clear': ['clear'], 'levelup': ['levelup'], 'hold': ['hold'], 'expedition_win': ['expedition_win'], 'powerup': ['powerup'], 'bomb': ['bomb'], 'gameover': ['gameover'], 'mode_launch': ['mode_launch'], 'countdown_tick': ['countdown_tick'], 'countdown_go': ['countdown_go'], 'pause_release': ['pause_release'], 'ceiling_crush': ['ceiling_crush_1', 'ceiling_crush_2', 'ceiling_crush_3', 'ceiling_crush_4'], 'relic_awarded': ['relic_awarded'], 'mission_complete': ['mission_complete'], 'professor_crushed': ['professor_crushed'], 'time_low_alarm': ['time_low_alarm'], 'zone_egypt_bed': ['zone_egypt_bed'], 'zone_angkor_bed': ['zone_angkor_bed'], 'zone_maya_bed': ['zone_maya_bed'], 'zone_knossos_bed': ['zone_knossos_bed'], 'zone_atlantis_bed': ['zone_atlantis_bed']},
+    loops: {'zone_egypt_bed': true, 'zone_angkor_bed': true, 'zone_maya_bed': true, 'zone_knossos_bed': true, 'zone_atlantis_bed': true},
+    vol: {'move': 0.5, 'rotate': 0.5, 'harddrop': 0.65, 'lock': 0.5, 'tspin': 0.8, 'tetris': 0.8, 'clear': 0.65, 'levelup': 0.8, 'hold': 0.65, 'expedition_win': 0.8, 'powerup': 0.8, 'bomb': 0.8, 'gameover': 0.8, 'mode_launch': 0.8, 'countdown_tick': 0.65, 'countdown_go': 0.8, 'pause_release': 0.65, 'ceiling_crush': 0.65, 'relic_awarded': 0.65, 'mission_complete': 0.8, 'professor_crushed': 0.8, 'time_low_alarm': 0.65, 'zone_egypt_bed': 0.3, 'zone_angkor_bed': 0.3, 'zone_maya_bed': 0.3, 'zone_knossos_bed': 0.3, 'zone_atlantis_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => { const p = document.getElementById('pauseOverlay'); return !!(p && p.classList.contains('active')); } });
+const MUSIC_BY_MODE = { classic: 'h_a48f1498e2', survival: 'h_7f1504c599', expedition: 'h_47ac4bcd62' };
+const ZONE_BED = { 'EGYPT VECTOR': 'zone_egypt_bed', 'ANGKOR NEON': 'zone_angkor_bed', 'MAYA CIRCUIT': 'zone_maya_bed', 'KNOSSOS MAZE': 'zone_knossos_bed', 'ATLANTIS DEEP': 'zone_atlantis_bed' };
+function ensureAudio(){ try{ AUDIO.unlock(); }catch(e){} }
+function cue(k,o){ try{ AUDIO.play(k,o||{}); }catch(e){} }
+function applyLevels(){ try{ AUDIO.setLevels({ sfx: Math.min(1,settings.sfxVol/0.6), music: Math.min(1,settings.musicVol/0.4) }); }catch(e){} }
+function zoneBed(zone){ const k = ZONE_BED[zone]; for(const z in ZONE_BED){ try{ AUDIO.loop(ZONE_BED[z], ZONE_BED[z]===k ? 0.6 : 0); }catch(e){} } }
 
 const sfx={
-  move(){tone(280,.03,'sine',.08)},
-  rotate(){if(playSfxSample('rotate',0.35))return;tone(440,.04,'triangle',.12);tone(660,.03,'sine',.06)},
-  lock(){if(playSfxSample('lock',0.5))return;tone(120,.08,'square',.18);noise(.05,.08)},
-  clear(n){if(playSfxSample('clear',0.55))return;for(let i=0;i<n;i++)setTimeout(()=>{tone(500+i*180,.12,'sine',.2);tone(750+i*120,.08,'triangle',.1)},i*60)},
-  tetris(){if(playSfxSample('tetris',0.65))return;tone(50,.5,'sawtooth',.35);setTimeout(()=>tone(523,.12,'square',.25),80);
-    setTimeout(()=>tone(659,.12,'square',.25),170);setTimeout(()=>tone(784,.16,'square',.3),260);
-    setTimeout(()=>tone(1047,.25,'sine',.2),360)},
-  hardDrop(){if(playSfxSample('harddrop',0.55))return;tone(65,.14,'sawtooth',.3);noise(.06,.15)},
-  tspin(){tone(600,.08,'square',.2);setTimeout(()=>tone(900,.12,'square',.25),70);
-    setTimeout(()=>tone(1100,.1,'sine',.2),140)},
-  levelUp(){if(playSfxSample('levelup',0.6))return;for(let i=0;i<6;i++)setTimeout(()=>tone(350+i*90,.1,'sine',.18),i*70);
-    setTimeout(()=>tone(1050,.3,'triangle',.15),420)},
-  powerup(){if(playSfxSample('powerup',0.55))return;tone(800,.08,'sine',.25);setTimeout(()=>tone(1000,.08,'sine',.25),60);
-    setTimeout(()=>tone(1300,.12,'sine',.3),120)},
-  bomb(){tone(35,.7,'sawtooth',.4);noise(.3,.25)},
-  gameOver(){if(playSfxSample('gameover',0.6))return;for(let i=0;i<10;i++)setTimeout(()=>{tone(350-i*30,.25,'sawtooth',.15);
-    if(i%2===0)noise(.15,.08)},i*110)},
-  hold(){tone(350,.05,'triangle',.1);tone(500,.05,'triangle',.08)},
-  expeditionWin(){for(let i=0;i<8;i++)setTimeout(()=>tone(400+i*75,.15,'sine',.2),i*80);
-    setTimeout(()=>tone(1200,.4,'triangle',.15),640)},
+  move(){cue('move',{limit:60})},
+  rotate(){cue('rotate',{limit:60})},
+  lock(){cue('lock')},
+  clear(n){cue('clear')},
+  tetris(){cue('tetris')},
+  hardDrop(){cue('harddrop')},
+  tspin(){cue('tspin')},
+  levelUp(){cue('levelup')},
+  powerup(){cue('powerup')},
+  bomb(){cue('bomb')},
+  gameOver(){cue('gameover')},
+  hold(){cue('hold')},
+  expeditionWin(){cue('expedition_win')},
 };
 
-// Background music — evolving drone
-let bgmInterval=null, bgmGain=null;
+// Background music: one recorded track per mode, started from a player action (the menu button).
 function startBgm(){
-  ensureAudio();if(!actx)return;stopBgm();
-  bgmGain=actx.createGain();bgmGain.gain.value=settings.musicVol*.12;
-  bgmGain.connect(actx.destination);
-  const notes=[55,82.5,110,73.4,92.5];let ni=0;
-  function playChord(){
-    if(!bgmInterval)return;
-    const f=notes[ni%notes.length];ni++;
-    const dur=4.5;
-    for(const[freq,type,vol] of [[f,'sine',.6],[f*1.5,'triangle',.25],[f*2,'sine',.15]]){
-      const o=actx.createOscillator(),g=actx.createGain();
-      o.type=type;o.frequency.value=freq;
-      g.gain.setValueAtTime(0,actx.currentTime);
-      g.gain.linearRampToValueAtTime(vol,actx.currentTime+1.5);
-      g.gain.linearRampToValueAtTime(0,actx.currentTime+dur);
-      o.connect(g);g.connect(bgmGain);o.start();o.stop(actx.currentTime+dur);
-    }
-    bgmInterval=setTimeout(playChord,3800);
-  }
-  bgmInterval=setTimeout(playChord,100);
+  ensureAudio();
+  try{ const mode = game && game.mode || 'classic'; AUDIO.setMusic(MUSIC_BY_MODE[mode] || MUSIC_BY_MODE.classic); AUDIO.rewindMusic(); applyLevels(); AUDIO.music(true); }catch(e){}
 }
-function stopBgm(){if(bgmInterval){clearTimeout(bgmInterval);bgmInterval=null}}
-function updateMusicVol(){if(bgmGain)bgmGain.gain.value=settings.musicVol*.12}
-
-// ── SHARED CHIPTUNE MUSIC BED (console-feel melodic layer) ──
-// Uses the shared /static/games/chiptune.js engine when present; otherwise the
-// original ambient drone plays as a guarded fallback so audio NEVER breaks.
-let _chipMusic=null;
-function startChiptuneBed(){
-  if(typeof Chiptune==='undefined'||!Chiptune.Music)return false;
-  try{
-    Chiptune.resume();
-    stopChiptuneBed();
-    if((settings.musicVol||0)<.001)return true; // muted: swallow so drone stays silent too
-    _chipMusic=Chiptune.Music({bpm:132,
-      mel:[72,76,79,84,79,76,72,67],
-      bass:[36,36,43,43,41,41,38,38],
-      melType:'square',vol:Math.min(1,settings.musicVol)});
-    return true;
-  }catch(e){return false}
-}
-function stopChiptuneBed(){if(_chipMusic){try{_chipMusic.stop()}catch(e){}_chipMusic=null}}
-// Wrap the original bgm so chiptune becomes the single bed when available.
-const _origStartBgm=startBgm, _origStopBgm=stopBgm;
-startBgm=function(){ if(startChiptuneBed())return; _origStartBgm(); };
-stopBgm=function(){ stopChiptuneBed(); _origStopBgm(); };
+function stopBgm(){ try{ AUDIO.stopMusic(); zoneBed(null); }catch(e){} }
+function updateMusicVol(){ applyLevels(); }
 
 // ═══════════════════════════════════════════════════════════════════════
 //   PARTICLES + EFFECTS
@@ -1503,6 +1437,7 @@ function togglePause(){
   if(!game||game.over)return;
   game.paused=!game.paused;
   document.getElementById('pauseOverlay').classList.toggle('active',game.paused);
+  AB.sync();if(!game.paused)cue('pause_release');
   if(!game.paused){game.lastT=0;af=requestAnimationFrame(loop)}
 }
 
@@ -1511,6 +1446,7 @@ function quitToMenu(){
   game=null;
   document.getElementById('gameContainer').classList.remove('active');
   document.getElementById('pauseOverlay').classList.remove('active');
+  AB.sync();
   document.getElementById('menu').classList.remove('hidden');
   if(af)cancelAnimationFrame(af);
 }
@@ -2031,11 +1967,14 @@ let countdownT=0;
 const _startFinal=startGame;
 startGame=function(mode){
   _startFinal(mode);
+  cue('mode_launch');
   if(game){game.paused=true;countdownT=2400}
+  let _cdn=4;
   function countdownTick(){
     if(!game||countdownT<=0)return;
     countdownT-=16;
-    if(countdownT<=0){game.paused=false;game.lastT=0}
+    const _n=Math.ceil(countdownT/800);if(_n<_cdn&&_n>0){_cdn=_n;cue('countdown_tick')}
+    if(countdownT<=0){game.paused=false;game.lastT=0;cue('countdown_go')}
     else requestAnimationFrame(countdownTick);
   }
   requestAnimationFrame(countdownTick);
@@ -2140,6 +2079,7 @@ function crushCeilingRows(g){
       if(g.board[g._lastCeilRow]&&g.board[g._lastCeilRow][x]){
         const px=bx+x*cs+cs/2,py=by+(g._lastCeilRow-(ROWS-VIS))*cs+cs/2;
         spawnExplosionFx(px,py,'#ff2244',3);
+        cue('ceiling_crush',{limit:250});
         g.board[g._lastCeilRow][x]=0;
       }
     }
@@ -2189,6 +2129,7 @@ Game.prototype.initExpLevel=function(){
   this.ceilY=0;this.expWin=false;this.astDir=1;this.astWalkT=0;
   this.stageTime=0;this.stageLimit=rescueStageLimit(this.expLvl);
   this.stageInfo={zone:rescueZoneFor(this.expLvl).name,prize:rescuePrizeFor(this.expLvl)};
+  zoneBed(this.stageInfo.zone);
   this.rescueClears=0;this._lastAwardedStage=0;this._lastCeilRow=ROWS-VIS-1;
   const plan=applyRescueMap(this.board,this.expLvl);
   this.stageName=plan.name;this.astX=plan.startX;this.astY=plan.startY;
@@ -2208,7 +2149,7 @@ Game.prototype.update=function(dt){
   }
   _rescueUpdate.call(this,dt);
   if(this.mode==='expedition'&&!this.over&&!this.expWin)crushCeilingRows(this);
-  if(this.mode==='expedition'&&!wasWin&&this.expWin)awardRescuePrize(this,stage);
+  if(this.mode==='expedition'&&!wasWin&&this.expWin){awardRescuePrize(this,stage);cue('relic_awarded')}
 };
 
 const _rescueScoreLines=Game.prototype.scoreLines;

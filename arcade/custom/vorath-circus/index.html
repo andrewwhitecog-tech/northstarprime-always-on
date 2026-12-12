@@ -212,6 +212,8 @@ canvas{display:block;position:fixed;top:0;left:0}
 
 <canvas id="game" aria-label="VORATH CIRCUS — Radioactive Rainbow Clown Shooter Game Canvas"></canvas>
 <script src="/static/games/juice.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>addEventListener("DOMContentLoaded",function(){if(window.Juice){var c=document.getElementById("game");if(c)Juice.attachFX(c,{vignette:0.48,scanlines:0.035,glow:0.06});}});</script>
 <div id="crosshair"></div>
 
@@ -268,31 +270,24 @@ let balloons = [];
 const CIRC_CLOWN = new Image(); let CIRC_CLOWN_OK = false;
 CIRC_CLOWN.onload = () => { CIRC_CLOWN_OK = true; };
 CIRC_CLOWN.src = '/static/games/roster/circ_clown.png';
-// ===== Audio: procedural WebAudio SFX + eerie carnival music bed (Circus had NO sound) =====
-let _cactx = null;
-function cAC(){ if(!_cactx){ try{ _cactx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return _cactx; }
-function _noise(a, dur, gain){ const n=a.createBuffer(1,Math.max(1,(a.sampleRate*dur)|0),a.sampleRate), d=n.getChannelData(0);
-  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
-  const ns=a.createBufferSource(), ng=a.createGain(); ns.buffer=n; ng.gain.value=gain; ns.connect(ng); ng.connect(a.destination); ns.start(a.currentTime); }
-function csfx(kind){ const a=cAC(); if(!a) return; const t=a.currentTime; const o=a.createOscillator(), g=a.createGain(); o.connect(g); g.connect(a.destination);
-  if(kind==='shoot'){ o.type='square'; o.frequency.setValueAtTime(880,t); o.frequency.exponentialRampToValueAtTime(180,t+0.12); g.gain.setValueAtTime(0.13,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.14); o.start(t); o.stop(t+0.16); }
-  else if(kind==='hit'){ o.type='sawtooth'; o.frequency.setValueAtTime(240,t); o.frequency.exponentialRampToValueAtTime(90,t+0.1); g.gain.setValueAtTime(0.17,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.12); o.start(t); o.stop(t+0.14); }
-  else if(kind==='pop'){ o.type='triangle'; o.frequency.setValueAtTime(1200,t); o.frequency.exponentialRampToValueAtTime(420,t+0.08); g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.1); o.start(t); o.stop(t+0.12); _noise(a,0.06,0.16); }
-  else if(kind==='kill'){ o.type='sawtooth'; o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(60,t+0.28); g.gain.setValueAtTime(0.22,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); _noise(a,0.2,0.2); }
-  else if(kind==='trap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(48,t+0.35); g.gain.setValueAtTime(0.22,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.38); o.start(t); o.stop(t+0.4); }
-  else if(kind==='reload'){ o.type='triangle'; o.frequency.setValueAtTime(300,t); o.frequency.linearRampToValueAtTime(620,t+0.14); g.gain.setValueAtTime(0.1,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.16); o.start(t); o.stop(t+0.18); }
-}
-let _cmusic = null;
-function startCircusMusic(){ const a=cAC(); if(!a || _cmusic) return;
-  const master=a.createGain(); master.gain.value=0.0001; master.connect(a.destination); master.gain.exponentialRampToValueAtTime(0.055, a.currentTime+2);
-  const scale=[196,233.08,293.66,349.23,392,466.16]; let step=0;   // eerie minor waltz
-  const timer=setInterval(()=>{ const tt=a.currentTime; const f=scale[step%scale.length]*(step%6<3?1:0.5); step++;
-    const o=a.createOscillator(), g=a.createGain(); o.type='triangle'; o.frequency.value=f; o.connect(g); g.connect(master);
-    g.gain.setValueAtTime(0.0001,tt); g.gain.exponentialRampToValueAtTime(0.5,tt+0.02); g.gain.exponentialRampToValueAtTime(0.0001,tt+0.4); o.start(tt); o.stop(tt+0.45);
-  }, 300);
-  _cmusic={ master, timer };
-}
-function stopCircusMusic(){ if(!_cmusic) return; const a=cAC(); try{ _cmusic.master.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+1);}catch(e){} clearInterval(_cmusic.timer); _cmusic=null; }
+// ===== Audio: recorded effects and a Suno track from ./audio/ (Andrew's rule, 2026-10-16) =====
+const AUDIO = HQAudio({
+    base: '/arcade/custom/vorath-circus/audio/' + '',
+    muteKey: 'nsp_vorath_circus_muted',
+    master: 0.8,
+    music: 'h_736d7632c3',
+    musicVol: 0.35,
+    tracks: ['h_736d7632c3'],
+    urls: {'h_736d7632c3': '/static/games/hq/shared/h_736d7632c3.mp3'},
+    files: {'shoot': ['shoot'], 'hit': ['hit'], 'pop': ['pop'], 'kill': ['kill'], 'trap': ['trap'], 'reload': ['reload'], 'sound_on': ['sound_on'], 'circus_bed': ['circus_bed']},
+    loops: {'circus_bed': true},
+    vol: {'shoot': 0.65, 'hit': 0.65, 'pop': 0.65, 'kill': 0.65, 'trap': 0.65, 'reload': 0.65, 'sound_on': 0.65, 'circus_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => false });
+function csfx(kind){ try{ AUDIO.play(kind, { limit: 40 }); }catch(e){} }
+function startCircusMusic(){ try{ AUDIO.unlock(); AUDIO.setMusic('h_736d7632c3'); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop('circus_bed', 0.6); }catch(e){} }
+function stopCircusMusic(){ try{ AUDIO.stopMusic(); AUDIO.loop('circus_bed', 0); }catch(e){} }
+addEventListener('keydown', e => { if((e.key==='m'||e.key==='M')&&!e.repeat){ try{ if(!AUDIO.toggle()) AUDIO.play('sound_on'); }catch(err){} } });
 let beamTrails = [];
 let floatTexts = [];
 let muzzleFlash = 0;
@@ -1703,7 +1698,6 @@ function startGame() {
   document.getElementById('game-over').style.display = 'none';
   document.getElementById('hud').style.display = 'flex';
 
-  try { const a = cAC(); if (a && a.state === 'suspended') a.resume(); } catch(e){}
   startCircusMusic();
   gameActive = true;
   score = 0; combo = 0; maxCombo = 0; hp = maxHp; ammo = maxAmmo;

@@ -251,7 +251,7 @@
 <div id="wrap">
   <canvas id="game" width="960" height="600" aria-label="VORATH ARENA // Neon Plasma FPS Game Canvas"></canvas>
   <div id="touchpad" aria-label="Touch controls">
-  <button type="button" data-k="turnl">&#8630; Turn</button><button type="button" data-k="w">&uarr;</button><button type="button" data-k="turnr">Turn &#8631;</button><button type="button" data-k="shift">Dash</button><button type="button" data-k="fire">Fire</button><button type="button" id="tp-gun">Gun</button>
+  <button type="button" data-k="turnl">&#8630; Turn</button><button type="button" data-k="w">&uarr;</button><button type="button" data-k="turnr">Turn &#8631;</button><button type="button" data-k="shift">Dash</button><button type="button" data-k="fire">Fire</button><button type="button" id="tp-gun">Gun</button><button type="button" id="tp-pause">Pause</button>
   <span class="sp"></span>
   <button type="button" data-k="a">&larr;</button><button type="button" data-k="s">&darr;</button><button type="button" data-k="d">&rarr;</button>
 </div>
@@ -388,6 +388,8 @@
   // ---------- input ----------
   addEventListener("keydown", e=>{ S.keys[e.key.toLowerCase()]=true; if(e.key==="Escape"&&document.pointerLockElement)document.exitPointerLock(); });
   addEventListener("keyup", e=>{ S.keys[e.key.toLowerCase()]=false; });
+  addEventListener("keydown", e=>{ if((e.key==="p"||e.key==="P")&&S.running&&!e.repeat){ S.paused=!S.paused; S.firing=false; if(S.paused&&document.pointerLockElement)document.exitPointerLock(); } });
+  addEventListener("blur", ()=>{ if(S.running)S.paused=true; });
   addEventListener("mousemove", e=>{ if(document.pointerLockElement===cv) S.pa += e.movementX * 0.0022; });
   cv.addEventListener("mousedown", ()=>{ if(document.pointerLockElement===cv){ S.firing=true; } });
   addEventListener("mouseup", ()=>{ S.firing=false; });
@@ -398,6 +400,7 @@
   document.body.appendChild(document.getElementById('touchpad'));
   for(const b of document.querySelectorAll('#touchpad [data-k]')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');aud();if(k==='fire')S.firing=true;else S.keys[k]=true;});
     for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{b.classList.remove('on');if(k==='fire')S.firing=false;else S.keys[k]=false;});}
+  const tpp=document.getElementById('tp-pause');if(tpp)tpp.addEventListener('click',()=>{if(S.running)S.paused=!S.paused;});
   const tpg=document.getElementById('tp-gun');if(tpg)tpg.addEventListener('click',()=>{S.wi=(S.wi+1)%WEAPONS.length;updWeaponHud();});
   let _dragX=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')_dragX=e.clientX;});
   cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&_dragX!==null){S.pa+=(e.clientX-_dragX)*0.006;_dragX=e.clientX;}});
@@ -405,7 +408,7 @@
   function updWeaponHud(){ const w=WEAPONS[S.wi]; document.getElementById("hWeapon").innerHTML="<b>"+w.name+"</b>1 · 2 · 3 to swap"; }
 
   function begin(){
-    aud(); S.running=true; S.hp=100; S.score=0; S.wave=0; S.wi=0;
+    aud(); S.running=true; S.paused=false; S.hp=100; S.score=0; S.wave=0; S.wi=0;
     S.px=8; S.py=8; S.pa=0; S.enemies=[]; S.bolts=[]; S.parts=[]; S.grade=null;
     S.teamScore=0; S.foeScore=0; S.carrying=false; S.stun=0; S.ball=null; S.goals=[];
     S.party = document.getElementById("partyToggle").checked;
@@ -531,7 +534,7 @@
   }
 
   function update(dt){
-    if (!S.running) return;
+    if (!S.running || S.paused) return;
     if (S.fadeIn>0) S.fadeIn=Math.max(0,S.fadeIn-dt/600);   // fade-in from black (was never counted down: the view stayed black)
     move(dt);
     if (S.mode==="griffball" && (S.firing||S.keys.f)) melee();
@@ -712,6 +715,7 @@
     // hurt vignette
     if (S.hp<40){ ctx.fillStyle="rgba(180,20,50,"+((40-S.hp)/40*0.28)+")"; ctx.fillRect(0,0,W,H); }
     // smooth fade-in from black at round start
+    if (S.paused && S.running){ ctx.fillStyle="rgba(5,3,10,.55)"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#e9c86a"; ctx.font="800 40px Segoe UI,system-ui,sans-serif"; ctx.textAlign="center"; ctx.fillText("PAUSED",W/2,H/2); ctx.font="600 16px Segoe UI,system-ui,sans-serif"; ctx.fillStyle="#f3ecd8"; ctx.fillText("P to resume",W/2,H/2+30); ctx.textAlign="left"; }
     if (S.fadeIn>0){ ctx.fillStyle="rgba(5,3,10,"+S.fadeIn+")"; ctx.fillRect(0,0,W,H); }
   }
 

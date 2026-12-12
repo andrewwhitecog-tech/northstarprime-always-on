@@ -10,7 +10,7 @@ out=Path(os.environ['NSP_PLAYTEST_OUT'])/'derived-export'
 out.mkdir(parents=True,exist_ok=True)
 subprocess.run(['git','diff','--quiet','HEAD','--'],cwd=ROOT,check=True)
 relative=Path('arcade/custom/dharma-invaders')
-files=[relative/'index.html',relative/'assets/title-v01.png',relative/'assets/start-v01.png',Path('static/games/chiptune.js'),Path('static/art/games/vorath_overhaul_v01/commentary_siege/commentary_sentinel_redaction_atlas_v01.webp'),Path('static/art/games/vorath_overhaul_v01/commentary_siege/commentary_sentinel_redaction_atlas_v01.png')]
+files=[relative/'index.html',relative/'assets/title-v01.png',relative/'assets/start-v01.png',Path('static/games/hq_audio.js'),Path('static/games/hq_audio_bind.js'),Path('static/games/hq_cabinet_sound.js'),Path('static/art/games/vorath_overhaul_v01/commentary_siege/commentary_sentinel_redaction_atlas_v01.webp'),Path('static/art/games/vorath_overhaul_v01/commentary_siege/commentary_sentinel_redaction_atlas_v01.png')]
 selected=builder.release_media_index();commit=builder.source_commit();rows=[]
 for rel in files:
     target=out/rel;target.parent.mkdir(parents=True,exist_ok=True)
@@ -32,4 +32,4 @@ scripts=ScriptElements();scripts.feed(html)
 for row in rows:
     if row['relative'].endswith('/index.html'):continue
     assert row['url'] in html or ('/'+row['relative']) in html,'derived page does not reference '+row['relative']
-print(json.dumps({'sourceCommit':commit,'builderSha256':hashlib.sha256((ROOT/'tools/build_pages_artifact.py').read_bytes()).hexdigest(),'qualitySha256':hashlib.sha256((ROOT/'tools/pages_art_quality.py').read_bytes()).hexdigest(),'qualityManifestSha256':hashlib.sha256((ROOT/'tools/public_art_quality_20261019.json').read_bytes()).hexdigest(),'scriptElements':scripts.urls,'scope':'Actual owning copy_artifact_source for Commentary HTML, two lettering crops, chiptune and primary/fallback actor atlas. No full build/deploy. PNG fallback GET is not native fault coverage.','files':sorted(rows,key=lambda row:row['relative'])}))
+print(json.dumps({'sourceCommit':commit,'builderSha256':hashlib.sha256((ROOT/'tools/build_pages_artifact.py').read_bytes()).hexdigest(),'qualitySha256':hashlib.sha256((ROOT/'tools/pages_art_quality.py').read_bytes()).hexdigest(),'qualityManifestSha256':hashlib.sha256((ROOT/'tools/public_art_quality_20261019.json').read_bytes()).hexdigest(),'scriptElements':scripts.urls,'scope':'Actual owning copy_artifact_source for Commentary HTML, two lettering crops, the three recorded-sound scripts and primary/fallback actor atlas. No full build/deploy. PNG fallback GET is not native fault coverage.','files':sorted(rows,key=lambda row:row['relative'])}))

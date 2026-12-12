@@ -164,7 +164,3 @@ def test_published_game_pages_ask_for_sounds_where_they_are_served():
                 silent.append((source.as_posix(), value))
     assert checked >= 30
     assert silent == []
-
-    bundle = next((ROOT / "games" / "vorath-seventh-guest" / "bundle").glob("index-*.js"))
-    built = pages.rewrite_release_media_refs(bundle.read_text(encoding="utf-8"), bundle.relative_to(ROOT), moved, "0" * 40)
-    assert '"./assets/audio/' not in built

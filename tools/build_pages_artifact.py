@@ -292,9 +292,6 @@ def rewrite_release_media_refs(raw: str, relative: Path, selected: set[str], com
     # not the data/ JSON URL. Keep this explicit instead of guessing arbitrary bases.
     if relative.as_posix() == "idc/season-3/data/listening_manifest.json":
         relative = Path("idc/season-3/index.html")
-    # Same for a bundled game script: it fetches against the page above its bundle/ folder.
-    if relative.parts[:1] == ("games",) and relative.suffix == ".js" and relative.parent.name == "bundle":
-        relative = relative.parent.parent / "index.html"
     token = re.compile(r"(?P<lead>[\"'`(])(?P<value>[^\s\"'`<>()[\]{}]+)(?=[\"'`)])")
     base = "https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/" + commit + "/"
     def replace(match):

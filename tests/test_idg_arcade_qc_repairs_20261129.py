@@ -9,16 +9,53 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCKED_SLUGS = {"side-street", "logic-foundry", "ladder", "kosher-lines"}
 
 
-def _recorded_sounds(page: Path, txt: str) -> list[Path]:
-    """Sound files in the folder a page (or a script beside it) hands to the shared player, hq_audio.js."""
+def _settings_block(code: str, at: int) -> str:
+    """The {...} that opens at or after `at`; braces inside quotes do not count."""
+    start = i = code.index("{", at)
+    depth, quote = 0, ""
+    while i < len(code):
+        ch = code[i]
+        if quote:
+            if ch == "\\":
+                i += 1
+            elif ch == quote:
+                quote = ""
+        elif ch in "'\"`":
+            quote = ch
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if not depth:
+                return code[start:i + 1]
+        i += 1
+    raise AssertionError("Player settings never close")
+
+
+def _recorded_sounds(page: Path, txt: str) -> dict[str, Path]:
+    """Every sound a page (or a script beside it) names to the shared player, hq_audio.js, and the file it will ask for."""
     code = txt + "".join((page.parent / n).read_text(encoding="utf-8")
-                         for n in re.findall(r'<script src="([\w.-]+\.js)"', txt) if (page.parent / n).is_file())
-    assert "HQAudio" in code.replace("hq_audio", ""), f"Player loaded but never started in {page}"
-    found: list[Path] = []
-    for folder in set(re.findall(r"""['"](/[\w./-]+/|audio/)['"]""", code)):
-        base = ROOT / folder.lstrip("/") if folder.startswith("/") else page.parent / folder
-        found += [f for f in base.glob("*.mp3") if f.stat().st_size > 500]
-    return found
+                         for n in re.findall(r'<script src="([\w.-]+\.js)', txt) if (page.parent / n).is_file())
+    word = r"""['"]([\w./-]+)['"]"""
+    cues: dict[str, Path] = {}
+    for m in re.finditer(r"\bHQAudio\(\s*(?=\{)", code):
+        opts = _settings_block(code, m.end())
+        base = re.search(r"\bbase:\s*(?:" + word + r"|(\w+))", opts)
+        folder = base.group(1) if base else "audio/"   # the player's own default
+        if not folder:
+            named = re.search(r"\b" + base.group(2) + r"\s*=\s*" + word, code)
+            assert named, f"Sound folder {base.group(2)} is never set in {page}"
+            folder = named.group(1)
+        files = _settings_block(opts, re.search(r"\bfiles:\s*", opts).end())
+        names = set(re.findall(word, " ".join(re.findall(r"\[(.*?)\]", files, re.S))))
+        tracks = re.search(r"\btracks:\s*\[(.*?)\]", opts, re.S)
+        names |= set(re.findall(word, tracks.group(1))) if tracks else set()
+        names |= set(re.findall(r"\bmusic:\s*" + word, opts))
+        urls = dict(re.findall(word + r"\s*:\s*" + word, _settings_block(opts, opts.index("urls:")))) if "urls:" in opts else {}
+        for n in names:
+            url = urls.get(n, f"{folder}{n}.mp3")
+            cues[n] = ROOT / url.lstrip("/") if url.startswith("/") else page.parent / url
+    return cues
 
 
 def test_all_eligible_arcade_games_pass_a11y_touch_audio_and_zoom():
@@ -38,7 +75,10 @@ def test_all_eligible_arcade_games_pass_a11y_touch_audio_and_zoom():
             assert re.search(r"<canvas[^>]*(aria-label|aria-labelledby|title)=", low), f"Canvas missing aria-label in {p}"
             assert ("touchstart" in low or "pointerdown" in low), f"Missing touch/pointer controls in {p}"
         if '<script src="/static/games/hq_audio.js">' in txt:
-            assert _recorded_sounds(p, txt), f"Recorded-sound player without sound files in {p}"
+            cues = _recorded_sounds(p, txt)
+            assert cues, f"Recorded-sound player that names no sounds in {p}"
+            lost = sorted(n for n, f in cues.items() if not f.is_file() or f.stat().st_size <= 500)
+            assert not lost, f"Sounds named but missing or empty in {p}: {lost}"
         else:
             assert ("audiocontext" in low or "webaudio" in low or "<audio" in low), f"Missing audio support in {p}"
 

@@ -8,6 +8,9 @@
   <title>NSP ARMORER LAB: Exotic Firearms &amp; Ancient Alien Relic Restoration Simulator</title>
   <meta name="description" content="Interactive 3D WebGL armorer workbench: restore exotic firearms and ancient relics directly in your browser on NorthStar IDG.">
   <script src="../three.min.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
+  <script src="/static/games/hq_cabinet_sound.js"></script>
   
   <style>
     :root {
@@ -887,135 +890,19 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. PROCEDURAL WEB AUDIO SYNTHESIZER (Gunsmithing + Exotic & Alien Shots)
-    // =========================================================================
-    let audioCtx = null;
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
+    // --- Recorded sound and music (files in this game's own audio/ folder; nothing is generated in code) ---
+    const hq = HQAudio({
+      base: 'audio/', music: 'music', musicVol: 0.22, master: 0.85, muteKey: 'nsp_exotic_relic_armorer_3d_muted',
+      files: { air: ['air_duster'], clp: ['oil_drop_1', 'oil_drop_2'], brush: ['scrub_1', 'scrub_2', 'scrub_3'], strip: ['reload_start_1', 'reload_start_2', 'reload_start_3', 'reload_start_4'], scratch: ['bad_scrape_1', 'bad_scrape_2', 'bad_scrape_3'], shot: ['rail_shot_1', 'rail_shot_2', 'rail_shot_3'], rocket: ['rocket_1', 'rocket_2', 'rocket_3', 'rocket_4'], relic: ['relic_blast'], plate: ['steel_ping_1', 'steel_ping_2', 'steel_ping_3', 'steel_ping_4'] },
+      vol: { air: 0.5, clp: 0.5, brush: 0.4, strip: 0.65, scratch: 0.6, shot: 0.8, rocket: 0.75, relic: 0.9, plate: 0.5 }
+    });
+    const hqSound = HQCabinetSound(hq, { into: { row: ':has(> #btn-uv)', before: '#btn-uv' } });
+    document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('sim-btn'));
+    function ensureAudio() { hq.unlock(); }
     function playSound(type) {
-      try {
-        ensureAudio();
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-
-        if (type === 'air') {
-          const bufSize = audioCtx.sampleRate * 0.14;
-          const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.6));
-          const noise = audioCtx.createBufferSource();
-          noise.buffer = buf;
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(3400, now);
-          const gain = audioCtx.createGain();
-          gain.gain.setValueAtTime(0.16, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
-          noise.connect(filter).connect(gain).connect(audioCtx.destination);
-          noise.start(now);
-        } else if (type === 'clp' || type === 'brush') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = type === 'clp' ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(type === 'clp' ? 680 : 320, now);
-          osc.frequency.exponentialRampToValueAtTime(type === 'clp' ? 1180 : 180, now + 0.08);
-          gain.gain.setValueAtTime(0.09, now);
-          gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.085);
-        } else if (type === 'strip') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.005, now + 0.09);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.095);
-        } else if (type === 'scratch') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(1950, now);
-          osc.frequency.linearRampToValueAtTime(840, now + 0.22);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-          osc.connect(gain).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.23);
-        } else if (type === 'shot') {
-          if (state.tier === 6) {
-            // Alien Singularity Cannon Harmonic Warp Blast!
-            const osc1 = audioCtx.createOscillator();
-            const osc2 = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc1.type = 'sawtooth';
-            osc2.type = 'sine';
-            osc1.frequency.setValueAtTime(180, now);
-            osc1.frequency.exponentialRampToValueAtTime(1240, now + 0.18);
-            osc1.frequency.exponentialRampToValueAtTime(55, now + 0.65);
-            osc2.frequency.setValueAtTime(880, now);
-            osc2.frequency.exponentialRampToValueAtTime(220, now + 0.65);
-            gain.gain.setValueAtTime(0.32, now);
-            gain.gain.exponentialRampToValueAtTime(0.008, now + 0.66);
-            osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
-            osc1.start(now); osc2.start(now);
-            osc1.stop(now + 0.67); osc2.stop(now + 0.67);
-          } else if (state.tier === 3) {
-            // Gyrojet Rocket Whoosh!
-            const bufSize = audioCtx.sampleRate * 0.42;
-            const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
-            const noise = audioCtx.createBufferSource();
-            noise.buffer = buf;
-            const filter = audioCtx.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.setValueAtTime(900, now);
-            filter.frequency.exponentialRampToValueAtTime(2800, now + 0.38);
-            const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.35, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.41);
-            noise.connect(filter).connect(gain).connect(audioCtx.destination);
-            noise.start(now);
-          } else {
-            // Conventional firearm report + steel plate ring
-            const bufSize = audioCtx.sampleRate * 0.25;
-            const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.18));
-            const noise = audioCtx.createBufferSource();
-            noise.buffer = buf;
-            const gain = audioCtx.createGain();
-            gain.gain.setValueAtTime(0.40, now);
-            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
-            noise.connect(gain).connect(audioCtx.destination);
-            noise.start(now);
-          }
-          // Steel target plate harmonic chime
-          const ding = audioCtx.createOscillator();
-          const dingGain = audioCtx.createGain();
-          ding.type = 'sine';
-          ding.frequency.setValueAtTime(state.tier === 6 ? 1960 : 1480, now + 0.12);
-          ding.frequency.exponentialRampToValueAtTime(1320, now + 0.65);
-          dingGain.gain.setValueAtTime(0.001, now);
-          dingGain.gain.setValueAtTime(0.24, now + 0.12);
-          dingGain.gain.exponentialRampToValueAtTime(0.005, now + 0.65);
-          ding.connect(dingGain).connect(audioCtx.destination);
-          ding.start(now + 0.12);
-          ding.stop(now + 0.66);
-        }
-      } catch (e) {}
+      if (type !== 'shot') return hq.play(type, { limit: type === 'brush' ? 110 : 45 });
+      hq.play(state.tier === 6 ? 'relic' : state.tier === 3 ? 'rocket' : 'shot');   // the relic cannon and the rocket pistol have their own report
+      setTimeout(() => hq.play('plate'), 120);                                        // then the steel plate rings
     }
 
     // =========================================================================

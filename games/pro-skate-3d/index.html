@@ -8,6 +8,9 @@
   <title>NorthStar Plaza: 3D Free-Roam Skate &amp; Mural — NorthStar IDG</title>
   <meta name="description" content="Play NorthStar Plaza 3D Free-Roam Skate & Mural in your browser — 3D trick skating, wall murals, and kinetic plaza physics on NorthStar IDG.">
   <script src="../three.min.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
+  <script src="/static/games/hq_cabinet_sound.js"></script>
   <style>
     :root {
       --cyan: #2cf2ff;
@@ -518,65 +521,16 @@
     const jsErrors = [];
     window.addEventListener('error', (e) => jsErrors.push(e.message || 'error'));
 
-    // --- Procedural Skate & Street-Art WebAudio SFX ---
-    let audioCtx = null;
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    }
-    function sfx(kind) {
-      try {
-        ensureAudio();
-        if (!audioCtx) return;
-        const t = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.connect(g); g.connect(audioCtx.destination);
-        if (kind === 'ollie') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(150, t);
-          osc.frequency.exponentialRampToValueAtTime(420, t + 0.11);
-          g.gain.setValueAtTime(0.11, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-          osc.start(t); osc.stop(t + 0.12);
-        } else if (kind === 'flip') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(480, t);
-          osc.frequency.exponentialRampToValueAtTime(860, t + 0.13);
-          g.gain.setValueAtTime(0.08, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-          osc.start(t); osc.stop(t + 0.14);
-        } else if (kind === 'grind') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(240, t);
-          osc.frequency.linearRampToValueAtTime(310, t + 0.18);
-          g.gain.setValueAtTime(0.07, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
-          osc.start(t); osc.stop(t + 0.19);
-        } else if (kind === 'spray') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(920, t);
-          osc.frequency.exponentialRampToValueAtTime(1680, t + 0.25);
-          g.gain.setValueAtTime(0.08, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-          osc.start(t); osc.stop(t + 0.26);
-        } else if (kind === 'bank') {
-          [523, 659, 784, 1046].forEach((f, idx) => {
-            const o2 = audioCtx.createOscillator();
-            const g2 = audioCtx.createGain();
-            o2.type = 'triangle';
-            o2.frequency.setValueAtTime(f, t + idx * 0.045);
-            g2.gain.setValueAtTime(0.07, t + idx * 0.045);
-            g2.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.045 + 0.16);
-            o2.connect(g2); g2.connect(audioCtx.destination);
-            o2.start(t + idx * 0.045); o2.stop(t + idx * 0.045 + 0.16);
-          });
-        }
-      } catch (_) {}
-    }
+    // --- Recorded sound and music (files in this game's own audio/ folder; nothing is generated in code) ---
+    const hq = HQAudio({
+      base: 'audio/', music: 'music', musicVol: 0.36, master: 0.85, muteKey: 'nsp_pro_skate_3d_muted',
+      files: { ollie: ['board_pop_1', 'board_pop_2'], flip: ['whoosh'], grind: ['rail_grind_1', 'rail_grind_2'], spray: ['spray_1', 'spray_2', 'spray_3'], bank: ['trick_banked_1', 'trick_banked_2', 'trick_banked_3'] },
+      vol: { ollie: 0.8, flip: 0.4, grind: 0.5, spray: 0.4, bank: 0.65 }
+    });
+    const hqSound = HQCabinetSound(hq, { into: { row: ':has(> #btn-mode-toggle)', before: '#btn-shop-mobile' } });
+    document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('s-btn'));
+    function ensureAudio() { hq.unlock(); }
+    function sfx(kind) { hq.play(kind, { limit: kind === 'grind' ? 160 : 60 }); }
 
     // --- Persistent Career & Skate Shop Save State ---
     const SAVE_KEY = 'nsp_plaza_skate_3d_20261115';

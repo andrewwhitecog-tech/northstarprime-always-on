@@ -498,7 +498,7 @@
 
   <script>
     const canvas = document.querySelector("#game");
-    const ctx = canvas.getContext("2d");
+    let ctx = canvas.getContext("2d"); // swapped briefly while a layer is baked
     const els = {
       tokens: document.querySelector("#tokens"),
       relicCount: document.querySelector("#relicCount"),
@@ -605,12 +605,55 @@
     function resize() {
       const rect = canvas.getBoundingClientRect();
       view.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-      view.w = Math.max(540, rect.width);
-      view.h = Math.max(600, rect.height);
+      // Grow both sides together, so a narrow phone shows round pegs instead of ovals.
+      const fit = Math.max(1, 540 / Math.max(1, rect.width), 600 / Math.max(1, rect.height));
+      view.w = rect.width * fit;
+      view.h = rect.height * fit;
       canvas.width = Math.floor(view.w * view.dpr);
       canvas.height = Math.floor(view.h * view.dpr);
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      layers = { glow: new Map(), gems: [], pegs: [], nextPeg: 0 };
       buildMachine();
+    }
+
+    // Glows are slow to draw, so anything that barely changes is painted once off screen and reused.
+    let layers = { glow: new Map(), gems: [], pegs: [], nextPeg: 0 };
+
+    function bake(w, h, paint, into) {
+      const c = into || document.createElement("canvas");
+      c.width = Math.ceil(w * view.dpr);
+      c.height = Math.ceil(h * view.dpr);
+      const screen = ctx;
+      ctx = c.getContext("2d");
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      try { paint(); } finally { ctx = screen; }
+      return c;
+    }
+
+    function layer(name, paint) {
+      const c = layers[name] || (layers[name] = bake(view.w, view.h, paint));
+      ctx.drawImage(c, 0, 0, c.width / view.dpr, c.height / view.dpr);
+    }
+
+    // One glowing dot, kept by colour and size. Cleared when full so it cannot grow without end.
+    function glowDot(x, y, radius, color, blur) {
+      const r = Math.max(1, Math.round(radius * 2) / 2);
+      const key = color + "|" + r + "|" + blur;
+      let dot = layers.glow.get(key);
+      if (!dot) {
+        if (layers.glow.size >= 160) layers.glow.clear();
+        const half = Math.ceil(r + blur * 1.6);
+        dot = { half, c: bake(half * 2, half * 2, () => {
+          ctx.fillStyle = color;
+          ctx.shadowBlur = blur;
+          ctx.shadowColor = color;
+          ctx.beginPath();
+          ctx.arc(half, half, r, 0, Math.PI * 2);
+          ctx.fill();
+        }) };
+        layers.glow.set(key, dot);
+      }
+      ctx.drawImage(dot.c, x - dot.half, y - dot.half, dot.c.width / view.dpr, dot.c.height / view.dpr);
     }
 
     function buildMachine() {
@@ -686,15 +729,20 @@
       updateHud();
     }
 
-    function nudgeGate(side) {
+    function nudgeGate(side, amount = 1) {
       startAudio();
       state.shake = 12;
       sfxOnce("blip", 110);
       if (side < 0) state.leftGate = Math.min(1, state.leftGate + 0.25);
       if (side > 0) state.rightGate = Math.min(1, state.rightGate + 0.25);
-      if (state.bead) state.bead.vx += side * 2.6;
-      state.charge = Math.min(100, state.charge + 3);
-      burst(view.w * (side < 0 ? 0.24 : 0.76), view.h * 0.7, 12, side < 0 ? "#3dffad" : "#ff2e6d", 4);
+      if (state.bead) state.bead.vx += side * 2.6 * amount;
+      state.charge = Math.min(100, state.charge + 3 * amount);
+      // A held gate nudges every tick; sparks at most every 70 ms so they cannot pile up.
+      const sparkNow = performance.now();
+      if (sparkNow - (sfxThrottle.spark || -1e9) >= 70) {
+        sfxThrottle.spark = sparkNow;
+        burst(view.w * (side < 0 ? 0.24 : 0.76), view.h * 0.7, 12, side < 0 ? "#3dffad" : "#ff2e6d", 4);
+      }
     }
 
     function updateGame(now = performance.now()) {
@@ -704,8 +752,10 @@
 
       const left = keys.has("a") || keys.has("arrowleft") || els.leftBtn.classList.contains("is-down");
       const right = keys.has("d") || keys.has("arrowright") || els.rightBtn.classList.contains("is-down");
-      if (left) nudgeGate(-1);
-      if (right) nudgeGate(1);
+      // Held gates push by elapsed time, so fast screens do not push harder.
+      const held = Math.min(2, dt);
+      if (left) nudgeGate(-1, held);
+      if (right) nudgeGate(1, held);
       state.leftGate = Math.max(0, state.leftGate - 0.04 * dt);
       state.rightGate = Math.max(0, state.rightGate - 0.04 * dt);
       state.shake = Math.max(0, state.shake - dt);
@@ -909,6 +959,7 @@
           size: 2 + Math.random() * 4
         });
       }
+      if (state.particles.length > 220) state.particles.splice(0, state.particles.length - 220);
     }
 
     function updateHud() {
@@ -925,7 +976,7 @@
       drawMachine();
       drawPegs();
       drawGates();
-      drawSlots();
+      layer("slots", drawSlots);
       drawTrails();
       if (state.bead) drawBead(state.bead);
       drawParticles();
@@ -933,6 +984,34 @@
     }
 
     function drawMachine() {
+      const art = bgReady && bgImg.naturalWidth ? "backArt" : "back";
+      layer(art, drawBackdrop);
+      drawCausticField(0, 0, view.w, view.h, performance.now() * 0.00048);
+      ctx.save();
+      ctx.translate((Math.random() - 0.5) * state.shake, 0);
+      layer("cabinet", drawCabinet);
+      for (let side = 0; side < 2; side++) {
+        const x = side === 0 ? view.w * 0.085 : view.w * 0.915;
+        for (let i = 0; i < 14; i++) {
+          const y = view.h * 0.15 + i * view.h * 0.05;
+          const hue = Math.round(((i * 27 + side * 150 + performance.now() * 0.02) % 360) / 6) * 6;
+          sideGem(side * 14 + i, x, y, 7 + (i % 3), hue, i);
+        }
+      }
+      ctx.restore();
+    }
+
+    // The side gems change colour slowly, so each is repainted only when its hue has moved a step.
+    function sideGem(id, x, y, size, hue, turn) {
+      const half = Math.ceil(size * 3.4);
+      let gem = layers.gems[id];
+      if (!gem || gem.hue !== hue) {
+        gem = layers.gems[id] = { hue, c: bake(half * 2, half * 2, () => drawFacetGem(half, half, size, `hsl(${hue}, 100%, 64%)`, turn * 0.25), gem && gem.c) };
+      }
+      ctx.drawImage(gem.c, x - half, y - half, gem.c.width / view.dpr, gem.c.height / view.dpr);
+    }
+
+    function drawBackdrop() {
       const grad = ctx.createLinearGradient(0, 0, view.w, view.h);
       grad.addColorStop(0, "#071326");
       grad.addColorStop(0.4, "#170821");
@@ -947,10 +1026,10 @@
         ctx.drawImage(bgImg, 0, 0, view.w, view.h);
         ctx.restore();
       }
-      drawCausticField(0, 0, view.w, view.h, performance.now() * 0.00048);
+    }
 
+    function drawCabinet() {
       ctx.save();
-      ctx.translate((Math.random() - 0.5) * state.shake, 0);
       const cabinet = ctx.createLinearGradient(0, 24, view.w, view.h);
       cabinet.addColorStop(0, "rgba(156,91,42,0.36)");
       cabinet.addColorStop(0.32, "rgba(30,12,20,0.84)");
@@ -1031,15 +1110,6 @@
       ctx.fill();
       ctx.restore();
 
-      for (let side = 0; side < 2; side++) {
-        const x = side === 0 ? view.w * 0.085 : view.w * 0.915;
-        for (let i = 0; i < 14; i++) {
-          const y = view.h * 0.15 + i * view.h * 0.05;
-          const hue = (i * 27 + side * 150 + performance.now() * 0.02) % 360;
-          drawFacetGem(x, y, 7 + (i % 3), `hsl(${hue}, 100%, 64%)`, i * 0.25);
-        }
-      }
-
       ctx.strokeStyle = "rgba(255,255,255,0.15)";
       ctx.lineWidth = 5;
       for (let i = 0; i < 5; i++) {
@@ -1056,7 +1126,38 @@
     }
 
     function drawPegs() {
-      for (const peg of state.pegs) {
+      // Each peg is its own small picture. Four are repainted per frame so the slow gem turn still shows.
+      const pegs = state.pegs;
+      for (let n = 0; n < 4; n++) {
+        const i = layers.nextPeg++ % pegs.length;
+        if (layers.pegs[i]) paintPeg(i);
+      }
+      for (let i = 0; i < pegs.length; i++) {
+        if (!layers.pegs[i]) paintPeg(i);
+        const s = layers.pegs[i];
+        ctx.drawImage(s.c, s.x, s.y, s.c.width / view.dpr, s.c.height / view.dpr);
+        const peg = pegs[i];
+        if (peg.flash) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = peg.flash;
+          glowDot(peg.x, peg.y, peg.r * 1.3, "#ffffff", 22);
+          ctx.restore();
+        }
+      }
+    }
+
+    function paintPeg(i) {
+      const peg = state.pegs[i];
+      const half = Math.ceil(peg.r * 1.9 + 34);
+      const x = Math.floor((peg.x - half) * view.dpr) / view.dpr;
+      const y = Math.floor((peg.y - half) * view.dpr) / view.dpr;
+      const old = layers.pegs[i];
+      const c = bake(half * 2 + 1, half * 2 + 1, () => { ctx.translate(-x, -y); drawPeg(peg); }, old && old.c);
+      layers.pegs[i] = { c, x, y };
+    }
+
+    function drawPeg(peg) {
         ctx.save();
         const color = `hsl(${peg.hue}, 100%, 62%)`;
         const metal = ctx.createRadialGradient(peg.x - peg.r * 0.55, peg.y - peg.r * 0.72, 1, peg.x, peg.y, peg.r * 2.2);
@@ -1099,18 +1200,7 @@
           ctx.lineTo(peg.x + Math.cos(a) * peg.r * 1.38, peg.y + Math.sin(a) * peg.r * 1.38);
           ctx.stroke();
         }
-        if (peg.flash) {
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = peg.flash;
-          ctx.fillStyle = "#ffffff";
-          ctx.shadowBlur = 22;
-          ctx.shadowColor = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(peg.x, peg.y, peg.r * 1.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
         ctx.restore();
-      }
     }
 
     function drawGates() {
@@ -1170,12 +1260,18 @@
         ctx.fill();
         drawFacetGem(slot.x - slot.w * 0.35, slot.y - 18, 7, color, -0.35);
         drawFacetGem(slot.x + slot.w * 0.35, slot.y - 18, 7, color, 0.35);
-        ctx.fillStyle = color;
-        ctx.font = "900 12px ui-sans-serif";
+        // White with a dark edge: the slot's own colour on the slot could not be read.
         ctx.textAlign = "center";
-        ctx.fillText(slot.label.toUpperCase(), slot.x, slot.y - 4);
-        ctx.fillStyle = "rgba(248,251,255,0.8)";
-        ctx.font = "800 10px ui-sans-serif";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(6,4,14,0.85)";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 14px ui-sans-serif, system-ui, sans-serif";
+        ctx.strokeText(slot.label.toUpperCase(), slot.x, slot.y - 2);
+        ctx.fillText(slot.label.toUpperCase(), slot.x, slot.y - 2);
+        ctx.font = "800 11px ui-sans-serif, system-ui, sans-serif";
+        ctx.strokeText(rarityLabels[slot.rarity].toUpperCase(), slot.x, slot.y + 16);
         ctx.fillText(rarityLabels[slot.rarity].toUpperCase(), slot.x, slot.y + 16);
         ctx.restore();
       }
@@ -1185,12 +1281,7 @@
       for (const trail of state.trails) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, trail.life / 22) * 0.58;
-        ctx.fillStyle = `hsl(${trail.hue}, 100%, 62%)`;
-        ctx.shadowBlur = 16;
-        ctx.shadowColor = ctx.fillStyle;
-        ctx.beginPath();
-        ctx.arc(trail.x, trail.y, trail.r * (1 + (22 - trail.life) / 20), 0, Math.PI * 2);
-        ctx.fill();
+        glowDot(trail.x, trail.y, trail.r * (1 + (22 - trail.life) / 20), `hsl(${trail.hue}, 100%, 62%)`, 16);
         ctx.restore();
       }
     }
@@ -1273,12 +1364,7 @@
       for (const p of state.particles) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life / 60);
-        ctx.fillStyle = p.color;
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        glowDot(p.x, p.y, p.size, p.color, 18);
         ctx.restore();
       }
     }
@@ -1291,12 +1377,18 @@
       ctx.font = `900 ${Math.max(18, view.w * 0.03)}px ui-sans-serif`;
       ctx.textAlign = "center";
       ctx.fillText("VORATH RELIQUARY", view.w / 2, view.h - 42);
-      ctx.font = `800 ${Math.max(12, view.w * 0.017)}px ui-sans-serif`;
-      ctx.fillStyle = "rgba(248,251,255,0.72)";
+      ctx.font = `800 ${Math.max(20, view.w * 0.019)}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.fillStyle = "#f8fbff";
+      ctx.shadowBlur = 0;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(6,4,14,0.85)";
       const line = state.lastRelic ? `${state.lastRarity}: ${state.lastRelic.name}` : "INSERT TOKEN - DROP RELIC";
+      ctx.strokeText(line, view.w / 2, 84);
       ctx.fillText(line, view.w / 2, 84);
       if (state.bead) {
         ctx.fillStyle = "#3dffad";
+        ctx.strokeText(`PEG IMPACTS ${state.bead.hits}`, view.w / 2, 112);
         ctx.fillText(`PEG IMPACTS ${state.bead.hits}`, view.w / 2, 112);
       }
       ctx.restore();
@@ -1517,7 +1609,12 @@
     printBlessing(false);
     updateHud();
     draw();
-    window.setInterval(() => updateGame(performance.now()), 16);
+    // Draw only when the browser is ready for a frame. A fixed timer kept queueing canvas work on slow devices until the tab ran out of memory.
+    (function loop() {
+      window.requestAnimationFrame(loop);
+      const now = performance.now();
+      if (now - state.last >= 11) updateGame(now);
+    })();
 
     window.vorathReliquaryGachaShrine = { insertToken, releaseToken, printBlessing, updateGame, exportReceipt, makeReceipt };
     if (new URLSearchParams(window.location.search).has("playtest")) {

@@ -274,15 +274,14 @@ aside#northstar-arcade-hud > div.nshud-brand {
 <link rel="stylesheet" href="/static/games/nsp_aaa_cabinet_shell.css">
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/snake-dimension.webp" data-nsp-title="Snake Dimension" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="true"></script>
 <style id="run-control-style">
-#run-controls{position:fixed;top:8px;left:8px;right:auto;z-index:250;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 16px);font:700 11px Georgia,serif;color:#ffe4a1}
+#run-controls{position:static;margin:8px auto;z-index:250;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:calc(100vw - 16px);font:700 11px Georgia,serif;color:#ffe4a1}
 #run-controls button{font:inherit;min-width:44px;min-height:44px;color:#fff4d5;background:none;border:8px solid transparent;border-image:url('/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp') 44 66 fill / 8px 12px stretch;cursor:pointer;padding:2px 7px;touch-action:manipulation}
 #run-controls button:focus-visible{outline:2px solid #72edff;outline-offset:2px}
-#run-best{align-self:center;text-shadow:0 1px 3px #000}
-@media(max-width:620px){#run-controls{top:auto;bottom:max(4px,env(safe-area-inset-bottom));left:4px;right:4px;justify-content:center}body{padding-bottom:62px!important}#run-controls button{padding:2px 4px}}
+#run-hint{font:600 11px Georgia,serif;color:#cfe;flex:1 1 100%;text-align:center}#run-best{align-self:center;text-shadow:0 1px 3px #000}
+@media(max-width:620px){#run-controls button{padding:2px 4px}}
 </style>
 </head>
 <body>
-<nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><span id="run-best" aria-live="polite"></span></nav>
 <div id="title">Snake Dimension</div>
 <div id="hud">
   <div class="chip"><div class="lbl">Score</div><div class="num" id="score">0</div></div>
@@ -291,6 +290,8 @@ aside#northstar-arcade-hud > div.nshud-brand {
   <div class="chip cyan"><div class="lbl">Chrono-Warp</div><div class="num" id="energy">100%</div></div>
 </div>
 <canvas id="c" aria-label="SNAKE DIMENSION Game Canvas"></canvas>
+<nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false" hidden>Pause · P</button><button id="run-retry" type="button">Restart</button><span id="run-best" aria-live="polite" hidden></span><button type="button" data-hold="ArrowLeft">&larr;</button><button type="button" data-hold="ArrowUp">&uarr;</button><button type="button" data-hold="ArrowDown">&darr;</button><button type="button" data-hold="ArrowRight">&rarr;</button><button type="button" data-hold="Space" data-key=" ">Warp</button><span id="run-hint">Swipe the board or use the arrows</span></nav>
+
 <div id="info"><b>D-Pad / Left Stick</b> steer &nbsp;&middot;&nbsp; <b>[A] / Space</b> warp / retry &nbsp;&middot;&nbsp; <b>[X] / RT</b> hyper-boost &nbsp;&middot;&nbsp; <b>[B] / LT</b> chrono-brake</div>
 <div id="ctrlBadge">[KEY] KEYBOARD ACTIVE &bull; ARROWS / WASD</div>
 
@@ -452,7 +453,7 @@ let COLS, ROWS, CW, CH;
 
 function resize() {
   if(snake){bakeScene();return;} // Resizing the viewport must not resize a live logical board.
-  const s = Math.min(window.innerWidth - 40, window.innerHeight - 150);
+  const s = Math.min(window.innerWidth - 40, window.innerHeight - 215);
   COLS = Math.floor(s / GRID);
   ROWS = Math.floor(s / GRID);
   if (COLS < 20) COLS = 20;
@@ -467,13 +468,14 @@ function resize() {
 let runPaused=false,runBest=0;
 try{runBest=Number(localStorage.getItem('snakeDimension_best'))||0;}catch(_){}
 const runPause=document.getElementById('run-pause');
-function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('snakeDimension_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
+function saveRunBest(value){try{if(window.NorthStarHUD&&value>0)NorthStarHUD.saveHighScore(undefined,value);}catch(_){}if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('snakeDimension_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
 function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(AudioEngine.ctx){if(runPaused)AudioEngine.ctx.suspend();else AudioEngine.ctx.resume();}}
 runPause.addEventListener('click',()=>setRunPaused(!runPaused));
-document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
+if(window.NorthStarHUD){NorthStarHUD.onPause(()=>setRunPaused(true));NorthStarHUD.onResume(()=>setRunPaused(false));}else document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunPaused(true);});
-window.addEventListener('blur',()=>setRunPaused(true));
+window.addEventListener('blur',()=>{if(window.NorthStarHUD&&NorthStarHUD.pause)NorthStarHUD.pause();else setRunPaused(true);});
 saveRunBest(0);
+for(const b of document.querySelectorAll('#run-controls [data-hold]')){const c=b.dataset.hold,k=b.dataset.key||c;const f=t=>document.dispatchEvent(new KeyboardEvent(t,{code:c,key:k,bubbles:true,cancelable:true}));b.style.touchAction='none';b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}f('keydown')});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>f('keyup'));}
 
 let snake, dir, nextDir, food, portals, score, level, gameOver, baseSpeed, tick, phase, portalCount;
 document.getElementById('run-retry').onclick=()=>{setRunPaused(false);init();};

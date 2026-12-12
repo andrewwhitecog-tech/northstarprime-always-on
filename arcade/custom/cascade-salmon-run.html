@@ -259,7 +259,7 @@
     /* Virtual Joystick Container */
     #virtual-stick-zone {
       position: absolute;
-      bottom: 20px;
+      bottom: calc(80px + env(safe-area-inset-bottom)); /* clear of the HUD bar */
       left: 20px;
       width: 140px;
       height: 140px;
@@ -286,7 +286,7 @@
     /* Virtual Action Buttons */
     #virtual-actions {
       position: absolute;
-      bottom: 25px;
+      bottom: calc(84px + env(safe-area-inset-bottom));
       right: 20px;
       display: flex;
       gap: 16px;
@@ -549,51 +549,65 @@
     (function () {
       'use strict';
 
-      // --- Audio Engine (100% Procedural WebAudio) ---
+      // --- Audio Engine: our own recordings (static/games/hq/cascade-salmon-run/AUDIO_SOURCES.md) ---
       let audioCtx = null;
-      let riverNoiseNode = null;
       let riverGain = null;
-      let riverFilter = null;
+      // Full addresses on purpose: the publishing step moves these files and only rewrites complete file names.
+      const SOUND_URLS = {
+        river_loop: '/static/games/hq/cascade-salmon-run/river_loop.mp3',
+        splash_1: '/static/games/hq/cascade-salmon-run/splash_1.mp3',
+        splash_2: '/static/games/hq/cascade-salmon-run/splash_2.mp3',
+        leap: '/static/games/hq/cascade-salmon-run/leap.mp3',
+        bear_1: '/static/games/hq/cascade-salmon-run/bear_1.mp3',
+        bear_2: '/static/games/hq/cascade-salmon-run/bear_2.mp3',
+        eagle_1: '/static/games/hq/cascade-salmon-run/eagle_1.mp3',
+        eagle_2: '/static/games/hq/cascade-salmon-run/eagle_2.mp3',
+        collect: '/static/games/hq/cascade-salmon-run/collect.mp3',
+        beaver: '/static/games/hq/cascade-salmon-run/beaver.mp3',
+        victory: '/static/games/hq/cascade-salmon-run/victory.mp3'
+      };
+      // Takes for each event and how loud each sits against the river.
+      const SOUNDS = {
+        splash: { files: ['splash_1', 'splash_2'], gain: 0.5 },
+        leap: { files: ['leap'], gain: 0.6 },
+        bear: { files: ['bear_1', 'bear_2'], gain: 0.85 },
+        eagle: { files: ['eagle_1', 'eagle_2'], gain: 0.6 },
+        collect: { files: ['collect'], gain: 0.6 },
+        beaver: { files: ['beaver'], gain: 0.8 },
+        victory: { files: ['victory'], gain: 0.7 }
+      };
+      const RIVER_LEVEL = 0.55;
+      const buffers = {}, takeAt = {}, lastAt = {};
+
+      // The HUD's own output carries volume and pause, so nothing here multiplies by the volume again.
+      function soundOut() { return (window.NorthStarHUD && NorthStarHUD.attachAudioContext(audioCtx)) || audioCtx.destination; }
+
+      async function loadSound(name) {
+        const r = await fetch(SOUND_URLS[name]);
+        if (!r.ok) throw new Error(name + ' ' + r.status);
+        buffers[name] = await audioCtx.decodeAudioData(await r.arrayBuffer());
+      }
 
       function initAudio() {
         if (audioCtx) return;
         try {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new AudioContext();
-          if (window.NorthStarHUD) NorthStarHUD.attachAudioContext(audioCtx);
-
-          // Continuous River Current Soundscape
-          const bufferSize = audioCtx.sampleRate * 2;
-          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-          const output = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            output[i] = Math.random() * 2 - 1; // White noise
-          }
-
-          const whiteNoise = audioCtx.createBufferSource();
-          whiteNoise.buffer = noiseBuffer;
-          whiteNoise.loop = true;
-
-          riverFilter = audioCtx.createBiquadFilter();
-          riverFilter.type = 'lowpass';
-          riverFilter.frequency.setValueAtTime(380, audioCtx.currentTime);
-
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           riverGain = audioCtx.createGain();
-          riverGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-
-          whiteNoise.connect(riverFilter);
-          riverFilter.connect(riverGain);
-
-          const masterGain = (window.NorthStarHUD && NorthStarHUD.attachAudioContext(audioCtx)) || audioCtx.destination;
-          riverGain.connect(masterGain);
-
-          whiteNoise.start(0);
-          riverNoiseNode = whiteNoise;
-
-          // Smoothly ramp ambient current volume
-          riverGain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 1.2);
+          riverGain.gain.value = 0;
+          riverGain.connect(soundOut());
+          loadSound('river_loop').then(() => {
+            const river = audioCtx.createBufferSource();
+            river.buffer = buffers.river_loop;
+            river.loop = true;
+            river.loopStart = 0.1;
+            river.loopEnd = 7.0;
+            river.connect(riverGain);
+            river.start(0, 0.1);
+            riverGain.gain.setTargetAtTime(RIVER_LEVEL, audioCtx.currentTime, 0.4);
+          }).catch(e => console.warn('[Audio] river:', e.message));
+          Object.keys(SOUNDS).forEach(k => SOUNDS[k].files.forEach(f => loadSound(f).catch(e => console.warn('[Audio]', e.message))));
         } catch (e) {
-          console.warn('[Audio] WebAudio init error:', e);
+          console.warn('[Audio] init error:', e);
         }
       }
 
@@ -626,131 +640,19 @@
         } catch (e) {}
         if (!audioCtx) return;
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const master = (window.NorthStarHUD && NorthStarHUD.attachAudioContext(audioCtx)) || audioCtx.destination;
-        const now = audioCtx.currentTime;
-        const vol = window.NorthStarHUD ? NorthStarHUD.getVolume() : 0.8;
-        if (vol <= 0.001) return;
-
-        try {
-          if (type === 'splash') {
-            // Crisp water entry / leap splash
-            const b = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.18, audioCtx.sampleRate);
-            const d = b.getChannelData(0);
-            for (let i = 0; i < d.length; i++) {
-              d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.35));
-            }
-            const src = audioCtx.createBufferSource();
-            src.buffer = b;
-            const ftr = audioCtx.createBiquadFilter();
-            ftr.type = 'bandpass';
-            ftr.frequency.setValueAtTime(800, now);
-            ftr.frequency.exponentialRampToValueAtTime(200, now + 0.18);
-            const g = audioCtx.createGain();
-            g.gain.setValueAtTime(0.35 * vol, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-            src.connect(ftr); ftr.connect(g); g.connect(master);
-            src.start(now);
-          } else if (type === 'leap') {
-            // Aerodynamic water rupture
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(240, now);
-            osc.frequency.exponentialRampToValueAtTime(780, now + 0.18);
-            g.gain.setValueAtTime(0.25 * vol, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-            osc.connect(g); g.connect(master);
-            osc.start(now); osc.stop(now + 0.23);
-          } else if (type === 'eagle') {
-            // Piercing bald eagle FM screech
-            const carrier = audioCtx.createOscillator();
-            const mod = audioCtx.createOscillator();
-            const modGain = audioCtx.createGain();
-            const g = audioCtx.createGain();
-
-            carrier.type = 'sawtooth';
-            carrier.frequency.setValueAtTime(1600, now);
-            carrier.frequency.exponentialRampToValueAtTime(850, now + 0.45);
-
-            mod.type = 'sine';
-            mod.frequency.setValueAtTime(65, now);
-            modGain.gain.setValueAtTime(500, now);
-            mod.connect(modGain);
-            modGain.connect(carrier.frequency);
-
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime(0.3 * vol, now + 0.05);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-
-            carrier.connect(g); g.connect(master);
-            carrier.start(now); mod.start(now);
-            carrier.stop(now + 0.5); mod.stop(now + 0.5);
-          } else if (type === 'bear') {
-            // Grizzly claw swipe: deep sub-thump + fierce water roar
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(95, now);
-            osc.frequency.exponentialRampToValueAtTime(32, now + 0.3);
-            g.gain.setValueAtTime(0.48 * vol, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-            osc.connect(g); g.connect(master);
-            osc.start(now); osc.stop(now + 0.33);
-
-            // Water spray burst noise
-            const b = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.25, audioCtx.sampleRate);
-            const d = b.getChannelData(0);
-            for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-            const src = audioCtx.createBufferSource();
-            src.buffer = b;
-            const ftr = audioCtx.createBiquadFilter();
-            ftr.type = 'lowpass';
-            ftr.frequency.setValueAtTime(600, now);
-            const ng = audioCtx.createGain();
-            ng.gain.setValueAtTime(0.35 * vol, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-            src.connect(ftr); ftr.connect(ng); ng.connect(master);
-            src.start(now);
-          } else if (type === 'collect') {
-            // Sparkling water chime (E5 -> G#5 -> B5 -> E6)
-            [659.25, 830.61, 987.77, 1318.51].forEach((freq, idx) => {
-              const osc = audioCtx.createOscillator();
-              const g = audioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(freq, now + idx * 0.05);
-              g.gain.setValueAtTime(0.18 * vol, now + idx * 0.05);
-              g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.22);
-              osc.connect(g); g.connect(master);
-              osc.start(now + idx * 0.05);
-              osc.stop(now + idx * 0.05 + 0.24);
-            });
-          } else if (type === 'beaver') {
-            // Timber sanctuary peaceful resonant chord
-            [392, 523.25, 659.25].forEach((freq) => {
-              const osc = audioCtx.createOscillator();
-              const g = audioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(freq, now);
-              g.gain.setValueAtTime(0.15 * vol, now);
-              g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-              osc.connect(g); g.connect(master);
-              osc.start(now); osc.stop(now + 0.9);
-            });
-          } else if (type === 'victory') {
-            // Majestic Pacific Northwest Fanfare
-            [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
-              const osc = audioCtx.createOscillator();
-              const g = audioCtx.createGain();
-              osc.type = 'triangle';
-              osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-              g.gain.setValueAtTime(0.24 * vol, now + idx * 0.09);
-              g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + (idx === 4 ? 1.2 : 0.35));
-              osc.connect(g); g.connect(master);
-              osc.start(now + idx * 0.09);
-              osc.stop(now + idx * 0.09 + (idx === 4 ? 1.3 : 0.4));
-            });
-          }
-        } catch (e) {}
+        const now = audioCtx.currentTime, sound = SOUNDS[type];
+        // The same event twice within 70 ms is one sound, not two on top of each other.
+        if (!sound || now - (lastAt[type] || -1) < 0.07) return;
+        const take = takeAt[type] = ((takeAt[type] ?? -1) + 1) % sound.files.length;
+        const buffer = buffers[sound.files[take]];
+        if (!buffer) return;
+        lastAt[type] = now;
+        const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+        src.buffer = buffer;
+        src.playbackRate.value = type === 'collect' || type === 'victory' ? 1 : 0.95 + Math.random() * 0.1;
+        g.gain.value = sound.gain;
+        src.connect(g); g.connect(soundOut());
+        src.start(now);
       }
 
       // --- Canvas & Rendering Setup ---
@@ -2080,24 +1982,8 @@
         NorthStarHUD.init({
           gameId: 'cascade_salmon_run',
           gameTitle: 'Cascade Salmon Run',
-          onPause: () => {
-            if (riverGain && audioCtx) {
-              riverGain.gain.setValueAtTime(0.00001, audioCtx.currentTime);
-            }
-          },
-          onResume: () => {
-            if (riverGain && audioCtx) {
-              const vol = NorthStarHUD.getVolume();
-              riverGain.gain.setValueAtTime(0.08 * vol, audioCtx.currentTime);
-            }
-          },
           onRestart: () => {
             startRound();
-          },
-          onVolume: (val) => {
-            if (riverGain && audioCtx) {
-              riverGain.gain.setValueAtTime(0.08 * val, audioCtx.currentTime);
-            }
           }
         });
       }

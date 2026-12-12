@@ -309,7 +309,9 @@ def rewrite_release_media_refs(raw: str, relative: Path, selected: set[str], com
             not is_first_party
             and "/" in path and bool(path.strip("/.")) and resolved != "."
             and not Path(path).suffix
-            and raw[match.end() + 1:].lstrip().startswith("+")
+            # A prefix is added to ('audio/' + name) or handed to the sound player as its folder (base: 'audio/').
+            and (raw[match.end() + 1:].lstrip().startswith("+")
+                 or re.search(r"\bbase\s*:\s*$", raw[max(0, match.start() - 16):match.start()]))
             and any(item.startswith(resolved) for item in selected)
         )
         if resolved in selected or dynamic_prefix:

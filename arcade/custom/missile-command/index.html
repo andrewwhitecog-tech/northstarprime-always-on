@@ -122,7 +122,8 @@ canvas#c, canvas {
 <body>
 <nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><span id="run-best" aria-live="polite"></span></nav>
 <canvas id="c" aria-label="Aegis Horizon — NorthStar Arcade Game Canvas"></canvas>
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 
 // Run controls: score storage is optional; a denied storage permission cannot stop play.
@@ -130,7 +131,7 @@ let runPaused=false,runBest=0;
 try{runBest=Number(localStorage.getItem('missileCmd_hi'))||0;}catch(_){}
 const runPause=document.getElementById('run-pause');
 function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('missileCmd_hi',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
-function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(runPaused)musicStop();else if(state===STATE.PLAY)musicStart();}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));AB.sync();}
 runPause.addEventListener('click',()=>setRunPaused(!runPaused));
 // Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
 document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
@@ -274,28 +275,29 @@ function hudPanel(x,y,w,h,stroke){
 function setSpacing(px){try{ctx.letterSpacing=px+'px';}catch(e){}}
 // ===== end VFX toolkit =====
 
-// --- Chiptune audio (guarded; game runs fine if chiptune.js fails to load) ---
-const SND_LAST={};
-function SND(n){
-  try{
-    if(!window.Chiptune)return;
-    const now=performance.now();
-    if(SND_LAST[n]&&now-SND_LAST[n]<70)return;
-    SND_LAST[n]=now;
-    Chiptune.SFX[n]();
-  }catch(e){}
-}
-let music=null;
-function musicStart(){
-  try{
-    if(window.Chiptune&&!music)music=Chiptune.Music({
-      bpm:96,vol:0.4,melType:'square',
-      mel:[45,null,48,null,52,null,48,null,45,null,53,null,52,null,48,null],
-      bass:[33,33,33,36,31,31,31,36]
-    });
-  }catch(e){}
-}
-function musicStop(){try{if(music){music.stop();music=null;}}catch(e){}}
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+const AUDIO = HQAudio({
+    base: '/arcade/custom/missile-command/audio/',
+    muteKey: 'nsp_missile_command_muted',
+    master: 0.8,
+    music: 'music',
+    musicVol: 0.35,
+    tracks: ['music'],
+    files: {'interceptor_launch': ['interceptor_launch_1', 'interceptor_launch_2', 'interceptor_launch_3', 'interceptor_launch_4'], 'warhead_ground_impact': ['warhead_ground_impact_1', 'warhead_ground_impact_2', 'warhead_ground_impact_3', 'warhead_ground_impact_4'], 'city_destroyed': ['city_destroyed'], 'interceptor_detonation': ['interceptor_detonation_1', 'interceptor_detonation_2', 'interceptor_detonation_3', 'interceptor_detonation_4'], 'warhead_intercepted': ['warhead_intercepted_1', 'warhead_intercepted_2', 'warhead_intercepted_3', 'warhead_intercepted_4'], 'city_rebuilt': ['city_rebuilt'], 'all_cities_lost': ['all_cities_lost'], 'round_cleared': ['round_cleared'], 'warhead_inbound': ['warhead_inbound_1', 'warhead_inbound_2', 'warhead_inbound_3', 'warhead_inbound_4'], 'warhead_mirv_split': ['warhead_mirv_split'], 'dry_fire': ['dry_fire'], 'battery_dry': ['battery_dry'], 'wave_alert': ['wave_alert'], 'menu_start': ['menu_start'], 'last_city_warning': ['last_city_warning'], 'new_high_score': ['new_high_score'], 'night_city_bed': ['night_city_bed'], 'fallout_wind_bed': ['fallout_wind_bed']},
+    loops: {'night_city_bed': true, 'fallout_wind_bed': true},
+    vol: {'interceptor_launch': 0.5, 'warhead_ground_impact': 0.5, 'city_destroyed': 0.65, 'interceptor_detonation': 0.5, 'warhead_intercepted': 0.5, 'city_rebuilt': 0.8, 'all_cities_lost': 0.8, 'round_cleared': 0.65, 'warhead_inbound': 0.5, 'warhead_mirv_split': 0.65, 'dry_fire': 0.65, 'battery_dry': 0.65, 'wave_alert': 0.65, 'menu_start': 0.8, 'last_city_warning': 0.8, 'new_high_score': 0.8, 'night_city_bed': 0.3, 'fallout_wind_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => runPaused });
+const CUE={shoot:'interceptor_launch',explode:'warhead_ground_impact',hurt:'city_destroyed',hit:'interceptor_detonation',
+  pop:'warhead_intercepted',oneUp:'city_rebuilt',death:'all_cities_lost',gate:'round_cleared'};
+function SND(n){try{if(CUE[n])AUDIO.play(CUE[n],{limit:70});}catch(e){}}
+// A new game plays the track from the top over the night-city bed; game over stops it and swaps the bed for the fallout wind.
+function musicStart(){try{AUDIO.setMusic('music');AUDIO.rewindMusic();AUDIO.music(true);AUDIO.loop('fallout_wind_bed',0);AUDIO.loop('night_city_bed',1);}catch(e){}}
+function musicStop(){try{AUDIO.stopMusic();AUDIO.loop('night_city_bed',0);AUDIO.loop('fallout_wind_bed',1);}catch(e){}}
+// The air-raid siren for a new wave, a moment after the round's own sound.
+function waveAlert(ms){setTimeout(()=>{if(state===STATE.PLAY&&!runPaused)AUDIO.play('wave_alert');},ms);}
+function lastCityCheck(){if(cities.filter(c=>c.alive).length===1){try{AUDIO.play('last_city_warning');}catch(e){}}}
+addEventListener('keydown',e=>{const a=document.activeElement,typing=!!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));if((e.key==='m'||e.key==='M')&&!e.repeat&&!typing){try{AUDIO.toggle();}catch(err){}}});
 
 const STATE={MENU:0,PLAY:1,DEAD:2,ROUND_END:3};
 let state=STATE.MENU,frameCount=0;
@@ -372,14 +374,12 @@ function drawCausticField(){
 mouseX=W/2;mouseY=H/2;
 canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouseX=(e.clientX-r.left)*W/r.width;mouseY=(e.clientY-r.top)*H/r.height;});
 canvas.addEventListener('click',e=>{
-  try{if(window.Chiptune)Chiptune.resume();}catch(err){}
   if(state===STATE.PLAY)fireCounter();
   else if(state===STATE.MENU){init();state=STATE.PLAY;}
   else if(state===STATE.DEAD){init();state=STATE.PLAY;}
 });
 canvas.addEventListener('touchstart',e=>{
   e.preventDefault();
-  try{if(window.Chiptune)Chiptune.resume();}catch(err){}
   const t=e.touches[0];const r=canvas.getBoundingClientRect();
   mouseX=(t.clientX-r.left)*W/r.width;mouseY=(t.clientY-r.top)*H/r.height;
   if(state===STATE.PLAY)fireCounter();
@@ -398,7 +398,6 @@ document.addEventListener('keydown',e=>{
   if(runPaused)return;
   aimKeys[e.code]=true;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
-  try{if(window.Chiptune)Chiptune.resume();}catch(err){}
   if(e.code==='Space'){
     e.preventDefault();
     if(state===STATE.MENU){init();state=STATE.PLAY;}
@@ -411,6 +410,7 @@ function init(){
   score=0;level=1;bonusCityScore=0;
   initRound();
   musicStart();
+  try{AUDIO.play('menu_start');}catch(e){}waveAlert(900);
 }
 
 function initRound(){
@@ -464,8 +464,9 @@ function fireCounter(){
     const d=Math.hypot(mouseX-b.x,mouseY-(H-40));
     if(d<bestDist){bestDist=d;best=b;}
   }
-  if(!best)return;
+  if(!best){try{AUDIO.play('dry_fire',{limit:150});}catch(e){}return;}
   best.ammo--;
+  if(best.ammo===0){try{AUDIO.play('battery_dry');}catch(e){}}
 
   const tx=mouseX,ty=Math.min(mouseY,H-80);
   const dist=Math.hypot(tx-best.x,ty-(H-40));
@@ -508,7 +509,7 @@ function update(){
   for(let m of incomingMissiles){
     if(!m.alive)continue;
     if(!m.active){
-      if(roundTimer>=m.delay)m.active=true;
+      if(roundTimer>=m.delay){m.active=true;try{AUDIO.play('warhead_inbound',{limit:250});}catch(e){}}
       continue;
     }
     m.progress+=m.speed*0.003;
@@ -518,7 +519,7 @@ function update(){
 
     // Split
     if(m.willSplit&&!m.splitDone&&m.progress>=m.splitAt){
-      m.splitDone=true;
+      m.splitDone=true;try{AUDIO.play('warhead_mirv_split',{limit:70});}catch(e){}
       for(let s=0;s<2;s++){
         const targets=[...cities.filter(c=>c.alive).map(c=>c.x)];
         const ntx=targets.length?targets[Math.floor(Math.random()*targets.length)]:W/2;
@@ -539,7 +540,7 @@ function update(){
       SND('explode');
       // Check city/battery destruction
       for(let c of cities){
-        if(c.alive&&Math.abs(c.x-m.tx)<35){c.alive=false;vfxShake(7);vfxFlash(0.3,'255,45,85');SND('hurt');}
+        if(c.alive&&Math.abs(c.x-m.tx)<35){c.alive=false;vfxShake(7);vfxFlash(0.3,'255,45,85');SND('hurt');lastCityCheck();}
       }
     }
   }
@@ -608,13 +609,15 @@ function update(){
       musicStop();
       vfxShake(10);vfxFlash(0.4,'255,45,85');
       SND('death');
-      saveRunBest(score);highScore=runBest;
+      const _prevBest=runBest;saveRunBest(score);highScore=runBest;
+      if(score>_prevBest)setTimeout(()=>{if(state===STATE.DEAD&&!runPaused)AUDIO.play('new_high_score');},2500);
       return;
     }
 
     level++;
     initRound();
     SND('gate');
+    waveAlert(1500);
   }
 }
 
@@ -971,8 +974,5 @@ function loop(ts=0){const elapsed=Math.min(100,Math.max(0,ts-simulationTime));si
 loop();
 </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/northstar-chrono-defender/">CHRONO DEFENDER</a><a class="nsp-rel-plaque" href="/arcade/custom/pac-dharma/">MAZE OF THE LOOM</a><a class="nsp-rel-plaque" href="/arcade/custom/paperclip-resistance/">PAPERCLIP RESISTANCE</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
-</script>
 </body>
 </html>

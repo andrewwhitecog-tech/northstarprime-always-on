@@ -205,6 +205,8 @@ button:hover,button:focus{background:rgba(114,237,255,.22);outline:2px solid rgb
     </div>
   </div>
 </div>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 "use strict";
 
@@ -272,60 +274,42 @@ function pollGamepad() {
   priorPadStart = btnStart;
 }
 
-// --- Web Audio Procedural Sound Engine ---
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+// They were recorded for the cabinet's first pong version; the newer parry, tether and EMP moves borrow the nearest cues.
+const AUDIO = HQAudio({
+    base: '/arcade/custom/void-pong/audio/',
+    muteKey: 'nsp_void_pong_muted',
+    master: 0.8,
+    music: 'h_ea68d4b2fb',
+    musicVol: 0.35,
+    tracks: ['h_ea68d4b2fb'],
+    paths: {'h_ea68d4b2fb': '/static/games/hq/shared/'},
+    files: {'paddle_hit': ['paddle_hit_1', 'paddle_hit_2', 'paddle_hit_3', 'paddle_hit_4'], 'wall_bounce': ['wall_bounce_1', 'wall_bounce_2', 'wall_bounce_3'], 'point_scored': ['point_scored_1', 'point_scored_2', 'point_scored_3', 'point_scored_4'], 'match_win': ['match_win'], 'match_restart': ['match_restart'], 'serve': ['serve'], 'speed_max': ['speed_max'], 'match_point': ['match_point'], 'arena_bed': ['arena_bed']},
+    loops: {'arena_bed': true},
+    vol: {'paddle_hit': 0.65, 'wall_bounce': 0.65, 'point_scored': 0.65, 'match_win': 0.8, 'match_restart': 0.8, 'serve': 0.65, 'speed_max': 0.65, 'match_point': 0.8, 'arena_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => false });   // the HUD pause menu is this cabinet's only pause
+function HQ(k,o){try{AUDIO.play(k,Object.assign({limit:70},o));}catch(e){}}
 const AudioEngine = {
-  ctx: null,
-  init() {
-    if (this.ctx) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    } catch(e){}
-  },
-  resume() {
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  },
-  playTone(freq, duration, type='sine', gainVal=0.15, slideTo=null) {
-    if (!this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(10, slideTo), this.ctx.currentTime + duration);
-      g.gain.setValueAtTime(gainVal, this.ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-      osc.connect(g);
-      g.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + duration);
-    } catch(e){}
-  },
+  started: false,
+  init() { try{ AUDIO.unlock(); }catch(e){} },
+  resume() {},
+  musicStart() { this.started = true; try{ AUDIO.setMusic('h_ea68d4b2fb'); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop('arena_bed', 0.5); }catch(e){} },
+  musicStop() { this.started = false; try{ AUDIO.stopMusic(); AUDIO.loop('arena_bed', 0); }catch(e){} },
   bounce(phase) {
-    const base = phase === "Crown" ? 620 : (phase === "Oracle" ? 480 : 360);
-    this.playTone(base, 0.09, 'sine', 0.18, base * 1.5);
+    HQ('paddle_hit', {rate: phase === "Crown" ? 1.12 : (phase === "Oracle" ? 1.0 : 0.9)});
     rumble(0.18, 0.22, 50);
   },
-  riposte() {
-    this.playTone(110, 0.5, 'sawtooth', 0.35, 40); // sub bass
-    this.playTone(1400, 0.35, 'sine', 0.3, 2800);  // crystalline chime
-    rumble(0.65, 0.85, 200);
-  },
-  tether() {
-    this.playTone(420, 0.3, 'triangle', 0.2, 700);
-    rumble(0.3, 0.45, 120);
-  },
-  emp() {
-    this.playTone(85, 0.6, 'sawtooth', 0.4, 25);
-    this.playTone(900, 0.4, 'sine', 0.2, 120);
-    rumble(0.7, 0.9, 250);
-  },
+  parry() { HQ('paddle_hit', {rate: 1.3, vol: 0.8}); },
+  riposte() { HQ('speed_max'); rumble(0.65, 0.85, 200); },
+  tether() { HQ('serve'); rumble(0.3, 0.45, 120); },
+  emp() { HQ('match_point'); rumble(0.7, 0.9, 250); },
   scoreTone(side) {
-    const f = side === "left" ? 880 : 330;
-    this.playTone(f, 0.45, 'sine', 0.25, f * 1.5);
+    HQ('point_scored');
     rumble(side === "left" ? 0.35 : 0.75, side === "left" ? 0.5 : 0.95, side === "left" ? 150 : 280);
   }
 };
+addEventListener("keydown",e=>{ if((e.key==="m"||e.key==="M")&&!e.repeat){ try{AUDIO.toggle();}catch(err){} } });
 
 const canvas=document.querySelector("#arena"),ctx=canvas.getContext("2d"),curtain=document.querySelector("#curtain"),begin=document.querySelector("#begin");
 const ui={
@@ -444,7 +428,7 @@ function serve(direction=Math.random()<.5?-1:1){
 }
 
 function start(){
-  AudioEngine.init();AudioEngine.resume();
+  AudioEngine.init();AudioEngine.resume();AudioEngine.musicStart();HQ('match_restart');
   score={left:0,right:0};
   mode="play";
   curtain.classList.add("hidden");
@@ -461,6 +445,7 @@ function finish(winner){
   ui.copy.textContent=ivory?"The Advocate holds the mirror without becoming it. The chamber archives your seven living verdicts.":"The Rebuttal rewrites the chamber. Re-enter, listen to the Seed, and answer its changing cadence.";
   begin.textContent="Reweave the Argument";
   curtain.classList.remove("hidden");
+  AudioEngine.musicStop();HQ('match_win');
 }
 
 function syncUI(){
@@ -502,7 +487,7 @@ function triggerParry() {
   if (combatVerbs.parryCooldown > 0) return false;
   combatVerbs.parryActiveTimer = combatVerbs.parryDuration;
   combatVerbs.parryCooldown = combatVerbs.parryCooldownMax;
-  AudioEngine.playTone(420, 0.1, 'sine', 0.2, 850);
+  AudioEngine.parry();
   burst(W*0.075, left.y, 45, 12);
   return true;
 }

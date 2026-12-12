@@ -55,7 +55,7 @@ def inspect(source: str, manifest: dict, root: Path, html_path: Path) -> dict[st
         return (path / "index.html").is_file() if route.endswith("/") else path.is_file()
     metadata = {t.get("src"): t for t in tracks}
     return {
-        "title": "Interdimensional Radio" in source,
+        "title": "<title>IDR Radio — Listen free | NorthStar Prime</title>" in source,
         "canonical": any(a.get("rel") == "canonical" and a.get("href") == "https://northstarprime.net/idr/" for a in page.tags("link")),
         "player_contract": any(a.get("name") == "nsp-static-shell" and a.get("content") == "idr-v3-single-player" for a in page.tags("meta")) and manifest.get("player_contract") == "idr-v3-single-player",
         "one_audio_owner": len(audios) == 1 and audios[0].get("id") == "idr-station-audio",

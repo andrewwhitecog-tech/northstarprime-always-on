@@ -26,3 +26,10 @@ def test_pictures_exist_and_shelf_retires_after_the_holidays():
     for _, _, body in ROWS:
         assert (root / re.search(r'src="/([^"]+)"', body)[1]).is_file()
     assert "new Date(2026,11,27)" in SHELF and ".hidden=true" in SHELF
+
+
+def test_home_and_holidays_lead_to_the_shelf():
+    root = Path(__file__).resolve().parents[1]
+    for page in ("index.html", "holidays/index.html"):
+        html = (root / page).read_text(encoding="utf-8")
+        assert html.count('id="gift-shelf-link" href="/store/#store-gift-shelf"') == 1, page

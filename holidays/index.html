@@ -4254,15 +4254,21 @@ function filterBrand(brand, btn) {
 
   let activeFilter = 'all';
 
+  function holidaySearchText(text) {
+    return text.toLowerCase().replace(/[-\u2010-\u2015]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
   function applyHolidayFilter() {
-    const q = (searchEl && searchEl.value ? searchEl.value : '').trim().toLowerCase();
+    const q = holidaySearchText(searchEl ? searchEl.value : '');
+    const terms = q.split(' ').filter(Boolean);
     let shown = 0;
 
     cards.forEach((card) => {
       const cats = (card.getAttribute('data-hcat') || '').toLowerCase().split(/\s+/).filter(Boolean);
-      const hay = (card.textContent || '').toLowerCase();
+      const hay = holidaySearchText(card.textContent || '');
       const catOk = activeFilter === 'all' || cats.includes(activeFilter);
-      const qOk = !q || hay.includes(q);
+      // Keep short EP searches from matching words such as "Deeps".
+      const qOk = terms.every((term) => term === 'ep' ? /\bep\b/.test(hay) : hay.includes(term));
       const visible = catOk && qOk;
       card.hidden = !visible;
       if (visible) shown++;

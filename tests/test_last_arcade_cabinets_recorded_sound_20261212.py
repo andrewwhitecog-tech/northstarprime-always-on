@@ -135,6 +135,16 @@ def test_start_screen_sits_above_the_arcade_hud():
     assert attract > bar
 
 
+def test_start_screen_title_art_is_sized_by_height_too():
+    """Width-only sizing cut the top off the painted titles on laptop windows and sideways phones."""
+    shell = (ROOT / "static" / "games" / "nsp_aaa_cabinet_shell.css").read_text(encoding="utf-8")
+    art = re.search(r"\.nsp-aaa-attract-art \{([^}]*)\}", shell).group(1)
+    width = re.search(r"\n\s*width: ([^;]+);", art).group(1)
+    assert "aspect-ratio: 16 / 9" in art and "vh" in width
+    image = re.search(r"\.nsp-aaa-attract-art img \{([^}]*)\}", shell).group(1)
+    assert "object-fit: contain" in image
+
+
 def test_container_yard_has_a_start_button_by_the_board_on_phones():
     html = (Path(__file__).resolve().parents[1] / "arcade/custom/container-yard/index.html").read_text(encoding="utf-8")
     assert html.index('id="viewport"') < html.index('id="startPhone"') < html.index('id="touch"')

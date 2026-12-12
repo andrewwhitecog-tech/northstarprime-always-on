@@ -23,6 +23,8 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#05030a;color:var(--paper);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
   #wrap{position:relative;width:100vw;height:100vh}
+  #touchpad{display:none}
+  @media (pointer:coarse){body{display:flex;flex-direction:column}#wrap{height:auto;flex:1 1 auto;min-height:0}#touchpad{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px;background:#0a0714;border-top:1px solid var(--line);touch-action:none;user-select:none}#touchpad button{min-width:48px;min-height:48px;font:700 14px 'Segoe UI',system-ui,sans-serif;color:#f3ecd8;background:#1a1330;border:1px solid var(--line);border-radius:10px;touch-action:none}#touchpad button.on{background:#3b2a66}#touchpad .sp{flex:1 0 100%;height:0}}
   canvas{display:block;width:100%;height:100%;cursor:none;image-rendering:auto}
   #hud{position:absolute;inset:0;pointer-events:none;z-index:5}
   .h{position:absolute;font-weight:800;letter-spacing:2px;text-shadow:0 2px 8px #000;text-transform:uppercase;
@@ -248,7 +250,12 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="600" aria-label="VORATH ARENA // Neon Plasma FPS Game Canvas"></canvas>
-  <script src="/static/games/juice.js"></script>
+  <div id="touchpad" aria-label="Touch controls">
+  <button type="button" data-k="turnl">&#8630; Turn</button><button type="button" data-k="w">&uarr;</button><button type="button" data-k="turnr">Turn &#8631;</button><button type="button" data-k="shift">Dash</button><button type="button" data-k="fire">Fire</button><button type="button" id="tp-gun">Gun</button>
+  <span class="sp"></span>
+  <button type="button" data-k="a">&larr;</button><button type="button" data-k="s">&darr;</button><button type="button" data-k="d">&rarr;</button>
+</div>
+<script src="/static/games/juice.js"></script>
   <script src="/static/games/chiptune.js"></script>
   <svg id="reticle" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="#2fe6ff" stroke-width="1.5" opacity=".8"/><circle cx="11" cy="11" r="1.5" fill="#ff2d55"/></svg>
   <div id="hud">
@@ -387,6 +394,14 @@
   for (const k of ["1","2","3"]) {}
   addEventListener("keydown", e=>{ if(["1","2","3"].includes(e.key)){ S.wi=+e.key-1; updWeaponHud(); } });
 
+  // touch: held buttons feed the same key table; drag on the view turns
+  document.body.appendChild(document.getElementById('touchpad'));
+  for(const b of document.querySelectorAll('#touchpad [data-k]')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');aud();if(k==='fire')S.firing=true;else S.keys[k]=true;});
+    for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{b.classList.remove('on');if(k==='fire')S.firing=false;else S.keys[k]=false;});}
+  const tpg=document.getElementById('tp-gun');if(tpg)tpg.addEventListener('click',()=>{S.wi=(S.wi+1)%WEAPONS.length;updWeaponHud();});
+  let _dragX=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')_dragX=e.clientX;});
+  cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&_dragX!==null){S.pa+=(e.clientX-_dragX)*0.006;_dragX=e.clientX;}});
+  for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{_dragX=null;});
   function updWeaponHud(){ const w=WEAPONS[S.wi]; document.getElementById("hWeapon").innerHTML="<b>"+w.name+"</b>1 · 2 · 3 to swap"; }
 
   function begin(){
@@ -417,8 +432,10 @@
   document.getElementById("startBtn").addEventListener("click", begin);
 
   function end(){
+    let _best=0;try{_best=+localStorage.getItem('vorathArena_best')||0;if(S.score>_best){_best=S.score;localStorage.setItem('vorathArena_best',String(_best));}}catch(_e){}
+    S._best=_best;
     S.running=false; stopArenaMusic(); try{Chiptune&&Chiptune.SFX.death()}catch(e){} document.exitPointerLock && document.exitPointerLock();
-    document.getElementById("ovBody").innerHTML = "You fell in the arena at <b style='color:var(--gold)'>Wave "+S.wave+"</b> — score <b style='color:var(--gold)'>"+S.score.toLocaleString()+"</b>.<br>The tribunal remembers. Enter again.";
+    document.getElementById("ovBody").innerHTML = "You fell in the arena at <b style='color:var(--gold)'>Wave "+S.wave+"</b> — score <b style='color:var(--gold)'>"+S.score.toLocaleString()+"</b>.<br>The tribunal remembers. Best: <b style=\x27color:var(--gold)\x27>"+S._best.toLocaleString()+"</b>. Enter again.";
     document.getElementById("startBtn").textContent = "Re-enter the Arena";
     ovShow();
     if (window.Juice) Juice.flash("rgba(180,40,60,.25)", 500);
@@ -442,6 +459,7 @@
   function move(dt){
     if (S.stun>0) return;
     const spd = (0.0045 * dt) * (S.carrying?0.72:1);   // ~4.5 tiles/sec (dt is ms, capped 40)
+    if (S.keys.turnl) S.pa -= 0.0028*dt; if (S.keys.turnr) S.pa += 0.0028*dt;
     let mx=0,my=0;
     if (S.keys.w){ mx+=Math.cos(S.pa); my+=Math.sin(S.pa); }
     if (S.keys.s){ mx-=Math.cos(S.pa); my-=Math.sin(S.pa); }
@@ -514,6 +532,7 @@
 
   function update(dt){
     if (!S.running) return;
+    if (S.fadeIn>0) S.fadeIn=Math.max(0,S.fadeIn-dt/600);   // fade-in from black (was never counted down: the view stayed black)
     move(dt);
     if (S.mode==="griffball" && (S.firing||S.keys.f)) melee();
     if (S.meleeCd>0) S.meleeCd-=dt*0.1;

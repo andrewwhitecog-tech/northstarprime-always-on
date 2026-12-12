@@ -225,6 +225,8 @@
 </div>
 
 <script src="/static/games/juice.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 (() => {
   "use strict";
@@ -276,27 +278,25 @@
   const $ = id => document.getElementById(id);
   function showLayer(id) { ["intake", "quiz", "tribunal"].forEach(l => $(l).classList.toggle("hidden", l !== id)); }
 
-  // ---------- audio: clinician drone that degrades ----------
-  let actx = null, master = null, drone = null;
-  function ensureAudio() {
-    if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = 0.5; master.connect(actx.destination); }
-    if (actx.state === "suspended") actx.resume();
-  }
-  function startDrone() {
-    if (drone) return;
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = "sine"; o.frequency.value = 110; g.gain.value = 0.05;
-    o.connect(g); g.connect(master); o.start(); drone = { o, g };
-  }
-  function warpDrone() { // detune + add a shimmer per dose
-    if (!drone) return;
-    drone.o.frequency.exponentialRampToValueAtTime(110 - S.dose * 6 + Math.random() * S.dose * 4, actx.currentTime + 0.6);
-    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-    o.type = ["sine", "triangle", "sawtooth"][Math.min(2, S.phase)];
-    o.frequency.setValueAtTime(220 + S.dose * 40, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.04, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3);
-  }
+  // ---------- audio: recorded drone and warp, Suno track (Andrew's rule, 2026-10-16) ----------
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/subject-000999/audio/' + '',
+    muteKey: 'nsp_subject_000999_muted',
+    master: 0.8,
+    music: 'h_ea68d4b2fb',
+    musicVol: 0.25,
+    tracks: ['h_ea68d4b2fb'],
+    urls: {'h_ea68d4b2fb': '/static/games/hq/shared/h_ea68d4b2fb.mp3'},
+    files: {'warp': ['warp'], 'sound_on': ['sound_on'], 'drone': ['drone']},
+    loops: {'drone': true},
+    vol: {'warp': 0.65, 'sound_on': 0.65, 'drone': 0.3}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { if (!AUDIO.toggle()) AUDIO.play("sound_on"); } catch (err) {} } });
+  function ensureAudio() { try { AUDIO.unlock(); if (!AUDIO.isPlayingMusic()) { AUDIO.setMusic("h_ea68d4b2fb"); AUDIO.music(true); } } catch (e) {} }
+  let drone = null;
+  function startDrone() { if (drone) return; drone = true; try { AUDIO.loop("drone", 0.4); } catch (e) {} }
+  function warpDrone() { if (!drone) return; try { AUDIO.play("warp"); AUDIO.loop("drone", Math.min(0.7, 0.4 + S.dose * 0.03), Math.max(0.7, 1 - S.dose * 0.03)); } catch (e) {} }
 
   function renderQuestion() {
     const Q = QUESTIONS[S.i];

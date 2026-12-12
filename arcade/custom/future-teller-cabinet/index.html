@@ -18,7 +18,8 @@
 <meta name="twitter:image" content="https://northstarprime.net/static/games/og/future-teller-cabinet_og_1200x630.jpg">
 <meta name="twitter:image:alt" content="Cover art for Uncle Vorath's Future Teller, a free browser game in the NorthStar Prime IDG Arcade">
 <link rel="canonical" href="https://northstarprime.net/arcade/custom/future-teller-cabinet/">
-  <script src="/static/games/chiptune.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
   <style>
     :root {
       --void: #08090b;
@@ -1502,38 +1503,40 @@ aside.side-rail .receiver {
     let state = loadState();
     let attractFrame = 0;
 
-    // ---- Chiptune audio (safe no-op if engine missing) ----
-    let cabinetMusic = null;
+    // ---- Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/ ----
+    const AUDIO = HQAudio({
+    base: '/arcade/custom/future-teller-cabinet/audio/' + '',
+    muteKey: 'nsp_future_teller_cabinet_muted',
+    master: 0.8,
+    music: 'h_c97a3088d7',
+    musicVol: 0.35,
+    tracks: ['h_c97a3088d7'],
+    urls: {'h_c97a3088d7': '/static/games/hq/shared/h_c97a3088d7.mp3'},
+    files: {'token_insert': ['token_insert_1', 'token_insert_2', 'token_insert_3', 'token_insert_4'], 'lever_pull': ['lever_pull'], 'brass_tick': ['brass_tick_1', 'brass_tick_2', 'brass_tick_3', 'brass_tick_4'], 'card_dispensed': ['card_dispensed'], 'tokens_refill': ['tokens_refill'], 'card_stamp': ['card_stamp'], 'archive_card_load': ['archive_card_load'], 'pack_switch': ['pack_switch'], 'sign_dial': ['sign_dial'], 'tokens_empty': ['tokens_empty'], 'cabinet_gears_loop': ['cabinet_gears_loop'], 'penny_arcade_bed': ['penny_arcade_bed']},
+    loops: {'cabinet_gears_loop': true, 'penny_arcade_bed': true},
+    vol: {'token_insert': 0.65, 'lever_pull': 0.65, 'brass_tick': 0.5, 'card_dispensed': 0.65, 'tokens_refill': 0.8, 'card_stamp': 0.8, 'archive_card_load': 0.65, 'pack_switch': 0.65, 'sign_dial': 0.65, 'tokens_empty': 0.8, 'cabinet_gears_loop': 0.3, 'penny_arcade_bed': 0.3}
+  });
+    const AB = HQAudioBind(AUDIO, { paused: () => false });
     let audioStarted = false;
+    const CUE = { coin: "token_insert", gate: "lever_pull", blip: "brass_tick", powerUp: "card_dispensed", oneUp: "tokens_refill", pop: "card_stamp", archive: "archive_card_load", pack: "pack_switch", zodiac: "sign_dial" };
     function SFX(name) {
-      try {
-        if (window.Chiptune && Chiptune.SFX && typeof Chiptune.SFX[name] === "function") {
-          Chiptune.SFX[name]();
-        }
-      } catch (error) { /* audio must never break the cabinet */ }
+      try { const k = CUE[name]; if (k) AUDIO.play(k, { limit: 40 }); } catch (error) { /* audio must never break the cabinet */ }
     }
     function startAudio() {
       if (audioStarted) return;
       audioStarted = true;
       try {
-        if (window.Chiptune) {
-          Chiptune.resume();
-          if (!els.body.classList.contains("reduced-motion")) {
-            cabinetMusic = Chiptune.Music({
-              bpm: 108,
-              mel: [69, 72, 76, 74, 72, 67, 69, 64],
-              bass: [33, 33, 40, 40, 38, 38, 41, 41],
-              melType: "triangle"
-            });
-          }
+        AUDIO.unlock();
+        if (!els.body.classList.contains("reduced-motion")) {
+          AUDIO.setMusic("h_c97a3088d7"); AUDIO.music(true); AUDIO.loop("penny_arcade_bed", 0.7);
         }
       } catch (error) { /* keep running silently */ }
     }
     function stopAudio() {
-      try { if (cabinetMusic && cabinetMusic.stop) cabinetMusic.stop(); } catch (error) {}
-      cabinetMusic = null;
+      try { AUDIO.stopMusic(); AUDIO.loop("penny_arcade_bed", 0); AUDIO.loop("cabinet_gears_loop", 0); } catch (error) {}
       audioStarted = false;
     }
+    addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) { try { AUDIO.toggle(); } catch (err) {} } });
 
     // ---- Screen shake juice (decays, never blocks) ----
     let shakeMag = 0;
@@ -2399,6 +2402,7 @@ aside.side-rail .receiver {
       state.armed = false;
       els.cabinet.classList.add("reading");
       SFX("gate");
+      try { AUDIO.loop("cabinet_gears_loop", 0.8); } catch (e) {}
       screenShake(7);
       updateUi();
       let tick = 0;
@@ -2416,6 +2420,7 @@ aside.side-rail .receiver {
         state.archive = [staged].concat(state.archive.filter(item => item.serial !== staged.serial)).slice(0, MAX_ARCHIVE);
         renderReading(staged);
         SFX("powerUp");
+        try { AUDIO.loop("cabinet_gears_loop", 0); } catch (e) {}
         screenShake(9);
       }, els.body.classList.contains("reduced-motion") ? 280 : 1320);
     }
@@ -2471,7 +2476,7 @@ aside.side-rail .receiver {
     function loadArchive(index) {
       const item = state.archive[index];
       if (!item) return;
-      SFX("blip");
+      SFX("archive");
       state.active = item;
       renderReading(item);
     }
@@ -2541,8 +2546,8 @@ aside.side-rail .receiver {
       els.pullBtn.addEventListener("click", pullLever);
       els.refillBtn.addEventListener("click", refillTokens);
       els.exportBtn.addEventListener("click", exportSession);
-      els.packSelect.addEventListener("change", () => { startAudio(); SFX("blip"); updateUi(); });
-      els.zodiacSelect.addEventListener("change", () => { startAudio(); SFX("blip"); updateUi(); });
+      els.packSelect.addEventListener("change", () => { startAudio(); SFX("pack"); updateUi(); });
+      els.zodiacSelect.addEventListener("change", () => { startAudio(); SFX("zodiac"); updateUi(); });
       els.seedInput.addEventListener("input", updateUi);
       els.glowToggle.addEventListener("change", () => els.body.classList.toggle("glow-on", els.glowToggle.checked));
       els.motionToggle.addEventListener("change", () => {
@@ -2581,9 +2586,6 @@ aside.side-rail .receiver {
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
 <script data-northstar-touch-controls="1">
 (function(){try{var sx=0,sy=0,active=null,held={},T='ontouchstart' in window;addEventListener('keydown',function(e){if(e.isTrusted)held[e.code]=1;},true);addEventListener('keyup',function(e){if(e.isTrusted)held[e.code]=0;},true);addEventListener('blur',function(){held={};active=null;});function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function pt(e,any){var c=e.changedTouches;if(c){for(var i=0;i<c.length;i++)if(any||'t'+c[i].identifier===active)return{id:'t'+c[i].identifier,p:c[i]};return null;}if(T&&e.pointerType==='touch')return null;return any||'p'+e.pointerId===active?{id:'p'+e.pointerId,p:e}:null;}function onDown(e){var g=pt(e,true);if(!g)return;if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea,label,[role=button]')){if(active===g.id)active=null;return;}sx=g.p.clientX;sy=g.p.clientY;active=g.id;}function onCancel(e){if(pt(e))active=null;}function onUp(e){var g=pt(e);if(!g)return;active=null;var p=g.p;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){if(!held[k[0]])fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});document.addEventListener('pointercancel',onCancel,{passive:true});document.addEventListener('touchcancel',onCancel,{passive:true});}catch(_){}})();
-</script>
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
 </script>
 </body>
 </html>

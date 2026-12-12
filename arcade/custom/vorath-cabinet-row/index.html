@@ -250,7 +250,8 @@
       canvas { height: 590px; min-height: 550px; }
     }
   </style>
-  <script src="/static/games/chiptune.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Vorath Cabinet Row", "url": "https://northstarprime.net/arcade/custom/vorath-cabinet-row/", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Any", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "NorthStar Prime", "url": "https://northstarprime.net/"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Play Vorath Cabinet Row free in your browser in the NorthStar Prime IDG Arcade, an original game from the Vorath universe.", "image": "https://northstarprime.net/static/games/og/vorath-cabinet-row_og_1200x630.jpg"}</script>
 <style id="nsp-related-vorath-style">
 #nsp-related{
@@ -544,21 +545,29 @@
       cr.src = "/static/games/roster/cab_crystal.png";
     })();
 
-    // ---- Chiptune audio (guarded so absence never breaks the game) ----
+    // ---- Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/ ----
+    const AUDIO = HQAudio({
+    base: '/arcade/custom/vorath-cabinet-row/audio/' + '',
+    muteKey: 'nsp_vorath_cabinet_row_muted',
+    master: 0.8,
+    music: 'h_736d7632c3',
+    musicVol: 0.35,
+    tracks: ['h_736d7632c3'],
+    urls: {'h_736d7632c3': '/static/games/hq/shared/h_736d7632c3.mp3'},
+    files: {'cabinet_select': ['cabinet_select_1', 'cabinet_select_2', 'cabinet_select_3', 'cabinet_select_4'], 'cabinet_reselect': ['cabinet_reselect'], 'cabinet_open': ['cabinet_open'], 'receipt_export': ['receipt_export'], 'pinball_cabinet_call': ['pinball_cabinet_call'], 'blade_cabinet_call': ['blade_cabinet_call'], 'reliquary_cabinet_call': ['reliquary_cabinet_call'], 'arcade_aisle_bed': ['arcade_aisle_bed']},
+    loops: {'arcade_aisle_bed': true},
+    vol: {'cabinet_select': 0.5, 'cabinet_reselect': 0.65, 'cabinet_open': 0.8, 'receipt_export': 0.8, 'pinball_cabinet_call': 0.65, 'blade_cabinet_call': 0.65, 'reliquary_cabinet_call': 0.65, 'arcade_aisle_bed': 0.3}
+  });
+    const AB = HQAudioBind(AUDIO, { paused: () => false });
     const audio = { music: null, started: false };
-    function sfx(name) {
-      try { if (window.Chiptune && Chiptune.SFX && Chiptune.SFX[name]) Chiptune.SFX[name](); } catch (e) {}
-    }
+    const CALLS = { "/arcade/custom/vorath-pinball": "pinball_cabinet_call", "/arcade/custom/vorath-blade-tribunal": "blade_cabinet_call", "/arcade/custom/vorath-reliquary-gacha-shrine": "reliquary_cabinet_call" };
+    function sfx(name) { try { AUDIO.play(name, { limit: 60 }); } catch (e) {} }
     function startAudio() {
       if (audio.started) return;
       audio.started = true;
-      try {
-        if (window.Chiptune) {
-          Chiptune.resume();
-          audio.music = Chiptune.Music({ bpm: 128, mel: [72, 76, 79, 84, 79, 76, 72, 67], bass: [36, 36, 43, 43, 41, 41, 38, 38], melType: "square" });
-        }
-      } catch (e) {}
+      try { AUDIO.unlock(); AUDIO.setMusic("h_736d7632c3"); AUDIO.music(true); AUDIO.loop("arcade_aisle_bed", 0.7); } catch (e) {}
     }
+    addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { AUDIO.toggle(); } catch (err) {} } });
 
     // ---- Screen shake juice ----
     const shake = { mag: 0 };
@@ -581,16 +590,15 @@
       const machine = machines[state.selected];
       state.pulses.push({ x: state.w * (0.23 + state.selected * 0.27), y: state.h * 0.45, life: 42, color: machine.colors[0] });
       if (!silent) {
-        if (state.selected !== prev) { sfx("gate"); kick(7); } else { sfx("blip"); }
+        if (state.selected !== prev) { sfx("cabinet_select"); const call = CALLS[machine.route]; if (call) setTimeout(() => sfx(call), 220); kick(7); } else { sfx("cabinet_reselect"); }
       }
       updatePanel();
     }
 
     function openCabinet() {
       startAudio();
-      sfx("powerUp");
+      sfx("cabinet_open");
       kick(11);
-      if (audio.music) { try { audio.music.stop(); } catch (e) {} }
       window.location.href = machines[state.selected].route;
     }
 
@@ -1053,7 +1061,7 @@
 
     function exportReceipt() {
       startAudio();
-      sfx("coin");
+      sfx("receipt_export");
       kick(5);
       state.receipts += 1;
       updatePanel();
@@ -1101,8 +1109,5 @@
   </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/vorath-census/">VORATH CENSUS</a><a class="nsp-rel-plaque" href="/arcade/custom/vorath-circus/">VORATH CIRCUS</a><a class="nsp-rel-plaque" href="/arcade/custom/vorath-circus-midnight/">VORATH CIRCUS</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/vorath-cabinet-row.webp" data-nsp-title="Vorath Cabinet Row" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false"></script>
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
-</script>
 </body>
 </html>

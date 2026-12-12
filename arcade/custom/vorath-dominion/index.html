@@ -248,7 +248,8 @@ nav#nsp-related {
 <div id="wrap">
   <canvas id="game" aria-label="VORATH DOMINION // Temple RTS Game Canvas"></canvas>
   <script src="/static/games/juice.js"></script>
-  <script src="/static/games/chiptune.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
   <div id="top">
     <div class="res" id="food"><span class="ic">FOD</span><span class="v">200</span></div>
     <div class="res" id="wood"><span class="ic">LBR</span><span class="v">200</span></div>
@@ -336,18 +337,33 @@ nav#nsp-related {
     warrior: {name:"Crystal Warrior", hp:130, atk:16, spd:0.05, r:0.34, cost:{food:70,crystal:30}, color:"#7fd7ff", trainT:7000},
   };
 
-  // ---------- audio (chiptune.js) ----------
+  // ---------- audio: recorded effects and Suno tracks from ./audio/ (Andrew's rule, 2026-10-16) ----------
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/vorath-dominion/audio/' + '',
+    muteKey: 'nsp_vorath_dominion_muted',
+    master: 0.8,
+    music: 'h_e679064dc5',
+    musicVol: 0.35,
+    tracks: ['h_e679064dc5', 'h_36f9b07234', 'h_17776ab0bf'],
+    urls: {'h_17776ab0bf': '/static/games/hq/shared/h_17776ab0bf.mp3', 'h_36f9b07234': '/static/games/hq/shared/h_36f9b07234.mp3', 'h_e679064dc5': '/static/games/hq/shared/h_e679064dc5.mp3'},
+    files: {'order_refused': ['order_refused'], 'train_queued': ['train_queued'], 'build_placed': ['build_placed'], 'build_complete': ['build_complete'], 'pyramid_raised': ['pyramid_raised'], 'barracks_raised': ['barracks_raised'], 'temple_consecrated': ['temple_consecrated'], 'resource_deposit': ['resource_deposit_1', 'resource_deposit_2', 'resource_deposit_3'], 'melee_clash': ['melee_clash_1', 'melee_clash_2', 'melee_clash_3', 'melee_clash_4'], 'building_collapse': ['building_collapse'], 'unit_falls': ['unit_falls_1', 'unit_falls_2', 'unit_falls_3', 'unit_falls_4'], 'relic_claimed': ['relic_claimed'], 'tribunal_founded': ['tribunal_founded'], 'raid_alarm': ['raid_alarm'], 'unit_ready': ['unit_ready'], 'victory': ['victory'], 'defeat': ['defeat'], 'raid_repelled': ['raid_repelled'], 'base_under_attack': ['base_under_attack'], 'valley_peace_bed': ['valley_peace_bed'], 'valley_raid_bed': ['valley_raid_bed']},
+    loops: {'valley_peace_bed': true, 'valley_raid_bed': true},
+    vol: {'order_refused': 0.65, 'train_queued': 0.65, 'build_placed': 0.65, 'build_complete': 0.65, 'pyramid_raised': 0.8, 'barracks_raised': 0.65, 'temple_consecrated': 0.65, 'resource_deposit': 0.5, 'melee_clash': 0.5, 'building_collapse': 0.65, 'unit_falls': 0.5, 'relic_claimed': 0.8, 'tribunal_founded': 0.8, 'raid_alarm': 0.65, 'unit_ready': 0.65, 'victory': 0.8, 'defeat': 0.8, 'raid_repelled': 0.65, 'base_under_attack': 0.65, 'valley_peace_bed': 0.3, 'valley_raid_bed': 0.3}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => paused });
+  const CUE = { bump:"order_refused", blip:"train_queued", reload:"build_placed", powerUp:"build_complete", coin:"resource_deposit", hit:"melee_clash",
+    gate:"relic_claimed", explode:"building_collapse", stomp:"unit_falls", hurt:"raid_alarm", pop:"unit_ready", oneUp:"victory", death:"defeat" };
   const SND_CD={};
-  function S(name,cd){ try{ if(!window.Chiptune)return; const now=performance.now();
-    if(cd&&SND_CD[name]&&now-SND_CD[name]<cd)return; SND_CD[name]=now; Chiptune.SFX[name](); }catch(e){} }
-  let music=null;
-  function startMusic(){ stopMusic(); try{ if(!window.Chiptune)return;
-    music=Chiptune.Music({bpm:92,vol:0.5,melType:"triangle",
-      mel:[57,null,60,null,64,null,62,60,57,null,55,null,52,null,55,57,
-           57,null,60,null,64,null,67,65,64,null,62,null,60,null,57,null],
-      bass:[33,null,33,null,36,null,36,null,31,null,31,null,28,null,31,null,
-            33,null,33,null,36,null,36,null,38,null,38,null,33,null,33,null]}); }catch(e){} }
-  function stopMusic(){ try{ if(music){music.stop();music=null;} }catch(e){} }
+  function S(name,cd){ try{ const k=CUE[name]||name; const now=performance.now();
+    if(cd&&SND_CD[name]&&now-SND_CD[name]<cd)return; SND_CD[name]=now; AUDIO.play(k, cd?{limit:cd}:undefined); }catch(e){} }
+  let raidT=0;
+  function startMusic(){ try{ AUDIO.setMusic("h_e679064dc5"); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop("valley_raid_bed",0); AUDIO.loop("valley_peace_bed",1); }catch(e){} }
+  function stopMusic(){ clearTimeout(raidT); try{ AUDIO.stopMusic(); AUDIO.loop("valley_peace_bed",0); AUDIO.loop("valley_raid_bed",0); }catch(e){} }
+  // A raid wave swaps the valley bed for the raid bed for half a minute.
+  function raidBed(){ clearTimeout(raidT); try{ AUDIO.loop("valley_peace_bed",0); AUDIO.loop("valley_raid_bed",1); }catch(e){}
+    raidT=setTimeout(()=>{ try{ AUDIO.loop("valley_raid_bed",0); AUDIO.loop("valley_peace_bed",1); }catch(e){} },30000); }
+  function audioGesture(){ try{ AUDIO.unlock(); }catch(e){} }
+  addEventListener("pointerdown",audioGesture,true); addEventListener("keydown",e=>{ audioGesture(); const a=document.activeElement,typing=!!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); if((e.key==="m"||e.key==="M")&&!e.repeat&&!typing){ try{AUDIO.toggle();}catch(err){} } },true);
 
   // ---------- helpers ----------
   const tileFree=(tx,ty)=>{ if(tx<0||ty<0||tx>=MAPW||ty>=MAPH) return false;
@@ -504,7 +520,7 @@ nav#nsp-related {
     if(!u.task||u.task==="move"){ stepTo(u,u.tx,u.ty,spd); return; }
     if(u.task==="build"){ const b=u.target; if(!b||b.done||!G.buildings.includes(b)){ u.task=null; return; }
       if(Math.hypot(b.x-u.x,b.y-u.y)>Math.max(b.w,b.h)/1.3){ stepTo(u,b.x,b.y,spd); }
-      else { b.prog=Math.min(1,b.prog+dt*0.0016); b.hp=Math.max(1,b.maxhp*b.prog); if(b.prog>=1){ b.done=true; b.hp=b.maxhp; msg(b.name+" complete","#8fe388"); S("powerUp"); refreshRes(); if(b.key==="pyramid"){ msg("Great Pyramid raised! Hold 90s to win.","#f3d98b"); S("oneUp"); } u.task=null; } }
+      else { b.prog=Math.min(1,b.prog+dt*0.0016); b.hp=Math.max(1,b.maxhp*b.prog); if(b.prog>=1){ b.done=true; b.hp=b.maxhp; msg(b.name+" complete","#8fe388"); S({pyramid:"pyramid_raised",barracks:"barracks_raised",temple:"temple_consecrated"}[b.key]||"powerUp"); refreshRes(); if(b.key==="pyramid"){ msg("Great Pyramid raised! Hold 90s to win.","#f3d98b"); try{ AUDIO.setMusic("music_pyramid_hold"); }catch(e){} } u.task=null; } }
       return; }
     if(u.task==="gather"){ const r=u.target; if(!r||r.amt<=0){ u.task=null; // find another nearby of same type
         return; }
@@ -548,7 +564,7 @@ nav#nsp-related {
   function enemyBrain(dt){ G.enemyTimer-=dt*0.1; if(G.enemyTimer<=0){ G.enemyWave++; G.enemyTimer=3200-Math.min(1800,G.enemyWave*160);
       const n=1+Math.min(6,Math.floor(G.enemyWave/1.2)); const et=G.foeTown; if(!et)return;
       for(let i=0;i<n;i++) G.units.push(mkUnit("warrior",et.x+ (Math.random()-.5)*2, et.y+3+i*0.3,"foe"));
-      msg("⚔ Shadow raiders incoming (wave "+G.enemyWave+")","#ff9f6b"); S("hurt");
+      msg("⚔ Shadow raiders incoming (wave "+G.enemyWave+")","#ff9f6b"); S("hurt"); raidBed();
     }
     // foe trains villagers slowly
     if(G.tick%900===0 && G.foeTown){ const c=G.units.filter(u=>u.owner==="foe"&&u.u.worker).length; if(c<6)G.units.push(mkUnit("villager",G.foeTown.x,G.foeTown.y+3.4,"foe")); }
@@ -683,7 +699,7 @@ nav#nsp-related {
 
   // ---------- loop ----------
   let last=performance.now();
-  function frame(now){ const dt=Math.min(40,now-last); last=now;
+  function frame(now){ const dt=Math.min(40,now-last); last=now; AB.sync();
     if(G.running&&!paused){ G.tick++; panCam(dt);
       for(const u of G.units) updateUnit(u,dt);
       updateBuildings(dt); enemyBrain(dt);
@@ -702,12 +718,11 @@ nav#nsp-related {
       res:{food:200,wood:200,crystal:150,stone:100},pop:0,popCap:8,pyramidHeld:0,pyramidDone:false,over:false,bonus:{gather:1,atk:1,hp:1},enemyTimer:4500,enemyWave:0});
     const mEl=document.getElementById("msg"); mEl.textContent=""; mEl.style.opacity=0; clearTimeout(mEl._t);
     genWorld(); foundBase(); refreshRes(); updSelPanel();refreshSession();
-    try{ if(window.Chiptune)Chiptune.resume(); }catch(e){}
-    S("gate"); startMusic();
+    S("tribunal_founded"); startMusic();
     document.getElementById("overlay").hidden=true;
     document.getElementById("obj").textContent="Objective: raise the Great Pyramid — or crush the Shadow tribunal.";
   });
-  function togglePause(){if(!G.running)return;paused=!paused;G.keys={};G.drag=null;if(paused)stopMusic();else startMusic();refreshSession();}
+  function togglePause(){if(!G.running)return;paused=!paused;G.keys={};G.drag=null;AB.sync();refreshSession();}
   function restartSession(){document.getElementById('startBtn').click();}
   const refreshSession=mountSessionControls([['←','ArrowLeft','ArrowLeft'],['↑','ArrowUp','ArrowUp'],['↓','ArrowDown','ArrowDown'],['→','ArrowRight','ArrowRight'],['Home','KeyH','h']],()=> (G.over?'CAMPAIGN ENDED':paused?'PAUSED':G.running?'Tribunal '+G.score:'READY')+' · Best '+highScore);
   const orderButton=document.createElement('button');orderButton.type='button';orderButton.textContent='Touch: select';orderButton.setAttribute('aria-pressed','false');
@@ -725,8 +740,5 @@ nav#nsp-related {
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/vorath-dominion.webp" data-nsp-title="Vorath Dominion" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false"></script>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
 <!-- Touch has explicit selection/order mode and map navigation controls. -->
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
-</script>
 </body>
 </html>

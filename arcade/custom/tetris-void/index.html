@@ -194,30 +194,38 @@ canvas#c {
 <nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><button type="button" data-run-key="ArrowLeft">←</button><button type="button" data-run-key="ArrowUp">Rotate</button><button type="button" data-run-key="ArrowRight">→</button><button type="button" data-run-key="Space">Drop</button><span id="run-best" aria-live="polite"></span></nav>
 </div>
 </div>
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
-// --- Chiptune audio helpers (guarded; game runs fine without engine) ---
-function SND(n){try{ if(window.Chiptune) Chiptune.SFX[n](); }catch(e){}}
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+const AUDIO = HQAudio({
+    base: '/arcade/custom/tetris-void/audio/' + '',
+    muteKey: 'nsp_tetris_void_muted',
+    master: 0.8,
+    music: 'h_d917e9311d',
+    musicVol: 0.35,
+    tracks: ['h_d917e9311d'],
+    urls: {'h_d917e9311d': '/static/games/hq/shared/h_d917e9311d.mp3'},
+    files: {'piece_move': ['piece_move_1', 'piece_move_2', 'piece_move_3', 'piece_move_4'], 'piece_rotate': ['piece_rotate_1', 'piece_rotate_2', 'piece_rotate_3', 'piece_rotate_4'], 'piece_lock': ['piece_lock_1', 'piece_lock_2'], 'line_clear_single': ['line_clear_single_1', 'line_clear_single_2', 'line_clear_single_3', 'line_clear_single_4'], 'line_clear_multi': ['line_clear_multi'], 'tetris_clear': ['tetris_clear'], 'level_up': ['level_up'], 'void_collapse': ['void_collapse'], 'hard_drop_slam': ['hard_drop_slam_1', 'hard_drop_slam_2', 'hard_drop_slam_3'], 'soft_drop_tick': ['soft_drop_tick_1', 'soft_drop_tick_2'], 'rotate_blocked': ['rotate_blocked'], 'well_reform': ['well_reform'], 'void_nebula_bed': ['void_nebula_bed'], 'collapse_aftermath_bed': ['collapse_aftermath_bed']},
+    loops: {'void_nebula_bed': true, 'collapse_aftermath_bed': true},
+    vol: {'piece_move': 0.5, 'piece_rotate': 0.5, 'piece_lock': 0.5, 'line_clear_single': 0.65, 'line_clear_multi': 0.65, 'tetris_clear': 0.8, 'level_up': 0.8, 'void_collapse': 0.8, 'hard_drop_slam': 0.65, 'soft_drop_tick': 0.5, 'rotate_blocked': 0.65, 'well_reform': 0.8, 'void_nebula_bed': 0.3, 'collapse_aftermath_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => runPaused });
+// The game's cue names, mapped to the recorded files (the line-clear branch picks single / multi / tetris).
+const CUE={stomp:'piece_lock',hit:'line_clear_single',powerUp:'line_clear_multi',oneUp:'tetris_clear',gate:'level_up',death:'void_collapse'};
+function SND(n){try{ if(CUE[n]) AUDIO.play(CUE[n]); }catch(e){}}
 const _sndT={};
 function SNDC(n,ms){const now=performance.now();if(_sndT[n]&&now-_sndT[n]<(ms||70))return;_sndT[n]=now;SND(n)}
-let _tickT=0;
-function TICK(){ // ultra-soft move/rotate tick, own cooldown
-  const now=performance.now();if(now-_tickT<90)return;_tickT=now;
-  try{ if(window.Chiptune) Chiptune.tone(700,Chiptune.AC().currentTime,0.03,{vol:0.045}); }catch(e){}
+function TICK(k){ try{ AUDIO.play(k,{limit:90}); }catch(e){} }   // soft move / rotate tick, 90 ms cooldown
+addEventListener('keydown',e=>{ const a=document.activeElement,typing=!!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); if((e.key==='m'||e.key==='M')&&!e.repeat&&!typing){ try{AUDIO.toggle();}catch(e2){} } });
+// A run plays over the nebula bed; game over swaps it for the aftermath bed until Space.
+let musicStarted=false;
+function startMusic(force){
+  if(musicStarted&&!force)return;
+  musicStarted=true;
+  try{ AUDIO.setMusic('h_d917e9311d'); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop('collapse_aftermath_bed',0); AUDIO.loop('void_nebula_bed',1); }catch(e){}
 }
-// Original music bed - slavic-minor flavor (A harmonic minor), NOT any existing game melody
-let bgm=null;
-function startMusic(){
-  try{
-    if(!window.Chiptune||bgm)return;
-    bgm=Chiptune.Music({bpm:150,vol:0.45,melType:'square',
-      mel:[69,null,72,71, 69,null,68,69, 71,null,69,68, 66,null,64,null,
-           66,null,68,69, 71,null,72,74, 72,71,69,68, 69,null,null,null],
-      bass:[45,null,52,45, 45,null,52,45, 41,null,48,41, 43,null,50,43,
-            45,null,52,45, 45,null,52,45, 40,null,47,40, 45,null,45,null]});
-  }catch(e){}
-}
-function stopMusic(){try{ if(bgm){bgm.stop();bgm=null} }catch(e){}}
+function stopMusic(){try{ AUDIO.stopMusic(); AUDIO.loop('void_nebula_bed',0); AUDIO.loop('collapse_aftermath_bed',1); }catch(e){} musicStarted=false;}
 
 const COLS=10,ROWS=20,SZ=30;
 const MX=44,MY=24;                       // nebula margin around the well (visual only)
@@ -243,7 +251,7 @@ let runPaused=false,runBest=0;
 try{runBest=Number(localStorage.getItem('prismWell_best'))||0;}catch(_){}
 const runPause=document.getElementById('run-pause');
 function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('prismWell_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
-function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(runPaused)stopMusic();else if(!gameOver)startMusic();}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));AB.sync();}
 runPause.addEventListener('click',()=>setRunPaused(!runPaused));
 // Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
 document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
@@ -255,7 +263,7 @@ saveRunBest(0);
 
 let grid,current,next,score,level,lines,gameOver,dropTimer,dropInterval,phase;
 let pieceBag=[];
-document.getElementById('run-retry').onclick=()=>{setRunPaused(false);init();startMusic();};
+document.getElementById('run-retry').onclick=()=>{setRunPaused(false);init();try{AUDIO.play('well_reform');}catch(e2){}startMusic(true);};
 for(const button of document.querySelectorAll('[data-run-key]'))button.addEventListener('click',()=>{const code=button.dataset.runKey;document.dispatchEvent(new KeyboardEvent('keydown',{key:code==='Space'?' ':code,code,bubbles:true}));});
 let lockDelay=0,lockLimit=500;
 
@@ -516,7 +524,7 @@ function rotate(piece){
   // Wall kicks
   for(const kick of [0,-1,1,-2,2]){
     test.x=piece.x+kick;
-    if(valid(test,0,0)){piece.blocks=newBlocks;piece.x=test.x;return}
+    if(valid(test,0,0)){piece.blocks=newBlocks;piece.x=test.x;return true}
   }
 }
 
@@ -571,23 +579,23 @@ function hardDrop(){
   }
   fxShake(2.4,6); // fx only
   score+=2;
+  try{ AUDIO.play('hard_drop_slam'); }catch(e){}
   lock();
 }
 
 document.addEventListener('keydown',e=>{
   if(runPaused)return;
-  try{ if(window.Chiptune) Chiptune.resume(); }catch(e2){}
   if(IS_PLAYTEST){
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
     return;
   }
-  if(gameOver){if(e.key===' '||e.key==='Enter'){init();startMusic()}return}
+  if(gameOver){if(e.key===' '||e.key==='Enter'){init();try{AUDIO.play('well_reform');}catch(e2){}startMusic(true)}return}
   startMusic();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
-  if(e.key==='ArrowLeft'&&valid(current,-1,0)){current.x--;TICK()}
-  if(e.key==='ArrowRight'&&valid(current,1,0)){current.x++;TICK()}
-  if(e.key==='ArrowDown'){if(valid(current,0,1)){current.y++;score++}dropTimer=0}
-  if(e.key==='ArrowUp'){rotate(current);TICK()}
+  if(e.key==='ArrowLeft'&&valid(current,-1,0)){current.x--;TICK('piece_move')}
+  if(e.key==='ArrowRight'&&valid(current,1,0)){current.x++;TICK('piece_move')}
+  if(e.key==='ArrowDown'){if(valid(current,0,1)){current.y++;score++;TICK('soft_drop_tick')}dropTimer=0}
+  if(e.key==='ArrowUp'){TICK(rotate(current)?'piece_rotate':'rotate_blocked')}
   if(e.key===' ')hardDrop();
 });
 
@@ -817,9 +825,6 @@ requestAnimationFrame(loop);
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
 <script data-northstar-touch-controls="1">
 (function(){try{var sx=0,sy=0,active=null,held={},T=false;addEventListener('keydown',function(e){if(e.isTrusted)held[e.code]=1;},true);addEventListener('keyup',function(e){if(e.isTrusted)held[e.code]=0;},true);addEventListener('blur',function(){held={};active=null;});function fire(type,code,key){try{document.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function pt(e,any){var c=e.changedTouches;if(c){for(var i=0;i<c.length;i++)if(any||'t'+c[i].identifier===active)return{id:'t'+c[i].identifier,p:c[i]};return null;}if(T&&e.pointerType==='touch')return null;return any||'p'+e.pointerId===active?{id:'p'+e.pointerId,p:e}:null;}function onDown(e){var g=pt(e,true);if(!g)return;if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea,label,[role=button]')){if(active===g.id)active=null;return;}sx=g.p.clientX;sy=g.p.clientY;active=g.id;}function onCancel(e){if(pt(e))active=null;}function onUp(e){var g=pt(e);if(!g)return;active=null;var p=g.p;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){if(!held[k[0]])fire('keyup',k[0],k[1]);},85);}canvas.addEventListener('pointerdown',onDown,{passive:true});canvas.addEventListener('pointerup',onUp,{passive:true});canvas.addEventListener('pointercancel',onCancel,{passive:true});addEventListener('pointerdown',onCancel,true);}catch(_){}})();
-</script>
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
 </script>
 </body>
 </html>

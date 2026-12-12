@@ -307,85 +307,50 @@ aside#northstar-arcade-hud > div.nshud-brand {
   <div class="x360-score" id="achScore">10</div>
 </div>
 
-<script src="/static/games/chiptune.js" onerror="console.log('Chiptune fallback')"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 "use strict";
 
 // ============================================================================
 // PROCEDURAL WEBAUDIO & DUAL-RUMBLE HAPTICS ENGINE
 // ============================================================================
+const AUDIO = HQAudio({
+    base: '/arcade/custom/snake-dimension/audio/' + '',
+    muteKey: 'nsp_snake_dimension_muted',
+    master: 0.8,
+    music: 'h_04cd366ec7',
+    musicVol: 0.35,
+    tracks: ['h_04cd366ec7'],
+    urls: {'h_04cd366ec7': '/static/games/hq/shared/h_04cd366ec7.mp3'},
+    files: {'orb_eat': ['orb_eat_1', 'orb_eat_2'], 'portal_warp': ['portal_warp_1', 'portal_warp_2', 'portal_warp_3', 'portal_warp_4'], 'level_up': ['level_up'], 'dimension_collapse': ['dimension_collapse'], 'snake_turn': ['snake_turn_1', 'snake_turn_2', 'snake_turn_3', 'snake_turn_4'], 'portal_open': ['portal_open_1'], 'portal_collapse': ['portal_collapse_1', 'portal_collapse_2', 'portal_collapse_3', 'portal_collapse_4'], 'dimension_reenter': ['dimension_reenter'], 'sound_on': ['sound_on'], 'portal_hum_loop': ['portal_hum_loop'], 'void_bed': ['void_bed']},
+    loops: {'portal_hum_loop': true, 'void_bed': true},
+    vol: {'orb_eat': 0.65, 'portal_warp': 0.65, 'level_up': 0.65, 'dimension_collapse': 0.8, 'snake_turn': 0.5, 'portal_open': 0.65, 'portal_collapse': 0.65, 'dimension_reenter': 0.8, 'sound_on': 0.8, 'portal_hum_loop': 0.3, 'void_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => !!runPaused });
+const LOOPS = {};
+function loopLevel(k, v) { const s = String(v); if (LOOPS[k] === s) return; try { AUDIO.loop(k, v); LOOPS[k] = s; } catch (e) {} }
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/. The old oscillator
+// tones are gone; the AudioEngine name stays so the game's calls below keep working.
 const AudioEngine = {
-  ctx: null,
-  init() {
-    if (this.ctx) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    } catch(e){}
-  },
-  resume() {
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  },
-  playTone(freq, dur, type='sine', gain=0.15, slide=null) {
-    if (!this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(10, slide), this.ctx.currentTime + dur);
-      g.gain.setValueAtTime(gain, this.ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
-      osc.connect(g);
-      g.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + dur);
-    } catch(e){}
-  },
-  orbCollect() {
-    this.init(); this.resume();
-    this.playTone(523.25, 0.12, 'sine', 0.16, 783.99); // C5 -> G5
-    setTimeout(() => this.playTone(1046.5, 0.14, 'triangle', 0.12), 40); // C6
-    triggerGamepadRumble(0.18, 0.08, 50);
-  },
-  portalWarp() {
-    this.init(); this.resume();
-    this.playTone(220, 0.35, 'sawtooth', 0.22, 880);
-    this.playTone(440, 0.30, 'sine', 0.18, 1320);
-    triggerGamepadRumble(0.55, 0.45, 180);
-  },
-  warpBoost() {
-    this.init(); this.resume();
-    this.playTone(380, 0.10, 'sawtooth', 0.14, 760);
-    triggerGamepadRumble(0.35, 0.20, 80);
-  },
-  chronoBrake() {
-    this.init(); this.resume();
-    this.playTone(110, 0.25, 'triangle', 0.24, 55);
-    triggerGamepadRumble(0.25, 0.35, 100);
-  },
-  levelUp() {
-    this.init(); this.resume();
-    const chords = [523.25, 659.25, 783.99, 1046.5];
-    chords.forEach((f, idx) => {
-      setTimeout(() => this.playTone(f, 0.28, 'triangle', 0.18), idx * 60);
-    });
-    triggerGamepadRumble(0.40, 0.60, 250);
-  },
-  collapseDeath() {
-    this.init(); this.resume();
-    this.playTone(140, 0.55, 'sawtooth', 0.35, 28);
-    this.playTone(60, 0.65, 'square', 0.30, 20);
-    triggerGamepadRumble(0.85, 0.95, 450);
-  },
-  achievementChime() {
-    this.init(); this.resume();
-    this.playTone(440, 0.15, 'triangle', 0.2, 880);
-    setTimeout(() => this.playTone(880, 0.18, 'sine', 0.25, 1760), 80);
-    setTimeout(() => this.playTone(1760, 0.35, 'sine', 0.3), 160);
-    triggerGamepadRumble(0.5, 0.5, 200);
-  }
+  musicOn: false,
+  init() { try { AUDIO.unlock(); } catch (e) {} },
+  resume() { if (!this.musicOn && !gameOver && !runPaused) this.musicStart(); },
+  musicStart() { this.musicOn = true; try { AUDIO.stop('dimension_collapse'); AUDIO.setMusic('h_04cd366ec7'); AUDIO.rewindMusic(); AUDIO.music(true); } catch (e) {} loopLevel('void_bed', 1); },
+  musicStop() { this.musicOn = false; try { AUDIO.stopMusic(); } catch (e) {} loopLevel('void_bed', 0); loopLevel('portal_hum_loop', 0); },
+  play(k, o) { try { AUDIO.play(k, o); } catch (e) {} },
+  orbCollect() { this.init(); this.play('orb_eat'); triggerGamepadRumble(0.18, 0.08, 50); },
+  portalWarp() { this.init(); this.play('portal_warp'); triggerGamepadRumble(0.55, 0.45, 180); },
+  warpBoost() { this.init(); this.play('portal_open', { vol: 0.6 }); triggerGamepadRumble(0.35, 0.20, 80); },
+  chronoBrake() { this.init(); this.play('portal_collapse', { vol: 0.6 }); triggerGamepadRumble(0.25, 0.35, 100); },
+  levelUp() { this.init(); this.play('level_up'); triggerGamepadRumble(0.40, 0.60, 250); },
+  collapseDeath() { this.init(); this.musicStop(); this.play('dimension_collapse'); triggerGamepadRumble(0.85, 0.95, 450); },
+  achievementChime() { this.init(); this.play('level_up', { vol: 0.55 }); triggerGamepadRumble(0.5, 0.5, 200); }
 };
+addEventListener('keydown', e => {
+  const t = document.activeElement, typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+  if ((e.key === 'm' || e.key === 'M') && !e.repeat && !typing) { try { if (!AUDIO.toggle()) AUDIO.play('sound_on'); } catch (err) {} }
+});
 
 function triggerGamepadRumble(weakMag = 0.25, strongMag = 0.45, durationMs = 120) {
   try {
@@ -473,7 +438,7 @@ const runPause=document.getElementById('run-pause');
 // The HUD appends a leaderboard row on every call, so a run is sent once, when it ends or is restarted.
 function recordRun(value){if(runRecorded||!(value>0))return;runRecorded=true;try{if(window.NorthStarHUD)NorthStarHUD.saveHighScore(undefined,value);}catch(_){}}
 function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('snakeDimension_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
-function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(AudioEngine.ctx){if(runPaused)AudioEngine.ctx.suspend();else AudioEngine.ctx.resume();}}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));AB.sync();}
 runPause.addEventListener('click',()=>setRunPaused(!runPaused));
 if(window.NorthStarHUD){NorthStarHUD.onPause(()=>setRunPaused(true));NorthStarHUD.onResume(()=>setRunPaused(false));}else document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunPaused(true);});
@@ -661,7 +626,7 @@ function spawnFood() {
   if(!free.length){gameOver=true;saveRunBest(score);AudioEngine.levelUp();return;}
   const take=()=>free.splice(Math.floor(Math.random()*free.length),1)[0];
   food=take();
-  if(Math.random()<0.25&&portals.length<4&&free.length>=2)portals.push({a:take(),b:take(),hue:Math.random()*360,life:240});
+  if(Math.random()<0.25&&portals.length<4&&free.length>=2){portals.push({a:take(),b:take(),hue:Math.random()*360,life:240});setTimeout(()=>{if(!gameOver)AudioEngine.play('portal_open');},300);}
 }
 
 function wrap(v, max) { return ((v % max) + max) % max; }
@@ -675,7 +640,7 @@ document.addEventListener('keydown', e => {
   if(runPaused)return;
   AudioEngine.init(); AudioEngine.resume();
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'].includes(e.key)) e.preventDefault();
-  if (gameOver && (e.key === ' ' || e.key === 'Enter')) { init(); return; }
+  if (gameOver && (e.key === ' ' || e.key === 'Enter')) { init(); AudioEngine.musicStart(); AudioEngine.play('dimension_reenter'); return; }
 
   const k = e.key.toLowerCase();
   if ((k === 'arrowup' || k === 'w') && dir.y !== 1) nextDir = { x: 0, y: -1 };
@@ -751,6 +716,7 @@ function pollGamepad() {
 // ============================================================================
 function step() {
   if (gameOver||runPaused) return;
+  if (nextDir.x !== dir.x || nextDir.y !== dir.y) AudioEngine.play('snake_turn', { limit: 80, vol: 0.8 });
   dir = nextDir;
   let nx = wrap(snake[0].x + dir.x, COLS);
   let ny = wrap(snake[0].y + dir.y, ROWS);
@@ -833,7 +799,7 @@ function step() {
   // Decay portals
   for (let i = portals.length - 1; i >= 0; i--) {
     portals[i].life--;
-    if (portals[i].life <= 0) portals.splice(i, 1);
+    if (portals[i].life <= 0) { portals.splice(i, 1); AudioEngine.play('portal_collapse'); }
   }
 }
 
@@ -1023,6 +989,7 @@ function loop(ts) {
   if (!runPaused&&ts - lastStep > effectiveSpeed) {
     step();
     lastStep = ts;
+    loopLevel('portal_hum_loop', gameOver ? 0 : Math.min(1, portals.length * 0.5));
   }
 
   drawPortals();
@@ -1083,7 +1050,7 @@ resize();
 window.addEventListener('resize', resize);
 init();
 requestAnimationFrame(loop);
-window.addEventListener('load',()=>{try{if(window.NorthStarHUD&&window.NorthStarHUD.onRestart)window.NorthStarHUD.onRestart(()=>{setRunPaused(false);init();});}catch(_e){}});
+window.addEventListener('load',()=>{try{if(window.NorthStarHUD&&window.NorthStarHUD.onRestart)window.NorthStarHUD.onRestart(()=>{setRunPaused(false);init();AudioEngine.musicStart();});}catch(_e){}});
 </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/static-house/">STATIC HOUSE</a><a class="nsp-rel-plaque" href="/arcade/custom/subject-000999/">SUBJECT 000-999</a><a class="nsp-rel-plaque" href="/arcade/custom/super-vorath-bros/">CAUSEWAY COURIER</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>

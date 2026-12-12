@@ -325,6 +325,7 @@ nav#nsp-related a.rel-plaque{
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">More games</span><a class="vorath-plaque rel-plaque" href="/arcade/custom/container-yard/">VORATH STACKWARD</a><a class="vorath-plaque rel-plaque" href="/arcade/custom/dharma-invaders/">COMMENTARY SIEGE</a><a class="vorath-plaque rel-plaque" href="/arcade/custom/digital-terrarium/">THESEUS OBSERVATORY</a><a class="vorath-plaque rel-plaque plaque-active" href="/arcade/">ALL ARCADE</a><a class="vorath-plaque rel-plaque plaque-primary" href="/store/">STORE</a></nav>
 
 <script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script src="/static/games/glfx.js"></script>
 <script>
 "use strict";
@@ -440,108 +441,53 @@ function drawFacetGem(x, y, r, hue, rot = 0, alpha = 1) {
 }
 
 // --- Recorded HQ Audio Engine (Zero WebAudio Oscillators / Zero Synth) ---
-const SFX_PATHS = {
-  bounce: '/static/games/sfx/shard_catch.mp3',
-  hit: '/static/games/sfx/nova_hit.mp3',
-  shatter: '/static/games/sfx/nova_explode.mp3',
-  parry: '/static/games/sfx/rose_chime.mp3',
-  catchOrb: '/static/games/sfx/crown_charge.mp3',
-  emp: '/static/games/sfx/nova_wave.mp3',
-  bossPhase: '/static/games/sfx/static_rupture.mp3',
-  powerup: '/static/games/sfx/nova_powerup.mp3',
-  gameOver: '/static/games/sfx/nova_gameover.mp3'
-};
-
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+const SFX_MAP = {"bounce": "wall_bounce", "hit": "brick_crack", "shatter": "brick_shatter", "parry": "paddle_hit", "catchOrb": "powerup_collect", "emp": "ball_split", "bossPhase": "fireball_ignite", "powerup": "paddle_extend", "gameOver": "game_over"};
 const SOUND = (() => {
-  const pools = {};
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/breakout-wall/audio/' + '',
+    muteKey: 'nsp_glyphbreaker_mute',
+    master: 0.8,
+    music: 'h_0b800e9f77',
+    musicVol: 0.35,
+    tracks: ['h_0b800e9f77'],
+    urls: {'h_0b800e9f77': '/static/games/hq/shared/h_0b800e9f77.mp3'},
+    files: {'wall_bounce': ['wall_bounce_1'], 'brick_crack': ['brick_crack_1', 'brick_crack_2'], 'brick_shatter': ['brick_shatter_1', 'brick_shatter_2', 'brick_shatter_3', 'brick_shatter_4'], 'paddle_hit': ['paddle_hit_1', 'paddle_hit_2', 'paddle_hit_3', 'paddle_hit_4'], 'powerup_collect': ['powerup_collect_1', 'powerup_collect_2', 'powerup_collect_3', 'powerup_collect_4'], 'paddle_extend': ['paddle_extend'], 'ball_split': ['ball_split'], 'fireball_ignite': ['fireball_ignite'], 'powerup_drop': ['powerup_drop_1', 'powerup_drop_2', 'powerup_drop_3', 'powerup_drop_4'], 'game_over': ['game_over'], 'wall_rebuild': ['wall_rebuild'], 'ball_launch': ['ball_launch'], 'level_clear': ['level_clear'], 'extra_life': ['extra_life'], 'arena_bed': ['arena_bed']},
+    loops: {'arena_bed': true},
+    vol: {'wall_bounce': 0.5, 'brick_crack': 0.5, 'brick_shatter': 0.5, 'paddle_hit': 0.65, 'powerup_collect': 0.65, 'paddle_extend': 0.65, 'ball_split': 0.65, 'fireball_ignite': 0.65, 'powerup_drop': 0.65, 'game_over': 0.8, 'wall_rebuild': 0.8, 'ball_launch': 0.65, 'level_clear': 0.65, 'extra_life': 0.8, 'arena_bed': 0.3}
+  });
+  window.gamePaused = false;
+  const AB = HQAudioBind(AUDIO, { paused: () => window.gamePaused });
+  function pauseVeil(){try{const c=ctx.canvas||ctx,w=c.width,h=c.height,s=Math.min(w,h)*0.05;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(w/2-s*1.3,h/2-s,s,s*2);ctx.fillRect(w/2+s*0.3,h/2-s,s,s*2);ctx.restore();}catch(e){}}
+  addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.repeat) { window.gamePaused = !window.gamePaused; AB.sync(); if (window.gamePaused) pauseVeil(); } });
   const lastAt = {};
-  const counts = {};
-  let muted = false;
-  let unlocked = false;
-  try { muted = localStorage.getItem('nsp_glyphbreaker_mute') === '1'; } catch (e) {}
-
-  const bedNormal = new Audio('../audio/idg_cues/cabinet.mp3');
-  bedNormal.loop = true; bedNormal.volume = 0.34; bedNormal.preload = 'auto';
-  const bedBoss = new Audio('../audio/idg_cues/skillshot.mp3');
-  bedBoss.loop = true; bedBoss.volume = 0.40; bedBoss.preload = 'auto';
-  let activeBed = bedNormal;
-
-  for (const [k, src] of Object.entries(SFX_PATHS)) {
-    const a = new Audio(src);
-    a.preload = 'auto';
-    pools[k] = a;
-  }
-
+  let muted = false, unlocked = false;
+  try { muted = AUDIO.isMuted(); } catch (e) {}
   function syncBtn() {
     const btn = document.getElementById('mute-btn');
-    if (btn) {
-      btn.textContent = muted ? 'MUTED' : 'AUDIO';
-      btn.classList.toggle('plaque-ruby', muted);
-    }
-    bedNormal.muted = muted;
-    bedBoss.muted = muted;
+    if (btn) { btn.textContent = muted ? 'MUTED' : 'AUDIO'; btn.classList.toggle('plaque-ruby', muted); }
   }
   setTimeout(syncBtn, 0);
-
   function unlock() {
-    if (!unlocked) unlocked = true;
-    if (!muted && !document.hidden && activeBed.paused) {
-      activeBed.play().catch(() => {});
-    }
+    unlocked = true;
+    try { AUDIO.unlock(); AUDIO.setMusic('h_0b800e9f77'); if (!AUDIO.isPlayingMusic()) AUDIO.music(true); AUDIO.loop('arena_bed', 1); } catch (e) {}
   }
-
-  function play(key, vol = 0.72, limitMs = 50) {
-    if (muted || document.hidden) return;
+  function play(key, vol = 0.72, limitMs = 55) {
+    const cue = SFX_MAP[key] || key;
     const now = performance.now();
     if (lastAt[key] && now - lastAt[key] < limitMs) return;
     lastAt[key] = now;
-    const base = pools[key];
-    if (!base) return;
-    try {
-      const node = base.cloneNode();
-      node.volume = Math.max(0, Math.min(1, vol));
-      node.play().catch(() => {});
-      counts[key] = (counts[key] || 0) + 1;
-    } catch (e) {}
+    try { AUDIO.play(cue); } catch (e) {}
   }
-
-  function setBossBed(isBoss) {
-    const next = isBoss ? bedBoss : bedNormal;
-    if (next === activeBed) return;
-    try { activeBed.pause(); } catch (e) {}
-    activeBed = next;
-    if (unlocked && !muted && !document.hidden) {
-      activeBed.currentTime = 0;
-      activeBed.play().catch(() => {});
-    }
-  }
-
+  function setBossBed(isBoss) { void isBoss; }
   function toggleMute() {
-    muted = !muted;
-    try { localStorage.setItem('nsp_glyphbreaker_mute', muted ? '1' : '0'); } catch (e) {}
+    try { muted = AUDIO.toggle(); } catch (e) { muted = !muted; }
     syncBtn();
-    if (!muted && unlocked && !document.hidden) activeBed.play().catch(() => {});
-    else {
-      try { bedNormal.pause(); bedBoss.pause(); } catch (e) {}
-    }
     return muted;
   }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      try { bedNormal.pause(); bedBoss.pause(); } catch (e) {}
-    } else if (unlocked && !muted) {
-      activeBed.play().catch(() => {});
-    }
-  });
-
   return {
-    unlock,
-    play,
-    setBossBed,
-    toggleMute,
-    isMuted: () => muted,
-    stats: () => ({ muted, unlocked, counts: { ...counts }, activeBed: activeBed === bedBoss ? 'boss' : 'normal' })
+    unlock, play, setBossBed, toggleMute, isMuted: () => muted,
+    stats: () => ({ muted, unlocked, counts: Object.assign({}, (AUDIO.status() || {}).played), bossMusic: false, activeBed: 'normal' })
   };
 })();
 
@@ -2183,8 +2129,8 @@ window.__glyphbreakerDebug = {
 };
 
 function loop() {
-  update();
-  draw();
+  if (!window.gamePaused) { update();
+  draw(); }
   requestAnimationFrame(loop);
 }
 init();

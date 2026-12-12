@@ -18,7 +18,8 @@
 <meta name="twitter:image" content="https://northstarprime.net/static/games/og/signal-gallery_og_1200x630.jpg">
 <meta name="twitter:image:alt" content="Cover art for Signal Gallery, a free browser game in the NorthStar Prime IDG Arcade">
 <link rel="canonical" href="https://northstarprime.net/arcade/custom/signal-gallery/">
-  <script src="/static/games/chiptune.js"></script>
+  <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
   <style>
     :root {
       --void: #05070a;
@@ -740,23 +741,29 @@ article.game-panel .hud .metric {
     loadArt("noise", "sig_noise.png");
     loadArt("bg", "sig_bg.png");
 
-    // --- Chiptune audio (guarded so game never breaks if engine missing) ---
-    const C = window.Chiptune || null;
-    function sfx(name) { try { if (C && C.SFX && C.SFX[name]) C.SFX[name](); } catch (e) {} }
-    let music = null;
+    // --- Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/ ---
+    const AUDIO = HQAudio({
+    base: '/arcade/custom/signal-gallery/audio/' + '',
+    muteKey: 'nsp_signal_gallery_muted',
+    master: 0.8,
+    music: 'h_589961e68d',
+    musicVol: 0.35,
+    tracks: ['h_589961e68d'],
+    urls: {'h_589961e68d': '/static/games/hq/shared/h_589961e68d.mp3'},
+    files: {'contract_start': ['contract_start'], 'pause_toggle': ['pause_toggle'], 'rail_shot': ['rail_shot_1', 'rail_shot_2', 'rail_shot_3'], 'shot_miss': ['shot_miss_1'], 'seal_chain': ['seal_chain_1', 'seal_chain_2', 'seal_chain_3', 'seal_chain_4'], 'noise_hit': ['noise_hit'], 'wave_clear': ['wave_clear'], 'rail_reload': ['rail_reload'], 'contract_closed': ['contract_closed'], 'rail_dry_click': ['rail_dry_click_1', 'rail_dry_click_2', 'rail_dry_click_3', 'rail_dry_click_4'], 'gallery_record': ['gallery_record'], 'integrity_alarm_loop': ['integrity_alarm_loop'], 'gallery_rails_bed': ['gallery_rails_bed']},
+    loops: {'integrity_alarm_loop': true, 'gallery_rails_bed': true},
+    vol: {'contract_start': 0.65, 'pause_toggle': 0.65, 'rail_shot': 0.5, 'shot_miss': 0.5, 'seal_chain': 0.5, 'noise_hit': 0.65, 'wave_clear': 0.65, 'rail_reload': 0.65, 'contract_closed': 0.8, 'rail_dry_click': 0.5, 'gallery_record': 0.8, 'integrity_alarm_loop': 0.3, 'gallery_rails_bed': 0.3}
+  });
+    const AB = HQAudioBind(AUDIO, { paused: () => !!(state && state.mode === "pause") });
+    const CUE = { shoot: "rail_shot", blip: "shot_miss", oneUp: "seal_chain", hurt: "noise_hit", gate: "wave_clear", reload: "rail_reload", powerUp: "contract_start", death: "contract_closed" };
+    function sfx(name) { try { const k = CUE[name]; if (k) AUDIO.play(k, { limit: 45 }); } catch (e) {} }
+    let alarmOn = false;
     function startMusic() {
-      try {
-        if (!C || music) return;
-        music = C.Music({ bpm: 132, mel: [72, 76, 79, 84, 79, 76, 72, 67], bass: [36, 36, 43, 43, 41, 41, 38, 38], melType: "square" });
-      } catch (e) { music = null; }
+      try { AUDIO.setMusic("h_589961e68d"); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop("gallery_rails_bed", 1); } catch (e) {}
     }
-    function stopMusic() { try { if (music) { music.stop(); music = null; } } catch (e) { music = null; } }
-    let audioReady = false;
-    function primeAudio() {
-      if (audioReady) return;
-      audioReady = true;
-      try { if (C && C.resume) C.resume(); } catch (e) {}
-    }
+    function stopMusic() { try { AUDIO.stopMusic(); AUDIO.loop("gallery_rails_bed", 0); AUDIO.loop("integrity_alarm_loop", 0); alarmOn = false; } catch (e) {} }
+    function primeAudio() { try { AUDIO.unlock(); } catch (e) {} }
+    addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { AUDIO.toggle(); } catch (err) {} } });
 
     // --- Screen shake (decays each frame) ---
     let shakeMag = 0;
@@ -858,13 +865,13 @@ article.game-panel .hud .metric {
     function pause() {
       if (state.mode === "play") {
         state.mode = "pause";
-        stopMusic();
-        sfx("blip");
+        AB.sync();
+        AUDIO.play("pause_toggle");
         showOverlay("Paused", "Signal lock held in local memory.", "Resume");
       } else if (state.mode === "pause") {
         state.mode = "play";
-        startMusic();
-        sfx("blip");
+        AB.sync();
+        AUDIO.play("pause_toggle");
         overlay.hidden = true;
       }
       updateUi();
@@ -1538,6 +1545,8 @@ article.game-panel .hud .metric {
       const dt = Math.min(0.033, (ts - last) / 1000 || 0);
       last = ts;
       update(dt);
+      AB.sync();
+      { const al = !!(state && state.mode === "play" && state.integrity < 30); if (al !== alarmOn) { alarmOn = al; try { AUDIO.loop("integrity_alarm_loop", al ? 0.8 : 0); } catch (e) {} } }
       draw();
       if (shakeMag > 0.2) {
         const dx = (Math.random() * 2 - 1) * shakeMag;
@@ -1657,8 +1666,5 @@ article.game-panel .hud .metric {
   </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/slots-biolume/">BIOLUME JACKPOT</a><a class="nsp-rel-plaque" href="/arcade/custom/snake-dimension/">SNAKE DIMENSION</a><a class="nsp-rel-plaque" href="/arcade/custom/static-house/">STATIC HOUSE</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/signal-gallery.webp" data-nsp-title="Signal Gallery" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false"></script>
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
-</script>
 </body>
 </html>

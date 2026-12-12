@@ -532,6 +532,8 @@ main.cabinet section.hud .stat {
   <section class="stage" aria-label="Causeway Courier game stage">
     <canvas id="game" width="960" height="540" aria-label="Causeway Courier Game Canvas"></canvas>
     <script src="/static/games/juice.js"></script>
+    <script src="/static/games/hq_audio.js"></script>
+    <script src="/static/games/hq_audio_bind.js"></script>
     <div class="overlay" id="overlay">
       <div class="start-card">
         <h2>Crystal Causeway 1</h2>
@@ -1072,7 +1074,7 @@ main.cabinet section.hud .stat {
     hud.overlay.classList.add("hidden");
     setMessage("Run live. Collect sigil shards and reach the emerald gate.");
     addBurst(player.x + player.w / 2, player.y + player.h, "#22d3ee", 46, 24, "land");
-    sound([330, 495, 660], 0.09, "triangle", 0.04);
+    HQ("start");
   }
 
   function practiceSpawn() {
@@ -1093,33 +1095,11 @@ main.cabinet section.hud .stat {
   }
 
   function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    try { AUDIO.unlock(); if (!AUDIO.isPlayingMusic()) AUDIO.music(true); } catch (e) {}
   }
 
-  function tone(freq, duration = 0.08, type = "sine", gain = 0.035) {
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const amp = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.72), now + duration);
-    amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.exponentialRampToValueAtTime(gain, now + 0.012);
-    amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(amp).connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
-  }
-
-  function sound(freqs, duration, type, gain) {
-    if (!audioCtx) return;
-    freqs.forEach((freq, index) => window.setTimeout(() => tone(freq, duration, type, gain), index * 28));
-  }
+  function sound() {}
+  function tone() {}
 
   if (window.Juice) Juice.attachFX(document.getElementById("game"));
 
@@ -1132,23 +1112,22 @@ main.cabinet section.hud .stat {
     el.style.display = "block";
   }).catch(() => {});
 
-  // sampled SFX layer (ElevenLabs one-shots) — oscillator tones remain the fallback
-  const SFX_BASE = "/static/games/sfx/";
-  const SFX = {};
-  ["collect", "jump", "stomp", "gate", "hurt", "bell"].forEach(name => {
-    const clip = new Audio(SFX_BASE + name + ".mp3");
-    clip.preload = "auto";
-    SFX[name] = clip;
+  // Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/super-vorath-bros/audio/' + '',
+    muteKey: 'nsp_super_vorath_bros_muted',
+    master: 0.8,
+    music: 'h_fdbc51d7ca',
+    musicVol: 0.35,
+    tracks: ['h_fdbc51d7ca'],
+    urls: {'h_fdbc51d7ca': '/static/games/hq/shared/h_fdbc51d7ca.mp3'},
+    files: {'jump': ['jump'], 'stomp': ['stomp'], 'collect': ['collect'], 'gate': ['gate'], 'hurt': ['hurt'], 'bell': ['bell'], 'start': ['start'], 'checkpoint': ['checkpoint'], 'sound_on': ['sound_on']},
+    vol: {'jump': 0.65, 'stomp': 0.65, 'collect': 0.65, 'gate': 0.65, 'hurt': 0.65, 'bell': 0.65, 'start': 0.65, 'checkpoint': 0.65, 'sound_on': 0.65}
   });
-  function playSfx(name, volume = 0.45) {
-    const base = SFX[name];
-    if (!base || base.readyState < 2) return false;
-    const inst = base.cloneNode();
-    inst.volume = volume;
-    const attempt = inst.play();
-    if (attempt && attempt.catch) attempt.catch(() => {});
-    return true;
-  }
+  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  function HQ(k, o) { try { AUDIO.play(k, o || { limit: 70 }); } catch (e) {} }
+  function playSfx(name) { if (name) HQ(name); return true; }
+  window.addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { if (!AUDIO.toggle()) HQ("sound_on"); } catch (err) {} } });
 
   function rectsOverlap(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -4368,6 +4347,7 @@ main.cabinet section.hud .stat {
   }
 
   function loop() {
+    AB.sync();
     if (!((window.NorthStarHUD && window.NorthStarHUD.isPaused && window.NorthStarHUD.isPaused()))) update(); // HUD pause really pauses
     draw();
     requestAnimationFrame(loop);

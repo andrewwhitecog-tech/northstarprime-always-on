@@ -681,6 +681,8 @@
         <div class="scope">
           <canvas id="scope" width="960" height="320" aria-label="IDR Tracker Cabinet Game Canvas"></canvas>
 <script src="/static/games/juice.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>addEventListener("DOMContentLoaded",function(){if(window.Juice){var c=document.getElementById("scope");if(c)Juice.attachFX(c,{vignette:0.45,scanlines:0.04,glow:0.05});}});</script>
         </div>
 
@@ -719,7 +721,7 @@
           <div class="log" id="log"></div>
         </section>
 
-        <p class="log-entry">No commercial samples, loops, stems, song excerpts, ROM audio, or copied tracker modules are used. All tones are generated locally with WebAudio oscillators and noise.</p>
+        <p class="log-entry">No commercial samples, loops, stems, song excerpts, ROM audio, or copied tracker modules are used. The four voices are NorthStar's own effects, played from recorded files.</p>
       </aside>
     </section>
 
@@ -829,70 +831,27 @@
     function w() { return canvas.width / Math.max(1, Math.min(2, window.devicePixelRatio || 1)); }
     function h() { return canvas.height / Math.max(1, Math.min(2, window.devicePixelRatio || 1)); }
 
-    function ensureAudio() {
-      if (audio) return;
-      audio = new (window.AudioContext || window.webkitAudioContext)();
-      master = audio.createGain();
-      master.gain.value = 0.22;
-      master.connect(audio.destination);
-    }
+    // Recorded sound only (Andrew's rule, 2026-10-16): the four voices are ElevenLabs one-shots from ./audio/.
+    const AUDIO = HQAudio({
+    base: '/arcade/custom/idr-tracker-cabinet/audio/' + '',
+    muteKey: 'nsp_idr_tracker_cabinet_muted',
+    master: 0.8,
+    files: {'kick': ['kick'], 'tone': ['tone'], 'dust': ['dust'], 'bell': ['bell']},
+    vol: {'kick': 0.65, 'tone': 0.65, 'dust': 0.65, 'bell': 0.65}
+  });
+    const AB = HQAudioBind(AUDIO, { paused: () => false });
+    function ensureAudio() { try { AUDIO.unlock(); } catch (e) {} audio = audio || { state: "running", currentTime: 0, resume() {} }; }
 
     function scheduleVoice(voice, time) {
       state.flashes[voice.key] = 1;
       state.scope.push({ key: voice.key, color: voice.color, life: 1, amp: 0.65 + Math.random() * 0.35 });
-      if (!audio || !master) return;
-      if (voice.type === "kick") {
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(126, time);
-        osc.frequency.exponentialRampToValueAtTime(38, time + 0.16);
-        gain.gain.setValueAtTime(0.9, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
-        osc.connect(gain).connect(master);
-        osc.start(time);
-        osc.stop(time + 0.2);
-      } else if (voice.type === "tone") {
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        osc.type = "square";
-        osc.frequency.value = [220, 277.18, 329.63, 440][state.step % 4];
-        gain.gain.setValueAtTime(0.35, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
-        osc.connect(gain).connect(master);
-        osc.start(time);
-        osc.stop(time + 0.14);
-      } else if (voice.type === "bell") {
-        const carrier = audio.createOscillator();
-        const mod = audio.createOscillator();
-        const modGain = audio.createGain();
-        const gain = audio.createGain();
-        carrier.type = "sine";
-        carrier.frequency.value = [523.25, 659.25, 783.99, 987.77][state.step % 4];
-        mod.frequency.value = 9 + state.step;
-        modGain.gain.value = 32;
-        mod.connect(modGain).connect(carrier.frequency);
-        gain.gain.setValueAtTime(0.28, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26);
-        carrier.connect(gain).connect(master);
-        mod.start(time);
-        carrier.start(time);
-        mod.stop(time + 0.28);
-        carrier.stop(time + 0.28);
-      } else {
-        const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.08), audio.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-        const source = audio.createBufferSource();
-        const filter = audio.createBiquadFilter();
-        const gain = audio.createGain();
-        source.buffer = buffer;
-        filter.type = "highpass";
-        filter.frequency.value = 1600;
-        gain.gain.value = 0.22;
-        source.connect(filter).connect(gain).connect(master);
-        source.start(time);
-      }
+      if (!audio) return;
+      try {
+        if (voice.type === "kick") AUDIO.play("kick", { limit: 30 });
+        else if (voice.type === "tone") AUDIO.play("tone", { rate: [220, 277.18, 329.63, 440][state.step % 4] / 220, limit: 30 });
+        else if (voice.type === "bell") AUDIO.play("bell", { rate: [523.25, 659.25, 783.99, 987.77][state.step % 4] / 523.25, limit: 30 });
+        else AUDIO.play("dust", { limit: 30 });
+      } catch (e) {}
     }
 
     function stepDurationMs(step) {
@@ -969,7 +928,7 @@
         swing: state.swing,
         voices: voices.map(({ key, label, type }) => ({ key, label, type })),
         pattern: state.pattern,
-        note: "All audio is generated locally with WebAudio. No commercial samples, loops, stems, song excerpts, ROM audio, or copied tracker modules are included.",
+        note: "All sounds are NorthStar's own effects, played from recorded files. No commercial samples, loops, stems, song excerpts, ROM audio, or copied tracker modules are included.",
         exported_at: new Date().toISOString()
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });

@@ -426,6 +426,8 @@ canvas{
         <h3>PROBABILITY CHART</h3>
         <canvas id="chart" aria-label="PREDICTION ARENA Game Canvas"></canvas>
         <script src="/static/games/juice.js"></script>
+        <script src="/static/games/hq_audio.js"></script>
+        <script src="/static/games/hq_audio_bind.js"></script>
       </div>
 
       <div id="positions">
@@ -567,18 +569,22 @@ MARKETS.forEach(m=>{
   m.prob=p;
 });
 
-// ===== AUDIO =====
-const AudioCtx=window.AudioContext||window.webkitAudioContext;
-let audioCtx;
-function initAudio(){if(!audioCtx)audioCtx=new AudioCtx()}
-function playSound(type){
-  initAudio();const t=audioCtx.currentTime;
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);
-  if(type==='trade'){o.type='sine';o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(1760,t+0.1);g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);o.start(t);o.stop(t+0.15)}
-  else if(type==='win'){o.type='sine';o.frequency.setValueAtTime(523,t);o.frequency.setValueAtTime(659,t+0.1);o.frequency.setValueAtTime(784,t+0.2);g.gain.setValueAtTime(0.1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.35);o.start(t);o.stop(t+0.35)}
-  else if(type==='lose'){o.type='sawtooth';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(80,t+0.3);g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3);o.start(t);o.stop(t+0.3)}
-  else if(type==='news'){o.type='triangle';o.frequency.value=1200;g.gain.setValueAtTime(0.05,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.08);o.start(t);o.stop(t+0.08)}
-}
+// ===== AUDIO: recorded effects and a Suno track from ./audio/ (Andrew's rule, 2026-10-16) =====
+const AUDIO = HQAudio({
+    base: '/arcade/custom/prediction-arena/audio/' + '',
+    muteKey: 'nsp_prediction_arena_muted',
+    master: 0.8,
+    music: 'h_736d7632c3',
+    musicVol: 0.35,
+    tracks: ['h_736d7632c3'],
+    urls: {'h_736d7632c3': '/static/games/hq/shared/h_736d7632c3.mp3'},
+    files: {'trade': ['trade'], 'win': ['win'], 'lose': ['lose'], 'news': ['news'], 'sound_on': ['sound_on']},
+    vol: {'trade': 0.65, 'win': 0.65, 'lose': 0.65, 'news': 0.65, 'sound_on': 0.65}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => false });
+function initAudio(){ try{ AUDIO.unlock(); if(!AUDIO.isPlayingMusic()){ AUDIO.setMusic('h_736d7632c3'); AUDIO.music(true); } }catch(e){} }
+function playSound(type){ initAudio(); try{ AUDIO.play(type,{limit:60}); }catch(e){} }
+addEventListener('keydown',e=>{ if((e.key==='m'||e.key==='M')&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ try{ if(!AUDIO.toggle())AUDIO.play('sound_on'); }catch(err){} } });
 
 // ===== RENDERING =====
 function renderMarkets(){

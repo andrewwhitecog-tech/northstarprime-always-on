@@ -319,6 +319,7 @@ nav#nsp-related a.rel-plaque{
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">More games</span><a class="vorath-plaque rel-plaque" href="/arcade/custom/blackjack-noir/">BLACKJACK NOIR</a><a class="vorath-plaque rel-plaque" href="/arcade/custom/breakout-wall/">GLYPHBREAKER</a><a class="vorath-plaque rel-plaque" href="/arcade/custom/container-yard/">VORATH STACKWARD</a><a class="vorath-plaque rel-plaque plaque-active" href="/arcade/">ALL ARCADE</a><a class="vorath-plaque rel-plaque plaque-primary" href="/store/">STORE</a></nav>
 
 <script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script src="/static/games/glfx.js"></script>
 <script>
 "use strict";
@@ -405,109 +406,53 @@ function drawLetterGlyphs(str, cx, cy, h, alpha, bright = false) {
 }
 
 // --- Recorded HQ Audio Engine (Zero WebAudio Oscillators / Zero Synth) ---
-const SFX_PATHS = {
-  shoot: '/static/games/sfx/nova_shoot.mp3',
-  pop: '/static/games/sfx/nova_hit.mp3',
-  explode: '/static/games/sfx/nova_explode.mp3',
-  parry: '/static/games/sfx/rose_chime.mp3',
-  vortex: '/static/games/sfx/nova_wave.mp3',
-  lance: '/static/games/sfx/crown_charge.mp3',
-  bossPhase: '/static/games/sfx/static_rupture.mp3',
-  sectorClear: '/static/games/sfx/nova_powerup.mp3',
-  gameOver: '/static/games/sfx/nova_gameover.mp3'
-};
-
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+const SFX_MAP = {"shoot": "player_shot", "pop": "rock_crack", "explode": "big_explosion", "parry": "shield_drop", "vortex": "medium_rock_split", "lance": "ufo_shot", "bossPhase": "ufo_warp_in", "sectorClear": "wave_clear", "gameOver": "game_over"};
 const SOUND = (() => {
-  const pools = {};
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/asteroids-void/audio/' + '',
+    muteKey: 'nsp_ossuary_orbit_mute',
+    master: 0.8,
+    music: 'h_753a0d4484',
+    musicVol: 0.35,
+    tracks: ['h_753a0d4484'],
+    urls: {'h_753a0d4484': '/static/games/hq/shared/h_753a0d4484.mp3'},
+    files: {'player_shot': ['player_shot_1', 'player_shot_2', 'player_shot_3'], 'rock_crack': ['rock_crack_1', 'rock_crack_2', 'rock_crack_3', 'rock_crack_4'], 'big_explosion': ['big_explosion_1', 'big_explosion_2'], 'shield_drop': ['shield_drop'], 'ufo_warp_in': ['ufo_warp_in'], 'ufo_shot': ['ufo_shot_1', 'ufo_shot_2', 'ufo_shot_3', 'ufo_shot_4'], 'medium_rock_split': ['medium_rock_split_1', 'medium_rock_split_2', 'medium_rock_split_3', 'medium_rock_split_4'], 'wave_clear': ['wave_clear'], 'game_over': ['game_over'], 'ufo_hit': ['ufo_hit'], 'saucer_destroyed': ['saucer_destroyed'], 'ship_destroyed': ['ship_destroyed'], 'sound_on': ['sound_on'], 'ufo_siren_loop': ['ufo_siren_loop'], 'void_drift_bed': ['void_drift_bed']},
+    loops: {'ufo_siren_loop': true, 'void_drift_bed': true},
+    vol: {'player_shot': 0.5, 'rock_crack': 0.5, 'big_explosion': 0.65, 'shield_drop': 0.65, 'ufo_warp_in': 0.65, 'ufo_shot': 0.65, 'medium_rock_split': 0.5, 'wave_clear': 0.65, 'game_over': 0.8, 'ufo_hit': 0.8, 'saucer_destroyed': 0.65, 'ship_destroyed': 0.65, 'sound_on': 0.8, 'ufo_siren_loop': 0.3, 'void_drift_bed': 0.3}
+  });
+  window.gamePaused = false;
+  const AB = HQAudioBind(AUDIO, { paused: () => window.gamePaused });
+  function pauseVeil(){try{const c=ctx.canvas||ctx,w=c.width,h=c.height,s=Math.min(w,h)*0.05;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(w/2-s*1.3,h/2-s,s,s*2);ctx.fillRect(w/2+s*0.3,h/2-s,s,s*2);ctx.restore();}catch(e){}}
+  addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.repeat) { window.gamePaused = !window.gamePaused; AB.sync(); if (window.gamePaused) pauseVeil(); } });
   const lastAt = {};
-  const counts = {};
-  let muted = false;
-  let unlocked = false;
-  try { muted = localStorage.getItem('nsp_ossuary_orbit_mute') === '1'; } catch (e) {}
-
-  const bedNormal = new Audio('../audio/idg_cues/souls_bed.mp3');
-  bedNormal.loop = true; bedNormal.volume = 0.34; bedNormal.preload = 'auto';
-  const bedBoss = new Audio('../audio/idg_cues/skillshot.mp3');
-  bedBoss.loop = true; bedBoss.volume = 0.40; bedBoss.preload = 'auto';
-  let activeBed = bedNormal;
-
-  for (const [k, src] of Object.entries(SFX_PATHS)) {
-    const a = new Audio(src);
-    a.preload = 'auto';
-    pools[k] = a;
-  }
-
+  let muted = false, unlocked = false;
+  try { muted = AUDIO.isMuted(); } catch (e) {}
   function syncBtn() {
     const btn = document.getElementById('mute-btn');
-    if (btn) {
-      btn.textContent = muted ? 'MUTED' : 'AUDIO';
-      btn.classList.toggle('plaque-ruby', muted);
-    }
-    bedNormal.muted = muted;
-    bedBoss.muted = muted;
+    if (btn) { btn.textContent = muted ? 'MUTED' : 'AUDIO'; btn.classList.toggle('plaque-ruby', muted); }
   }
   setTimeout(syncBtn, 0);
-
   function unlock() {
-    if (!unlocked) unlocked = true;
-    if (!muted && !document.hidden && activeBed.paused) {
-      activeBed.play().catch(() => {});
-    }
+    unlocked = true;
+    try { AUDIO.unlock(); AUDIO.setMusic('h_753a0d4484'); if (!AUDIO.isPlayingMusic()) AUDIO.music(true); AUDIO.loop('void_drift_bed', 1); } catch (e) {}
   }
-
   function play(key, vol = 0.72, limitMs = 55) {
-    if (muted || document.hidden) return;
+    const cue = SFX_MAP[key] || key;
     const now = performance.now();
     if (lastAt[key] && now - lastAt[key] < limitMs) return;
     lastAt[key] = now;
-    const base = pools[key];
-    if (!base) return;
-    try {
-      const node = base.cloneNode();
-      node.volume = Math.max(0, Math.min(1, vol));
-      node.play().catch(() => {});
-      counts[key] = (counts[key] || 0) + 1;
-    } catch (e) {}
+    try { AUDIO.play(cue); } catch (e) {}
   }
-
-  function setBossMode(isBoss) {
-    const target = isBoss ? bedBoss : bedNormal;
-    if (target === activeBed) return;
-    try { activeBed.pause(); } catch (e) {}
-    activeBed = target;
-    activeBed.muted = muted;
-    if (unlocked && !muted && !document.hidden) {
-      activeBed.currentTime = 0;
-      activeBed.play().catch(() => {});
-    }
-  }
-
+  function setBossMode(isBoss) { try { AUDIO.loop('ufo_siren_loop', isBoss ? 0.8 : 0); } catch (e) {} }
   function toggleMute() {
-    muted = !muted;
-    try { localStorage.setItem('nsp_ossuary_orbit_mute', muted ? '1' : '0'); } catch (e) {}
+    try { muted = AUDIO.toggle(); } catch (e) { muted = !muted; }
     syncBtn();
-    if (muted) {
-      try { activeBed.pause(); } catch (e) {}
-    } else if (unlocked && !document.hidden) {
-      activeBed.play().catch(() => {});
-    }
     return muted;
   }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      try { activeBed.pause(); } catch (e) {}
-    } else if (unlocked && !muted) {
-      activeBed.play().catch(() => {});
-    }
-  });
-
   return {
-    unlock,
-    play,
-    setBossMode,
-    toggleMute,
-    status: () => ({ muted, unlocked, counts: { ...counts }, bossMusic: activeBed === bedBoss })
+    unlock, play, setBossMode, toggleMute, isMuted: () => muted,
+    status: () => ({ muted, unlocked, counts: Object.assign({}, (AUDIO.status() || {}).played), bossMusic: false, activeBed: 'normal' })
   };
 })();
 
@@ -2003,8 +1948,8 @@ window.__ossuaryOrbitDebug = {
 let lastAttestScore = -1;
 syncDOMHud();
 function loop() {
-  update();
-  draw();
+  if (!window.gamePaused) { update();
+  draw(); }
   if (score !== lastAttestScore) {
     lastAttestScore = score;
     const btn = document.getElementById('attestCryptoBtn');

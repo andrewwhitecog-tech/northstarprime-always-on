@@ -243,7 +243,8 @@ canvas {
 <canvas id="c" aria-label="Choirfall Armada Game Canvas"></canvas>
 <nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><button type="button" data-hold="ArrowLeft">&larr;</button><button type="button" data-hold="ArrowRight">&rarr;</button><button type="button" data-hold="Space" data-key=" ">Fire</button><button type="button" data-hold="ShiftLeft" data-key="Shift">Dash</button><button type="button" data-hold="KeyQ" data-key="q">EMP</button><button type="button" data-hold="KeyZ" data-key="z">Twin</button><span id="run-best" aria-live="polite"></span></nav>
 
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 // ============================================================================
 // CHOIRFALL ARMADA: APEX AI EDITION
@@ -263,105 +264,38 @@ const VOICE_FORMS=[
   {name:'Conductor Sovereign',sx:512,sy:1024,color:'#efc76b',size:58,role:'Apex Sovereign'},
 ];
 
-// --- Procedural Web Audio Engine (Offline-First, Zero External Dependencies) ---
-let audioCtx=null;
-function initAudio(){
-  if(!audioCtx){
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(AC)audioCtx=new AC();
-  }
-  if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
-  try{if(window.Chiptune)Chiptune.resume();}catch(e){}
-}
-
-function playSynthSound(type){
-  initAudio();
-  if(!audioCtx)return;
-  const now=audioCtx.currentTime;
-  try{
-    if(type==='shoot'){
-      const osc=audioCtx.createOscillator();
-      const gain=audioCtx.createGain();
-      osc.type='sawtooth';
-      osc.frequency.setValueAtTime(880,now);
-      osc.frequency.exponentialRampToValueAtTime(110,now+0.09);
-      gain.gain.setValueAtTime(0.12,now);
-      gain.gain.exponentialRampToValueAtTime(0.001,now+0.09);
-      osc.connect(gain);gain.connect(audioCtx.destination);
-      osc.start(now);osc.stop(now+0.09);
-    }else if(type==='parry'){
-      // Crystalline overtone chime
-      [587.33, 880, 1174.66, 1760].forEach((freq,i)=>{
-        const osc=audioCtx.createOscillator();
-        const gain=audioCtx.createGain();
-        osc.type='sine';
-        osc.frequency.setValueAtTime(freq,now+i*0.02);
-        gain.gain.setValueAtTime(0.2,now+i*0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001,now+0.35+i*0.05);
-        osc.connect(gain);gain.connect(audioCtx.destination);
-        osc.start(now+i*0.02);osc.stop(now+0.4+i*0.05);
-      });
-    }else if(type==='emp'){
-      // Deep sub-bass boom + high resonance sweep
-      const osc=audioCtx.createOscillator();
-      const gain=audioCtx.createGain();
-      osc.type='triangle';
-      osc.frequency.setValueAtTime(260,now);
-      osc.frequency.exponentialRampToValueAtTime(35,now+0.45);
-      gain.gain.setValueAtTime(0.35,now);
-      gain.gain.exponentialRampToValueAtTime(0.001,now+0.48);
-      osc.connect(gain);gain.connect(audioCtx.destination);
-      osc.start(now);osc.stop(now+0.48);
-    }else if(type==='dash'){
-      const noise=audioCtx.createBufferSource();
-      const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*0.12,audioCtx.sampleRate);
-      const data=buffer.getChannelData(0);
-      for(let i=0;i<buffer.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(audioCtx.sampleRate*0.04));
-      noise.buffer=buffer;
-      const filter=audioCtx.createBiquadFilter();
-      filter.type='bandpass';
-      filter.frequency.setValueAtTime(1400,now);
-      filter.frequency.exponentialRampToValueAtTime(400,now+0.12);
-      const gain=audioCtx.createGain();
-      gain.gain.setValueAtTime(0.2,now);
-      gain.gain.exponentialRampToValueAtTime(0.01,now+0.12);
-      noise.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);
-      noise.start(now);
-    }else if(type==='hit'){
-      const osc=audioCtx.createOscillator();
-      const gain=audioCtx.createGain();
-      osc.type='square';
-      osc.frequency.setValueAtTime(320,now);
-      osc.frequency.exponentialRampToValueAtTime(90,now+0.06);
-      gain.gain.setValueAtTime(0.09,now);
-      gain.gain.exponentialRampToValueAtTime(0.001,now+0.06);
-      osc.connect(gain);gain.connect(audioCtx.destination);
-      osc.start(now);osc.stop(now+0.06);
-    }else if(type==='explode'){
-      const osc=audioCtx.createOscillator();
-      const gain=audioCtx.createGain();
-      osc.type='sawtooth';
-      osc.frequency.setValueAtTime(120,now);
-      osc.frequency.exponentialRampToValueAtTime(25,now+0.28);
-      gain.gain.setValueAtTime(0.3,now);
-      gain.gain.exponentialRampToValueAtTime(0.001,now+0.3);
-      osc.connect(gain);gain.connect(audioCtx.destination);
-      osc.start(now);osc.stop(now+0.3);
-    }
-  }catch(e){}
-}
-
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+// These cues were recorded for the cabinet's first insect-swarm version; the dash, EMP and parry moves borrow the nearest ones.
+const AUDIO = HQAudio({
+    base: '/arcade/custom/galaga-interdimensional/audio/' + '',
+    muteKey: 'nsp_galaga_interdimensional_muted',
+    master: 0.8,
+    music: 'h_1f2b725e0d',
+    musicVol: 0.35,
+    tracks: ['h_1f2b725e0d'],
+    urls: {'h_1f2b725e0d': '/static/games/hq/shared/h_1f2b725e0d.mp3'},
+    files: {'player_shot': ['player_shot_1', 'player_shot_2', 'player_shot_3', 'player_shot_4'], 'scarab_armor_hit': ['scarab_armor_hit_1', 'scarab_armor_hit_2', 'scarab_armor_hit_3', 'scarab_armor_hit_4'], 'bug_kill': ['bug_kill_1', 'bug_kill_2', 'bug_kill_3', 'bug_kill_4'], 'scarab_kill': ['scarab_kill_1', 'scarab_kill_2', 'scarab_kill_3', 'scarab_kill_4'], 'wave_cleared': ['wave_cleared'], 'ship_hit': ['ship_hit'], 'game_over': ['game_over'], 'breach_alarm': ['breach_alarm'], 'bonus_round_intro': ['bonus_round_intro'], 'swarm_fly_in': ['swarm_fly_in_1', 'swarm_fly_in_2', 'swarm_fly_in_3', 'swarm_fly_in_4'], 'swarm_dive': ['swarm_dive_1', 'swarm_dive_2', 'swarm_dive_3', 'swarm_dive_4'], 'high_score_fanfare': ['high_score_fanfare'], 'ui_start': ['ui_start'], 'rift_bed': ['rift_bed']},
+    loops: {'rift_bed': true},
+    vol: {'player_shot': 0.5, 'scarab_armor_hit': 0.65, 'bug_kill': 0.5, 'scarab_kill': 0.65, 'wave_cleared': 0.65, 'ship_hit': 0.65, 'game_over': 0.8, 'breach_alarm': 0.8, 'bonus_round_intro': 0.65, 'swarm_fly_in': 0.65, 'swarm_dive': 0.65, 'high_score_fanfare': 0.8, 'ui_start': 0.8, 'rift_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => runPaused });
+function initAudio(){ try{ AUDIO.unlock(); }catch(e){} }
+const CUE={shoot:['player_shot'],hit:['scarab_armor_hit'],explode:['bug_kill'],parry:['scarab_armor_hit',{rate:1.25}],dash:['swarm_dive',{vol:0.5,rate:1.2}],emp:['scarab_kill']};
 const SND_LAST={};
 function SND(n,cd){
   try{
     const now=performance.now();
     if(SND_LAST[n]&&now-SND_LAST[n]<(cd||70))return;
     SND_LAST[n]=now;
-    playSynthSound(n);
-    if(window.Chiptune&&Chiptune.SFX&&Chiptune.SFX[n])Chiptune.SFX[n]();
+    const c=CUE[n]||[n];
+    AUDIO.play(c[0],Object.assign({},c[1]));
   }catch(e){}
 }
 function SNDRESUME(){initAudio();}
+let rifted=false;
+function musicStart(){try{AUDIO.stop('game_over');AUDIO.stop('high_score_fanfare');AUDIO.setMusic('h_1f2b725e0d');AUDIO.rewindMusic();AUDIO.music(true);AUDIO.loop('rift_bed',1);}catch(e){}}
+function musicStop(){try{AUDIO.stopMusic();AUDIO.loop('rift_bed',0);}catch(e){}}
+addEventListener('keydown',e=>{const a=document.activeElement,typing=!!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));if((e.key==='m'||e.key==='M')&&!e.repeat&&!typing){try{AUDIO.toggle();}catch(err){}}});
 
 
 // Run controls: score storage is optional; a denied storage permission cannot stop play.
@@ -369,7 +303,7 @@ let runPaused=false,runBest=0;
 try{runBest=Number(localStorage.getItem('choirfallArmada_hi'))||0;}catch(_){}
 const runPause=document.getElementById('run-pause');
 function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('choirfallArmada_hi',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
-function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(audioCtx){if(runPaused)audioCtx.suspend();else audioCtx.resume();}}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));AB.sync();}
 runPause.addEventListener('click',()=>setRunPaused(!runPaused));
 // Space and Enter belong to a focused button, not the game; a mouse or finger press hands the keys straight back to the game.
 document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&e.target.closest&&e.target.closest('button,a'))e.stopImmediatePropagation();},true);
@@ -523,6 +457,7 @@ canvas.addEventListener('click',e=>{
 });
 
 function init(){
+  musicStart();try{AUDIO.play('ui_start');}catch(e){}
   player={
     x:W/2,
     y:H-60,
@@ -560,6 +495,8 @@ function init(){
 
 function nextWave(){
   wave++;
+  if(wave>1)SND(wave%4===0?'bonus_round_intro':'wave_cleared',0);else setTimeout(()=>{if(state===STATE.WAVE_INTRO&&!runPaused)SND('breach_alarm');},500);
+  setTimeout(()=>{if(!runPaused&&state!==STATE.DEAD)SND('swarm_fly_in',0);},900);
   bonusRound=(wave%4===0);
   const isBossWave=(wave%3===0);
   bonusKills=0;
@@ -1160,7 +1097,7 @@ function update(){
             e.alive=false;
             freezeFrames=(e.type===5?6:2);
             triggerScreenShake(e.type===5?14:5);
-            SND(e.type===5?'explode':'explode');
+            if(e.type===5)SND('emp'); else SND('explode');
             
             aiDirector.killStreak++;
             empEnergy=Math.min(100,empEnergy+(e.type===5?35:8));
@@ -1239,13 +1176,15 @@ function die(){
   spawnParticles(player.x,player.y,'#fd0',20,4);
   lives--;
   hasQuantumTwin=false;
-  SND(lives<=0?'explode':'hit');
+  SND(lives<=0?'game_over':'ship_hit',0);
+  if(lives<=0)musicStop();
   
   if(lives<=0){
     state=STATE.DEAD;
     if(score>highScore){
       highScore=score;
       saveRunBest(highScore);
+      setTimeout(()=>{if(state===STATE.DEAD&&!runPaused)SND('high_score_fanfare',0);},1500);
     }
   }else{
     player.x=W/2;player.y=H-60;

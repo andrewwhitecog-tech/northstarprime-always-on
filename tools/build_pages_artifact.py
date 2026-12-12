@@ -118,6 +118,11 @@ EXTERNAL_RELEASE_PREFIXES = {
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),
 }
+# Long music tracks shared by the arcade cabinets (hq_audio.js `urls`): served from raw.githubusercontent.com,
+# which answers audio/mpeg with Access-Control-Allow-Origin * and range requests.
+EXTERNAL_RELEASE_PREFIXES_4 = {
+    ("static", "games", "hq", "shared"),
+}
 EXTERNAL_TOP_LEVEL_MEDIA = {
     "warband",
     "memeforge",
@@ -171,6 +176,8 @@ def external_release_media(relative: Path) -> bool:
     if relative.parts[:3] == ("static", "front", "store") and relative.suffix.lower() == ".png":
         return True
     if len(relative.parts) >= 3 and tuple(relative.parts[:3]) in EXTERNAL_RELEASE_PREFIXES_3:
+        return True
+    if len(relative.parts) >= 4 and tuple(relative.parts[:4]) in EXTERNAL_RELEASE_PREFIXES_4:
         return True
     if len(relative.parts) >= 2 and tuple(relative.parts[:2]) in EXTERNAL_RELEASE_PREFIXES:
         # Keep page/shell documents local so Pages does not rewrite them onto

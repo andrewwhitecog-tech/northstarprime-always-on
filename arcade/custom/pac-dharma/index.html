@@ -318,7 +318,8 @@ canvas {
   </div>
 </div>
 
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 "use strict";
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
@@ -329,109 +330,29 @@ const hudLives = document.getElementById('hudLives');
 const toastEl = document.getElementById('x360Toast');
 const toastText = document.getElementById('toastText');
 
-// --- Procedural WebAudio Synthesizer Engine (Xbox 360 Audio) ---
-let audioCtx = null;
-function getAudioCtx() {
-  if (!audioCtx) {
-    const AudioClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioClass) audioCtx = new AudioClass();
-  }
-  if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
-}
-
-function playDotChirp(pitchMod = 0) {
-  const actx = getAudioCtx();
-  if (!actx) return;
-  const osc = actx.createOscillator();
-  const gain = actx.createGain();
-  osc.type = "triangle";
-  const baseFreq = (pitchMod % 2 === 0) ? 293.66 : 329.63;
-  osc.frequency.setValueAtTime(baseFreq, actx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, actx.currentTime + 0.05);
-  gain.gain.setValueAtTime(0.12, actx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.05);
-  osc.connect(gain);
-  gain.connect(actx.destination);
-  osc.start();
-  osc.stop(actx.currentTime + 0.055);
-}
-
-function playPowerPelletSound() {
-  const actx = getAudioCtx();
-  if (!actx) return;
-  const osc = actx.createOscillator();
-  const gain = actx.createGain();
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(220, actx.currentTime);
-  osc.frequency.linearRampToValueAtTime(880, actx.currentTime + 0.18);
-  gain.gain.setValueAtTime(0.22, actx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.2);
-  osc.connect(gain);
-  gain.connect(actx.destination);
-  osc.start();
-  osc.stop(actx.currentTime + 0.21);
-}
-
-function playGhostEatenSound(combo = 1) {
-  const actx = getAudioCtx();
-  if (!actx) return;
-  const notes = [440 * combo, 554.37 * combo, 659.25 * combo];
-  notes.forEach((freq, idx) => {
-    const osc = actx.createOscillator();
-    const gain = actx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, actx.currentTime + idx * 0.06);
-    gain.gain.setValueAtTime(0.2, actx.currentTime + idx * 0.06);
-    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + idx * 0.06 + 0.15);
-    osc.connect(gain);
-    gain.connect(actx.destination);
-    osc.start(actx.currentTime + idx * 0.06);
-    osc.stop(actx.currentTime + idx * 0.06 + 0.16);
+// --- Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/ ---
+const AUDIO = HQAudio({
+    base: '/arcade/custom/pac-dharma/audio/' + '',
+    muteKey: 'nsp_pac_dharma_muted',
+    master: 0.8,
+    music: 'h_93db028fe3',
+    musicVol: 0.35,
+    tracks: ['h_93db028fe3'],
+    urls: {'h_93db028fe3': '/static/games/hq/shared/h_93db028fe3.mp3'},
+    files: {'dot_eat': ['dot_eat_1', 'dot_eat_2', 'dot_eat_3', 'dot_eat_4'], 'power_gem': ['power_gem'], 'spirit_caught': ['spirit_caught_1', 'spirit_caught_2', 'spirit_caught_3', 'spirit_caught_4'], 'life_lost': ['life_lost'], 'game_over': ['game_over'], 'level_clear': ['level_clear'], 'ready_bell': ['ready_bell'], 'chase_begin': ['chase_begin'], 'power_wane': ['power_wane'], 'new_high_score': ['new_high_score'], 'menu_return': ['menu_return'], 'spirits_fleeing_loop': ['spirits_fleeing_loop'], 'temple_dusk_bed': ['temple_dusk_bed']},
+    loops: {'spirits_fleeing_loop': true, 'temple_dusk_bed': true},
+    vol: {'dot_eat': 0.5, 'power_gem': 0.65, 'spirit_caught': 0.65, 'life_lost': 0.65, 'game_over': 0.8, 'level_clear': 0.8, 'ready_bell': 0.65, 'chase_begin': 0.65, 'power_wane': 0.65, 'new_high_score': 0.8, 'menu_return': 0.8, 'spirits_fleeing_loop': 0.3, 'temple_dusk_bed': 0.3}
   });
-}
-
-function playDeathSound() {
-  const actx = getAudioCtx();
-  if (!actx) return;
-  const osc = actx.createOscillator();
-  const gain = actx.createGain();
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(600, actx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(75, actx.currentTime + 0.45);
-  gain.gain.setValueAtTime(0.25, actx.currentTime);
-  gain.gain.linearRampToValueAtTime(0.001, actx.currentTime + 0.45);
-  osc.connect(gain);
-  gain.connect(actx.destination);
-  osc.start();
-  osc.stop(actx.currentTime + 0.46);
-}
-
-function playFanfare() {
-  const actx = getAudioCtx();
-  if (!actx) return;
-  const chords = [
-    { freqs: [440, 554.37, 659.25], t: 0, d: 0.12 },
-    { freqs: [554.37, 659.25, 880], t: 0.14, d: 0.12 },
-    { freqs: [659.25, 880, 1108.73], t: 0.28, d: 0.3 }
-  ];
-  chords.forEach(c => {
-    c.freqs.forEach(f => {
-      const osc = actx.createOscillator();
-      const gain = actx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(f, actx.currentTime + c.t);
-      gain.gain.setValueAtTime(0.12, actx.currentTime + c.t);
-      gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + c.t + c.d);
-      osc.connect(gain);
-      gain.connect(actx.destination);
-      osc.start(actx.currentTime + c.t);
-      osc.stop(actx.currentTime + c.t + c.d + 0.01);
-    });
-  });
-}
+const AB = HQAudioBind(AUDIO, { paused: () => state === STATE.PAUSE });
+function cue(k, o) { try { AUDIO.play(k, o); } catch (e) {} }
+function getAudioCtx() { try { AUDIO.unlock(); if (!AUDIO.isPlayingMusic()) { AUDIO.setMusic('h_93db028fe3'); AUDIO.music(true); } AUDIO.loop('temple_dusk_bed', 1); } catch (e) {} return null; }
+function playDotChirp() { cue('dot_eat', { limit: 45 }); }
+function playPowerPelletSound() { cue('power_gem'); cue('chase_begin'); }
+function playGhostEatenSound() { cue('spirit_caught'); }
+function playDeathSound() { cue('life_lost'); }
+function playFanfare() { cue('level_clear'); }
+addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.repeat) { try { AUDIO.toggle(); } catch (err) {} } });
+let _fleeing = false, _wane = false;
 
 // --- Dual-Rumble Haptics Engine ---
 function rumble(weak, strong, durationMs) {
@@ -463,7 +384,7 @@ function checkAchievement(id, title, desc, points) {
   toastEl.classList.add('visible');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 4000);
-  playFanfare();
+  cue('new_high_score');
   rumble(0.6, 0.6, 280);
 }
 
@@ -531,6 +452,7 @@ function init() {
   readyTimer = 90;
   state = STATE.READY;
   getAudioCtx();
+  cue('ready_bell');
 }
 
 function canMove(cx, cy, dx, dy) {
@@ -726,6 +648,7 @@ function update() {
         rumble(0.8, 0.9, 600);
         if (lives <= 0) {
           state = STATE.DEAD;
+          cue('game_over');
           if (score > highScore) {
             highScore = score;
             hudHigh.textContent = highScore;
@@ -939,6 +862,9 @@ document.addEventListener('keydown', e => {
 initGame();
 function loop() {
   update();
+  AB.sync();
+  { const f = state === STATE.PLAY && powerTimer > 0; if (f !== _fleeing) { _fleeing = f; try { AUDIO.loop('spirits_fleeing_loop', f ? 0.8 : 0); } catch (e) {} }
+    const w = f && powerTimer < 90; if (w && !_wane) cue('power_wane'); _wane = w; }
   draw();
   requestAnimationFrame(loop);
 }

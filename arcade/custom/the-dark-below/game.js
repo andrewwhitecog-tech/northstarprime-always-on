@@ -21,11 +21,22 @@ let AC=null,master=null,drone=null,soundOn=true,sensorySafe=false,padLatch={a:fa
 const SND=(typeof HQAudio==='function')?HQAudio({base:'/static/games/sfx/',muteKey:'nsp_dark_below_muted',master:.8,
  files:{bell:['bell'],shard:['shard_catch'],gate:['gate'],whisper:['static_rupture'],heart:['stomp'],sting:['nova_explode'],chime:['rose_chime'],hurt:['hurt']},
  vol:{bell:.85,shard:.7,gate:.7,whisper:.35,heart:.5,sting:.7,chime:.6,hurt:.6}}):null;
-const BED=(typeof HQAudio==='function')?HQAudio({base:(location.hostname==='northstarprime.net'?'':'https://northstarprime.net')+'/static/games/hq/the_dark_below/',
- muteKey:'nsp_dark_below_muted',master:.8,files:{drone:['drone']},loops:{drone:true},vol:{drone:.5}}):null;
-function snd(k,o){if(!soundOn||!SND)return;try{SND.play(k,o||{limit:60})}catch(e){}}
+const BED=(typeof HQAudio==='function')?(HQAudio({
+    base: '/arcade/custom/the-dark-below/audio/' + '',
+    muteKey: 'nsp_dark_below_muted',
+    master: 0.8,
+    music: 'h_5cbeae118e',
+    musicVol: 0.2,
+    tracks: ['h_5cbeae118e'],
+    urls: {'h_5cbeae118e': '/static/games/hq/shared/h_5cbeae118e.mp3'},
+    files: {'heartbeat': ['heartbeat'], 'stinger': ['stinger'], 'whisper': ['whisper'], 'drone': ['drone']},
+    loops: {'drone': true},
+    vol: {'heartbeat': 0.65, 'stinger': 0.65, 'whisper': 0.65, 'drone': 0.3}
+  })):null;   // this game's own recorded drone, heartbeat, stinger, whisper and Suno track
+const OWN={whisper:'whisper',heart:'heartbeat',sting:'stinger'};
+function snd(k,o){if(!soundOn)return;try{if(OWN[k]&&BED)BED.play(OWN[k],o||{limit:60});else if(SND)SND.play(k,o||{limit:60})}catch(e){}}
 function audio(){try{if(SND)SND.unlock();if(BED)BED.unlock()}catch(e){}return null}
-function startDrone(){try{if(BED&&soundOn)BED.loop('drone',.35)}catch(e){}}
+function startDrone(){try{if(BED&&soundOn){BED.loop('drone',.35);BED.setMusic('h_5cbeae118e');BED.music(true)}}catch(e){}}
 function sting(){if(!soundOn)return;if(sensorySafe){snd('hurt',{vol:.35});return}snd('sting')}
 function log(s){logLines.unshift(s);logLines=logLines.slice(0,4)}
 function enterRoom(index){depth=index;room=rooms[index];player={x:room.start[0],y:room.start[1],vx:0,vy:0,r:18,frame:0};const HS=room.hunters.length>1?[[200,560],[1080,560],[640,170]]:[[W/2,index===1?630:90]];hunters=room.hunters.map((t,k)=>({type:t,x:(HS[k]||HS[0])[0],y:(HS[k]||HS[0])[1],vx:0,vy:0,r:31,alert:0,stun:0,frame:0,heard:false}));hunter=hunters[0];fragments=0;shardState=room.shards.map(()=>false);if(index+1>save.best){save.best=index+1;writeSave()}oil=Math.min(100,oil+24);fear=0;flare=0;bellPulse=0;lastBell=tick;over=false;running=true;sealCall=room.name==='DESCENT SEAL'?150:0;log(room.name+': '+room.rule);updateHud()}
@@ -83,7 +94,7 @@ function loop(){const now=performance.now(),stepMs=1000/60,steps=Math.max(1,Math
 document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','q','Q','f','F'].includes(e.key))e.preventDefault();keys[e.key]=true;if(!e.repeat&&(e.key==='q'||e.key==='Q'))toggleLight();if(!e.repeat&&(e.key==='f'||e.key==='F'||e.key===' '))useFlare()},{passive:false});document.addEventListener('keyup',e=>{keys[e.key]=false});window.addEventListener('blur',()=>keys={});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
 $('start').onclick=()=>{audio();if(AC&&AC.resume)AC.resume();reset()};$('lightBtn').onclick=toggleLight;$('flareBtn').onclick=useFlare;$('touchLight').onclick=toggleLight;$('touchFlare').onclick=useFlare;$('receiptBtn').onclick=()=>makeReceipt(won?'covenant-restored':over?'taken':'manual');
-$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent='Sound: '+(soundOn?'On':'Off');$('soundBtn').setAttribute('aria-pressed',String(soundOn));try{if(BED)BED.loop('drone',soundOn?.35:0)}catch(e){}};
+$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent='Sound: '+(soundOn?'On':'Off');$('soundBtn').setAttribute('aria-pressed',String(soundOn));try{if(BED){BED.loop('drone',soundOn?.35:0);BED.music(soundOn)}}catch(e){}};
 $('safeBtn').onclick=()=>{sensorySafe=!sensorySafe;$('safeBtn').textContent='Sensory: '+(sensorySafe?'Safe':'Full');$('safeBtn').setAttribute('aria-pressed',String(sensorySafe));$('warn').textContent=sensorySafe?'Sensory Safe active: flashes and sharp stingers are suppressed.':'Contains stylized pursuit, controlled flashes, and dynamic sound. Sensory Safe removes flashes and sharp stingers.'};
 window.__darkBelowWave20={get atlasReady(){return atlasReady},jump:i=>{if(!started){started=true;threads=3;oil=100}enterRoom(Math.max(0,Math.min(rooms.length-1,i|0)))},snapshot:()=>({started,running,won,over,tick,depth,chambers:rooms.length,save:{...save},hunters:hunters.map(h=>({type:h.type,x:Math.round(h.x),y:Math.round(h.y),alert:+h.alert.toFixed(2)})),room:room&&room.name,hunter:room&&hunterNames[room.hunter],fragments,oil:Math.round(oil),fear:+fear.toFixed(2),threads,lightMode,player:player&&{x:Math.round(player.x),y:Math.round(player.y)},sensorySafe}),start:reset,toggleLight,useFlare,collect:i=>collectShard(i),toExit:()=>{if(player&&room){player.x=room.exit[0];player.y=room.exit[1]}},setHunter:i=>{if(!room)return;room={...room,hunter:Math.max(0,Math.min(2,i|0))};hunter.x=W/2;hunter.y=120;updateHud()},stageHero:()=>{if(!player||!hunter)return;player.x=930;player.y=515;hunter.x=625;hunter.y=235;hunter.stun=0;hunter.alert=1;lightMode='search';flare=70;updateHud()},scare:()=>{if(!hunter||!player)return;hunter.x=player.x-54;hunter.y=player.y-22;hunter.alert=1;caught()}};
 pathFloor();loop();draw();if(save.best)$('objective').innerHTML='Descend to begin the covenant.<br>Deepest chamber reached: '+save.best+' of '+rooms.length+'.';

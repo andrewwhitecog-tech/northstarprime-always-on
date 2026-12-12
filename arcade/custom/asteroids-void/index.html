@@ -421,7 +421,10 @@ const SOUND = (() => {
     loops: {'ufo_siren_loop': true, 'void_drift_bed': true},
     vol: {'player_shot': 0.5, 'rock_crack': 0.5, 'big_explosion': 0.65, 'shield_drop': 0.65, 'ufo_warp_in': 0.65, 'ufo_shot': 0.65, 'medium_rock_split': 0.5, 'wave_clear': 0.65, 'game_over': 0.8, 'ufo_hit': 0.8, 'saucer_destroyed': 0.65, 'ship_destroyed': 0.65, 'sound_on': 0.8, 'ufo_siren_loop': 0.3, 'void_drift_bed': 0.3}
   });
-  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  window.gamePaused = false;
+  const AB = HQAudioBind(AUDIO, { paused: () => window.gamePaused });
+  function pauseVeil(){try{const c=ctx.canvas||ctx,w=c.width,h=c.height,s=Math.min(w,h)*0.05;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(w/2-s*1.3,h/2-s,s,s*2);ctx.fillRect(w/2+s*0.3,h/2-s,s,s*2);ctx.restore();}catch(e){}}
+  addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.repeat) { window.gamePaused = !window.gamePaused; AB.sync(); if (window.gamePaused) pauseVeil(); } });
   const lastAt = {};
   let muted = false, unlocked = false;
   try { muted = AUDIO.isMuted(); } catch (e) {}
@@ -1945,8 +1948,8 @@ window.__ossuaryOrbitDebug = {
 let lastAttestScore = -1;
 syncDOMHud();
 function loop() {
-  update();
-  draw();
+  if (!window.gamePaused) { update();
+  draw(); }
   if (score !== lastAttestScore) {
     lastAttestScore = score;
     const btn = document.getElementById('attestCryptoBtn');

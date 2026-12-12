@@ -683,7 +683,10 @@
     loops: {'star_cadet_bed': true, 'skullwake_bed': true, 'wyrm_hoard_bed': true},
     vol: {'plunger_launch': 0.65, 'flipper_hit': 0.5, 'bumper_hit': 0.5, 'target_light': 0.65, 'target_echo': 0.65, 'rollover_lane': 0.65, 'cabinet_nudge': 0.65, 'receipt_export': 0.8, 'multiplier_up': 0.65, 'wormhole_lock': 0.65, 'skill_shot_perfect': 0.8, 'skill_shot_good': 0.65, 'jackpot_award': 0.8, 'ball_save': 0.8, 'ball_drain': 0.65, 'game_over': 0.8, 'flipper_flip': 0.5, 'wormhole_overload': 0.8, 'table_power_up': 0.8, 'persona_star_cadet': 0.65, 'persona_skullwake': 0.65, 'persona_wyrm': 0.65, 'star_cadet_bed': 0.3, 'skullwake_bed': 0.3, 'wyrm_hoard_bed': 0.3}
   });
-    const AB = HQAudioBind(AUDIO, { paused: () => false });
+    let gamePaused = false;
+    const AB = HQAudioBind(AUDIO, { paused: () => gamePaused });
+    function pauseVeil(){try{const c=ctx.canvas||ctx,w=c.width,h=c.height,s=Math.min(w,h)*0.05;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(w/2-s*1.3,h/2-s,s,s*2);ctx.fillRect(w/2+s*0.3,h/2-s,s,s*2);ctx.restore();}catch(e){}}
+    addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.repeat) { gamePaused = !gamePaused; AB.sync(); if (gamePaused) pauseVeil(); } });
     const SFX_CUE = { blip: "flipper_hit", pop: "bumper_hit", coin: "target_light", powerUp: "multiplier_up", oneUp: "jackpot_award", shoot: "plunger_launch",
       explode: "wormhole_overload", gate: "ball_save", hurt: "ball_drain", ko: "game_over" };
     function sfx(name) { try { const k = SFX_CUE[name] || name; AUDIO.play(k, { limit: 45 }); } catch (e) {} }
@@ -1678,6 +1681,7 @@
       if (!state.last) state.last = now;
       const dt = Math.min(2.2, Math.max(0.25, (now - state.last) / 16.667));
       state.last = now;
+      if (gamePaused) { requestAnimationFrame(updateGame); return; }
 
             state.leftFlip = keys.has("a") || keys.has("arrowleft") || els.leftBtn.classList.contains("is-down");
       state.rightFlip = keys.has("l") || keys.has("arrowright") || els.rightBtn.classList.contains("is-down");

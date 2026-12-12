@@ -456,7 +456,10 @@ const SOUND = (() => {
     loops: {'arena_bed': true},
     vol: {'wall_bounce': 0.5, 'brick_crack': 0.5, 'brick_shatter': 0.5, 'paddle_hit': 0.65, 'powerup_collect': 0.65, 'paddle_extend': 0.65, 'ball_split': 0.65, 'fireball_ignite': 0.65, 'powerup_drop': 0.65, 'game_over': 0.8, 'wall_rebuild': 0.8, 'ball_launch': 0.65, 'level_clear': 0.65, 'extra_life': 0.8, 'arena_bed': 0.3}
   });
-  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  window.gamePaused = false;
+  const AB = HQAudioBind(AUDIO, { paused: () => window.gamePaused });
+  function pauseVeil(){try{const c=ctx.canvas||ctx,w=c.width,h=c.height,s=Math.min(w,h)*0.05;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(w/2-s*1.3,h/2-s,s,s*2);ctx.fillRect(w/2+s*0.3,h/2-s,s,s*2);ctx.restore();}catch(e){}}
+  addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.repeat) { window.gamePaused = !window.gamePaused; AB.sync(); if (window.gamePaused) pauseVeil(); } });
   const lastAt = {};
   let muted = false, unlocked = false;
   try { muted = AUDIO.isMuted(); } catch (e) {}
@@ -2126,8 +2129,8 @@ window.__glyphbreakerDebug = {
 };
 
 function loop() {
-  update();
-  draw();
+  if (!window.gamePaused) { update();
+  draw(); }
   requestAnimationFrame(loop);
 }
 init();

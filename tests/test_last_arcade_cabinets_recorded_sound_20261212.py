@@ -85,3 +85,21 @@ def test_games_page_offers_the_offline_packs_on_its_first_screen():
     vaults = text[text.index('id="gumroad-offline-vaults"'):]
     prices = [int(p) for p in re.findall(r">Buy [^<(]*\(\$(\d+)\)", vaults)]
     assert min(prices) == 9
+
+
+def test_archive_sparks_never_draw_with_a_negative_radius():
+    """A spark drawn just after its life passed zero threw in arc() and froze the game for good."""
+    page = (ROOT / "arcade/custom/super-arcade-archive/index.html").read_text(encoding="utf-8")
+    assert "p.r*Math.max(0,p.life)" in page
+    assert "p.r*p.life" not in page
+
+
+def test_dream_road_starts_without_a_keyboard_and_shows_the_ride_name():
+    """Phones could never pass the ride screen (Enter only), and the preview covered the name."""
+    page = (ROOT / "arcade/custom/good-news-drive/index.html").read_text(encoding="utf-8")
+    assert "#vehicle-select canvas {" not in page
+    assert "getElementById('vs-confirm').addEventListener('click', confirmVehicleSelect)" in page
+    for key in ("arrowleft", "arrowright", "arrowup", "arrowdown"):
+        assert f'data-key="{key}"' in page
+    for lift in ("pointerup", "pointercancel", "lostpointercapture"):
+        assert f"'{lift}'" in page

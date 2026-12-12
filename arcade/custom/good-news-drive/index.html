@@ -188,7 +188,38 @@
   }
   #vehicle-select.active { display: flex; }
   #vehicle-select.fade-out { opacity: 0; pointer-events: none; }
-  #vehicle-select canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  @media (min-width: 621px) { #dream-hud { right: 116px !important; } }
+  /* Only the backdrop fills the screen. The car preview used to match this rule too and covered its own name. */
+  #vs-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #vs-preview { display: block; width: min(300px, 78vw); height: auto; }
+  #vs-title { text-align: center; padding-left: 8px; }
+  #vs-pick { display: flex; align-items: center; gap: 10px; }
+  #vs-pick button, #vs-confirm, #drive-pad button {
+    font: inherit; color: #FFE8CE; background: rgba(20,12,32,0.72);
+    border: 1px solid rgba(255,184,140,0.55); border-radius: 12px;
+    min-width: 48px; min-height: 48px; cursor: pointer; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+  }
+  #vs-pick button { font-size: 20px; }
+  #vs-pick button:focus-visible, #vs-confirm:focus-visible, #drive-pad button:focus-visible { outline: 3px solid #FFD700; outline-offset: 2px; }
+  #vs-vehicle-name { min-width: 11em; text-align: center; }
+  #drive-pad { display: none; }
+  @media (hover: none), (pointer: coarse) {
+    body.driving #drive-pad {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 150px; z-index: 30;
+      justify-content: space-between; padding: 0 12px; pointer-events: none;
+    }
+    #drive-pad div { display: flex; gap: 10px; }
+    #drive-pad button { pointer-events: auto; width: 64px; height: 64px; font-size: 24px; touch-action: none; }
+    #drive-pad button.held { background: rgba(255,184,140,0.4); }
+    #controls-hint, #vs-change-hint, #dharma-header { display: none; }
+    /* The bottom strip belongs to your car: coins and the dedication go up top. */
+    #quote-display { bottom: 226px; }
+    #token-counter { bottom: auto; top: 104px; left: 10px; padding: 6px 10px; }
+    #token-gallery { display: none; }
+    #memorial { width: auto; bottom: auto; top: 108px; left: 84px; right: 12px; text-align: right; font-size: 10px; letter-spacing: 1px; color: rgba(255,255,255,0.6); }
+    #vs-vehicle-name { min-width: 8em; letter-spacing: 2px; }
+  }
   #vs-content {
     position: relative; z-index: 2;
     display: flex; flex-direction: column;
@@ -204,14 +235,7 @@
     letter-spacing: 4px;
     text-shadow: 0 0 10px rgba(255,255,255,0.3);
   }
-  #vs-arrows {
-    font-size: 11px; color: rgba(255,255,255,0.3);
-    letter-spacing: 3px; margin-top: 10px;
-  }
-  #vs-confirm {
-    font-size: 11px; color: rgba(255,184,140,0.5);
-    letter-spacing: 3px;
-  }
+  #vs-confirm { font-size: 15px; letter-spacing: 3px; padding: 0 26px; border-color: #FFB88C; }
   #vs-change-hint {
     font-size: 9px; color: rgba(255,255,255,0.15);
     letter-spacing: 2px; margin-top: 5px;
@@ -378,13 +402,20 @@
   <div id="vs-content">
     <div id="vs-title">SELECT YOUR RIDE</div>
     <canvas id="vs-preview" width="300" height="200"></canvas>
-    <div id="vs-vehicle-name">OBSIDIAN CRUISER</div>
-    <div id="vs-arrows">&lt; LEFT / RIGHT &gt;</div>
-    <div id="vs-confirm">ENTER TO CONFIRM</div>
+    <div id="vs-pick">
+      <button type="button" id="vs-prev" aria-label="Previous ride">&#9664;</button>
+      <div id="vs-vehicle-name" aria-live="polite">OBSIDIAN CRUISER</div>
+      <button type="button" id="vs-next" aria-label="Next ride">&#9654;</button>
+    </div>
+    <button type="button" id="vs-confirm">DRIVE</button>
     <div id="vs-change-hint">Press V while driving to change vehicle</div>
   </div>
 </div>
 <canvas id="game"></canvas>
+<div id="drive-pad" aria-label="Driving controls">
+  <div><button type="button" data-key="arrowleft" aria-label="Steer left">&#9664;</button><button type="button" data-key="arrowright" aria-label="Steer right">&#9654;</button></div>
+  <div><button type="button" data-key="arrowdown" aria-label="Slow down">&#9660;</button><button type="button" data-key="arrowup" aria-label="Speed up">&#9650;</button></div>
+</div>
 <div id="dharma-header">DHARMA // HIGH ROLLER ARCADE</div>
 <div id="controls-hint">ARROWS/WASD - STEER & SPEED<br>M - MEMORIAL MODE<br>R - RIDE ALONG<br>V - CHANGE VEHICLE<br>P - PAUSE</div>
 <div id="quote-display"></div>
@@ -1702,14 +1733,20 @@ function renderVehicleSelectBg() {
   bctx.setLineDash([]);
 }
 
+let vehicleConfirming = false;
 function confirmVehicleSelect() {
+  if (!vehicleSelectActive || vehicleConfirming) return;
+  vehicleConfirming = true;
   const vsEl = document.getElementById('vehicle-select');
   vsEl.classList.add('fade-out');
   setTimeout(() => {
     vsEl.style.display = 'none';
     vehicleSelectActive = false;
     vehicleSelectDone = true;
+    vehicleConfirming = false;
+    paused = false;   // picking a new ride with V used to leave the drive paused
     gameStarted = true;
+    document.body.classList.add('driving');
     initAudio();
   }, 1000);
 }
@@ -1729,7 +1766,7 @@ window.addEventListener('keydown', e => {
     } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
       selectedVehicle = (selectedVehicle + 1) % VEHICLES.length;
       updateVehicleSelectPreview();
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('#vs-pick button'))) {
       confirmVehicleSelect();
     }
     return;
@@ -1762,11 +1799,32 @@ window.addEventListener('keydown', e => {
     vsEl.style.display = '';
     vsEl.classList.remove('fade-out');
     vsEl.classList.add('active');
-    vsEl.style.opacity = '1';
+    vsEl.style.opacity = '';
+    document.body.classList.remove('driving');
     updateVehicleSelectPreview();
     renderVehicleSelectBg();
   }
 });
+
+function pickVehicle(step) {
+  if (!vehicleSelectActive || vehicleConfirming) return;
+  selectedVehicle = (selectedVehicle + step + VEHICLES.length) % VEHICLES.length;
+  updateVehicleSelectPreview();
+}
+document.getElementById('vs-prev').addEventListener('click', () => pickVehicle(-1));
+document.getElementById('vs-next').addEventListener('click', () => pickVehicle(1));
+document.getElementById('vs-confirm').addEventListener('click', confirmVehicleSelect);
+
+// Held pedals and steering for phones. Each finger owns its button until it lifts.
+for (const b of document.querySelectorAll('#drive-pad button')) {
+  const fingers = new Set();
+  const set = () => { const on = fingers.size > 0; keys[b.dataset.key] = on; b.classList.toggle('held', on); };
+  const drop = e => { if (fingers.delete(e.pointerId)) set(); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); fingers.add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (_) {} set(); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, drop);
+  window.addEventListener('blur', () => { fingers.clear(); set(); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('click', () => {
 });

@@ -1628,6 +1628,14 @@
     var shelves = Array.prototype.slice.call(
       document.querySelectorAll("section.store-shelf, section#more-on-gumroad, section#all-storefronts")
     );
+    // Phones type curly apostrophes, and shoppers use words the cards do not.
+    function plain(text) {
+      return text.toLowerCase().replace(/['\u2018\u2019]/g, "").replace(/[-\u2010-\u2015\s]+/g, " ").trim();
+    }
+    // "kids" must lead only to the Little Light books: other cards mention bedtime to say they are not for it.
+    var winter = ["christmas", "xmas", "yuletide", "solstice", "holiday music"];
+    var family = ["little light"];
+    var sameAs = { christmas: winter, xmas: winter, kids: family, children: family, lullaby: family, ebook: ["ebook", "pdf"], ebooks: ["ebook", "pdf"] };
     var items = [];
     shelves.forEach(function (sec) {
       var sid = sec.id || "";
@@ -1656,9 +1664,7 @@
           priceTier = "free";
         }
         var href = card.getAttribute("href") || "";
-        var searchHay = (card.textContent + " " + secTitle + " " + href + " " + (card.id || ""))
-          .toLowerCase()
-          .replace(/\s+/g, " ");
+        var searchHay = plain(card.textContent + " " + secTitle + " " + href + " " + (card.id || ""));
         items.push({
           el: card,
           section: sec,
@@ -1674,7 +1680,9 @@
     var priceBtns = Array.prototype.slice.call(document.querySelectorAll(".price-pill"));
 
     function applyFilter() {
-      var terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var terms = plain(state.query).split(" ").filter(Boolean).map(function (w) {
+        return Object.prototype.hasOwnProperty.call(sameAs, w) ? sameAs[w] : [w];
+      });
       var visibleCount = 0;
       var shelfVisible = new Map();
       shelves.forEach(function (sec) { shelfVisible.set(sec, 0); });
@@ -1685,7 +1693,7 @@
         if (ok && state.price !== "all" && it.priceTier !== state.price) ok = false;
         if (ok && terms.length) {
           for (var i = 0; i < terms.length; i++) {
-            if (it.hay.indexOf(terms[i]) === -1) { ok = false; break; }
+            if (!terms[i].some(function (w) { return it.hay.indexOf(w) !== -1; })) { ok = false; break; }
           }
         }
         it.el.classList.toggle("sf-hidden", !ok);

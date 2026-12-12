@@ -467,10 +467,12 @@ function resize() {
 
 
 // Run controls: score storage is optional; a denied storage permission cannot stop play.
-let runPaused=false,runBest=0;
+let runPaused=false,runBest=0,runRecorded=false;
 try{runBest=Number(localStorage.getItem('snakeDimension_best'))||0;}catch(_){}
 const runPause=document.getElementById('run-pause');
-function saveRunBest(value){try{if(window.NorthStarHUD&&value>0)NorthStarHUD.saveHighScore(undefined,value);}catch(_){}if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('snakeDimension_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
+// The HUD appends a leaderboard row on every call, so a run is sent once, when it ends or is restarted.
+function recordRun(value){if(runRecorded||!(value>0))return;runRecorded=true;try{if(window.NorthStarHUD)NorthStarHUD.saveHighScore(undefined,value);}catch(_){}}
+function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('snakeDimension_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
 function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(AudioEngine.ctx){if(runPaused)AudioEngine.ctx.suspend();else AudioEngine.ctx.resume();}}
 runPause.addEventListener('click',()=>setRunPaused(!runPaused));
 if(window.NorthStarHUD){NorthStarHUD.onPause(()=>setRunPaused(true));NorthStarHUD.onResume(()=>setRunPaused(false));}else document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
@@ -637,6 +639,7 @@ function bakeScene() {
 }
 
 function init() {
+  recordRun(score); runRecorded = false;
   const cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2);
   snake = [{ x: cx, y: cy }, { x: cx - 1, y: cy }, { x: cx - 2, y: cy }];
   dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
@@ -999,7 +1002,7 @@ function loop(ts) {
   phase += 0.02;
   if(!runPaused)pollGamepad();
   fxUpdate();
-  saveRunBest(score);
+  saveRunBest(score); if (gameOver) recordRun(score);
 
   ctx.save();
   if (FX.shakeT > 0 && FX.shakeM > 0) ctx.translate((Math.random() - 0.5) * FX.shakeM * 2, (Math.random() - 0.5) * FX.shakeM * 2);

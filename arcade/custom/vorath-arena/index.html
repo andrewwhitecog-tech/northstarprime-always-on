@@ -393,7 +393,10 @@
   // ---------- input ----------
   addEventListener("keydown", e=>{ S.keys[e.key.toLowerCase()]=true; if(e.key==="Escape"&&document.pointerLockElement)document.exitPointerLock(); });
   addEventListener("keyup", e=>{ S.keys[e.key.toLowerCase()]=false; });
-  addEventListener("keydown", e=>{ if((e.key==="p"||e.key==="P")&&S.running&&!e.repeat){ S.paused=!S.paused; S.firing=false; if(S.paused&&document.pointerLockElement)document.exitPointerLock(); } });
+  addEventListener("keydown", e=>{ if((e.key==="p"||e.key==="P")&&S.running&&!e.repeat){ S.paused=!S.paused; S.firing=false; if(S.paused){ if(document.pointerLockElement)document.exitPointerLock(); } else lockView(); } });
+  // Mouse look and fire need the lock, so every way back into a run asks for it again: P, or a mouse click on the view.
+  function lockView(){ try { const l=cv.requestPointerLock&&cv.requestPointerLock(); if(l&&l.catch)l.catch(()=>{}); } catch(_e){} }
+  cv.addEventListener("pointerdown", e=>{ if(e.pointerType==="mouse"&&S.running&&document.pointerLockElement!==cv){ S.paused=false; lockView(); } });
   addEventListener("blur", ()=>{ if(S.running)S.paused=true; });
   addEventListener("mousemove", e=>{ if(document.pointerLockElement===cv) S.pa += e.movementX * 0.0022; });
   cv.addEventListener("mousedown", ()=>{ if(document.pointerLockElement===cv){ S.firing=true; } });
@@ -423,7 +426,7 @@
     ovHide();
     document.getElementById("hGoal").style.display = S.mode==="griffball" ? "block" : "none";
     document.getElementById("hWave").style.display = S.mode==="griffball" ? "none" : "block";
-    try { const _pl = cv.requestPointerLock && cv.requestPointerLock(); if (_pl && _pl.catch) _pl.catch(()=>{}); } catch(_e){}
+    lockView();
     if (S.mode==="griffball") setupGriffball(); else spawnWave();
     try{Chiptune&&Chiptune.resume();}catch(e){} startArenaMusic();
     updWeaponHud();

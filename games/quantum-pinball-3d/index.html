@@ -369,6 +369,14 @@
   #top-dmd, #missions-pane, #bottom-bar { max-width: 100%; min-width: 0; }
   .cab-brand { flex-wrap: wrap; gap: 4px; }
 }
+/* Upright phones: two big flipper pads under the thumbs, nudge and plunge between them. */
+@media (max-width: 620px) {
+  .flipper-touch-row { display: grid !important; grid-template: "l n r" 46px "l p r" 46px / minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px !important; }
+  .flipper-touch-row > #btn-left-flip { grid-area: l; } .flipper-touch-row > #btn-right-flip { grid-area: r; }
+  .flipper-touch-row > #btn-nudge { grid-area: n; } .flipper-touch-row > #btn-plunge { grid-area: p; }
+  .flipper-touch-row > button { width: 100%; height: 100%; margin: 0 !important; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #jackpot-banner { font-size: 0.95rem !important; }
+}
 </style>
 </head>
 <body>
@@ -1322,11 +1330,35 @@
       event.currentTarget.setAttribute('aria-expanded', String(open));
     };
 
-    window.addEventListener('resize', () => {
+    // Upright phones: frame the whole table, flippers included, in the gap between the header and the flipper pads.
+    const tallView = { on: false, pos: new THREE.Vector3(), shift: 0 };
+    function frameTallView() {
+      const w = window.innerWidth, h = window.innerHeight;
+      tallView.on = w / h < 0.8;
+      camera.clearViewOffset();
+      if (!tallView.on) return;
+      const top = document.getElementById('missions-pane').getBoundingClientRect(), bar = document.getElementById('bottom-bar').getBoundingClientRect();
+      const free0 = Math.min(h * 0.4, document.getElementById('missions-pane').classList.contains('ph-open') ? top.top + 44 : top.bottom) + 4, free1 = bar.top - 4;
+      const probe = camera.clone(), v = new THREE.Vector3();
+      for (let d = 18; d < 70; d += 0.5) {
+        probe.position.set(0, d, d * 0.42 + 0.6); probe.lookAt(0, 0.2, 0.6); probe.updateMatrixWorld(true);
+        let x = 0, lo = 1e9, hi = -1e9;
+        for (const [px, pz] of [[-6.4, -11.8], [6.4, -11.8], [-6.4, 11.4], [6.4, 11.4]]) {
+          v.set(px, 0.5, pz).project(probe); const sy = (1 - v.y) * h / 2;
+          x = Math.max(x, Math.abs(v.x)); lo = Math.min(lo, sy); hi = Math.max(hi, sy);
+        }
+        if (x <= 0.99 && hi - lo <= free1 - free0) { tallView.pos.copy(probe.position); tallView.shift = (lo + hi) / 2 - (free0 + free1) / 2; return; }
+      }
+      tallView.on = false;
+    }
+    function fitScreen() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      frameTallView();
+    }
+    window.addEventListener('resize', fitScreen);
+    window.addEventListener('load', fitScreen);
 
     resetNewGame();
 
@@ -1403,10 +1435,15 @@
 
       // Dynamic Camera Modes
       const leadBall = balls[0];
-      if (game.camMode === 0) {
+      if (tallView.on && game.camMode === 0) {
+        camera.setViewOffset(window.innerWidth, window.innerHeight, 0, tallView.shift, window.innerWidth, window.innerHeight);
+        camera.position.lerp(tallView.pos, Math.min(1, dt * 6));
+        camera.lookAt(0, 0.2, 0.6);
+      } else if (game.camMode === 0) {
         camera.position.lerp(new THREE.Vector3(0, 21.5, 19.2), Math.min(1, dt * 6));
         camera.lookAt(0, 0.2, 0.6);
       } else if (game.camMode === 1 && leadBall) {
+        if (tallView.on) camera.clearViewOffset();
         camera.position.lerp(new THREE.Vector3(leadBall.x * 0.55, 12.5, leadBall.z + 10.5), Math.min(1, dt * 7));
         camera.lookAt(leadBall.x * 0.4, 0.5, leadBall.z - 2.2);
       } else {
@@ -1452,5 +1489,7 @@
   <a class="nsp-hub-return" href="/arcade/" target="_top">Arcade (60)</a>
 </div>
 
+<script src="/static/games/phone_hud.js"></script>
+<script>PhoneHud({ title: '.cab-brand', strip: '.dmd-strip', pane: '#missions-pane', head: '.sec-hdr', hide: '#bottom-bar > div:last-child' });</script>
 </body>
 </html>

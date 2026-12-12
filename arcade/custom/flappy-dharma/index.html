@@ -173,7 +173,8 @@ canvas {
 <body>
 <canvas id="c" aria-label="SKY DRAGON DHARMA Game Canvas"></canvas>
 <script src="/static/games/juice.js"></script>
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <div id="touchControls" aria-label="Sky Dragon Dharma touch controls">
   <button id="flapBtn" type="button">FLAP</button>
   <button id="boostBtn" type="button">BOOST</button>
@@ -217,19 +218,19 @@ function drawMotionPlate(){
   ctx.restore();
 }
 
-// sampled SFX layer (ElevenLabs dharma set) — procedural tones remain the fallback
-const SFX_CUES={};
-['flap','boost','flame','collect','split','medal','fail'].forEach(name=>{
-  const clip=new Audio('/static/games/sfx/dharma_'+name+'.mp3');
-  clip.preload='auto';SFX_CUES[name]=clip;
-});
-function playSfxSample(name,volume=0.4){
-  const base=SFX_CUES[name];
-  if(!base||base.readyState<2)return false;
-  const inst=base.cloneNode();inst.volume=volume;
-  const attempt=inst.play();if(attempt&&attempt.catch)attempt.catch(()=>{});
-  return true;
-}
+// Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/.
+const AUDIO=HQAudio({
+    base: '/arcade/custom/flappy-dharma/audio/' + '',
+    muteKey: 'skyDragonDharmaAudioMuted',
+    master: 0.8,
+    music: 'h_c45c3f6661',
+    musicVol: 0.3,
+    tracks: ['h_c45c3f6661'],
+    urls: {'h_c45c3f6661': '/static/games/hq/shared/h_c45c3f6661.mp3'},
+    files: {'flap': ['flap'], 'boost': ['boost'], 'flame': ['flame'], 'collect': ['collect'], 'split': ['split'], 'medal': ['medal'], 'fail': ['fail'], 'sound_on': ['sound_on']},
+    vol: {'flap': 0.65, 'boost': 0.65, 'flame': 0.65, 'collect': 0.65, 'split': 0.65, 'medal': 0.65, 'fail': 0.65, 'sound_on': 0.65}
+  });
+const AB=HQAudioBind(AUDIO,{paused:()=>paused});
 // AI sprite + background (Vorath DNA, luminance-keyed) — procedural art stays the fallback
 const flapDragonImg=new Image();let flapDragonReady=false;
 flapDragonImg.onload=()=>{flapDragonReady=true;};flapDragonImg.onerror=()=>{flapDragonReady=false;};
@@ -238,24 +239,12 @@ const flapBgImg=new Image();let flapBgReady=false;
 flapBgImg.onload=()=>{flapBgReady=true;};flapBgImg.onerror=()=>{flapBgReady=false;};
 flapBgImg.src='/static/games/roster/flap_bg.png';
 
-// Shared chiptune layer — additive over the existing sampled/procedural cues; never throws
-let chiptuneMusic=null,chiptuneStarted=false;
-function chip(fn){try{if(window.Chiptune&&Chiptune.SFX&&Chiptune.SFX[fn])Chiptune.SFX[fn]();}catch(e){}}
-function chipResume(){try{if(window.Chiptune&&Chiptune.resume)Chiptune.resume();}catch(e){}}
-function startChiptuneMusic(){
-  try{
-    chipResume();
-    if(chiptuneStarted&&chiptuneMusic)return;
-    if(window.Chiptune&&Chiptune.Music){
-      chiptuneMusic=Chiptune.Music({bpm:132,mel:[72,76,79,84,79,76,72,67],bass:[36,36,43,43,41,41,38,38],melType:'square'});
-      if(chiptuneMusic&&chiptuneMusic.start)chiptuneMusic.start();
-      chiptuneStarted=true;
-    }
-  }catch(e){}
-}
-function stopChiptuneMusic(){try{if(chiptuneMusic&&chiptuneMusic.stop)chiptuneMusic.stop();}catch(e){}chiptuneStarted=false;chiptuneMusic=null;}
-// map internal cue names -> chiptune SFX so every existing event also fires a chiptune blip
-const CHIP_CUE_MAP={flap:'jump',boost:'powerUp',flame:'shoot',collect:'coin',split:'blip',medal:'oneUp',fail:'hurt'};
+// Cue helpers over the recorded player; never throw
+const CHIP_TO_CUE={oneUp:'medal',death:'fail'};
+function chip(fn){try{const k=CHIP_TO_CUE[fn];if(k&&audioEnabled)AUDIO.play(k);}catch(e){}}
+function chipResume(){try{AUDIO.unlock();}catch(e){}}
+function startChiptuneMusic(){try{AUDIO.unlock();AUDIO.rewindMusic();AUDIO.music(true);}catch(e){}}
+function stopChiptuneMusic(){try{AUDIO.stopMusic();}catch(e){}}
 
 // juice: short DOM screen-shake, self-decaying (independent of game loop)
 let _shakeMag=0,_shakeRAF=0;
@@ -372,45 +361,16 @@ function setAnnouncer(text,color='#0ff'){
   announcer={text,color,ttl:120};
 }
 
-function ensureAudio(){
-  if(!audioEnabled)return null;
-  const AudioClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioClass)return null;
-  if(!audioCtx)audioCtx=new AudioClass();
-  if(audioCtx.state==='suspended')audioCtx.resume();
-  return audioCtx;
-}
-
-function playTone(freq=440,duration=0.08,type='sine',gain=0.045,delay=0){
-  const ctx=ensureAudio();
-  if(!ctx)return false;
-  const osc=ctx.createOscillator(),amp=ctx.createGain();
-  const start=ctx.currentTime+delay;
-  osc.type=type;osc.frequency.setValueAtTime(freq,start);
-  amp.gain.setValueAtTime(0.0001,start);
-  amp.gain.exponentialRampToValueAtTime(gain,start+0.012);
-  amp.gain.exponentialRampToValueAtTime(0.0001,start+duration);
-  osc.connect(amp);amp.connect(ctx.destination);osc.start(start);osc.stop(start+duration+0.025);audioEvents++;return true;
-}
-
 function playCue(name){
-  if(audioEnabled&&CHIP_CUE_MAP[name])chip(CHIP_CUE_MAP[name]);
-  if(playSfxSample(name,name==='flap'?0.3:0.45)){audioEvents++;return true;}
-  if(name==='flap')return playTone(520,0.05,'triangle',0.025);
-  if(name==='boost'){playTone(220,0.12,'sawtooth',0.035);return playTone(660,0.08,'triangle',0.028,0.035);}
-  if(name==='flame'){playTone(120,0.11,'sawtooth',0.045);return playTone(480,0.06,'square',0.025,0.025);}
-  if(name==='collect'){playTone(740,0.07,'triangle',0.026);return playTone(980,0.06,'triangle',0.02,0.045);}
-  if(name==='split'){playTone(660,0.08,'sine',0.026);playTone(880,0.08,'sine',0.024,0.055);return playTone(1180,0.1,'sine',0.022,0.11);}
-  if(name==='medal'){playTone(523,0.1,'triangle',0.03);playTone(659,0.1,'triangle',0.03,0.08);return playTone(784,0.16,'triangle',0.035,0.16);}
-  if(name==='fail')return playTone(150,0.18,'sawtooth',0.035);
-  return false;
+  if(!audioEnabled)return false;
+  try{AUDIO.play(name,{limit:name==='flap'?60:80});audioEvents++;return true;}catch(e){return false;}
 }
 
 function toggleAudio(){
-  audioEnabled=!audioEnabled;
+  try{AUDIO.toggle();audioEnabled=!AUDIO.isMuted();}catch(e){audioEnabled=!audioEnabled;}
   localStorage.setItem('skyDragonDharmaAudioMuted',audioEnabled?'0':'1');
   setAnnouncer(audioEnabled?'AUDIO ON':'AUDIO MUTED',audioEnabled?'#0f8':'#888');
-  if(audioEnabled)playCue('collect');
+  if(audioEnabled)playCue('sound_on');
 }
 
 function loadUnlockedBadges(){
@@ -1508,7 +1468,7 @@ function doFlap(){
   chipResume();
   if(IS_PLAYTEST){flap=true;return;}
   if(state===STATE.MENU){state=STATE.PLAY;init();startChiptuneMusic();}
-  else if(paused){paused=false;setAnnouncer('FLIGHT RESUMED','#0f8');}
+  else if(paused){paused=false;AB.sync();setAnnouncer('FLIGHT RESUMED','#0f8');}
   else if(state===STATE.DEAD){state=STATE.MENU;init();}
   else if(state===STATE.PLAY){flap=true;playCue('flap');}
 }
@@ -1539,7 +1499,7 @@ function doFlame(){
 }
 function togglePause(){
   if(IS_PLAYTEST||state!==STATE.PLAY)return;
-  paused=!paused;setGlide(false);setAnnouncer(paused?'FLIGHT PAUSED':'FLIGHT RESUMED',paused?'#fd0':'#0f8');playCue(paused?'fail':'collect');
+  paused=!paused;AB.sync();setGlide(false);setAnnouncer(paused?'FLIGHT PAUSED':'FLIGHT RESUMED',paused?'#fd0':'#0f8');if(!paused)playCue('collect');
 }
 function toggleAssistMode(){
   assistMode=!assistMode;
@@ -2026,7 +1986,7 @@ function update(){
 
 function die(reason='crash'){
   state=STATE.DEAD;
-  chip('explode');chip('death');stopChiptuneMusic();triggerScreenShake(9);
+  chip('death');stopChiptuneMusic();triggerScreenShake(9);
   spawnParticles(bird.x,bird.y,'#f44',25);
   spawnParticles(bird.x,bird.y,'#fd0',15);
   evaluateMissions();
@@ -2334,6 +2294,7 @@ function drawDeadScreen(){
 
 function loop(){
   update();draw();
+  AB.sync();
   requestAnimationFrame(loop);
 }
 loop();

@@ -152,7 +152,8 @@ html, body {
 <div id="controls" aria-label="Game actions"><button id="cast" type="button">Annotate</button><button id="parry" type="button">Parry</button><button id="beam" type="button">Excision</button><button id="pause" type="button" disabled>Pause</button><button id="restart" type="button" class="hidden">New sortie</button></div>
 <p id="story" hidden><a href="https://northstarprime.net/404.html">Explore the Signal Lost anomaly</a> · Optional VORATH fiction · free to explore · no purchase needed.</p>
 <p id="callout" role="status" aria-live="polite"></p><p id="device">Keyboard / touch controls</p><p id="instructions">Move: ← → or A / D; touch and drag the court to move and annotate. Space: annotate. Shift / C: parry. Q: excision. Escape: pause.</p>
-<script src="/static/games/chiptune.js"></script>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
 <script>
 "use strict";
 // ============================================================================
@@ -170,16 +171,26 @@ atlas.onload=()=>atlasReady=true;
 atlas.onerror=()=>{if(atlas.src.endsWith('.webp'))atlas.src=COMMENTARY_ATLAS_FALLBACK;else atlasError=true;};
 atlas.src=COMMENTARY_ATLAS;
 
-// --- Procedural Web Audio Engine ---
-let audioCtx=null;
-function initAudio(){
-  if(!audioCtx){
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(AC)audioCtx=new AC();
-  }
-  if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
-  try{window.Chiptune?.resume();}catch(e){}
-}
+// --- Recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/ ---
+const AUDIO = HQAudio({
+    base: '/arcade/custom/dharma-invaders/audio/' + '',
+    muteKey: 'nsp_dharma_invaders_muted',
+    master: 0.8,
+    music: 'h_c45c3f6661',
+    musicVol: 0.35,
+    tracks: ['h_c45c3f6661'],
+    urls: {'h_c45c3f6661': '/static/games/hq/shared/h_c45c3f6661.mp3'},
+    files: {'player_bolt': ['player_bolt_1', 'player_bolt_2', 'player_bolt_3', 'player_bolt_4'], 'invader_destroyed': ['invader_destroyed_1', 'invader_destroyed_2', 'invader_destroyed_3', 'invader_destroyed_4'], 'mothership_destroyed': ['mothership_destroyed_1', 'mothership_destroyed_2', 'mothership_destroyed_3', 'mothership_destroyed_4'], 'player_hit': ['player_hit'], 'protocol_terminated': ['protocol_terminated'], 'wave_clear': ['wave_clear'], 'station_fire': ['station_fire_1', 'station_fire_2', 'station_fire_3', 'station_fire_4'], 'barrier_chip': ['barrier_chip_1', 'barrier_chip_2', 'barrier_chip_3', 'barrier_chip_4'], 'barrier_break': ['barrier_break_1', 'barrier_break_2', 'barrier_break_3', 'barrier_break_4'], 'protocol_reboot': ['protocol_reboot'], 'formation_drop': ['formation_drop_1', 'formation_drop_2', 'formation_drop_3'], 'sound_on': ['sound_on'], 'station_bed': ['station_bed']},
+    loops: {'station_bed': true},
+    vol: {'player_bolt': 0.5, 'invader_destroyed': 0.5, 'mothership_destroyed': 0.65, 'player_hit': 0.65, 'protocol_terminated': 0.8, 'wave_clear': 0.65, 'station_fire': 0.5, 'barrier_chip': 0.5, 'barrier_break': 0.5, 'protocol_reboot': 0.8, 'formation_drop': 0.65, 'sound_on': 0.8, 'station_bed': 0.3}
+  });
+const AB = HQAudioBind(AUDIO, { paused: () => paused });
+const CUE = { shoot:'player_bolt', explode:'invader_destroyed', bossExplode:'mothership_destroyed', hurt:'player_hit', death:'protocol_terminated', gate:'wave_clear',
+  reboot:'protocol_reboot', parry:'barrier_break', beam:'station_fire', tick:'barrier_chip' };
+function initAudio(){ try{ AUDIO.unlock(); }catch(e){} }
+function startMusic(){ try{ AUDIO.setMusic('h_c45c3f6661'); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop('station_bed',1); }catch(e){} }
+function stopMusic(){ try{ AUDIO.stopMusic(); AUDIO.loop('station_bed',0); }catch(e){} }
+addEventListener('keydown',e=>{ if((e.key==='m'||e.key==='M')&&!e.repeat){ try{ if(!AUDIO.toggle())AUDIO.play('sound_on'); }catch(err){} } });
 
 function triggerRumble(weakMag, strongMag, durationMs){
   try {
@@ -205,39 +216,7 @@ function sfx(name){
     else if (name === 'explode' || name === 'death') triggerRumble(0.5, 0.8, 160);
     else if (name === 'tick') triggerRumble(0.15, 0.08, 30);
   } catch(e) {}
-  if(!audioCtx)return;
-  const now=audioCtx.currentTime;
-  try{
-    if(name==='shoot'){
-      const osc=audioCtx.createOscillator();const g=audioCtx.createGain();
-      osc.type='triangle';osc.frequency.setValueAtTime(620,now);osc.frequency.exponentialRampToValueAtTime(140,now+0.1);
-      g.gain.setValueAtTime(0.14,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.1);
-      osc.connect(g);g.connect(audioCtx.destination);osc.start(now);osc.stop(now+0.1);
-    }else if(name==='parry'){
-      [523.25, 783.99, 1046.5].forEach((freq,i)=>{
-        const osc=audioCtx.createOscillator();const g=audioCtx.createGain();
-        osc.type='sine';osc.frequency.setValueAtTime(freq,now+i*0.02);
-        g.gain.setValueAtTime(0.2,now+i*0.02);g.gain.exponentialRampToValueAtTime(0.001,now+0.35);
-        osc.connect(g);g.connect(audioCtx.destination);osc.start(now+i*0.02);osc.stop(now+0.38);
-      });
-    }else if(name==='beam'){
-      const osc=audioCtx.createOscillator();const g=audioCtx.createGain();
-      osc.type='sawtooth';osc.frequency.setValueAtTime(880,now);osc.frequency.linearRampToValueAtTime(220,now+0.25);
-      g.gain.setValueAtTime(0.25,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.28);
-      osc.connect(g);g.connect(audioCtx.destination);osc.start(now);osc.stop(now+0.28);
-    }else if(name==='explode'||name==='death'){
-      const osc=audioCtx.createOscillator();const g=audioCtx.createGain();
-      osc.type='sawtooth';osc.frequency.setValueAtTime(140,now);osc.frequency.exponentialRampToValueAtTime(30,now+0.35);
-      g.gain.setValueAtTime(0.35,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.35);
-      osc.connect(g);g.connect(audioCtx.destination);osc.start(now);osc.stop(now+0.35);
-    }else if(name==='tick'){
-      const osc=audioCtx.createOscillator();const g=audioCtx.createGain();
-      osc.type='square';osc.frequency.setValueAtTime(800,now);
-      g.gain.setValueAtTime(0.06,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.03);
-      osc.connect(g);g.connect(audioCtx.destination);osc.start(now);osc.stop(now+0.03);
-    }
-    window.Chiptune?.SFX?.[name]?.();
-  }catch(_){}
+  try{ const k=CUE[name]; if(k)AUDIO.play(k,{limit:name==='tick'?60:40}); }catch(_){}
 }
 
 const FORM_NAMES=['Ink Moth','Clause Leech','Margin Eater','Tribunal Eraser'];
@@ -371,7 +350,7 @@ function syncHud(){
 
 // ----------------- COMBAT VERBS -----------------
 function cast(){
-  if(state==='menu'||state==='lost'){reset(true);sfx('gate');return;}
+  if(state==='menu'||state==='lost'){reset(true);sfx('reboot');startMusic();return;}
   if(state!=='playing'||sentinel.cool>0)return;
   bolts.push({x:sentinel.x,y:sentinel.y-43,vy:-680,life:1.25,damage:1});
   sentinel.cool=.15;sentinel.charge=.15;sfx('shoot');
@@ -435,7 +414,7 @@ function eraseEnemy(e){
   
   burst(e.x,e.y,e.boss?'#fff1aa':['#ff4baf','#45f4c6','#ff5d69'][e.type],e.boss?36:14);
   shake=Math.max(shake,e.boss?16:6);
-  sfx(e.boss?'explode':'explode');
+  sfx(e.boss?'bossExplode':'explode');
   addFloatingText(e.x,e.y,`+${pts}`,e.boss?'#fff1aa':'#64eaff',13);
   syncHud();
 }
@@ -457,7 +436,7 @@ function restoreWard(w){
 
 function breach(){
   integrity--;chain=0;shake=15;flash=.35;sfx(integrity<=0?'death':'hurt');syncHud();
-  if(integrity<=0){state='lost';document.querySelector('#start').classList.remove('hidden');}
+  if(integrity<=0){state='lost';stopMusic();document.querySelector('#start').classList.remove('hidden');}
 }
 
 // ----------------- SYSTEM 1 MARGIN DIRECTOR -----------------
@@ -850,7 +829,7 @@ function frame(now){
 
 function clearHeldInput(){keys.clear();pointerFire=false;pointerX=null;for(const p of activePointers)try{canvas.releasePointerCapture(p);}catch{}activePointers.clear();}
 const activePointers=new Set();
-function togglePause(){if(state!=='playing'&&state!=='interlude')return;paused=!paused;clearHeldInput();syncPage();if(!paused)canvas.focus({preventScroll:true});}
+function togglePause(){if(state!=='playing'&&state!=='interlude')return;paused=!paused;clearHeldInput();AB.sync();syncPage();if(!paused)canvas.focus({preventScroll:true});}
 document.addEventListener('keydown',e=>{
   if(e.code==='Escape'){if(!e.repeat)togglePause();return;}
   if(e.target.closest?.('button,a,input,select,textarea'))return;

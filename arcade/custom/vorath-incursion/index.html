@@ -266,6 +266,28 @@ nav#nsp-related {
   loadSprite("enemy","/static/games/sprites/shadow_wraith.png");
   loadSprite("player","/static/games/sprites/gold_trooper.png");
 
+
+    // Session controls sit beside the playfield, never over its artwork.
+    function mountSessionControls(extra, summary) {
+      const dock=document.createElement('nav');dock.id='session-controls';dock.setAttribute('aria-label','Game session controls');
+      const status=document.createElement('output');status.id='session-status';status.setAttribute('aria-live','polite');dock.appendChild(status);
+      function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;dock.appendChild(b);return b;}
+      const pauseBtn=button('Pause · P',()=>togglePause());pauseBtn.id='session-pause';
+      button('Restart · N',()=>restartSession());
+      for(const [label,code,key] of extra){const b=button(label,()=>{});b.setAttribute('aria-label',label);b.style.touchAction='none';
+        const fire=type=>window.dispatchEvent(new KeyboardEvent(type,{code,key,bubbles:true}));
+        b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);fire('keydown');});
+        for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>fire('keyup'));
+      }
+      const target=document.querySelector('#wrap,main');target.before(dock);
+      const style=document.createElement('style');style.textContent='#session-controls{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:100%;max-width:1000px;padding:6px;box-sizing:border-box;color:#fef3c7;background:#050508;font:600 12px Georgia,serif}#session-controls output{flex:1 1 100%;text-align:center;min-height:16px}#session-controls button{font:600 12px Georgia,serif;letter-spacing:.3px;color:#fef3c7;background:transparent;border:1px solid #ab8446;border-radius:24px;padding:8px 10px;min-height:44px;min-width:44px;cursor:pointer}#session-controls button:focus-visible{outline:2px solid #67e8f9}#session-controls button:active{color:#67e8f9;border-color:#67e8f9}@media(forced-colors:active){#session-controls{background:Canvas;color:CanvasText}#session-controls button{background:ButtonFace;color:ButtonText;border-color:ButtonText}}';document.head.appendChild(style);
+      function refresh(){const text=summary();if(status.textContent!==text)status.textContent=text;pauseBtn.textContent=paused?'Resume · P':'Pause · P';pauseBtn.setAttribute('aria-pressed',String(paused));}
+      refresh();return refresh;
+    }
+    function storedBest(key){try{return Math.max(0,Number(localStorage.getItem(key))||0);}catch(_){return 0;}}
+    function saveBest(key,value){try{localStorage.setItem(key,String(value));}catch(_){}}
+
+  let paused=false,highScore=storedBest('vorath_incursion_best');
   const S={ running:false, score:0, wave:0, mx:W/2, my:H/2, keys:{}, firing:false,
     p:{x:0,y:0,r:14,hp:100,maxhp:100,inCover:null,dashCd:0,fireCd:0,dmg:1},
     ammo:12, mag:12, reserve:36, reloading:false, rl:{t:0,sweetA:0,sweetB:0,perfA:0,perfB:0,tapped:false},
@@ -284,7 +306,8 @@ nav#nsp-related {
 
   // ---------- waves ----------
   function nextWave(){ S.wave++; const boss=S.wave%5===0;
-    S.spawnLeft=boss?2+S.wave:4+S.wave*2; S.spawnCd=0;
+    S.spawnLeft=boss?2+S.wave:Math.min(24,4+S.wave*2); S.spawnCd=1200;
+    if(S.wave>1){S.reserve+=12;S.p.hp=Math.min(S.p.maxhp,S.p.hp+12);document.getElementById("hpfill").style.width=S.p.hp+"%";}
     document.getElementById("hWave").textContent="Wave "+S.wave+(boss?" \u2014 COLOSSUS":"");
     if(window.Juice)Juice.pop(boss?"\u26a0 COLOSSUS":"WAVE "+S.wave,W/2,H*0.3,boss?"#ff2d55":"#c9a0ff");
     try{ if(S.wave>1&&window.Chiptune)Chiptune.SFX.gate(); }catch(e){}
@@ -306,7 +329,7 @@ nav#nsp-related {
   cv.addEventListener("mousemove",e=>{const r=cv.getBoundingClientRect();S.mx=e.clientX-r.left;S.my=e.clientY-r.top;});
   cv.addEventListener("mousedown",()=>{S.firing=true;});
   addEventListener("mouseup",()=>{S.firing=false;});
-  addEventListener("keydown",e=>{const k=e.key.toLowerCase();S.keys[k]=true;
+  addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==='p'&&!e.repeat){togglePause();return;}if(k==='n'&&!e.repeat){restartSession();return;}if(paused||!S.running)return;S.keys[k]=true;
     if(k==="r"){ if(S.reloading) tryActiveReload(); else startReload(); }
     if(k===" ") e.preventDefault();
   });
@@ -326,14 +349,14 @@ nav#nsp-related {
   }
   function finishReload(perfect){ const need=S.mag-S.ammo, take=Math.min(need,S.reserve); S.ammo+=take; S.reserve-=take;
     S.reloading=false; document.getElementById("reload").style.display="none"; S.p.dmg=perfect?1.6:1; if(perfect)setTimeout(()=>S.p.dmg=1,4000); updAmmo(); }
-  function updAmmo(){ document.querySelector("#ammo b").textContent=S.ammo; document.querySelector("#ammo").lastChild.textContent="https://northstarprime.net/ "+S.reserve; }
+  function updAmmo(){ document.querySelector("#ammo b").textContent=S.ammo; document.querySelector("#ammo").lastChild.textContent=" / "+S.reserve; }
 
   // ---------- audio ----------
   let actx=null,mg=null; function aud(){ if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();mg=actx.createGain();mg.gain.value=.45;mg.connect(actx.destination);} if(actx.state==="suspended")actx.resume(); }
   function tone(f,d,t,v,g2){ if(!actx)return; const o=actx.createOscillator(),g=actx.createGain(),n=actx.currentTime; o.type=t;o.frequency.setValueAtTime(f,n); if(g2)o.frequency.exponentialRampToValueAtTime(g2,n+d); g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.01);g.gain.exponentialRampToValueAtTime(.0001,n+d); o.connect(g);g.connect(mg);o.start(n);o.stop(n+d+.02); }
 
   // ---------- shooting ----------
-  function shoot(){ if(S.reloading)return; if(S.ammo<=0){ startReload(); return; } if(S.p.fireCd>0)return;
+  function shoot(){ if(!S.running||paused||S.reloading)return; if(S.ammo<=0){ startReload(); return; } if(S.p.fireCd>0)return;
     S.p.fireCd=9; S.ammo--; updAmmo();
     const a=Math.atan2(S.my-S.p.y,S.mx-S.p.x)+(Math.random()-.5)*(S.p.inCover?0.02:0.06);
     S.bolts.push({x:S.p.x,y:S.p.y,dx:Math.cos(a)*9,dy:Math.sin(a)*9,life:60,dmg:22*S.p.dmg});
@@ -341,7 +364,7 @@ nav#nsp-related {
   }
 
   // ---------- update ----------
-  function update(dt){ if(!S.running)return;
+  function update(dt){ if(!S.running||paused)return;
     // reload bar advance
     if(S.reloading){ S.rl.t+=dt*0.0016; document.querySelector("#reload .needle").style.left=(Math.min(1,S.rl.t)*100)+"%"; if(S.rl.t>=1){ finishReload(false); } if(S.rl.jam>0)S.rl.jam-=dt*0.1; }
     // player move
@@ -405,7 +428,7 @@ nav#nsp-related {
     S.parts=S.parts.filter(pt=>pt.life>0);
 
     // spawning / wave flow
-    if(S.spawnLeft>0){ S.spawnCd-=dt; if(S.spawnCd<=0){ spawnEnemy(); S.spawnLeft--; S.spawnCd=420-Math.min(240,S.wave*20); } }
+    if(S.spawnLeft>0){ S.spawnCd-=dt; if(S.spawnCd<=0){ spawnEnemy(); S.spawnLeft--; S.spawnCd=720-Math.min(400,S.wave*30); } }
     else if(!S.enemies.some(e=>e.hp>0)){ nextWave(); }
   }
   function coverShields(p,b){ // shielded if the bolt approaches from the cover's side
@@ -423,7 +446,7 @@ nav#nsp-related {
     try{ if(window.Chiptune){ if(e.boss){Chiptune.SFX.explode();Chiptune.SFX.oneUp();} else Chiptune.noise(Chiptune.AC().currentTime,0.07,{vol:0.1,lp:2600}); } }catch(_){}
     const burst=e.boss?40:12;
     for(let i=0;i<burst;i++)S.parts.push({x:e.x,y:e.y,vx:(Math.random()-.5)*(e.boss?10:6),vy:(Math.random()-.5)*(e.boss?10:6),life:1,hue:Math.random()*60+330}); S.enemies=S.enemies.filter(x=>x.hp>0); }
-  function updScore(){ document.getElementById("hScore").textContent=S.score.toLocaleString()+(S.combo.mult>1?"  \u00d7"+S.combo.mult:""); }
+  function updScore(){if(S.score>highScore){highScore=S.score;saveBest('vorath_incursion_best',highScore);}refreshSession(); document.getElementById("hScore").textContent=S.score.toLocaleString()+(S.combo.mult>1?"  \u00d7"+S.combo.mult:""); }
   function hitSpark(x,y,c){ for(let i=0;i<4;i++)S.parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,life:0.6,hue:190}); }
 
   // ---------- render ----------
@@ -505,7 +528,7 @@ nav#nsp-related {
   }
 
   // ---------- win/lose ----------
-  function lose(){ if(S.over)return; S.over=true;S.running=false; stopIncMusic();
+  function lose(){ if(S.over)return; S.over=true;S.running=false;paused=false;refreshSession(); stopIncMusic();
     try{ if(window.Chiptune)Chiptune.SFX.death(); }catch(e){}
     const c=document.querySelector(".card");
     c.querySelector("h1").textContent="✦ OVERRUN"; c.querySelector("h1").style.animation="none"; c.querySelector("h1").style.color="#ff2d55"; c.querySelector("h1").style.webkitTextFillColor="#ff2d55";
@@ -525,18 +548,27 @@ nav#nsp-related {
   function stopIncMusic(){ try{ if(incMusic){incMusic.stop();incMusic=null;} }catch(e){} }
   document.getElementById("startBtn").addEventListener("click",()=>{ aud();
     try{ if(window.Chiptune)Chiptune.resume(); }catch(e){} startIncMusic();
-    Object.assign(S,{running:true,score:0,wave:0,firing:false,enemies:[],bolts:[],ebolts:[],parts:[],crates:[],over:false,ammo:12,mag:12,reserve:36,reloading:false,combo:{n:0,t:0,mult:1}});
+    paused=false;
+    Object.assign(S,{running:true,keys:{},score:0,wave:0,firing:false,enemies:[],bolts:[],ebolts:[],parts:[],crates:[],over:false,ammo:12,mag:12,reserve:36,reloading:false,combo:{n:0,t:0,mult:1}});
     S.p={x:W/2,y:H/2,r:14,hp:100,maxhp:100,inCover:null,dashCd:0,fireCd:0,dmg:1};
     buildArena(); updAmmo(); document.getElementById("hpfill").style.width="100%"; document.getElementById("hScore").textContent="0";
-    document.getElementById("overlay").hidden=true; nextWave();
+    document.getElementById("overlay").hidden=true; nextWave();refreshSession();
   });
+  function togglePause(){if(!S.running)return;paused=!paused;S.keys={};S.firing=false;if(paused){stopIncMusic();if(actx)actx.suspend();}else{if(actx)actx.resume();startIncMusic();}refreshSession();}
+  function restartSession(){document.getElementById('startBtn').click();}
+  const refreshSession=mountSessionControls([['←','KeyA','a'],['↑','KeyW','w'],['↓','KeyS','s'],['→','KeyD','d'],['Cover','Space',' '],['Reload','KeyR','r']],()=> (S.over?'OVERRUN':paused?'PAUSED':S.running?'Wave '+S.wave:'READY')+' · Best '+highScore);
+  function aimTouch(e){const r=cv.getBoundingClientRect();S.mx=(e.clientX-r.left)*W/r.width;S.my=(e.clientY-r.top)*H/r.height;}
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!S.running||paused)return;e.preventDefault();aud();cv.setPointerCapture(e.pointerId);aimTouch(e);S.firing=true;});
+  cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')aimTouch(e);});
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>S.firing=false);
+  resize();
+  window.addEventListener('blur',()=>{if(S.running&&!paused)togglePause();});
 })();
 </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/vorath-pinball/">VORATH CYBER PINBALL</a><a class="nsp-rel-plaque" href="/arcade/custom/vorath-prism-runner/">VORATH PRISM RUNNER</a><a class="nsp-rel-plaque" href="/arcade/custom/vorath-reliquary-gacha-shrine/">RELIQUARY SHRINE</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/vorath-incursion.webp" data-nsp-title="Vorath Incursion" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="true"></script>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
-<script data-northstar-touch-controls="1">
-(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});}catch(_){}})();
-</script>
+<!-- Touch aims and fires on the canvas; held commands are beside it. -->
 </body>
 </html>

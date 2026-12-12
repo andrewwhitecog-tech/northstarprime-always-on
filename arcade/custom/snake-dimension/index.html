@@ -273,8 +273,16 @@ aside#northstar-arcade-hud > div.nshud-brand {
 
 <link rel="stylesheet" href="/static/games/nsp_aaa_cabinet_shell.css">
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/snake-dimension.webp" data-nsp-title="Snake Dimension" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="true"></script>
+<style id="run-control-style">
+#run-controls{position:fixed;top:8px;left:8px;right:auto;z-index:250;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 16px);font:700 11px Georgia,serif;color:#ffe4a1}
+#run-controls button{font:inherit;min-width:44px;min-height:44px;color:#fff4d5;background:none;border:8px solid transparent;border-image:url('/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp') 44 66 fill / 8px 12px stretch;cursor:pointer;padding:2px 7px;touch-action:manipulation}
+#run-controls button:focus-visible{outline:2px solid #72edff;outline-offset:2px}
+#run-best{align-self:center;text-shadow:0 1px 3px #000}
+@media(max-width:620px){#run-controls{top:auto;bottom:max(4px,env(safe-area-inset-bottom));left:4px;right:4px;justify-content:center}body{padding-bottom:62px!important}#run-controls button{padding:2px 4px}}
+</style>
 </head>
 <body>
+<nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><span id="run-best" aria-live="polite"></span></nav>
 <div id="title">Snake Dimension</div>
 <div id="hud">
   <div class="chip"><div class="lbl">Score</div><div class="num" id="score">0</div></div>
@@ -443,6 +451,7 @@ const GRID = 25;
 let COLS, ROWS, CW, CH;
 
 function resize() {
+  if(snake){bakeScene();return;} // Resizing the viewport must not resize a live logical board.
   const s = Math.min(window.innerWidth - 40, window.innerHeight - 150);
   COLS = Math.floor(s / GRID);
   ROWS = Math.floor(s / GRID);
@@ -453,7 +462,21 @@ function resize() {
   bakeScene();
 }
 
+
+// Run controls: score storage is optional; a denied storage permission cannot stop play.
+let runPaused=false,runBest=0;
+try{runBest=Number(localStorage.getItem('snakeDimension_best'))||0;}catch(_){}
+const runPause=document.getElementById('run-pause');
+function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('snakeDimension_best',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(AudioEngine.ctx){if(runPaused)AudioEngine.ctx.suspend();else AudioEngine.ctx.resume();}}
+runPause.addEventListener('click',()=>setRunPaused(!runPaused));
+document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunPaused(true);});
+window.addEventListener('blur',()=>setRunPaused(true));
+saveRunBest(0);
+
 let snake, dir, nextDir, food, portals, score, level, gameOver, baseSpeed, tick, phase, portalCount;
+document.getElementById('run-retry').onclick=()=>{setRunPaused(false);init();};
 let foodPulse = 0;
 let warpEnergy = 100;
 let isBoosting = false;
@@ -623,18 +646,12 @@ function init() {
 }
 
 function spawnFood() {
-  let pos;
-  do { pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; }
-  while (snake.some(s => s.x === pos.x && s.y === pos.y));
-  food = pos;
-  if (Math.random() < 0.25 && portals.length < 4) {
-    let a, b;
-    do { a = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; }
-    while (snake.some(s => s.x === a.x && s.y === a.y) || (a.x === food.x && a.y === food.y));
-    do { b = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; }
-    while (snake.some(s => s.x === b.x && s.y === b.y) || (b.x === food.x && b.y === food.y) || (b.x === a.x && b.y === a.y));
-    portals.push({ a, b, hue: Math.random() * 360, life: 240 });
-  }
+  const free=[];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(!snake.some(s=>s.x===x&&s.y===y)&&!portals.some(p=>(p.a.x===x&&p.a.y===y)||(p.b.x===x&&p.b.y===y)))free.push({x,y});
+  if(!free.length){gameOver=true;saveRunBest(score);AudioEngine.levelUp();return;}
+  const take=()=>free.splice(Math.floor(Math.random()*free.length),1)[0];
+  food=take();
+  if(Math.random()<0.25&&portals.length<4&&free.length>=2)portals.push({a:take(),b:take(),hue:Math.random()*360,life:240});
 }
 
 function wrap(v, max) { return ((v % max) + max) % max; }
@@ -645,6 +662,7 @@ function wrap(v, max) { return ((v % max) + max) % max; }
 let priorPadA = false, priorPadStart = false;
 
 document.addEventListener('keydown', e => {
+  if(runPaused)return;
   AudioEngine.init(); AudioEngine.resume();
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'].includes(e.key)) e.preventDefault();
   if (gameOver && (e.key === ' ' || e.key === 'Enter')) { init(); return; }
@@ -722,7 +740,7 @@ function pollGamepad() {
 // STEP SIMULATION
 // ============================================================================
 function step() {
-  if (gameOver) return;
+  if (gameOver||runPaused) return;
   dir = nextDir;
   let nx = wrap(snake[0].x + dir.x, COLS);
   let ny = wrap(snake[0].y + dir.y, ROWS);
@@ -751,7 +769,8 @@ function step() {
   }
 
   // Self collision
-  if (snake.some(s => s.x === nx && s.y === ny)) {
+  const growing=food&&nx===food.x&&ny===food.y;
+  if (snake.slice(0,growing?snake.length:-1).some(s => s.x === nx && s.y === ny)) {
     gameOver = true;
     AudioEngine.collapseDeath();
     fxShake(8, 24); fxFlash('#ff2d55', 0.55);
@@ -777,9 +796,10 @@ function step() {
       unlockAchievement('apex_master');
     }
 
-    if (score % 60 === 0) {
-      level++;
-      baseSpeed = Math.max(48, baseSpeed - 8);
+    const nextLevel=Math.floor(score/60)+1;
+    if (nextLevel>level) {
+      level=nextLevel;
+      baseSpeed = Math.max(48,120-(level-1)*8);
       document.getElementById('level').textContent = level;
       AudioEngine.levelUp();
       fxFlash('#e9c86a', 0.40);
@@ -973,8 +993,9 @@ function drawParticles() {
 let lastStep = 0;
 function loop(ts) {
   phase += 0.02;
-  pollGamepad();
+  if(!runPaused)pollGamepad();
   fxUpdate();
+  saveRunBest(score);
 
   ctx.save();
   if (FX.shakeT > 0 && FX.shakeM > 0) ctx.translate((Math.random() - 0.5) * FX.shakeM * 2, (Math.random() - 0.5) * FX.shakeM * 2);
@@ -988,7 +1009,8 @@ function loop(ts) {
     effectiveSpeed = baseSpeed * 1.85; // Slow-motion
   }
 
-  if (ts - lastStep > effectiveSpeed) {
+  if(runPaused)lastStep=ts;
+  if (!runPaused&&ts - lastStep > effectiveSpeed) {
     step();
     lastStep = ts;
   }
@@ -1055,7 +1077,7 @@ requestAnimationFrame(loop);
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/static-house/">STATIC HOUSE</a><a class="nsp-rel-plaque" href="/arcade/custom/subject-000999/">SUBJECT 000-999</a><a class="nsp-rel-plaque" href="/arcade/custom/super-vorath-bros/">CAUSEWAY COURIER</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>
 <style data-northstar-touch-style="1">html,body,canvas{touch-action:manipulation;}</style>
 <script data-northstar-touch-controls="1">
-(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{window.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}document.addEventListener('pointerdown',onDown,{passive:true});document.addEventListener('pointerup',onUp,{passive:true});document.addEventListener('touchstart',onDown,{passive:true});document.addEventListener('touchend',onUp,{passive:true});}catch(_){}})();
+(function(){try{var sx=0,sy=0,active=false;function fire(type,code,key){try{document.dispatchEvent(new KeyboardEvent(type,{code:code,key:key,bubbles:true}));}catch(_){}}function onDown(e){var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;active=true;}function onUp(e){if(!active)return;active=false;var p=(e.changedTouches&&e.changedTouches[0])||e;var dx=p.clientX-sx,dy=p.clientY-sy;var k=Math.abs(dx)<18&&Math.abs(dy)<18?['Space',' ']:(Math.abs(dx)>Math.abs(dy)?(dx>0?['ArrowRight','ArrowRight']:['ArrowLeft','ArrowLeft']):(dy>0?['ArrowDown','ArrowDown']:['ArrowUp','ArrowUp']));fire('keydown',k[0],k[1]);setTimeout(function(){fire('keyup',k[0],k[1]);},85);}canvas.addEventListener('pointerdown',onDown,{passive:true});canvas.addEventListener('pointerup',onUp,{passive:true});}catch(_){}})();
 </script>
 </body>
 </html>

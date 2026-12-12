@@ -111,14 +111,37 @@ canvas#c, canvas {
 
 <link rel="stylesheet" href="/static/games/nsp_aaa_cabinet_shell.css">
 <script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/aegis-horizon.webp" data-nsp-title="Aegis Horizon" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false"></script>
+<style id="run-control-style">
+#run-controls{position:fixed;top:8px;left:8px;right:auto;z-index:250;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 16px);font:700 11px Georgia,serif;color:#ffe4a1}
+#run-controls button{font:inherit;min-width:44px;min-height:44px;color:#fff4d5;background:none;border:8px solid transparent;border-image:url('/arcade/custom/blackjack-noir/art/vorath_btn_obsidian.webp') 44 66 fill / 8px 12px stretch;cursor:pointer;padding:2px 7px;touch-action:manipulation}
+#run-controls button:focus-visible{outline:2px solid #72edff;outline-offset:2px}
+#run-best{align-self:center;text-shadow:0 1px 3px #000}
+@media(max-width:620px){#run-controls{top:auto;bottom:max(4px,env(safe-area-inset-bottom));left:4px;right:4px;justify-content:center}body{padding-bottom:62px!important}#run-controls button{padding:2px 4px}}
+</style>
 </head>
 <body>
+<nav id="run-controls" aria-label="Game controls"><button id="run-pause" type="button" aria-pressed="false">Pause · P</button><button id="run-retry" type="button">Restart</button><span id="run-best" aria-live="polite"></span></nav>
 <canvas id="c" aria-label="Aegis Horizon — NorthStar Arcade Game Canvas"></canvas>
 <script src="/static/games/chiptune.js"></script>
 <script>
+
+// Run controls: score storage is optional; a denied storage permission cannot stop play.
+let runPaused=false,runBest=0;
+try{runBest=Number(localStorage.getItem('missileCmd_hi'))||0;}catch(_){}
+const runPause=document.getElementById('run-pause');
+function saveRunBest(value){if(Number.isFinite(value)&&value>runBest){runBest=value;try{localStorage.setItem('missileCmd_hi',String(runBest));}catch(_){}}document.getElementById('run-best').textContent='Best '+runBest;}
+function setRunPaused(value){runPaused=!!value;runPause.textContent=runPaused?'Resume · P':'Pause · P';runPause.setAttribute('aria-pressed',String(runPaused));if(runPaused)musicStop();else if(state===STATE.PLAY)musicStart();}
+runPause.addEventListener('click',()=>setRunPaused(!runPaused));
+document.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setRunPaused(!runPaused);}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunPaused(true);});
+window.addEventListener('blur',()=>setRunPaused(true));
+saveRunBest(0);
+
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
 const W=canvas.width=900,H=canvas.height=650;
-let highScore=parseInt(localStorage.getItem('missileCmd_hi'))||0;
+let highScore=runBest;
+const aimKeys={}; let fireDelay=0;
+document.getElementById('run-retry').onclick=()=>{setRunPaused(false);init();state=STATE.PLAY;};
 
 // ===== VFX toolkit (visual-only additive layer; gameplay untouched) =====
 const VFX={shake:0,sx:0,sy:0,flash:0,flashCol:'255,255,255'};
@@ -344,34 +367,39 @@ function drawCausticField(){
 
 // Mouse tracking
 mouseX=W/2;mouseY=H/2;
-canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;});
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouseX=(e.clientX-r.left)*W/r.width;mouseY=(e.clientY-r.top)*H/r.height;});
 canvas.addEventListener('click',e=>{
   try{if(window.Chiptune)Chiptune.resume();}catch(err){}
   if(state===STATE.PLAY)fireCounter();
   else if(state===STATE.MENU){init();state=STATE.PLAY;}
-  else if(state===STATE.DEAD)state=STATE.MENU;
+  else if(state===STATE.DEAD){init();state=STATE.PLAY;}
 });
 canvas.addEventListener('touchstart',e=>{
   e.preventDefault();
   try{if(window.Chiptune)Chiptune.resume();}catch(err){}
   const t=e.touches[0];const r=canvas.getBoundingClientRect();
-  mouseX=t.clientX-r.left;mouseY=t.clientY-r.top;
+  mouseX=(t.clientX-r.left)*W/r.width;mouseY=(t.clientY-r.top)*H/r.height;
   if(state===STATE.PLAY)fireCounter();
   else if(state===STATE.MENU){init();state=STATE.PLAY;}
-  else if(state===STATE.DEAD)state=STATE.MENU;
+  else if(state===STATE.DEAD){init();state=STATE.PLAY;}
 },{passive:false});
 canvas.addEventListener('touchmove',e=>{
   e.preventDefault();
   const t=e.touches[0];const r=canvas.getBoundingClientRect();
-  mouseX=t.clientX-r.left;mouseY=t.clientY-r.top;
+  mouseX=(t.clientX-r.left)*W/r.width;mouseY=(t.clientY-r.top)*H/r.height;
 },{passive:false});
 
+document.addEventListener('keyup',e=>{aimKeys[e.code]=false;});
+window.addEventListener('blur',()=>{for(const k of Object.keys(aimKeys))aimKeys[k]=false;});
 document.addEventListener('keydown',e=>{
+  if(runPaused)return;
+  aimKeys[e.code]=true;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
   try{if(window.Chiptune)Chiptune.resume();}catch(err){}
   if(e.code==='Space'){
     e.preventDefault();
     if(state===STATE.MENU){init();state=STATE.PLAY;}
-    else if(state===STATE.DEAD)state=STATE.MENU;
+    else if(state===STATE.DEAD){init();state=STATE.PLAY;}
     else if(state===STATE.PLAY)fireCounter();
   }
 });
@@ -384,8 +412,8 @@ function init(){
 
 function initRound(){
   // 6 cities
-  cities=[];
   if(level===1){
+    cities=[];
     for(let i=0;i<6;i++)cities.push({x:100+i*130,alive:true});
   }
   // Keep surviving cities from previous round
@@ -402,7 +430,7 @@ function initRound(){
 
 function spawnWave(){
   const numMissiles=6+level*3;
-  const splitChance=Math.min(0.4,level*0.06);
+  const splitChance=level<3?0:Math.min(0.4,(level-2)*0.06);
   const speed=0.8+level*0.2;
 
   for(let i=0;i<numMissiles;i++){
@@ -425,6 +453,7 @@ function spawnWave(){
 }
 
 function fireCounter(){
+  if(runPaused||state!==STATE.PLAY)return;
   // Find nearest battery with ammo
   let best=null,bestDist=Infinity;
   for(let b of batteries){
@@ -469,6 +498,8 @@ function update(){
   frameCount++;
   if(state!==STATE.PLAY)return;
   roundTimer++;
+  const dx=(aimKeys.ArrowRight?1:0)-(aimKeys.ArrowLeft?1:0),dy=(aimKeys.ArrowDown?1:0)-(aimKeys.ArrowUp?1:0);
+  mouseX=Math.max(0,Math.min(W,mouseX+dx*7));mouseY=Math.max(0,Math.min(H-80,mouseY+dy*7));
 
   // Incoming missiles
   for(let m of incomingMissiles){
@@ -574,7 +605,7 @@ function update(){
       musicStop();
       vfxShake(10);vfxFlash(0.4,'255,45,85');
       SND('death');
-      if(score>highScore){highScore=score;localStorage.setItem('missileCmd_hi',highScore);}
+      saveRunBest(score);highScore=runBest;
       return;
     }
 
@@ -932,7 +963,8 @@ function drawDeadScreen(){
   setSpacing(0);
 }
 
-function loop(){update();draw();requestAnimationFrame(loop);}
+let simulationTime=0,simulationBank=0;
+function loop(ts=0){const elapsed=Math.min(100,Math.max(0,ts-simulationTime));simulationTime=ts;if(!runPaused){simulationBank+=elapsed;while(simulationBank>=1000/60){update();simulationBank-=1000/60;}if(typeof score==='number'){saveRunBest(score);highScore=runBest;}}else simulationBank=0;draw();requestAnimationFrame(loop);}
 loop();
 </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/northstar-chrono-defender/">CHRONO DEFENDER</a><a class="nsp-rel-plaque" href="/arcade/custom/pac-dharma/">MAZE OF THE LOOM</a><a class="nsp-rel-plaque" href="/arcade/custom/paperclip-resistance/">PAPERCLIP RESISTANCE</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a><a class="nsp-rel-plaque nsp-rel-purple" href="/store/">STORE</a></nav>

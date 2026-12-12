@@ -1632,10 +1632,15 @@
     function plain(text) {
       return text.toLowerCase().replace(/['\u2018\u2019]/g, "").replace(/[-\u2010-\u2015\s]+/g, " ").trim();
     }
-    // "kids" must lead only to the Little Light books: other cards mention bedtime to say they are not for it.
+    // A shelf heading or an unrelated card mentioning Little Light must not qualify a family result.
+    var familyProducts = [
+      "https://andrewcog.gumroad.com/l/ehzznt",
+      "https://andrewcog.gumroad.com/l/northstar-godot4-6game-core-bundle",
+      "/little-light-library/"
+    ];
     var winter = ["christmas", "xmas", "yuletide", "solstice", "holiday music"];
     var family = ["little light"];
-    var sameAs = { christmas: winter, xmas: winter, kids: family, children: family, lullaby: family, ebook: ["ebook", "pdf"], ebooks: ["ebook", "pdf"] };
+    var sameAs = { christmas: winter, xmas: winter, kid: family, kids: family, child: family, children: family, childrens: family, lullaby: family, lullabies: family, ebook: ["ebook", "pdf"], ebooks: ["ebook", "pdf"] };
     var items = [];
     shelves.forEach(function (sec) {
       var sid = sec.id || "";
@@ -1669,7 +1674,12 @@
           el: card,
           section: sec,
           cat: cat,
+          // Keep the primary shelf and allow these products in a second category.
+          extraCat: sid === "holiday-music-2026" ? "holidays" :
+            (card.id === "card-vorath-font-teaser-sampler" || card.id === "card-vorath-font-studio-master") ? "tools" : "",
           priceTier: priceTier,
+          familyProduct: familyProducts.indexOf(href.split(/[?#]/)[0]) !== -1,
+          cardText: plain(card.textContent),
           hay: searchHay
         });
       });
@@ -1680,20 +1690,23 @@
     var priceBtns = Array.prototype.slice.call(document.querySelectorAll(".price-pill"));
 
     function applyFilter() {
-      var terms = plain(state.query).split(" ").filter(Boolean).map(function (w) {
+      var terms = plain(state.query).replace(/\bx mas\b/g, "xmas").split(" ").filter(Boolean).map(function (w) {
         return Object.prototype.hasOwnProperty.call(sameAs, w) ? sameAs[w] : [w];
       });
+      var familySearch = terms.indexOf(family) !== -1;
       var visibleCount = 0;
       var shelfVisible = new Map();
       shelves.forEach(function (sec) { shelfVisible.set(sec, 0); });
 
       items.forEach(function (it) {
         var ok = true;
-        if (state.cat !== "all" && it.cat !== state.cat) ok = false;
+        if (state.cat !== "all" && it.cat !== state.cat && it.extraCat !== state.cat) ok = false;
         if (ok && state.price !== "all" && it.priceTier !== state.price) ok = false;
+        if (familySearch && !it.familyProduct) ok = false;
         if (ok && terms.length) {
+          var hay = familySearch ? it.cardText : it.hay;
           for (var i = 0; i < terms.length; i++) {
-            if (!terms[i].some(function (w) { return it.hay.indexOf(w) !== -1; })) { ok = false; break; }
+            if (!terms[i].some(function (w) { return hay.indexOf(w) !== -1; })) { ok = false; break; }
           }
         }
         it.el.classList.toggle("sf-hidden", !ok);

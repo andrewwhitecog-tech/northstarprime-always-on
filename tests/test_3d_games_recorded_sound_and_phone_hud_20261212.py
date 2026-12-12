@@ -29,10 +29,19 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-BLOCKED = """() => [...document.querySelectorAll('button, a[href]')].filter(e => e.offsetParent && !e.closest('.ph-strip') && !e.closest('.ph-pane:not(.ph-open)')).filter(e => {
-  const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  return r.width && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || !(t && (t === e || e.contains(t))));
-}).map(e => e.id || e.textContent.trim())"""
+# Swipes each control's own row until the control is in the middle, then checks that a tap would land on it.
+# A row that swipes inside another swiping row fails: the second half is there, but nobody would find it
+# (Codex found two Precision Armory buttons lost that way at 320 px).
+BLOCKED = """() => { const bad = [], shown = e => { for (let p = e; p && p.nodeType === 1; p = p.parentElement) { const c = getComputedStyle(p); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; } return true; };
+for (const e of document.querySelectorAll('button, a[href]')) {
+  if (!shown(e) || e.closest('.ph-pane:not(.ph-open)') || !e.getBoundingClientRect().width) continue;
+  const rows = [];
+  for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) {
+    rows.push(p); const r = e.getBoundingClientRect(), q = p.getBoundingClientRect(); p.scrollLeft += r.left - q.left - (p.clientWidth - r.width) / 2; }
+  const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), name = e.id || e.textContent.trim();
+  if (rows.length > 1) bad.push(name + ': a swipe row inside a swipe row');
+  if (r.bottom > innerHeight + 1 || !(t && (t === e || e.contains(t)))) bad.push(name);
+} return bad; }"""
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -52,8 +61,6 @@ def test_phone_controls_are_reachable(game):
                 page.add_init_script("const R = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), 300)")
                 page.goto(f"http://127.0.0.1:{server.server_port}/games/{game}/index.html", wait_until="domcontentloaded")
                 page.wait_for_timeout(1500)
-                if game == "precision-armory-3d":   # its weapon tabs are a side-swiping row of their own
-                    page.evaluate("document.getElementById('mechanism-tabs').classList.add('ph-strip')")
                 assert page.evaluate(BLOCKED) == [], (game, width)
                 assert page.evaluate("document.querySelector('.hq-sound-switch').getBoundingClientRect().right <= innerWidth")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

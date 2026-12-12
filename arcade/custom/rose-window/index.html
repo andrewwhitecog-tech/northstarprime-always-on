@@ -232,7 +232,8 @@ canvas {
   <div class="stage-wrap">
     <canvas id="stage" width="1080" height="620" aria-label="Rose Window // Stained Glass Game Canvas"></canvas>
     <script src="/static/games/juice.js"></script>
-    <script src="/static/games/chiptune.js"></script>
+    <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
     <div class="overlay" id="overlay">
       <div class="card">
         <h2 id="ovTitle">Consecrate the Window</h2>
@@ -302,37 +303,30 @@ canvas {
     petalPulse: 0,
   };
 
-  // ---- audio ----
-  let actx = null, master = null;
-  function ensureAudio() {
-    if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = 0.7; master.connect(actx.destination); }
-    if (actx.state === "suspended") actx.resume();
-  }
-  function tone(freq, dur, type, vol, glide) {
-    if (!actx) return;
-    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
-    if (glide) o.frequency.exponentialRampToValueAtTime(glide, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
-  }
-  function chime(idx) { const base = [523, 587, 659, 698, 784, 880][idx % 6]; tone(base, 0.5, "sine", 0.09); tone(base * 2, 0.4, "triangle", 0.04); }
-  function organ() { tone(65.4, 4, "sine", 0.05); tone(98, 4, "sine", 0.035); } // low drone bed
-  function crackSfx() { tone(180, 0.25, "sawtooth", 0.06, 80); }
-
-  // ---- chiptune layer (guarded; never breaks the game if absent) ----
-  let music = null;
-  function chipResume() { try { if (window.Chiptune) Chiptune.resume(); } catch (e) {} }
-  function sfx(name) { try { if (window.Chiptune && Chiptune.SFX && Chiptune.SFX[name]) Chiptune.SFX[name](); } catch (e) {} }
-  function musicStart() {
-    try {
-      if (!window.Chiptune) return;
-      if (music) return;
-      music = Chiptune.Music({ bpm: 108, mel: [72, 76, 79, 76, 74, 77, 81, 77], bass: [36, 36, 43, 43, 41, 41, 38, 38], melType: 'triangle' });
-    } catch (e) { music = null; }
-  }
-  function musicStop() { try { if (music) { music.stop(); music = null; } } catch (e) {} }
+  // ---- recorded sound only (Andrew's rule, 2026-10-16): ElevenLabs effects and a Suno track from ./audio/ ----
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/rose-window/audio/' + '',
+    muteKey: 'nsp_rose_window_muted',
+    master: 0.8,
+    music: 'h_8770c1ce7d',
+    musicVol: 0.35,
+    tracks: ['h_8770c1ce7d'],
+    urls: {'h_8770c1ce7d': '/static/games/hq/shared/h_8770c1ce7d.mp3'},
+    files: {'rite_begin': ['rite_begin'], 'shard_catch': ['shard_catch'], 'combo_radiance': ['combo_radiance_1', 'combo_radiance_2', 'combo_radiance_3', 'combo_radiance_4'], 'glass_crack': ['glass_crack_1', 'glass_crack_2', 'glass_crack_3'], 'window_lit': ['window_lit'], 'window_shatter': ['window_shatter'], 'ring_complete': ['ring_complete'], 'rite_abandoned': ['rite_abandoned'], 'glass_strain_loop': ['glass_strain_loop'], 'cathedral_nave_bed': ['cathedral_nave_bed']},
+    loops: {'glass_strain_loop': true, 'cathedral_nave_bed': true},
+    vol: {'rite_begin': 0.65, 'shard_catch': 0.5, 'combo_radiance': 0.5, 'glass_crack': 0.65, 'window_lit': 0.8, 'window_shatter': 0.8, 'ring_complete': 0.8, 'rite_abandoned': 0.8, 'glass_strain_loop': 0.3, 'cathedral_nave_bed': 0.3}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  function cue(k, o) { try { AUDIO.play(k, o); } catch (e) {} }
+  function ensureAudio() { try { AUDIO.unlock(); } catch (e) {} }
+  function chime() { cue("shard_catch", { limit: 60 }); }
+  function organ() {}
+  function crackSfx() { cue("glass_crack", { limit: 60 }); }
+  function chipResume() { ensureAudio(); }
+  function sfx() {}
+  function musicStart() { try { AUDIO.setMusic("h_8770c1ce7d"); AUDIO.rewindMusic(); AUDIO.music(true); AUDIO.loop("cathedral_nave_bed", 0.8); } catch (e) {} }
+  function musicStop() { try { AUDIO.stopMusic(); AUDIO.loop("cathedral_nave_bed", 0); AUDIO.loop("glass_strain_loop", 0); } catch (e) {} }
+  addEventListener("keydown", e => { if ((e.key === "m" || e.key === "M") && !e.repeat) { try { AUDIO.toggle(); } catch (err) {} } });
 
   function reset() {
     S.score = 0; S.combo = 1; S.cracks = 0; S.radiance = 0; S.filled = 0;
@@ -341,7 +335,7 @@ canvas {
   }
   function begin() {
     ensureAudio(); organ(); reset();
-    chipResume(); musicStart(); sfx("gate");
+    chipResume(); musicStart(); cue("rite_begin");
     S.running = true; S.startT = performance.now() / 1000; S.spawnT = S.startT + 0.6;
     document.getElementById("overlay").hidden = true;
   }
@@ -354,7 +348,7 @@ canvas {
   function end(win) {
     S.running = false;
     musicStop();
-    if (win) { sfx("oneUp"); sfx("gate"); rumble(0.5, 0.85, 450); } else { sfx("death"); rumble(0.8, 1.0, 350); }
+    if (win) { cue("window_lit"); rumble(0.5, 0.85, 450); } else { cue("window_shatter"); rumble(0.8, 1.0, 350); }
     S.grade = win ? "THE WINDOW IS LIT" : "THE GLASS HELD ITS SILENCE";
     document.getElementById("ovTitle").textContent = S.grade;
     document.getElementById("ovBody").innerHTML = "Score <b style='color:var(--gold)'>" + Math.round(S.score).toLocaleString() +
@@ -500,9 +494,8 @@ canvas {
           S.radiance = Math.min(100, S.radiance + 2.2);
           if (S.filled < PANES) { S.litPanes[S.filled] = 1 + Math.floor(Math.random() * 0); S.litPanes[S.filled] = s.color + 1; S.filled++; }
           chime(catchI);
-          sfx("coin");
           rumble(0.22, 0.45, 90);
-          if (S.combo >= 4 && S.combo % 4 === 0) sfx("powerUp");
+          if (S.combo >= 4 && S.combo % 4 === 0) cue("combo_radiance");
           for (let k = 0; k < 12; k++) S.sparks.push({ x: cx, y: catchY, a: Math.random() * Math.PI * 2, sp: 2 + Math.random() * 4, life: 1, hue: COLORS[catchI].hue });
           if (window.Juice && S.combo >= 4 && S.combo % 4 === 0) {
             const rct = canvas.getBoundingClientRect();
@@ -511,7 +504,6 @@ canvas {
           if (S.filled >= PANES) return end(true);
         } else {
           S.combo = 1; S.cracks++; crackSfx();
-          sfx("hurt"); sfx("hit");
           rumble(0.65, 0.90, 220);
           S.radiance = Math.max(0, S.radiance - 3);
           if (window.Juice) Juice.shake(canvas.parentElement, 7, 200);

@@ -227,7 +227,8 @@ div.shell div.hud .metric {
   <div class="stage-wrap">
     <canvas id="stage" width="1140" height="620" aria-label="Tai Chi Flow // Moving Meditation Game Canvas"></canvas>
     <script src="/static/games/juice.js"></script>
-    <script src="/static/games/chiptune.js"></script>
+    <script src="/static/games/hq_audio.js"></script>
+  <script src="/static/games/hq_audio_bind.js"></script>
     <div class="overlay" id="overlay">
       <div class="card">
         <h2 id="ovTitle">Choose Your Practice</h2>
@@ -259,11 +260,22 @@ div.shell div.hud .metric {
   const W = canvas.width, H = canvas.height;
   if (window.Juice) Juice.attachFX(canvas, { vignette: 0.5, scanlines: 0.035, glow: 0.06 });
 
-  // ---------- chiptune SFX (additive; game keeps its own meditative music) ----------
-  const SFX = (name) => { try { if (window.Chiptune && Chiptune.SFX && Chiptune.SFX[name]) Chiptune.SFX[name](); } catch (e) {} };
-  const chipResume = () => { try { if (window.Chiptune && Chiptune.resume) Chiptune.resume(); } catch (e) {} };
+  // ---------- recorded cues (Andrew's rule, 2026-10-16): ElevenLabs effects and beds from ./audio/; the tier tracks keep their own engine ----------
+  const AUDIO = HQAudio({
+    base: '/arcade/custom/tai-chi-flow/audio/' + '',
+    muteKey: 'nsp_tai_chi_flow_muted',
+    master: 0.8,
+    files: {'practice_begin': ['practice_begin'], 'tier_select': ['tier_select'], 'flow_break': ['flow_break'], 'chi_half': ['chi_half'], 'chi_full': ['chi_full'], 'hold_complete_strong': ['hold_complete_strong'], 'hold_complete': ['hold_complete_1', 'hold_complete_2', 'hold_complete_3', 'hold_complete_4'], 'end_master': ['end_master'], 'end_student': ['end_student'], 'end_begin_again': ['end_begin_again'], 'end_jade_master': ['end_jade_master'], 'tier_monastery_pick': ['tier_monastery_pick'], 'tier_flow_pick': ['tier_flow_pick'], 'tier_storm_pick': ['tier_storm_pick'], 'combo_peak': ['combo_peak'], 'breath_hold_begin': ['breath_hold_begin'], 'temple_void_bed': ['temple_void_bed'], 'prism_storm_shimmer': ['prism_storm_shimmer']},
+    loops: {'temple_void_bed': true, 'prism_storm_shimmer': true},
+    vol: {'practice_begin': 0.65, 'tier_select': 0.65, 'flow_break': 0.65, 'chi_half': 0.65, 'chi_full': 0.8, 'hold_complete_strong': 0.65, 'hold_complete': 0.65, 'end_master': 0.8, 'end_student': 0.8, 'end_begin_again': 0.8, 'end_jade_master': 0.8, 'tier_monastery_pick': 0.65, 'tier_flow_pick': 0.65, 'tier_storm_pick': 0.65, 'combo_peak': 0.8, 'breath_hold_begin': 0.65, 'temple_void_bed': 0.3, 'prism_storm_shimmer': 0.3}
+  });
+  const AB = HQAudioBind(AUDIO, { paused: () => false });
+  const SFX = (k, o) => { try { AUDIO.play(k, o); } catch (e) {} };
+  const chipResume = () => { try { AUDIO.unlock(); } catch (e) {} };
   window.addEventListener("pointerdown", chipResume, { once: false });
   window.addEventListener("keydown", chipResume, { once: false });
+  let _shimmer = false;
+  function bedsOn(on) { try { AUDIO.loop("temple_void_bed", on ? 0.3 : 0); if (!on) { AUDIO.loop("prism_storm_shimmer", 0); _shimmer = false; } } catch (e) {} }
 
   // ---------- hero chi-orb sprite (procedural glow kept as fallback) ----------
   const orbImg = new Image(); let orbReady = false;
@@ -507,7 +519,7 @@ div.shell div.hud .metric {
   };
 
   function beginPractice() {
-    chipResume(); SFX("gate");
+    chipResume(); SFX("practice_begin"); bedsOn(true);
     ensureAudio(); stopMusic();
     const tier = TIERS[tierKey];
     S.running = true; S.score = 0; S.chi = 0; S.combo = 1; S.comboT = 0;
@@ -564,7 +576,7 @@ div.shell div.hud .metric {
       "The stroke remembers the hand. Practice again.";
     document.getElementById("btnStart").textContent = "Practice Again";
     ov.hidden = false;
-    SFX(pct > 0.65 ? "oneUp" : pct > 0.4 ? "gate" : "ko");
+    bedsOn(false); SFX(pct > 0.85 ? "end_jade_master" : pct > 0.65 ? "end_master" : pct > 0.4 ? "end_student" : "end_begin_again");
     if (window.Juice) Juice.flash("rgba(233,200,106,.14)", 500);
   }
 
@@ -581,7 +593,7 @@ div.shell div.hud .metric {
 
   document.querySelectorAll(".tier").forEach(el => el.addEventListener("click", () => {
     document.querySelectorAll(".tier").forEach(x => x.classList.remove("on"));
-    el.classList.add("on"); tierKey = el.dataset.tier; chipResume(); SFX("blip");
+    el.classList.add("on"); tierKey = el.dataset.tier; chipResume(); SFX("tier_" + tierKey + "_pick");
   }));
   document.getElementById("btnStart").addEventListener("click", beginPractice);
 
@@ -619,13 +631,13 @@ div.shell div.hud .metric {
         S.score += acc * S.combo * (tierKey === "storm" ? 2.2 : tierKey === "flow" ? 1.5 : 1);
         S.trail.push({ x: S.pointer.x, y: S.pointer.y, life: 1, acc });
       } else if (nowS - S.comboT > 0.5) {
-        if (S.combo > 1.5 && window.Juice) { Juice.shake(canvas.parentElement, 4, 160); SFX("hurt"); }
+        if (S.combo > 1.5 && window.Juice) { Juice.shake(canvas.parentElement, 4, 160); SFX("flow_break"); }
         S.combo = 1; S.chi = Math.max(0, S.chi - 0.35);
       }
       S.chiPeak = Math.max(S.chiPeak || 0, S.chi);
       // chi milestones: rising through 50% and hitting full prism storm
       const ms = S.chi >= 100 ? 2 : S.chi >= 50 ? 1 : 0;
-      if (ms > (S._chiMs || 0)) { SFX(ms === 2 ? "oneUp" : "powerUp"); if (ms === 2 && window.Juice) Juice.flash("rgba(167,139,250,.18)", 320); }
+      if (ms > (S._chiMs || 0)) { SFX(ms === 2 ? "chi_full" : "chi_half"); if (ms === 2) { try { AUDIO.loop("prism_storm_shimmer", 0.6); _shimmer = true; } catch (e) {} } if (ms === 2 && window.Juice) Juice.flash("rgba(167,139,250,.18)", 320); }
       S._chiMs = ms;
       if (k >= 1) beginHold();
     } else if (S.phase === "hold" && S.hold) {
@@ -634,7 +646,7 @@ div.shell div.hud .metric {
       else S.chi = Math.max(0, S.chi - 0.2);
       if (k >= 1) {
         if (window.Juice && S.chi > 60) Juice.pop("+FLOW", canvas.getBoundingClientRect().left + S.hold.x * canvas.getBoundingClientRect().width / W, canvas.getBoundingClientRect().top + S.hold.y * canvas.getBoundingClientRect().height / H, tier.accent);
-        SFX(S.chi > 60 ? "powerUp" : "coin");
+        SFX(S.chi > 60 ? "hold_complete_strong" : "hold_complete");
         nextForm();
       }
     }

@@ -1,8 +1,8 @@
 """The last arcade cabinets that made their sound in code now play recordings.
 
 Logic Foundry is the one cabinet folder left with tones; it is a locked page (LOCKED_SLUGS) and is not edited here.
-The loose arcade/custom/*.html files are older copies nothing links to, except cascade-salmon-run.html, whose river
-and animals still need recordings of their own.
+The loose arcade/custom/*.html files are older copies nothing links to, except cascade-salmon-run.html, which plays
+its own river, splash, bear, eagle and beaver recordings.
 """
 from __future__ import annotations
 
@@ -103,3 +103,33 @@ def test_dream_road_starts_without_a_keyboard_and_shows_the_ride_name():
         assert f'data-key="{key}"' in page
     for lift in ("pointerup", "pointercancel", "lostpointercapture"):
         assert f"'{lift}'" in page
+
+
+SALMON = ROOT / "arcade" / "custom" / "cascade-salmon-run.html"
+
+
+def test_salmon_run_plays_recordings_that_exist():
+    html = SALMON.read_text(encoding="utf-8")
+    assert "createOscillator" not in html and "createBuffer(" not in html
+    folder = ROOT / "static" / "games" / "hq" / "cascade-salmon-run"
+    names = {n for group in re.findall(r"files: \[([^\]]+)\]", html) for n in re.findall(r"'(\w+)'", group)} | {"river_loop"}
+    assert len(names) == 11
+    for name in names:
+        assert (folder / f"{name}.mp3").stat().st_size > 5000, name
+    cues = set(re.findall(r"playSound\('(\w+)'\)", html))
+    assert cues <= set(re.findall(r"^        (\w+): \{ files:", html, re.M)), cues
+
+
+def test_salmon_run_matches_the_freeze_manifest():
+    data = SALMON.read_bytes().replace(b"\r\n", b"\n")
+    rows = [r for r in json.loads((ROOT / "ARCADE_FREEZE_MANIFEST.json").read_text(encoding="utf-8"))["games"] if r["slug"] == "cascade-salmon-run"]
+    assert rows[0]["output_sha256"] == hashlib.sha256(data).hexdigest() and rows[0]["output_bytes"] == len(data)
+
+
+def test_start_screen_sits_above_the_arcade_hud():
+    """The HUD bar covered Insert Coin on laptop-size screens."""
+    shell = (ROOT / "static" / "games" / "nsp_aaa_cabinet_shell.css").read_text(encoding="utf-8")
+    attract = int(re.search(r"\.nsp-aaa-attract \{[^}]*?z-index: (\d+)", shell).group(1))
+    hud = (ROOT / "static" / "games" / "northstar_arcade_hud.js").read_text(encoding="utf-8")
+    bar = int(re.search(r"z-index: (\d+)", hud[:hud.index("z-index: 1;")]).group(1))
+    assert attract > bar

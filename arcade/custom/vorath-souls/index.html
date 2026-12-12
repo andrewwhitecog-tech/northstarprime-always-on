@@ -53,7 +53,7 @@
     .movement-control{gap:6px}.touch-stick{width:90px;height:90px}.touch-nub{left:28px;top:28px}
     .touch-actions{grid-template-columns:repeat(3,44px);gap:22px 8px}.touch-action{width:44px;height:44px;font-size:20px}
     .touch-action small{top:47px;left:-6px;right:-6px;font-size:14px;line-height:1.15}.touch-caption{font-size:14px}
-    .game-footer{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) repeat(4,auto);min-height:0;padding:4px 14px;gap:4px 12px}
+    .game-footer{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) repeat(5,auto);min-height:0;padding:4px 14px;gap:4px 12px}
     .game-footer .controls{grid-column:1/-1;min-width:0;margin:0;font-size:14px;line-height:1.3}
     .footer-status{grid-column:1;gap:8px;min-width:0;font-size:14px}.footer-status #debug{white-space:nowrap}
     button,.arcade-return{font-size:14px;min-width:44px;min-height:44px}.arcade-return{display:inline-flex;align-items:center;justify-content:center}.earned-story{font-size:14px;line-height:1.3}
@@ -161,6 +161,37 @@ html, body {
     filter: none !important;
   }
 }
+/* The arcade's corner dock floats over this footer on a desktop: keep the buttons clear of it. */
+@media (min-width: 1025px) and (min-height: 581px) {
+  .game-footer { padding-right: 366px; }
+}
+/* Upright phones: the page never scrolls, so the arena takes whatever height is left and every button stays on the screen. */
+@media (max-width: 620px) and (orientation: portrait) {
+  body:not([data-mode="checkpoint"]) #playfield { flex: 1 1 0; aspect-ratio: auto; min-height: 120px; }
+  body:not([data-mode]) .touch-controls { display: none; }
+  .touch-controls { flex: none; }
+  .game-footer .controls:not(.earned-story) { display: none; }
+  .footer-status { flex-basis: 100%; }
+}
+@media (max-width: 620px) and (max-height: 780px) and (orientation: portrait) {
+  .eyebrow, .objective { display: none; }
+  body:not([data-mode="checkpoint"]) .touch-controls { min-height: 168px; padding-top: 8px; padding-bottom: 14px; }
+  .touch-controls .touch-actions { row-gap: 22px; }
+  .touch-controls .touch-action small { top: 53px; }
+}
+@media (max-width: 620px) and (max-height: 600px) and (orientation: portrait) {
+  .identity h1 { font-size: 1rem; }
+  .game-header { gap: 5px; }
+  body:not([data-mode="checkpoint"]) .center { padding: 6px 12px; }
+}
+/* 320 px phones: every move button and the Souls count stay on the screen. */
+@media (max-width: 359px) {
+  .touch-controls { grid-template-columns: 112px 1fr; padding-left: 8px; padding-right: 8px; }
+  .touch-actions { grid-template-columns: repeat(3, 48px); gap: 28px 8px; }
+  .touch-action { width: 48px; }
+  .resources { gap: 8px; }
+  .resource label, .eyebrow { letter-spacing: 0; }
+}
 </style>
 <link rel="stylesheet" href="/static/games/nsp_aaa_cabinet_shell.css">
 </head>
@@ -249,6 +280,7 @@ html, body {
   try { savedCheckpoint = progress.read(localStorage.getItem(progress.KEY)); } catch (_) {}
   let journey = new progress.Journey(savedCheckpoint);
   let inputTime = 0;
+  const soundCue = key => { window.VorathSoulsSound?.cue(key); };
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const keys = new Set();
   const pressed = new Set();
@@ -523,6 +555,7 @@ html, body {
     }
     p.stamina -= cost;
     p.attackCooldown = heavy ? 0.58 : 0.28;
+    soundCue(heavy ? "heavy" : "swing");
     p.combo = heavy ? 0 : (p.combo % 3) + 1;
     p.comboT = 0.8;
     const d = aimDirection();
@@ -566,6 +599,7 @@ html, body {
     awardKill(target,true);
     game.shake = 0.28;
     game.hitStop = 0.08;
+    soundCue("finish");
     addParticle(target.x, target.y, "#22d3ee", 46, 340);
     flashMessage("Finisher: gate-blood claimed", 1.3);
     return true;
@@ -709,8 +743,8 @@ html, body {
   function spawnRing(e) { game.metrics.rings++;game.waves.push({x:e.x,y:e.y,r:35,max:355,speed:225,hit:false}); }
   function hurtPlayer(e,damage,parryable=true) {
     const p=game.player;if(game.mode!=="playing")return;
-    if(parryable&&p.parry>0){if(e&&!e.dead){e.stun=clamp(e.stun+(e.type==="guard"?38:52),0,e.maxStun);e.state="recover";e.stateT=.6;startStagger(e);}p.rage=clamp(p.rage+18,0,100);p.stamina=clamp(p.stamina+12,0,p.maxStamina);game.hitStop=.06;addParticle(p.x,p.y,"#22d3ee",18,230);flashMessage("Parry");return;}
-    if(p.invuln>0)return;p.hp-=damage;p.hurtT=.25;p.invuln=.36;game.shake=.18;addParticle(p.x,p.y,"#ef4444",14,210);if(p.hp<=0)death();
+    if(parryable&&p.parry>0){if(e&&!e.dead){e.stun=clamp(e.stun+(e.type==="guard"?38:52),0,e.maxStun);e.state="recover";e.stateT=.6;startStagger(e);}p.rage=clamp(p.rage+18,0,100);p.stamina=clamp(p.stamina+12,0,p.maxStamina);game.hitStop=.06;addParticle(p.x,p.y,"#22d3ee",18,230);flashMessage("Parry");soundCue("parry");return;}
+    if(p.invuln>0)return;p.hp-=damage;soundCue("hurt");p.hurtT=.25;p.invuln=.36;game.shake=.18;addParticle(p.x,p.y,"#ef4444",14,210);if(p.hp<=0)death();
   }
   function updateProjectiles(dt) {
     const p=game.player;
@@ -735,6 +769,7 @@ html, body {
           e.stun = clamp(e.stun + a.stun * (blocked ? .3 : 1), 0, e.maxStun + 10);
           startStagger(e);
           e.hitFlash = 0.12;
+          soundCue(blocked ? "block" : "hit");
           game.player.rage = clamp(game.player.rage + (a.kind === "heavy" ? 7 : 4), 0, 100);
           game.hitStop = a.kind === "heavy" ? 0.045 : 0.025;
           game.shake = a.kind === "heavy" ? 0.14 : 0.08;
@@ -769,15 +804,15 @@ html, body {
   }
 
   function updateGate() {
-    if(!game.gateOpen&&game.enemies.every(e=>e.dead)){game.gateOpen=true;objectiveEl.textContent=journey.arena<2?"Passage exposed · stand near the portal and press E to bank your checkpoint.":"The Bone Gate is exposed. Stand near it and press E to carve the final sigil.";flashMessage("Passage exposed");}
+    if(!game.gateOpen&&game.enemies.every(e=>e.dead)){game.gateOpen=true;soundCue("gate");objectiveEl.textContent=journey.arena<2?"Passage exposed · stand near the portal and press E to bank your checkpoint.":"The Bone Gate is exposed. Stand near it and press E to carve the final sigil.";flashMessage("Passage exposed");}
   }
 
   function victory() {
-    game.mode="victory";clearInputState();pauseButton.disabled=true;objectiveEl.textContent="Three seals broken. The Maw Guard has fallen. Start a new journey when ready.";setOverlay("THREE SEALS BROKEN","The Vorathic Exile clears all three arenas. The Maw Guard has fallen through both phases. "+journey.charges+" soul charge remains · Blade "+journey.upgrades.blade+" · Vitality "+journey.upgrades.vitality+" · Flow "+journey.upgrades.flow,"Press R for a new journey");
+    game.mode="victory";soundCue("victory");clearInputState();pauseButton.disabled=true;objectiveEl.textContent="Three seals broken. The Maw Guard has fallen. Start a new journey when ready.";setOverlay("THREE SEALS BROKEN","The Vorathic Exile clears all three arenas. The Maw Guard has fallen through both phases. "+journey.charges+" soul charge remains · Blade "+journey.upgrades.blade+" · Vitality "+journey.upgrades.vitality+" · Flow "+journey.upgrades.flow,"Press R for a new journey");
   }
 
   function death() {
-    game.mode="dead";clearInputState();pauseButton.disabled=true;setOverlay("YOU FELL",journey.arena===0?"The Threshold holds. Read the locked charge and dodge the hexer's sigil.":"Your checkpoint holds at "+progress.ARENAS[journey.bank.arena].name+". Banked upgrades remain; unbanked soul charge will be lost.","Press R to return to your checkpoint");
+    game.mode="dead";soundCue("death");clearInputState();pauseButton.disabled=true;setOverlay("YOU FELL",journey.arena===0?"The Threshold holds. Read the locked charge and dodge the hexer's sigil.":"Your checkpoint holds at "+progress.ARENAS[journey.bank.arena].name+". Banked upgrades remain; unbanked soul charge will be lost.","Press R to return to your checkpoint");
   }
 
   function updateEarnedStory() {
@@ -1563,9 +1598,19 @@ html, body {
 })();
 </script>
 <nav id="nsp-related" aria-label="More games" style="font:13px sans-serif;padding:10px;background:#080c16;color:#ccc">More games: <a href="/arcade/custom/vorathic-reef-tank/" style="color:#9cf;margin-right:12px">Vorathic Reef Tank</a><a href="/arcade/custom/asteroids-void/" style="color:#9cf;margin-right:12px">OSSUARY ORBIT : APEX AI EDITION</a><a href="/arcade/custom/blackjack-noir/" style="color:#9cf;margin-right:12px">BLACKJACK NOIR</a><a href="/arcade/" style="color:#9cf;margin-right:12px">All arcade games</a><a href="/store/" style="color:#fc6">Store</a></nav>
-<script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/vorath-souls.webp" data-nsp-title="Vorath Souls: The Bone Gate" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false" data-nsp-attract="dock"></script>
-<script data-northstar-webaudio-sfx="1">
-(function(){try{var ctx=null;function ensure(){if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC();}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx;}function blip(freq){var c=ensure();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=freq||440;g.gain.setValueAtTime(0.035,c.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.085);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.09);}window.addEventListener('pointerdown',function(){blip(520);},{once:true,passive:true});window.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter')blip(620);},{passive:true});}catch(_){}})();
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
+<script>
+/* Recorded sound only: our own music and effects (Claude, 2026-12-12). */
+window.VorathSoulsSound = HQCabinetSound(HQAudio({
+  muteKey: 'nsp_vorath_souls_muted', master: 0.8, music: 'h_feb3424f39', musicVol: 0.32, tracks: ['h_feb3424f39'],
+  urls: {'h_feb3424f39': '/static/games/hq/shared/h_feb3424f39.mp3', 'ui_click': 'audio/ui_click.mp3', 'whoosh': 'audio/whoosh.mp3', 'overlord_shot': 'audio/overlord_shot.mp3', 'hit': 'audio/hit.mp3', 'block': 'audio/block.mp3', 'melee_clash_1': 'audio/melee_clash_1.mp3', 'melee_clash_2': 'audio/melee_clash_2.mp3', 'melee_clash_3': 'audio/melee_clash_3.mp3', 'melee_clash_4': 'audio/melee_clash_4.mp3', 'unit_falls_1': 'audio/unit_falls_1.mp3', 'unit_falls_2': 'audio/unit_falls_2.mp3', 'unit_falls_3': 'audio/unit_falls_3.mp3', 'building_collapse': 'audio/building_collapse.mp3', 'relic_claimed': 'audio/relic_claimed.mp3', 'victory': 'audio/victory.mp3', 'defeat': 'audio/defeat.mp3'},
+  files: {'press': ['ui_click'], 'swing': ['whoosh'], 'heavy': ['overlord_shot'], 'hit': ['hit'], 'block': ['block'], 'parry': ['melee_clash_1', 'melee_clash_2', 'melee_clash_3', 'melee_clash_4'], 'hurt': ['unit_falls_1', 'unit_falls_2', 'unit_falls_3'], 'finish': ['building_collapse'], 'gate': ['relic_claimed'], 'victory': ['victory'], 'death': ['defeat']},
+  vol: {'press': 0.4, 'swing': 0.4, 'heavy': 0.35, 'hit': 0.6, 'block': 0.6, 'parry': 0.6, 'hurt': 0.6, 'finish': 0.6, 'gate': 0.6, 'victory': 0.6, 'death': 0.6}
+}), { press: 'press', into: { row: '.game-footer', before: '.arcade-return' }, paused: () => document.body.dataset.mode === 'paused' });
+new MutationObserver(() => window.VorathSoulsSound.sync()).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
 </script>
+<script src="/static/games/nsp_aaa_cabinet_shell.js" data-nsp-marquee="/static/games/marquees_aaa/vorath-souls.webp" data-nsp-title="Vorath Souls: The Bone Gate" data-nsp-credits="/static/games/marquees_aaa/northstar-studios-credits.webp" data-nsp-real-sfx="false" data-nsp-attract="dock"></script>
 </body>
 </html>

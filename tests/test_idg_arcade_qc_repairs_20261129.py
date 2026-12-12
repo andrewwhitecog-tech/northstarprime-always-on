@@ -89,7 +89,7 @@ def test_all_eligible_arcade_games_pass_a11y_touch_audio_and_zoom():
             lost = sorted(n for n, f in cues.items() if not _is_mp3(f))
             assert not lost, f"Sounds named but missing or not MP3 in {p}: {lost}"
         else:
-            assert ("audiocontext" in low or "webaudio" in low or "<audio" in low), f"Missing audio support in {p}"
+            assert ("audiocontext" in low or "webaudio" in low or "<audio" in low or "new audio(" in low), f"Missing audio support in {p}"
 
 
 def test_idg_transit_redirect_exists():

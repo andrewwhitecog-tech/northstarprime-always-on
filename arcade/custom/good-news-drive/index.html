@@ -188,7 +188,38 @@
   }
   #vehicle-select.active { display: flex; }
   #vehicle-select.fade-out { opacity: 0; pointer-events: none; }
-  #vehicle-select canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  @media (min-width: 621px) { #dream-hud { right: 116px !important; } }
+  /* Only the backdrop fills the screen. The car preview used to match this rule too and covered its own name. */
+  #vs-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  #vs-preview { display: block; width: min(300px, 78vw); height: auto; }
+  #vs-title { text-align: center; padding-left: 8px; }
+  #vs-pick { display: flex; align-items: center; gap: 10px; }
+  #vs-pick button, #vs-confirm, #drive-pad button {
+    font: inherit; color: #FFE8CE; background: rgba(20,12,32,0.72);
+    border: 1px solid rgba(255,184,140,0.55); border-radius: 12px;
+    min-width: 48px; min-height: 48px; cursor: pointer; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+  }
+  #vs-pick button { font-size: 20px; }
+  #vs-pick button:focus-visible, #vs-confirm:focus-visible, #drive-pad button:focus-visible { outline: 3px solid #FFD700; outline-offset: 2px; }
+  #vs-vehicle-name { min-width: 11em; text-align: center; }
+  #drive-pad { display: none; }
+  @media (hover: none), (pointer: coarse) {
+    body.driving #drive-pad {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 150px; z-index: 30;
+      justify-content: space-between; padding: 0 12px; pointer-events: none;
+    }
+    #drive-pad div { display: flex; gap: 10px; }
+    #drive-pad button { pointer-events: auto; width: 64px; height: 64px; font-size: 24px; touch-action: none; }
+    #drive-pad button.held { background: rgba(255,184,140,0.4); }
+    #controls-hint, #vs-change-hint, #dharma-header { display: none; }
+    /* The bottom strip belongs to your car: coins and the dedication go up top. */
+    #quote-display { bottom: 226px; }
+    #token-counter { bottom: auto; top: 104px; left: 10px; padding: 6px 10px; }
+    #token-gallery { display: none; }
+    #memorial { width: auto; bottom: auto; top: 108px; left: 84px; right: 12px; text-align: right; font-size: 10px; letter-spacing: 1px; color: rgba(255,255,255,0.6); }
+    #vs-vehicle-name { min-width: 8em; letter-spacing: 2px; }
+  }
   #vs-content {
     position: relative; z-index: 2;
     display: flex; flex-direction: column;
@@ -204,14 +235,7 @@
     letter-spacing: 4px;
     text-shadow: 0 0 10px rgba(255,255,255,0.3);
   }
-  #vs-arrows {
-    font-size: 11px; color: rgba(255,255,255,0.3);
-    letter-spacing: 3px; margin-top: 10px;
-  }
-  #vs-confirm {
-    font-size: 11px; color: rgba(255,184,140,0.5);
-    letter-spacing: 3px;
-  }
+  #vs-confirm { font-size: 15px; letter-spacing: 3px; padding: 0 26px; border-color: #FFB88C; }
   #vs-change-hint {
     font-size: 9px; color: rgba(255,255,255,0.15);
     letter-spacing: 2px; margin-top: 5px;
@@ -378,13 +402,20 @@
   <div id="vs-content">
     <div id="vs-title">SELECT YOUR RIDE</div>
     <canvas id="vs-preview" width="300" height="200"></canvas>
-    <div id="vs-vehicle-name">OBSIDIAN CRUISER</div>
-    <div id="vs-arrows">&lt; LEFT / RIGHT &gt;</div>
-    <div id="vs-confirm">ENTER TO CONFIRM</div>
+    <div id="vs-pick">
+      <button type="button" id="vs-prev" aria-label="Previous ride">&#9664;</button>
+      <div id="vs-vehicle-name" aria-live="polite">OBSIDIAN CRUISER</div>
+      <button type="button" id="vs-next" aria-label="Next ride">&#9654;</button>
+    </div>
+    <button type="button" id="vs-confirm">DRIVE</button>
     <div id="vs-change-hint">Press V while driving to change vehicle</div>
   </div>
 </div>
 <canvas id="game"></canvas>
+<div id="drive-pad" aria-label="Driving controls">
+  <div><button type="button" data-key="arrowleft" aria-label="Steer left">&#9664;</button><button type="button" data-key="arrowright" aria-label="Steer right">&#9654;</button></div>
+  <div><button type="button" data-key="arrowdown" aria-label="Slow down">&#9660;</button><button type="button" data-key="arrowup" aria-label="Speed up">&#9650;</button></div>
+</div>
 <div id="dharma-header">DHARMA // HIGH ROLLER ARCADE</div>
 <div id="controls-hint">ARROWS/WASD - STEER & SPEED<br>M - MEMORIAL MODE<br>R - RIDE ALONG<br>V - CHANGE VEHICLE<br>P - PAUSE</div>
 <div id="quote-display"></div>
@@ -404,6 +435,20 @@
   <div id="token-complete">MOST DOPE<br>COLLECTION COMPLETE</div>
 </div>
 
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
+<script>
+/* Recorded sound only: our own music and effects (Claude, 2026-12-12). M stays the memorial key. */
+const GAME_SOUND = HQAudio({
+  muteKey: 'nsp_good_news_drive_muted', master: 0.8, music: 'h_05f8438bc1', musicVol: 0.4, tracks: ['h_05f8438bc1'],
+  urls: {'h_05f8438bc1': '/static/games/hq/shared/h_05f8438bc1.mp3', 'ui_click': '/arcade/custom/hypernova-swarm/audio/ui_click.mp3', 'chime': '/arcade/custom/the-melting-hour/audio/chime.mp3', 'engine_loop': '/arcade/custom/good-news-drive/audio/engine_loop.mp3', 'fallout_wind_bed': '/arcade/custom/missile-command/audio/fallout_wind_bed.mp3'},
+  files: {'press': ['ui_click'], 'note': ['chime'], 'engine': ['engine_loop'], 'wind': ['fallout_wind_bed']},
+  vol: {'press': 0.3, 'note': 0.5, 'engine': 0.16, 'wind': 0.22},
+  loops: {'engine': true, 'wind': true}
+});
+HQCabinetSound(GAME_SOUND, { press: 'press', key: false });
+</script>
 <script>
 // ============================================================
 // GOOD NEWS // ETERNAL DRIVE
@@ -1098,7 +1143,7 @@ let legendaryQuoteAlpha = 0;
 let collectionCompleteAlpha = 0;
 
 // ============================================================
-// MUSICAL TOKEN SYSTEM - original 8-bit cue contour inspired by the video's mood.
+// MUSICAL TOKEN SYSTEM - an original melody, one recorded chime played in tune (Claude, 2026-12-12).
 // ============================================================
 const MELODY_NOTES = [
   329.63, 329.63, 392.00, 392.00, 440.00, 440.00, 392.00, 329.63, 293.66, 261.63, 293.66, 329.63,
@@ -1119,7 +1164,6 @@ let melodyGlowAlpha = 0;
 let melodyNoteFloaters = []; // floating note icons
 
 function playMelodyNote(def) {
-  if (!audioCtx || audioCtx.state !== 'running') return;
   const isLegendary = def.rarity === 'legendary';
   const now = Date.now();
 
@@ -1131,20 +1175,7 @@ function playMelodyNote(def) {
   lastTokenCollectTime = now;
 
   if (isLegendary) {
-    // Keep the legendary chord effect
-    const freqs = [523.25, 659.25, 783.99, 1046.50];
-    freqs.forEach((f, i) => {
-      const o = audioCtx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      o.detune.value = Math.random() * 10 - 5;
-      const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(audioCtx.currentTime + i * 0.05);
-      o.stop(audioCtx.currentTime + 1.5);
-    });
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => setTimeout(() => chime(f, 0.8), i * 70));
     return;
   }
 
@@ -1152,35 +1183,12 @@ function playMelodyNote(def) {
   melodyIndex++;
   melodyStreakCount++;
 
-  // Create delay node for dreamy reverb
-  const delayNode = audioCtx.createDelay(0.5);
-  delayNode.delayTime.value = 0.15;
-  const feedbackGain = audioCtx.createGain();
-  feedbackGain.gain.value = 0.25;
-  delayNode.connect(feedbackGain);
-  feedbackGain.connect(delayNode);
-  delayNode.connect(audioCtx.destination);
-
   const isStreak = melodyStreakCount >= 8;
   const notesToPlay = isStreak ? HARMONY_RATIOS : [1.0];
 
   notesToPlay.forEach((ratio, idx) => {
     const freq = baseFreq * ratio;
-    const o = audioCtx.createOscillator();
-    o.type = 'square'; // 8-bit chiptune
-    o.frequency.value = freq;
-
-    const g = audioCtx.createGain();
-    const vol = isStreak ? 0.06 : 0.08;
-    g.gain.setValueAtTime(vol, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    g.connect(delayNode); // feed into delay for reverb
-
-    o.start(audioCtx.currentTime + idx * 0.02);
-    o.stop(audioCtx.currentTime + 0.5);
+    setTimeout(() => chime(freq * 2, isStreak ? 0.6 : 0.9), idx * 20);
   });
 
   // Update melody glow on streak
@@ -1612,12 +1620,9 @@ initTokenUI();
 const keys = {};
 
 // Audio
-let audioCtx = null;
-let synthGain, engineGain, windGain, instrumentGain;
-let synthOsc1, synthOsc2, synthOsc3, engineOsc, windNoise;
-let audioStarted = false;
-let instrumentLoopId = null;
-let instrumentStep = 0;
+// Recordings only: the song, the engine, the wind and one chime. The chime was recorded on A5 (880 Hz), so its
+// playing speed sets the note.
+const chime = (freq, vol) => GAME_SOUND.play('note', { rate: freq / 880, vol });
 
 // --- RESIZE ---
 function resize() {
@@ -1728,155 +1733,26 @@ function renderVehicleSelectBg() {
   bctx.setLineDash([]);
 }
 
+let vehicleConfirming = false;
 function confirmVehicleSelect() {
+  if (!vehicleSelectActive || vehicleConfirming) return;
+  vehicleConfirming = true;
   const vsEl = document.getElementById('vehicle-select');
   vsEl.classList.add('fade-out');
   setTimeout(() => {
     vsEl.style.display = 'none';
     vehicleSelectActive = false;
     vehicleSelectDone = true;
+    vehicleConfirming = false;
+    paused = false;   // picking a new ride with V used to leave the drive paused
     gameStarted = true;
+    document.body.classList.add('driving');
     initAudio();
   }, 1000);
 }
 
 // --- AUDIO ---
-function initAudio() {
-  if (audioStarted) return;
-  audioStarted = true;
-  try {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-    // Master gain
-    const master = audioCtx.createGain();
-    master.gain.value = 0.3;
-    master.connect(audioCtx.destination);
-
-    // Synth pad - dreamy ambient chord
-    synthGain = audioCtx.createGain();
-    synthGain.gain.value = 0.12;
-    synthGain.connect(master);
-
-    const makeOsc = (freq, type, detune) => {
-      const o = audioCtx.createOscillator();
-      o.type = type || 'sine';
-      o.frequency.value = freq;
-      o.detune.value = detune || 0;
-      const g = audioCtx.createGain();
-      g.gain.value = 0.3;
-      o.connect(g);
-      g.connect(synthGain);
-      o.start();
-      return o;
-    };
-
-    synthOsc1 = makeOsc(130.81, 'sine', 5);    // C3
-    synthOsc2 = makeOsc(196.00, 'sine', -3);   // G3
-    synthOsc3 = makeOsc(261.63, 'triangle', 7); // C4
-
-    // Engine hum
-    engineGain = audioCtx.createGain();
-    engineGain.gain.value = 0.04;
-    engineGain.connect(master);
-    engineOsc = audioCtx.createOscillator();
-    engineOsc.type = 'sawtooth';
-    engineOsc.frequency.value = 55;
-    const engineFilter = audioCtx.createBiquadFilter();
-    engineFilter.type = 'lowpass';
-    engineFilter.frequency.value = 120;
-    engineOsc.connect(engineFilter);
-    engineFilter.connect(engineGain);
-    engineOsc.start();
-
-    // Wind noise
-    windGain = audioCtx.createGain();
-    windGain.gain.value = 0;
-    windGain.connect(master);
-    const bufferSize = audioCtx.sampleRate * 2;
-    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    windNoise = audioCtx.createBufferSource();
-    windNoise.buffer = noiseBuffer;
-    windNoise.loop = true;
-    const windFilter = audioCtx.createBiquadFilter();
-    windFilter.type = 'bandpass';
-    windFilter.frequency.value = 800;
-    windFilter.Q.value = 0.5;
-    windNoise.connect(windFilter);
-    windFilter.connect(windGain);
-    windNoise.start();
-
-    instrumentGain = audioCtx.createGain();
-    instrumentGain.gain.value = 0.42;
-    instrumentGain.connect(master);
-    startInstrumentalRendering();
-  } catch(e) { /* audio not supported */ }
-}
-
-function tone(freq, start, dur, type, gain, attack, release, dest) {
-  if (!audioCtx || !dest) return;
-  const osc = audioCtx.createOscillator();
-  const amp = audioCtx.createGain();
-  osc.type = type || 'sine';
-  osc.frequency.setValueAtTime(freq, start);
-  amp.gain.setValueAtTime(0.0001, start);
-  amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), start + (attack || 0.015));
-  amp.gain.exponentialRampToValueAtTime(0.0001, start + dur + (release || 0.04));
-  osc.connect(amp);
-  amp.connect(dest);
-  osc.start(start);
-  osc.stop(start + dur + (release || 0.04) + 0.03);
-}
-
-function noiseHit(start, dur, gain) {
-  if (!audioCtx || !instrumentGain) return;
-  const buffer = audioCtx.createBuffer(1, Math.max(1, Math.floor(audioCtx.sampleRate * dur)), audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  const src = audioCtx.createBufferSource();
-  src.buffer = buffer;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = 'highpass';
-  filter.frequency.value = 4800;
-  const amp = audioCtx.createGain();
-  amp.gain.setValueAtTime(gain, start);
-  amp.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-  src.connect(filter);
-  filter.connect(amp);
-  amp.connect(instrumentGain);
-  src.start(start);
-  src.stop(start + dur + 0.02);
-}
-
-function startInstrumentalRendering() {
-  if (instrumentLoopId || !audioCtx || !instrumentGain) return;
-  const bpm = 76;
-  const beatMs = 60000 / bpm;
-  instrumentLoopId = setInterval(() => {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const t = audioCtx.currentTime + 0.035;
-    const step = instrumentStep % 16;
-    const root = step < 8 ? 110 : 98;
-    const flowBoost = Math.min(0.05, dreamFlow * 0.00045);
-
-    if (step % 4 === 0) {
-      tone(root / 2, t, 0.42, 'sine', 0.09 + flowBoost, 0.01, 0.16, instrumentGain);
-    }
-    if (step === 2 || step === 6 || step === 10 || step === 14) {
-      tone(root * 1.5, t, 0.18, 'triangle', 0.026 + flowBoost * 0.5, 0.02, 0.12, instrumentGain);
-    }
-    if (step % 2 === 1) {
-      noiseHit(t, 0.035, 0.025 + flowBoost * 0.35);
-    }
-    if (step === 0 || step === 8) {
-      tone(root, t, 1.75, 'sine', 0.022, 0.08, 0.65, instrumentGain);
-      tone(root * 1.498, t + 0.02, 1.7, 'sine', 0.016, 0.1, 0.65, instrumentGain);
-      tone(root * 2, t + 0.04, 1.65, 'triangle', 0.012, 0.12, 0.65, instrumentGain);
-    }
-    instrumentStep++;
-  }, beatMs / 2);
-}
+function initAudio() { GAME_SOUND.unlock(); }
 
 // --- INPUT ---
 window.addEventListener('keydown', e => {
@@ -1890,14 +1766,12 @@ window.addEventListener('keydown', e => {
     } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
       selectedVehicle = (selectedVehicle + 1) % VEHICLES.length;
       updateVehicleSelectPreview();
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('#vs-pick button'))) {
       confirmVehicleSelect();
     }
     return;
   }
 
-  if (!audioStarted && gameStarted) initAudio();
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 
   if (e.key.toLowerCase() === 'p') {
     paused = !paused;
@@ -1925,15 +1799,34 @@ window.addEventListener('keydown', e => {
     vsEl.style.display = '';
     vsEl.classList.remove('fade-out');
     vsEl.classList.add('active');
-    vsEl.style.opacity = '1';
+    vsEl.style.opacity = '';
+    document.body.classList.remove('driving');
     updateVehicleSelectPreview();
     renderVehicleSelectBg();
   }
 });
+
+function pickVehicle(step) {
+  if (!vehicleSelectActive || vehicleConfirming) return;
+  selectedVehicle = (selectedVehicle + step + VEHICLES.length) % VEHICLES.length;
+  updateVehicleSelectPreview();
+}
+document.getElementById('vs-prev').addEventListener('click', () => pickVehicle(-1));
+document.getElementById('vs-next').addEventListener('click', () => pickVehicle(1));
+document.getElementById('vs-confirm').addEventListener('click', confirmVehicleSelect);
+
+// Held pedals and steering for phones. Each finger owns its button until it lifts.
+for (const b of document.querySelectorAll('#drive-pad button')) {
+  const fingers = new Set();
+  const set = () => { const on = fingers.size > 0; keys[b.dataset.key] = on; b.classList.toggle('held', on); };
+  const drop = e => { if (fingers.delete(e.pointerId)) set(); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); fingers.add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (_) {} set(); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, drop);
+  window.addEventListener('blur', () => { fingers.clear(); set(); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('click', () => {
-  if (!audioStarted && gameStarted) initAudio();
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 });
 
 // --- INIT STARS ---
@@ -3135,29 +3028,10 @@ function updateQuote(dt) {
 
 // --- AUDIO UPDATE ---
 function updateAudio() {
-  if (!audioCtx || audioCtx.state !== 'running') return;
-
-  // Engine pitch follows speed
-  if (engineOsc) {
-    engineOsc.frequency.setTargetAtTime(40 + speed * 400, audioCtx.currentTime, 0.1);
-  }
-  if (engineGain) {
-    engineGain.gain.setTargetAtTime(0.02 + speed * 0.3, audioCtx.currentTime, 0.1);
-  }
-
-  // Wind increases with speed
-  if (windGain) {
-    windGain.gain.setTargetAtTime(Math.max(0, (speed - 0.03) * 1.5), audioCtx.currentTime, 0.2);
-  }
-
-  // Synth pad modulation based on time of day
-  if (synthOsc1) {
-    const nf = nightFactor();
-    // Slightly shift chord at night
-    synthOsc1.frequency.setTargetAtTime(130.81 - nf * 10, audioCtx.currentTime, 2);
-    synthOsc2.frequency.setTargetAtTime(196.00 + nf * 5, audioCtx.currentTime, 2);
-    synthGain.gain.setTargetAtTime(0.08 + nf * 0.06, audioCtx.currentTime, 1);
-  }
+  const rolling = gameStarted && !paused;
+  GAME_SOUND.loop('engine', rolling ? Math.min(1, 0.25 + speed * 3) : 0, 0.7 + speed * 2.2);
+  GAME_SOUND.loop('wind', rolling ? Math.min(1, Math.max(0, (speed - 0.03) * 4)) : 0, 1);
+  GAME_SOUND.musicTone(16000 - nightFactor() * 11000);   // the song softens as night comes
 }
 
 // --- MAIN UPDATE ---

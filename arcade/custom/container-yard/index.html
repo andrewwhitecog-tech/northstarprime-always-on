@@ -325,6 +325,19 @@ button:disabled{opacity:.36;cursor:not-allowed;box-shadow:none}
     </aside>
   </section>
 </main>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
+<script>
+/* Recorded sound only: our own music and effects (Claude, 2026-12-12). */
+const GAME_SOUND = HQAudio({
+  muteKey: 'nsp_container_yard_muted', master: 0.8, music: 'h_a2bac91ff1', musicVol: 0.32, tracks: ['h_a2bac91ff1'],
+  urls: {'h_a2bac91ff1': '/static/games/hq/shared/h_a2bac91ff1.mp3', 'ui_click': '/arcade/custom/hypernova-swarm/audio/ui_click.mp3', 'contract_start': '/arcade/custom/signal-gallery/audio/contract_start.mp3', 'build_complete': '/arcade/custom/vorath-dominion/audio/build_complete.mp3', 'whoosh': '/arcade/custom/container-yard/audio/whoosh.mp3', 'nova_wave': '/arcade/custom/hypernova-swarm/audio/nova_wave.mp3', 'piece_lock_1': '/arcade/custom/tetris-void/audio/piece_lock_1.mp3', 'piece_lock_2': '/arcade/custom/tetris-void/audio/piece_lock_2.mp3', 'resource_deposit_1': '/arcade/custom/vorath-dominion/audio/resource_deposit_1.mp3', 'resource_deposit_2': '/arcade/custom/vorath-dominion/audio/resource_deposit_2.mp3', 'resource_deposit_3': '/arcade/custom/vorath-dominion/audio/resource_deposit_3.mp3', 'victory': '/arcade/custom/vorath-dominion/audio/victory.mp3', 'noise_hit': '/arcade/custom/signal-gallery/audio/noise_hit.mp3', 'shard_catch': '/arcade/custom/rose-window/audio/shard_catch.mp3', 'ship_hit': '/arcade/custom/galaga-interdimensional/audio/ship_hit.mp3'},
+  files: {'press': ['ui_click'], 'begin': ['contract_start'], 'shift': ['build_complete'], 'dash': ['whoosh'], 'emp': ['nova_wave'], 'pick': ['piece_lock_1', 'piece_lock_2'], 'gate': ['resource_deposit_1', 'resource_deposit_2', 'resource_deposit_3'], 'win': ['victory'], 'surge': ['noise_hit'], 'evade': ['shard_catch'], 'hurt': ['ship_hit']},
+  vol: {'press': 0.35, 'begin': 0.45, 'shift': 0.45, 'dash': 0.45, 'emp': 0.55, 'pick': 0.5, 'gate': 0.45, 'win': 0.6, 'surge': 0.3, 'evade': 0.45, 'hurt': 0.45}
+});
+HQCabinetSound(GAME_SOUND, { press: 'press' });
+</script>
 <script>
 (()=>{
 "use strict";
@@ -336,7 +349,8 @@ const REGALIA=[
  {roman:"III",yard:"Null Crashloop Foundry",identity:"Stack Exorcist",mantle:"Redline Exosuit",power:"Hot Restart",detail:"Piston stride + purge and full repair",accent:"#ff5b64",accent2:"#f6d67b",speed:300,pickup:36}
 ];
 const COLORS=["#f6d67b","#75f7ea","#ff63d8"],keys={},touch={up:false,down:false,left:false,right:false};
-let audio=null,last=performance.now(),pointer=null;
+const cue=name=>GAME_SOUND.play(name);
+let last=performance.now(),pointer=null;
 const S={
   phase:"briefing",yard:0,delivered:0,total:0,score:0,health:100,
   powerReady:true,powerT:0,freezeT:0,flashT:0,transformT:0,time:0,
@@ -346,20 +360,6 @@ const S={
   payloads:[],enemies:[],particles:[],gates:[],shockwaves:[]
 };
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
-
-function tone(freq,dur=.08,type="sine",gain=.04,rampEnd=null){
-  try{
-    audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio&&audio.state==="suspended")audio.resume();
-    const o=audio.createOscillator(),g=audio.createGain();
-    o.type=type;
-    o.frequency.setValueAtTime(freq,audio.currentTime);
-    if(rampEnd) o.frequency.exponentialRampToValueAtTime(rampEnd,audio.currentTime+dur);
-    g.gain.setValueAtTime(gain,audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+dur);
-    o.connect(g).connect(audio.destination);
-    o.start();o.stop(audio.currentTime+dur);
-  }catch(_){}
-}
 
 function setChatter(msg){
   S.lastChatter=msg;
@@ -429,8 +429,7 @@ function start(){
     S.phase="running";
     resetYard();
     showTransform();
-    tone(196,.14,"triangle",.07);
-    tone(392,.25,"sine",.04);
+    cue('begin');
     setChatter("[LOGISTICS DISPATCH: ARBITRATION ACTIVE]");
   }
   sync();
@@ -483,7 +482,7 @@ function usePower(){
     setChatter("[REDLINE EXOSUIT: HOT RESTART PURGE & REPAIR]");
   }
   burst(S.player.x,S.player.y,r.accent,30);
-  tone(S.yard===0?164:S.yard===1?523:92,.5,S.yard===2?"sawtooth":"sine",.07);
+  cue("shift");
   sync();
   return true;
 }
@@ -497,7 +496,7 @@ function useDash(){
   p.isDashing = true;
   const r = REGALIA[S.yard];
   burst(p.x, p.y, r.accent, 14, 160);
-  tone(680, 0.12, "sawtooth", 0.06, 240);
+  cue('dash');
   setChatter("[KINETIC SLIDE DASH ENGAGED]");
   sync();
 }
@@ -509,7 +508,7 @@ function useCargoEMP(){
   S.empCooldown = 4.0;
   S.shockwaves.push({ x: p.x, y: p.y, r: 10, maxR: 165, speed: 450 });
   burst(p.x, p.y, COLORS[p.carry], 24, 220);
-  tone(95, 0.35, "square", 0.09, 30);
+  cue('emp');
   setChatter("[CARGO EMP DISCHARGE: SHADES STUNNED]");
 
   // Stun & push nearby shades
@@ -602,7 +601,7 @@ function update(dt){
       nearest.taken=true;
       p.carry=nearest.type;
       burst(nearest.x,nearest.y,COLORS[nearest.type],12);
-      tone(330+nearest.type*90,.09,"triangle",.035);
+      cue('pick');
       setChatter(`[CARGO ACQUIRED: ${["COMPUTE","DATA","SIGNAL"][nearest.type]} CORE - DEPLOY TO GATE ${nearest.type+1}]`);
     }
   }else{
@@ -615,8 +614,7 @@ function update(dt){
       S.total++;
       S.score+=1000+Math.round(S.health*4)+(S.yard+1)*250;
       burst(g.x,g.y+50,COLORS[type],26);
-      tone(440+type*130,.15,"sine",.06);
-      setTimeout(()=>tone(660+type*140,.12,"triangle",.04),70);
+      cue('gate');
       setChatter(`[GATE ${type+1} SEALED: WORKLOAD DEPLOYED +${1000+(S.yard+1)*250} PTS]`);
       spawnPayload((type+1+S.delivered)%3);
       sync();
@@ -631,8 +629,7 @@ function update(dt){
           $("transformName").textContent="QUIET YARD COVENANT SEALED";
           $("transformPower").textContent=`${S.total} WORKLOADS // ${String(S.score).padStart(6,"0")}`;
           $("transform").classList.add("on");
-          tone(261,.3,"sine",.06);
-          setTimeout(()=>tone(523,.5,"triangle",.05),160);
+          cue('win');
           setChatter("[ALL THREE YARDS HARMONIZED - COVENANT VICTORY]");
           sync();
         }
@@ -678,7 +675,7 @@ function update(dt){
       if (distToPlayer < 95 && e.surgeT <= 0) {
         e.surgeT = 0.8;
         e.isSurging = true;
-        tone(140, 0.18, "sawtooth", 0.05, 70);
+        cue('surge');
       }
       const surgeMultiplier = e.surgeT > 0.4 ? 2.2 : 1.0;
       const curSpd = baseSpd * surgeMultiplier;
@@ -700,7 +697,7 @@ function update(dt){
       S.score += 300;
       S.hitStop = 0.06;
       burst(e.x, e.y, "#ffd700", 18, 180);
-      tone(880, 0.2, "triangle", 0.08, 1760);
+      cue('evade');
       setChatter("[TACTICAL SLIDE EVASION: SHADE DISORIENTED +300 PTS]");
       sync();
       return;
@@ -712,7 +709,7 @@ function update(dt){
       S.health = clamp(S.health - (10 + S.yard * 3), 0, 100);
       S.flashT = 0.2;
       burst(p.x, p.y, "#ff5b64", 18);
-      tone(72, 0.16, "sawtooth", 0.06);
+      cue('hurt');
       if (S.health <= 0) {
         S.health = 100;
         S.score = Math.max(0, S.score - 1200);

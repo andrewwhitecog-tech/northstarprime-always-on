@@ -175,6 +175,19 @@ html,body{margin:0;height:100%;background:#02060e;overflow:hidden;font-family:Co
     <button id="startBtn" class="hidden" type="button">Dive In</button>
   </div>
 </div>
+<script src="/static/games/hq_audio.js"></script>
+<script src="/static/games/hq_audio_bind.js"></script>
+<script src="/static/games/hq_cabinet_sound.js"></script>
+<script>
+/* Recorded sound only: our own music and effects (Claude, 2026-12-12). */
+const GAME_SOUND = HQAudio({
+  muteKey: 'nsp_gem_shark_muted', master: 0.8, music: 'h_8770c1ce7d', musicVol: 0.32, tracks: ['h_8770c1ce7d'],
+  urls: {'h_8770c1ce7d': '/static/games/hq/shared/h_8770c1ce7d.mp3', 'ui_click': '/arcade/custom/hypernova-swarm/audio/ui_click.mp3', 'orb_eat_1': '/arcade/custom/snake-dimension/audio/orb_eat_1.mp3', 'orb_eat_2': '/arcade/custom/snake-dimension/audio/orb_eat_2.mp3', 'level_up': '/arcade/custom/snake-dimension/audio/level_up.mp3', 'ship_hit': '/arcade/custom/galaga-interdimensional/audio/ship_hit.mp3', 'shard_catch': '/arcade/custom/rose-window/audio/shard_catch.mp3', 'signal_lost': '/arcade/custom/static-house/audio/signal_lost.mp3'},
+  files: {'press': ['ui_click'], 'chomp': ['orb_eat_1', 'orb_eat_2'], 'grow': ['level_up'], 'hurt': ['ship_hit'], 'nip': ['shard_catch'], 'over': ['signal_lost']},
+  vol: {'press': 0.35, 'chomp': 0.45, 'grow': 0.45, 'hurt': 0.45, 'nip': 0.45, 'over': 0.45}
+});
+HQCabinetSound(GAME_SOUND, { press: 'press' });
+</script>
 <script type="importmap">
 {"imports": {"three": "/static/vendor/three/0.160.0/build/three.module.js", "three/addons/": "/static/vendor/three/0.160.0/examples/jsm/"}}
 </script>
@@ -238,23 +251,8 @@ function burst(x, y, color) {
   }
 }
 
-// audio (synth, starts on user gesture)
-let ac = null;
-function blip(freq, dur, type, vol) {
-  if (!ac) return;
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type || 'square'; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol || 0.06, ac.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (dur || 0.12));
-  o.connect(g); g.connect(ac.destination);
-  o.start(); o.stop(ac.currentTime + (dur || 0.12) + 0.02);
-}
-const sfx = {
-  chomp() { blip(210, 0.10, 'square', 0.07); setTimeout(() => blip(140, 0.08, 'square', 0.05), 45); },
-  grow() { blip(420, 0.16, 'triangle', 0.07); setTimeout(() => blip(640, 0.18, 'triangle', 0.06), 90); },
-  hurt() { blip(90, 0.5, 'sawtooth', 0.09); },
-  nip() { blip(880, 0.09, 'square', 0.06); setTimeout(() => blip(1320, 0.12, 'square', 0.05), 60); },
-};
+// recorded sound: the player is GAME_SOUND, set up above this module
+const sfx = Object.fromEntries(['chomp', 'grow', 'hurt', 'nip', 'over'].map(k => [k, () => GAME_SOUND.play(k)]));
 
 // models
 const loader = new GLTFLoader();
@@ -337,7 +335,6 @@ function reset(full) {
 }
 
 startBtn.addEventListener('click', () => {
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); }
   if (!player) {
     player = tintClone(koiProto, null);
     player.rotation.y = Math.PI / 2;
@@ -354,6 +351,7 @@ startBtn.addEventListener('click', () => {
 });
 
 function gameOver() {
+  sfx.over();
   running = false;
   const best = Math.max(score, +(localStorage.getItem('gemshark_best') || 0));
   localStorage.setItem('gemshark_best', best);

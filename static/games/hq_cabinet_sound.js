@@ -3,6 +3,7 @@
    - audio: an HQAudio player (hq_audio.js). Music starts with the first real gesture (hq_audio_bind.js).
    - press: the effect for any button. on: a selector's own effect instead; '*' is a press anywhere else (a canvas).
    - Puts one Sound on/off switch on the page, never on top of a control; the choice is remembered per game. M does the same, unless typing.
+   - key: false leaves M to a game that already uses it.
    - into: { row, before } seats the switch in the game's own button row instead of floating it.
    - Answers to the old chiptune.js names (Chiptune.SFX.coin(), Chiptune.Music()), so those games play recordings unchanged. */
 function HQCabinetSound(audio, opts) {
@@ -81,7 +82,7 @@ function HQCabinetSound(audio, opts) {
     cue(t.closest('button,[role=button],a,summary') ? opts.press : on['*']);
   }, true);
   addEventListener('keydown', e => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'm' && e.key !== 'M')) return;
+    if (opts.key === false || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'm' && e.key !== 'M')) return;
     if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
     toggle();
   });

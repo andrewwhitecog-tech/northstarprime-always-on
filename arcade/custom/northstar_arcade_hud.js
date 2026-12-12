@@ -53,8 +53,15 @@
 
   // Determine gameId from pathname if not explicitly passed
   try {
-    const pathParts = window.location.pathname.split('/');
-    const fileName = pathParts[pathParts.length - 1] || 'arcade_game';
+    // Folder cabinets (/arcade/custom/<slug>/ or .../<slug>/index.html) use the folder name; before this
+    // every one of them fell back to the shared id 'arcade_game' / 'index' and shared one score board.
+    // Old 'northstar_hiscore_arcade_game*' / '_index*' keys are left untouched (owner of those scores unknown).
+    const pathParts = window.location.pathname.split('/').filter((x, i, a) => x !== '' || i === a.length - 1);
+    let fileName = pathParts[pathParts.length - 1] || '';
+    if (fileName === '' || /^index(\.html?)?$/i.test(fileName)) {
+      const dirs = pathParts.slice(0, -1).filter(Boolean);
+      fileName = dirs.length ? dirs[dirs.length - 1] : 'arcade_game';
+    }
     state.gameId = fileName.replace(/\.html$/, '');
   } catch (e) {}
 
@@ -1258,7 +1265,7 @@
       if (stored !== null) return parseInt(stored, 10) || 0;
     } catch (e) {}
     // Check leaderboard defaults if not saved yet
-    const defaults = DEFAULT_LEADERBOARDS[gameKey] || [];
+    const defaults = DEFAULT_LEADERBOARDS[String(gameKey).replace(/-/g, '_')] || [];
     if (defaults.length > 0 && defaults[0].score > defaultVal) {
       return defaults[0].score;
     }
@@ -1308,7 +1315,7 @@
         return stored.slice(0, 5);
       }
       // Fill remaining spots from defaults
-      const defaults = DEFAULT_LEADERBOARDS[gameKey] || DEFAULT_LEADERBOARDS.vorath_blade_tribunal;
+      const defaults = DEFAULT_LEADERBOARDS[String(gameKey).replace(/-/g, '_')] || DEFAULT_LEADERBOARDS.vorath_blade_tribunal;
       const combined = stored.concat(defaults);
       combined.sort((a, b) => b.score - a.score);
       // Remove duplicates by score
@@ -1320,7 +1327,7 @@
       });
       return unique.slice(0, 5);
     } catch (e) {
-      return (DEFAULT_LEADERBOARDS[gameKey] || []).slice(0, 5);
+      return (DEFAULT_LEADERBOARDS[String(gameKey).replace(/-/g, '_')] || []).slice(0, 5);
     }
   }
 

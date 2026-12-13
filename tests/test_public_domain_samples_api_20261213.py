@@ -26,6 +26,8 @@ def test_public_domain_samples_json_schema_and_zero_leaks():
     for a in js["audio_1925_masters"]:
         assert a["year"] == "1925"
         assert a["ia_url"].startswith("https://archive.org/details/")
+        assert 76.0 <= float(a["measured_bpm"]) <= 152.0
+        assert a["measured_key"] and any(k in a["measured_key"] for k in ("Major", "Minor"))
     for c in js["cinema_1928_1930_sources"]:
         assert c["year"] in ("1928", "1929", "1930")
         assert c["ia_url"].startswith("https://archive.org/details/")

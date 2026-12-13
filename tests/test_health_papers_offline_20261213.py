@@ -30,6 +30,9 @@ ONLINE = [
     "04_simulation_hypothesis_monograph",
     "06_invention_forge_open_hardware_compendium",
     "08_comparative_religion_and_humanities_series",
+    "11_architecture_of_perception_cross_media_monograph",
+    "12_sovereign_deep_cut_quote_matrix_codex",
+    "13_vorath_public_domain_2026_lexicon_atlas",
 ]
 NOTICE = "This paper is being corrected and is offline for now."
 TEXT_SUFFIXES = {".html", ".txt", ".xml", ".json", ".js", ".mjs", ".md", ".webmanifest", ".csv"}
@@ -124,7 +127,7 @@ def test_hub_pages_count_what_they_list() -> None:
     assert f"All Lanes ({cards})" in edu
     assert f"Browse All {cards} Learning" in edu
     assert set(re.findall(r'href="/research/papers/([^/"]+)/"', edu)) == set(ONLINE)
-    assert "six preprints." in edu and "6 Monographs" in edu
+    assert "nine preprints." in edu and "9 Monographs" in edu
     assert not re.search(r"\b(ten|10)\b[^.<]{0,30}(preprints|monographs)", edu, re.I)
-    assert "6 preprints" in _read("links/index.html")
+    assert "9 preprints" in _read("links/index.html")
     assert set(re.findall(r'href="/research/papers/([^/"]+)/"', _read("literature/index.html"))) <= set(ONLINE)

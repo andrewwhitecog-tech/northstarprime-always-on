@@ -23,15 +23,20 @@ PAPER_ROUTES = [
     "/research/papers/02_master_mycelium_monograph/",
     "/research/papers/03_food_systems_doctoral_dissertation/",
     "/research/papers/04_simulation_hypothesis_monograph/",
-    "/research/papers/05_neurogastronomy_sodium_reduction_preprint/",
     "/research/papers/06_invention_forge_open_hardware_compendium/",
-    "/research/papers/07_renalshield_clinical_nutrition_scoping_review/",
     "/research/papers/08_comparative_religion_and_humanities_series/",
+]
+
+# Offline since 2026-12-13 while they are corrected. Each address is a short holding page
+# (no .card, so no badge to check). Content checks: test_health_papers_offline_20261213.py.
+OFFLINE_PAPER_ROUTES = [
+    "/research/papers/05_neurogastronomy_sodium_reduction_preprint/",
+    "/research/papers/07_renalshield_clinical_nutrition_scoping_review/",
     "/research/papers/09_hyperbaric_chamber_therapy_monograph/",
     "/research/papers/10_photobiomodulation_and_pentad_therapeutics_monograph/",
 ]
 
-CANONICAL_ROUTES = MASTERCOOK_ROUTES + PAPER_ROUTES
+CANONICAL_ROUTES = MASTERCOOK_ROUTES + PAPER_ROUTES + OFFLINE_PAPER_ROUTES
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -121,6 +126,12 @@ def test_mobile_desktop_zero_overflow_vorath_and_forced_colors_live(static_base_
                 pg_fc.goto(f"{static_base_url}{route}", wait_until="domcontentloaded")
                 pg_fc.wait_for_timeout(300)
                 for sel in [".breadcrumb a", ".btn", "section.card span.badge"]:
+                    bi = pg_fc.evaluate(f"() => getComputedStyle(document.querySelector({sel!r})).borderImageSource")
+                    assert bi == "none", f"{route} {sel} leaked border-image in forced-colors: {bi}"
+            for route in OFFLINE_PAPER_ROUTES:
+                pg_fc.goto(f"{static_base_url}{route}", wait_until="domcontentloaded")
+                pg_fc.wait_for_timeout(300)
+                for sel in [".breadcrumb a", ".btn"]:
                     bi = pg_fc.evaluate(f"() => getComputedStyle(document.querySelector({sel!r})).borderImageSource")
                     assert bi == "none", f"{route} {sel} leaked border-image in forced-colors: {bi}"
             ctx_fc.close()

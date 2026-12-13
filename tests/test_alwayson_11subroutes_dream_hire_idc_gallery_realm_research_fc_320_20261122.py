@@ -78,7 +78,8 @@ def test_all_11_routes_have_forced_colors_and_responsive_markers():
         ("/hire/watchdog-engineering/", "white-space: normal !important"),
         ("/idc/season-2/", "minmax(min(100%, 320px), 1fr)"),
         ("/idc/season-4/", "minmax(min(100%, 320px), 1fr)"),
-        ("/research/papers/09_hyperbaric_chamber_therapy_monograph/", ".card, .card li, .card p, h1"),
+        # Holding page since 2026-12-13: the paper is offline while it is corrected.
+        ("/research/papers/09_hyperbaric_chamber_therapy_monograph/", "h1, .notice { overflow-wrap: anywhere; }"),
     ]:
         txt = _route_to_file(route).read_text(encoding="utf-8")
         assert needle in txt, f"Missing expected patch marker {needle} in {route}"

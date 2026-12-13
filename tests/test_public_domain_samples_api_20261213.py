@@ -38,5 +38,13 @@ def test_public_domain_html_wires_samples_api_and_stays_under_budget():
     assert 'id="sample-crate"' in html
     assert "/public-domain/samples.json" in html
     assert "public-domain/samples.json" in (ROOT / "llms.txt").read_text(encoding="utf-8")
+    for fn in (
+        "pd2026_plate01_maltese_falcon_vorath.webp",
+        "pd2026_plate02_skeleton_dance_oilslick.webp",
+        "pd2026_plate03_mondrian_chromatic_portal.webp",
+        "pd2026_plate04_king_of_jazz_sound_portal.webp",
+    ):
+        assert (PD_DIR / "art" / fn).exists(), f"Missing bespoke plate: {fn}"
+        assert f"/public-domain/art/{fn}" in html, f"Plate not mounted in index.html: {fn}"
     total_bytes = sum(f.stat().st_size for f in PD_DIR.rglob("*") if f.is_file())
     assert total_bytes < 450_000, f"public-domain/ exceeded 450 KB cap: {total_bytes:,} B"

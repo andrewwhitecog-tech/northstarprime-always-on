@@ -18,7 +18,7 @@ WAVE8_GUMROAD_VAULTS = [
     {
         "url": "https://andrewcog.gumroad.com/l/northstar-2027-collector-wall-calendar-pdf",
         "price_str": "$10",
-        "cover": "/static/front/store/northstar-2027-collector-calendar-cover.webp",
+        "cover": "/static/front/store/northstar-2027-collector-calendar-eye-cover.webp",
         "routes": ["/store/", "/holidays/", "/links/", "/rich-yn/"],
     },
     {
@@ -115,13 +115,13 @@ def test_wave8_gumroad_vaults_covers_copy_and_jsonld():
 
     # Mature 18+ & AI-assisted provenance assertions scoped per Wave 8 card and JSON-LD item
     card_checks = [
-        (store_html, 'id="card-wave8-collector-calendar-2027"', ["$10", "18+", "AI-assisted art"]),
+        (store_html, 'id="card-wave8-collector-calendar-2027"', ["$10", "Digital files only", "AI-assisted art"]),
         (store_html, 'id="card-wave8-free-mega-sampler"', ["$0+", "AI-assisted art"]),
         (store_html, 'id="card-wave8-vorath-codex-compendium"', ["$9", "AI-assisted art"]),
         (store_html, 'id="card-wave8-vorath-beaver-issue01"', ["$7", "18+", "AI-assisted comic art + Suno AI soundtrack"]),
         (store_html, 'id="card-wave8-rich-yn-vol3-vol4-vault"', ["$19", "AI-assisted digital illustration"]),
         (rich_html, 'id="bridge-wave8-rich-yn-vol3-vol4-vault"', ["$19.00", "AI-assisted digital illustration"]),
-        (hol_html, 'id="collector-calendar-2027"', ["$10", "18+", "AI-assisted art"]),
+        (hol_html, 'id="collector-calendar-2027"', ["$10", "Digital files only", "AI-assisted art"]),
         (hol_html, 'id="free-mega-sampler-2026"', ["$0+", "AI-assisted art"]),
     ]
     for doc, marker, needles in card_checks:
@@ -141,7 +141,7 @@ def test_wave8_gumroad_vaults_covers_copy_and_jsonld():
 
     # JSON-LD ItemList sync + AI-assisted provenance on every Wave 8 ListItem
     disclosures = {
-        "northstar-2027-collector-wall-calendar-pdf": ("18+", "AI-assisted art"),
+        "northstar-2027-collector-wall-calendar-pdf": ("Digital files only", "AI-assisted art"),
         "northstar-2026-free-mega-sampler": ("AI-assisted art",),
         "vorath-codex-collector-compendium": ("AI-assisted art",),
         "uncle-vorath-blazin-beaver-issue-01": ("18+", "AI-assisted comic art + Suno AI soundtrack"),
@@ -166,7 +166,7 @@ def test_wave8_5_routes_playwright_desktop_mobile_and_forced_colors(static_site_
     route_vaults = {
         "/store/": [v["cover"] for v in WAVE8_GUMROAD_VAULTS],
         "/holidays/": [
-            "/static/front/store/northstar-2027-collector-calendar-cover.webp",
+            "/static/front/store/northstar-2027-collector-calendar-eye-cover.webp",
             "/static/front/store/northstar-2026-free-mega-sampler-cover.webp",
         ],
         "/comics/": ["/static/front/store/vorath-beaver-issue01-cover.webp"],
@@ -289,3 +289,15 @@ def test_wave8_5_routes_playwright_desktop_mobile_and_forced_colors(static_site_
                 ctx.close()
         finally:
             browser.close()
+
+
+def test_collector_calendar_describes_the_2026_12_13_edition():
+    """The all-ages edition replaced the 18+ one on Gumroad; no page may describe or picture the old one."""
+    for rel in ("store", "holidays", "links", "community"):
+        raw = (ROOT / rel / "index.html").read_text(encoding="utf-8")
+        assert "northstar-2027-collector-calendar-cover.webp" not in raw, rel
+        for m in re.finditer(r"northstar-2027-collector-wall-calendar-pdf", raw):
+            near = raw[max(0, m.start() - 420): m.start()] if raw[m.start() - 60: m.start()].count('"url"') else raw[m.start(): m.start() + 1300]
+            near = near.split("</a>")[0]
+            for old in ("18+", "Mature", "Blazin", "36.4 MB"):
+                assert old not in near, f"{rel}: old edition wording {old!r}"

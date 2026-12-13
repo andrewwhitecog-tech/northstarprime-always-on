@@ -96,7 +96,7 @@ def test_wave5_meta_descriptions_added_across_subpages():
         "games/rich-yn-drift/index.html",
         "games/super-arcade-v3/index.html",
         "games/vorath-loomgate-3d/index.html",
-        "games/vorath-seventh-guest/index.html",
+        "games/vorath-obsidian-manor/index.html",
         "games/vorath-wargame-3d/index.html",
         "idc/season-3/index.html",
         "mature/index.html",

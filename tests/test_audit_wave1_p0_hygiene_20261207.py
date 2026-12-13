@@ -70,5 +70,6 @@ def test_sitemap_valid_xml_and_includes_seventh_guest_and_parody_drop():
     sm_text = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     root = ET.fromstring(sm_text)
     locs = {el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text}
-    assert "https://northstarprime.net/games/vorath-seventh-guest/" in locs
+    assert "https://northstarprime.net/games/vorath-obsidian-manor/" in locs
+    assert "https://northstarprime.net/games/vorath-seventh-guest/" not in locs
     assert "https://northstarprime.net/parody-drop/" in locs

@@ -497,45 +497,84 @@
     defs.appendChild(filt);
     svg.appendChild(defs);
 
-    const gCat = svgEl("g", { class: "g-catastrophes" });
+    const gCatLines = svgEl("g", { class: "g-catastrophes" });
     const gConv = svgEl("g", { class: "g-convergences" });
     const gRivers = svgEl("g", { class: "g-rivers" });
     const gCivs = svgEl("g", { class: "g-civs" });
     const gStems = svgEl("g", { class: "g-stems" });
-    svg.appendChild(gCat);
+    const gCatTags = svgEl("g", { class: "g-catastrophe-tags" });
+    svg.appendChild(gCatLines);
     svg.appendChild(gConv);
     svg.appendChild(gRivers);
     svg.appendChild(gCivs);
     svg.appendChild(gStems);
+    svg.appendChild(gCatTags);
 
-    // 3.0 Draw Crimson Vertical Human Catastrophe Fractures (Plagues, Major Wars, Genocides & Natural Disasters!)
+    const CAT_SHORT_NAMES = {
+      "-1600": "Thera Eruption",
+      "-1177": "Bronze Age Collapse",
+      "165": "Antonine Plague",
+      "536": "Volcanic Winter & Plague",
+      "1258": "Sack of Baghdad",
+      "1347": "Black Death",
+      "1520": "Americas Great Dying",
+      "1556": "Shaanxi Earthquake",
+      "1618": "Thirty Years' War",
+      "1815": "Mt. Tambora Eruption",
+      "1850": "Taiping Rebellion",
+      "1914": "World War I",
+      "1931": "Central China Floods",
+      "1939": "World War II",
+      "1959": "Great Chinese Famine",
+      "1981": "HIV/AIDS Pandemic",
+      "2004": "Indian Ocean Tsunami",
+      "2020": "COVID-19 Pandemic",
+    };
+
+    // 3.0 Draw Crimson Vertical Human Catastrophe Fractures (lines behind bands, named tags ABOVE bands!)
     if (state.showCatastrophes && Array.isArray(ds.catastrophes)) {
       const evById = Object.fromEntries(ds.events.map((e) => [e.id, e]));
-      ds.catastrophes.forEach((cat, idx) => {
+      const catRowRight = [-9999, -9999, -9999];
+      ds.catastrophes.forEach((cat) => {
         const x = yearToX(cat.year);
-        const grp = svgEl("g", { class: "ch-civ-hit" });
-        grp.appendChild(svgEl("rect", { x: x - 6, y: 64, width: 12, height: H - 64, fill: "rgba(255,23,68,0.14)" }));
-        grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: "#FF1744", "stroke-width": "2.1", "stroke-dasharray": "6 4", opacity: "0.86" }));
-        // Stagger top crimson warning medallion cleanly across 2 rows so zero catastrophe pills overlap!
-        const badgeY = idx % 2 === 0 ? 70 : 94;
-        const shortTag = `${formatYear(cat.year)} ${cat.kind.split(" ")[0]}`;
-        const bw = shortTag.length * 6.2 + 20;
+        const lineGrp = svgEl("g", { class: "ch-civ-hit" });
+        lineGrp.appendChild(svgEl("rect", { x: x - 6, y: 64, width: 12, height: H - 64, fill: "rgba(255,23,68,0.14)" }));
+        lineGrp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: "#FF1744", "stroke-width": "2.1", "stroke-dasharray": "6 4", opacity: "0.86" }));
+
+        const shortName = CAT_SHORT_NAMES[String(cat.year)] || cat.title.replace(new RegExp("^" + Math.abs(cat.year) + "\\s*((?:BCE|CE)\\b)?\\s*", "i"), "").slice(0, 22);
+        const shortTag = `${formatYear(cat.year)} ${shortName}`;
+        const bw = shortTag.length * 5.8 + 20;
         const bx = Math.max(8, Math.min(W - bw - 8, x - bw / 2));
-        grp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: bw, height: 19, rx: 9.5, fill: "rgba(5,5,8,0.92)", stroke: "#FF1744", "stroke-width": "1.5" }));
-        const ct = svgEl("text", { x: bx + bw / 2, y: badgeY + 13, fill: "#FFFFFF", "font-size": "9.5", "font-weight": "900", "text-anchor": "middle", "font-family": "Cascadia Code, Consolas, monospace" });
+        let row = 0;
+        for (let r = 0; r < catRowRight.length; r++) {
+          if (bx >= catRowRight[r] + 6) { row = r; break; }
+          if (catRowRight[r] < catRowRight[row]) row = r;
+        }
+        catRowRight[row] = Math.max(catRowRight[row], bx + bw);
+        const badgeY = 66 + row * 21;
+
+        const tagGrp = svgEl("g", { class: "ch-civ-hit" });
+        tagGrp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: bw, height: 18, rx: 9, fill: "rgba(5,5,8,0.95)", stroke: "#FF1744", "stroke-width": "1.5" }));
+        const ct = svgEl("text", { x: bx + bw / 2, y: badgeY + 12.5, fill: "#FFFFFF", "font-size": "9.0", "font-weight": "900", "text-anchor": "middle", "font-family": "Cascadia Code, Consolas, monospace" });
         ct.textContent = `⚠ ${shortTag}`;
-        grp.appendChild(ct);
-        grp.addEventListener("mouseenter", (e) => showTooltip(e, `${formatYear(cat.year)} · ${cat.kind}`, cat.title, `Verified Impact: ${cat.toll}`));
-        grp.addEventListener("mousemove", moveTooltip);
-        grp.addEventListener("mouseleave", hideTooltip);
-        grp.addEventListener("click", (e) => {
-          e.stopPropagation();
-          stopTour();
-          setYear(cat.year, false);
-          const ev = evById[cat.event_id];
-          if (ev) openInspectorEvent(ev);
-        });
-        gCat.appendChild(grp);
+        tagGrp.appendChild(ct);
+
+        const bindCat = (el) => {
+          el.addEventListener("mouseenter", (e) => showTooltip(e, `${formatYear(cat.year)} · ${cat.kind}`, cat.title, `Verified Impact: ${cat.toll}`));
+          el.addEventListener("mousemove", moveTooltip);
+          el.addEventListener("mouseleave", hideTooltip);
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            stopTour();
+            setYear(cat.year, false);
+            const ev = evById[cat.event_id];
+            if (ev) openInspectorEvent(ev);
+          });
+        };
+        bindCat(lineGrp);
+        bindCat(tagGrp);
+        gCatLines.appendChild(lineGrp);
+        gCatTags.appendChild(tagGrp);
       });
     }
 

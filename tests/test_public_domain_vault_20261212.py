@@ -37,3 +37,20 @@ def test_public_domain_discovery_and_rule60_guard():
         assert bad not in css, f"Forbidden Rule-60 neutral token in CSS: {bad}"
     assert "https://northstarprime.net/public-domain/" in (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     assert "https://northstarprime.net/public-domain/" in (ROOT / "llms.txt").read_text(encoding="utf-8")
+
+
+def test_public_domain_no_unverified_claims_or_internal_notes():
+    """Visitor-facing text must not carry claims that Duke CSPD's lists contradict, or internal notes."""
+    raw = (PD_DIR / "lexicon.json").read_text(encoding="utf-8")
+    html = (PD_DIR / "index.html").read_text(encoding="utf-8")
+    for text in (raw, html):
+        assert "H:\\" not in text and "H:\\\\" not in text
+        assert not re.search(r"\bRule \d+", text, re.I)
+        assert "Joe Felz" not in text
+    data = json.loads(raw)
+    titles = " | ".join(e["title"] for e in data["entries"])
+    for removed in ("American Gothic", "Dick Tracy", "Blind Lemon"):
+        assert removed not in titles
+    assert "Hot Five" not in " ".join(e["title"] for e in data["entries"] if e["year"] == "1925")
+    assert data["total_entries"] == len(data["entries"])
+    assert data["countdown_2027_count"] == sum(e["status"] == "LOCKED_UNTIL_2027_01_01" for e in data["entries"])

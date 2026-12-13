@@ -100,6 +100,8 @@ def test_wave3_little_light_firewall_and_parity() -> None:
     assert "vorath" not in html.lower(), "STRICT FIREWALL: zero VORATH allowed in little-light-library/index.html"
     assert html.count('class="card"') == 50
     assert "$9.99" in html
+    assert "all 50 illustrated PDFs in one ZIP download" in html
+    assert "50 PDFs + 30 EPUBs" not in html, "Gumroad ehzznt v4 ZIP contains 50 PDFs (0 EPUBs); EPUBs are free per-book on site"
     assert "https://andrewcog.gumroad.com/l/ehzznt?utm_source=northstarprime.net&amp;utm_medium=little_light_library" in html
     assert DELIVERY_LINE in html
     assert 'id="lll-theme-filters"' in html

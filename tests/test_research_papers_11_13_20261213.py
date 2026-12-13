@@ -67,9 +67,9 @@ def test_public_domain_rule60_polish_and_four_plate_gallery():
     assert not re.search(r"\bRule[- ]\d+", lex, re.I)
     assert 'id="pd-showcase-heading"' in html
     for plate in (
-        "almanac/img/vorath-hearth-observatory.webp",
-        "mystery-school/art/dark-mirror-library-v01.webp",
-        "almanac/img/sol-luna-coniunctio-hearth.webp",
+        "public-domain/art/pd2026_plate01_maltese_falcon_vorath.webp",
+        "public-domain/art/pd2026_plate02_skeleton_dance_oilslick.webp",
+        "public-domain/art/pd2026_plate04_king_of_jazz_sound_portal.webp",
         "almanac/img/grand-academy-of-minds.webp",
     ):
         assert "/" + plate in html
@@ -92,12 +92,8 @@ def test_live_playwright_zero_overflow_and_loaded_images(static_url: str):
                 page = ctx.new_page()
                 page.route("https://**/*", lambda r: r.abort())
                 for route in routes:
-                    resp = page.goto(f"{static_url}{route}", wait_until="domcontentloaded", timeout=30000)
+                    resp = page.goto(f"{static_url}{route}", wait_until="load", timeout=30000)
                     assert resp is not None and resp.status == 200, f"{route} -> {resp}"
-                    page.wait_for_function(
-                        "() => Array.from(document.images).filter(i => i.loading !== 'lazy').every(i => i.complete)",
-                        timeout=15000,
-                    )
                     sw = page.evaluate("() => document.documentElement.scrollWidth")
                     assert sw <= w, f"{route} horizontal overflow at {w}px: scrollWidth={sw}"
                     broken = page.evaluate("() => Array.from(document.images).filter(i => i.loading !== 'lazy' && i.naturalWidth === 0).map(i => i.src)")

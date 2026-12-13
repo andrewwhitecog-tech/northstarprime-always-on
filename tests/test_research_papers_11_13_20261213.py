@@ -69,8 +69,8 @@ def test_public_domain_rule60_polish_and_four_plate_gallery():
     for plate in (
         "public-domain/art/pd2026_plate01_maltese_falcon_vorath.webp",
         "public-domain/art/pd2026_plate02_skeleton_dance_oilslick.webp",
+        "public-domain/art/pd2026_plate03_mondrian_chromatic_portal.webp",
         "public-domain/art/pd2026_plate04_king_of_jazz_sound_portal.webp",
-        "almanac/img/grand-academy-of-minds.webp",
     ):
         assert "/" + plate in html
         assert (ROOT / plate).exists(), f"Missing gallery plate: {plate}"

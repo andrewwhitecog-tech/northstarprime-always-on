@@ -5,12 +5,12 @@
   if (!hero || !deck) return;
   var spine = document.createElement('ol');
   spine.className = 'story-spine';
-  spine.setAttribute('aria-label', 'Theseus containment arc');
+  spine.setAttribute('aria-label', 'Censer containment arc');
   spine.innerHTML = [
-    '<li><strong>Observe.</strong> Watts-7 lights the Theseus glass — watch the colony breathe before you touch a dial.</li>',
-    '<li><strong>Contain.</strong> Scrambler fields lock the lattice; 3D xenobiology gives pressure a face.</li>',
+    '<li><strong>Observe.</strong> Censer-7 lights the observatory glass — watch the colony breathe before you touch a dial.</li>',
+    '<li><strong>Contain.</strong> Veil Dart fields lock the lattice; 3D xenobiology gives pressure a face.</li>',
     '<li><strong>Dive the trench.</strong> Channer Sonar paints the black with echoes — life answers in clicks and blooms.</li>',
-    '<li><strong>Blindsight.</strong> Protocol strips the comfort of sight; the colony still moves.</li>',
+    '<li><strong>Darksight.</strong> Protocol strips the comfort of sight; the colony still moves.</li>',
     '<li><strong>Reef shallows.</strong> Vorathic Reef Tank opens the warm end of the family — luminous, intimate, and still not tame.</li>'
   ].join('');
   hero.insertAdjacentElement('afterend', spine);
@@ -34,7 +34,7 @@
     var legend = document.createElement('div');
     legend.className = 'chamber-legend';
     legend.setAttribute('aria-label', 'Chamber legend');
-    legend.innerHTML = '<span class="primary">I v6 Deep-Field Lab · II v7 3D Containment · V Vorathic Reef — primary family</span><span class="archive">III Channer Trench · IV Blindsight — archive / protocol</span>';
+    legend.innerHTML = '<span class="primary">I v6 Deep-Field Lab · II v7 3D Containment · V Vorathic Reef — primary family</span><span class="archive">III Channer Trench · IV Darksight — archive / protocol</span>';
     var after = document.querySelector('.chamber-return-note') || deck;
     after.insertAdjacentElement('afterend', legend);
   }

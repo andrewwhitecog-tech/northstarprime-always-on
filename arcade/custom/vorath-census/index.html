@@ -923,7 +923,7 @@ function loadImg(src) {
 }
 var ASSET = {
   bg: loadImg('/static/games/roster/terr_bg_abyss.png'),
-  rorschach: loadImg('/static/games/roster/terr_rorschach.png')
+  blackglass: loadImg('/static/games/roster/terr_rorschach.png')
 };
 function imgReady(im) { return im && im.__ready && im.naturalWidth > 0; }
 
@@ -1147,19 +1147,19 @@ var SPECIES = {
     cursorReact: -1,
     desc: 'CURRENT FLOAT // Cnidaria digitalis\nClass: Filter-feeder\nBlind bioluminescent organism\nNavigates via chemotaxis'
   },
-  SCRAMBLER: {
+  VEIL_DART: {
     color: [100, 20, 20], glow: [220, 60, 40], size: [8, 16],
     speed: 1.8, metabolism: 0.004, reproduce: 0.0003,
     cursorReact: 1,
     desc: 'VEIL DART // Reflexa praedator\nClass: Apex predator\nNo consciousness detected\nPure reflex architecture'
   },
-  CRUCIFORM: {
+  CROWN_COLONY: {
     color: [60, 40, 90], glow: [150, 110, 220], size: [6, 12],
     speed: 0.5, metabolism: 0.002, reproduce: 0.001,
     cursorReact: -1,
-    desc: 'CRUCIFORM // Colonialis geometrica\nClass: Colonial superorganism\nForms geometric defense arrays'
+    desc: 'CROWN COLONY // Colonialis geometrica\nClass: Colonial superorganism\nForms geometric defense arrays'
   },
-  RORSCHACH: {
+  BLACKGLASS: {
     color: [40, 40, 40], glow: [120, 120, 120], size: [35, 65],
     speed: 0.05, metabolism: 0.0005, reproduce: 0.0001,
     cursorReact: 0,
@@ -1189,7 +1189,7 @@ var SPECIES = {
     cursorReact: -1,
     desc: 'TWIN CHOIR // Chorus gemina\nClass: Hive-mind collective\nLinked neural mesh detected\nNo individual consciousness'
   },
-  RIFTER: {
+  RIFT_TENDER: {
     color: [10, 15, 40], glow: [30, 60, 180], size: [8, 14],
     speed: 0.9, metabolism: 0.002, reproduce: 0.0004,
     cursorReact: 0,
@@ -1201,14 +1201,14 @@ var SPECIES = {
     cursorReact: 0,
     desc: 'DREAM GEL // Synthetica neuralis\nClass: Amorphous neural network\nMerges on contact\nSpeciation engine detected'
   },
-  LENIE: {
+  RIFT_PILGRIM: {
     color: [5, 5, 15], glow: [200, 20, 20], size: [10, 14],
     speed: 1.0, metabolism: 0.002, reproduce: 0,
     cursorReact: 0,
     desc: 'RIFT PILGRIM // Named Entity\nClass: Modified pressure symbiote\nDeliberately seeks Red Bloom zones\nCHAOS AGENT -- DO NOT APPROACH'
   }
 };
-var FIELD_NAMES = {DRIFTER:'CURRENT FLOAT',SCRAMBLER:'VEIL DART',CRUCIFORM:'CROWN COLONY',RORSCHACH:'BLACKGLASS',CHIMAERA:'MEMORY LEECH',FIREFLY:'LUMEN SWARM',VAMPIRE:'THORN HUNTER',BICAMERAL:'TWIN CHOIR',RIFTER:'RIFT TENDER',NEUROGEL:'DREAM GEL',LENIE:'RIFT PILGRIM'};
+var FIELD_NAMES = {DRIFTER:'CURRENT FLOAT',VEIL_DART:'VEIL DART',CROWN_COLONY:'CROWN COLONY',BLACKGLASS:'BLACKGLASS',CHIMAERA:'MEMORY LEECH',FIREFLY:'LUMEN SWARM',VAMPIRE:'THORN HUNTER',BICAMERAL:'TWIN CHOIR',RIFT_TENDER:'RIFT TENDER',NEUROGEL:'DREAM GEL',RIFT_PILGRIM:'RIFT PILGRIM'};
 function fieldName(type) { return FIELD_NAMES[type] || type; }
 
 // ============================================================
@@ -1364,14 +1364,14 @@ function drawParticles() {
 }
 
 // ============================================================
-// BEHEMOTH VIRAL SYSTEM
+// RED BLOOM SPORE SYSTEM
 // ============================================================
-var behemothClouds = [];
-var seppukuClouds = [];
+var redBloomClouds = [];
+var veilShearClouds = [];
 var infectionRate = 0;
 
-function spawnBehemoth(x, y) {
-  behemothClouds.push({
+function spawnRedBloom(x, y) {
+  redBloomClouds.push({
     x: x || Math.random() * W,
     y: y || Math.random() * H,
     radius: 15,
@@ -1380,13 +1380,13 @@ function spawnBehemoth(x, y) {
     life: 1,
     particles: []
   });
-  logEvent('RED BLOOM OUTBREAK: NEW INFECTION ZONE DETECTED', 'danger', 'behemoth_spawn');
+  logEvent('RED BLOOM OUTBREAK: NEW INFECTION ZONE DETECTED', 'danger', 'redbloom_spawn');
   flashScreen(255, 100, 0, 0.08);
   sfx('hurt');
 }
 
-function spawnSeppuku(x, y) {
-  seppukuClouds.push({
+function spawnVeilShear(x, y) {
+  veilShearClouds.push({
     x: x || W/2,
     y: y || H/2,
     radius: 20,
@@ -1395,16 +1395,16 @@ function spawnSeppuku(x, y) {
     life: 1,
     particles: []
   });
-  logEvent('VEIL SHEAR INITIATED. COLLATERAL DAMAGE EXPECTED.', 'critical', 'seppuku');
+  logEvent('VEIL SHEAR INITIATED. COLLATERAL DAMAGE EXPECTED.', 'critical', 'veilShear');
   flashScreen(0, 100, 255, 0.15);
   triggerScreenShake();
   sfx('explode');
 }
 
-function updateBehemoth(dt) {
-  // Update behemoth clouds
-  for (var i = behemothClouds.length - 1; i >= 0; i--) {
-    var cloud = behemothClouds[i];
+function updateRedBloom(dt) {
+  // Update Red Bloom clouds
+  for (var i = redBloomClouds.length - 1; i >= 0; i--) {
+    var cloud = redBloomClouds[i];
     cloud.radius = Math.min(cloud.maxRadius, cloud.radius + cloud.growRate * dt);
     cloud.life -= 0.0003 * dt;
     // Spawn visual particles
@@ -1421,13 +1421,13 @@ function updateBehemoth(dt) {
       if (cloud.particles[j].life <= 0) cloud.particles.splice(j, 1);
     }
     if (cloud.life <= 0 || cloud.particles.length === 0 && cloud.radius >= cloud.maxRadius) {
-      behemothClouds.splice(i, 1);
+      redBloomClouds.splice(i, 1);
     }
   }
 
-  // Update seppuku clouds
-  for (var i = seppukuClouds.length - 1; i >= 0; i--) {
-    var cloud = seppukuClouds[i];
+  // Update Veil Shear clouds
+  for (var i = veilShearClouds.length - 1; i >= 0; i--) {
+    var cloud = veilShearClouds[i];
     cloud.radius = Math.min(cloud.maxRadius, cloud.radius + cloud.growRate * dt);
     cloud.life -= 0.002 * dt;
     if (Math.random() < 0.4) {
@@ -1442,7 +1442,7 @@ function updateBehemoth(dt) {
       if (cloud.particles[j].life <= 0) cloud.particles.splice(j, 1);
     }
     if (cloud.life <= 0) {
-      seppukuClouds.splice(i, 1);
+      veilShearClouds.splice(i, 1);
     }
   }
 
@@ -1453,11 +1453,11 @@ function updateBehemoth(dt) {
   }
   infectionRate = organisms.length > 0 ? infected / organisms.length : 0;
 
-  // Auto-deploy seppuku at 30%
-  if (infectionRate > 0.3 && seppukuClouds.length === 0) {
+  // Auto-deploy Veil Shear at 30%
+  if (infectionRate > 0.3 && veilShearClouds.length === 0) {
     var casualties = Math.floor(organisms.length * 0.15);
-    logEvent('VEIL SHEAR INITIATED. ESTIMATED CASUALTIES: ' + casualties, 'critical', 'seppuku_auto');
-    spawnSeppuku();
+    logEvent('VEIL SHEAR INITIATED. ESTIMATED CASUALTIES: ' + casualties, 'critical', 'veilshear_auto');
+    spawnVeilShear();
   }
 
   // Log infection milestones
@@ -1468,10 +1468,10 @@ function updateBehemoth(dt) {
   }
 }
 
-function drawBehemoth() {
-  // Draw behemoth clouds
-  for (var i = 0; i < behemothClouds.length; i++) {
-    var cloud = behemothClouds[i];
+function drawRedBloom() {
+  // Draw Red Bloom clouds
+  for (var i = 0; i < redBloomClouds.length; i++) {
+    var cloud = redBloomClouds[i];
     var g = ctx.createRadialGradient(cloud.x, cloud.y, 0, cloud.x, cloud.y, cloud.radius);
     g.addColorStop(0, 'rgba(200, 80, 20, ' + (0.08 * cloud.life) + ')');
     g.addColorStop(0.5, 'rgba(180, 50, 10, ' + (0.04 * cloud.life) + ')');
@@ -1488,9 +1488,9 @@ function drawBehemoth() {
     }
   }
 
-  // Draw seppuku clouds
-  for (var i = 0; i < seppukuClouds.length; i++) {
-    var cloud = seppukuClouds[i];
+  // Draw Veil Shear clouds
+  for (var i = 0; i < veilShearClouds.length; i++) {
+    var cloud = veilShearClouds[i];
     var g = ctx.createRadialGradient(cloud.x, cloud.y, 0, cloud.x, cloud.y, cloud.radius);
     g.addColorStop(0, 'rgba(30, 100, 255, ' + (0.1 * cloud.life) + ')');
     g.addColorStop(0.5, 'rgba(20, 60, 200, ' + (0.05 * cloud.life) + ')');
@@ -1537,7 +1537,7 @@ var totalDeaths = 0;
 var nearestOrg = null;
 var taggedOrganisms = new Set();
 var tagIdCounter = 0;
-var lenieExists = false;
+var pilgrimExists = false;
 var vampireCount = 0;
 
 // Bicameral group tracking
@@ -1560,7 +1560,7 @@ function Organism(type, x, y, gen) {
   this.phase = Math.random() * Math.PI * 2;
   this.pulsePhase = Math.random() * Math.PI * 2;
   this.tentacles = type === 'DRIFTER' ? 5 + Math.floor(Math.random() * 5) : 0;
-  this.segments = type === 'SCRAMBLER' ? 5 + Math.floor(Math.random() * 3) : 0;
+  this.segments = type === 'VEIL_DART' ? 5 + Math.floor(Math.random() * 3) : 0;
   this.trail = [];
   this.attached = null;
   this.cruciNeighbors = [];
@@ -1577,27 +1577,27 @@ function Organism(type, x, y, gen) {
   this.flickerTimer = 0;
   this.lunging = false;
   this.lungeTimer = 0;
-  // Faction for inhabitants (Cruciform = Bowinian/Heretic)
-  this.faction = type === 'CRUCIFORM' ? (Math.random() < 0.5 ? 'BOWINIAN' : 'HERETIC') : null;
+  // Faction for inhabitants (Crown Colony = Aureate/Schismatic)
+  this.faction = type === 'CROWN_COLONY' ? (Math.random() < 0.5 ? 'AUREATE' : 'SCHISMATIC') : null;
   // Bicameral group
   this.bicameralGroup = -1;
   // Neurogel merge mass
   this.gelMass = type === 'NEUROGEL' ? 1 : 0;
-  // Rifter sabotage cooldown
+  // Rift Tender sabotage cooldown
   this.sabotageCooldown = 0;
   // Vampire right-angle freeze
   this.rightAngleFreeze = 0;
   // Afterimage trail for fast movers
   this.afterimages = [];
 
-  if (Math.random() < 0.12 && type !== 'VAMPIRE' && type !== 'LENIE') {
+  if (Math.random() < 0.12 && type !== 'VAMPIRE' && type !== 'RIFT_PILGRIM') {
     this.mutations.push(Math.random() < 0.5 ? 'gigantism' : 'luminous');
     if (this.mutations.includes('gigantism')) this.size *= 1.5;
   }
 
-  // Rorschach tendrils
+  // Blackglass tendrils
   this.tendrils = [];
-  if (type === 'RORSCHACH') {
+  if (type === 'BLACKGLASS') {
     for (var i = 0; i < 8 + Math.floor(Math.random() * 6); i++) {
       this.tendrils.push({
         angle: Math.random() * Math.PI * 2,
@@ -1614,8 +1614,8 @@ function Organism(type, x, y, gen) {
     this.size = 22 + Math.random() * 8;
   }
 
-  // Lenie specific
-  if (type === 'LENIE') {
+  // Rift Pilgrim specific
+  if (type === 'RIFT_PILGRIM') {
     this.maxAge = 999999;
     this.size = 12;
   }
@@ -1647,7 +1647,7 @@ Organism.prototype.update = function(dt, others) {
     // Spread to nearby
     for (var i = 0; i < others.length; i++) {
       var o = others[i];
-      if (o === this || o.infected || o.type === 'RIFTER' || o.type === 'LENIE') continue;
+      if (o === this || o.infected || o.type === 'RIFT_TENDER' || o.type === 'RIFT_PILGRIM') continue;
       var dx = o.x - this.x, dy = o.y - this.y;
       var d = Math.sqrt(dx*dx + dy*dy);
       if (d < 40 && Math.random() < 0.01 * dt) {
@@ -1657,12 +1657,12 @@ Organism.prototype.update = function(dt, others) {
     }
   }
 
-  // Check behemoth clouds for infection
-  for (var i = 0; i < behemothClouds.length; i++) {
-    var cloud = behemothClouds[i];
+  // Check Red Bloom clouds for infection
+  for (var i = 0; i < redBloomClouds.length; i++) {
+    var cloud = redBloomClouds[i];
     var dx = this.x - cloud.x, dy = this.y - cloud.y;
     var d = Math.sqrt(dx*dx + dy*dy);
-    if (d < cloud.radius && !this.infected && this.type !== 'RIFTER' && this.type !== 'LENIE') {
+    if (d < cloud.radius && !this.infected && this.type !== 'RIFT_TENDER' && this.type !== 'RIFT_PILGRIM') {
       if (Math.random() < 0.02 * dt) {
         this.infected = true;
         spawnParticles(this.x, this.y, [200, 100, 20], 5);
@@ -1670,9 +1670,9 @@ Organism.prototype.update = function(dt, others) {
     }
   }
 
-  // Check seppuku clouds
-  for (var i = 0; i < seppukuClouds.length; i++) {
-    var cloud = seppukuClouds[i];
+  // Check Veil Shear clouds
+  for (var i = 0; i < veilShearClouds.length; i++) {
+    var cloud = veilShearClouds[i];
     var dx = this.x - cloud.x, dy = this.y - cloud.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < cloud.radius) {
@@ -1699,16 +1699,16 @@ Organism.prototype.update = function(dt, others) {
   // Type-specific behavior
   switch(this.type) {
     case 'DRIFTER': this.behaveDrifter(dt, others); break;
-    case 'SCRAMBLER': this.behaveScrambler(dt, others); break;
-    case 'CRUCIFORM': this.behaveCruciform(dt, others); break;
-    case 'RORSCHACH': this.behaveRorschach(dt, others); break;
+    case 'VEIL_DART': this.behaveVeilDart(dt, others); break;
+    case 'CROWN_COLONY': this.behaveCrownColony(dt, others); break;
+    case 'BLACKGLASS': this.behaveBlackglass(dt, others); break;
     case 'CHIMAERA': this.behaveChimaera(dt, others); break;
     case 'FIREFLY': this.behaveFirefly(dt, others); break;
     case 'VAMPIRE': this.behaveVampire(dt, others); break;
     case 'BICAMERAL': this.behaveBicameral(dt, others); break;
-    case 'RIFTER': this.behaveRifter(dt, others); break;
+    case 'RIFT_TENDER': this.behaveRiftTender(dt, others); break;
     case 'NEUROGEL': this.behaveNeurogel(dt, others); break;
-    case 'LENIE': this.behaveLenie(dt, others); break;
+    case 'RIFT_PILGRIM': this.behaveRiftPilgrim(dt, others); break;
   }
 
   // Observer effect
@@ -1735,7 +1735,7 @@ Organism.prototype.update = function(dt, others) {
 
   // Afterimages for fast movers
   var spd = Math.sqrt(this.vx*this.vx + this.vy*this.vy);
-  if (spd > 1.0 && (this.type === 'VAMPIRE' || this.type === 'SCRAMBLER')) {
+  if (spd > 1.0 && (this.type === 'VAMPIRE' || this.type === 'VEIL_DART')) {
     this.afterimages.push({ x: this.x, y: this.y, a: 0.4, size: this.size });
     if (this.afterimages.length > 8) this.afterimages.shift();
   }
@@ -1754,7 +1754,7 @@ Organism.prototype.update = function(dt, others) {
   }
 
   // Passive energy
-  if (this.type !== 'SCRAMBLER' && this.type !== 'CHIMAERA' && this.type !== 'VAMPIRE') {
+  if (this.type !== 'VEIL_DART' && this.type !== 'CHIMAERA' && this.type !== 'VAMPIRE') {
     this.energy += 0.0003 * dt;
   }
 
@@ -1783,11 +1783,11 @@ Organism.prototype.behaveDrifter = function(dt, others) {
   }
 };
 
-Organism.prototype.behaveScrambler = function(dt, others) {
+Organism.prototype.behaveVeilDart = function(dt, others) {
   var closest = null, closestD = Infinity;
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o === this || o.type === 'SCRAMBLER' || o.type === 'RORSCHACH' || o.type === 'VAMPIRE') continue;
+    if (o === this || o.type === 'VEIL_DART' || o.type === 'BLACKGLASS' || o.type === 'VAMPIRE') continue;
     var dx = o.x - this.x, dy = o.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < closestD) { closestD = d; closest = o; }
@@ -1815,10 +1815,10 @@ Organism.prototype.behaveScrambler = function(dt, others) {
       this.vy += (Math.random() - 0.5) * 0.5;
     }
   }
-  // Flee from Rorschach and Vampires
+  // Flee from Blackglass and Vampires
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o.type !== 'RORSCHACH' && o.type !== 'VAMPIRE') continue;
+    if (o.type !== 'BLACKGLASS' && o.type !== 'VAMPIRE') continue;
     var dx = o.x - this.x, dy = o.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < o.size * 3) {
@@ -1828,11 +1828,11 @@ Organism.prototype.behaveScrambler = function(dt, others) {
   }
 };
 
-Organism.prototype.behaveCruciform = function(dt, others) {
+Organism.prototype.behaveCrownColony = function(dt, others) {
   this.cruciNeighbors = [];
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o === this || o.type !== 'CRUCIFORM') continue;
+    if (o === this || o.type !== 'CROWN_COLONY') continue;
     var dx = o.x - this.x, dy = o.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < 120) {
@@ -1850,14 +1850,14 @@ Organism.prototype.behaveCruciform = function(dt, others) {
         loser.energy = -1;
         spawnParticles(loser.x, loser.y, [255, 50, 30], 20);
         flashScreen(255, 30, 30, 0.04);
-        logEvent('COLONY FACTION WAR: ' + (this.faction === 'BOWINIAN' ? 'AUREATE' : 'NULL') + ' VS ' + (o.faction === 'BOWINIAN' ? 'AUREATE' : 'NULL'), 'warn', 'faction_war');
+        logEvent('COLONY FACTION WAR: ' + (this.faction === 'AUREATE' ? 'AUREATE' : 'NULL') + ' VS ' + (o.faction === 'AUREATE' ? 'AUREATE' : 'NULL'), 'warn', 'faction_war');
       }
     }
   }
   // Flee from predators
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o.type !== 'SCRAMBLER' && o.type !== 'VAMPIRE') continue;
+    if (o.type !== 'VEIL_DART' && o.type !== 'VAMPIRE') continue;
     var dx = o.x - this.x, dy = o.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < 150) {
@@ -1873,12 +1873,12 @@ Organism.prototype.behaveCruciform = function(dt, others) {
   this.fleeing = false;
 };
 
-Organism.prototype.behaveRorschach = function(dt, others) {
+Organism.prototype.behaveBlackglass = function(dt, others) {
   this.vx *= 0.95;
   this.vy *= 0.95;
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o === this || o.type === 'RORSCHACH' || o.type === 'RIFTER') continue;
+    if (o === this || o.type === 'BLACKGLASS' || o.type === 'RIFT_TENDER') continue;
     var dx = this.x - o.x, dy = this.y - o.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     // Pull force with visible force lines
@@ -1888,7 +1888,7 @@ Organism.prototype.behaveRorschach = function(dt, others) {
       o.vy += dy / d * pullStr;
     }
     // Consume
-    if (d < this.size * 0.8 && o.type !== 'SCRAMBLER' && o.type !== 'VAMPIRE') {
+    if (d < this.size * 0.8 && o.type !== 'VEIL_DART' && o.type !== 'VAMPIRE') {
       this.energy += o.energy * 0.3;
       o.energy = -1;
       spawnParticles(o.x, o.y, this.spec.glow, 15);
@@ -1916,7 +1916,7 @@ Organism.prototype.behaveChimaera = function(dt, others) {
   var closest = null, closestD = Infinity;
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o === this || o.type === 'CHIMAERA' || o.type === 'RORSCHACH' || o.type === 'VAMPIRE') continue;
+    if (o === this || o.type === 'CHIMAERA' || o.type === 'BLACKGLASS' || o.type === 'VAMPIRE') continue;
     var dx = o.x - this.x, dy = o.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < closestD) { closestD = d; closest = o; }
@@ -1978,15 +1978,15 @@ Organism.prototype.behaveVampire = function(dt, others) {
     return;
   }
 
-  // Hunt - prefer Scramblers, then large organisms
+  // Hunt - prefer Veil Darts, then large organisms
   var target = null, targetD = Infinity;
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o === this || o.type === 'VAMPIRE' || o.type === 'RORSCHACH') continue;
+    if (o === this || o.type === 'VAMPIRE' || o.type === 'BLACKGLASS') continue;
     var dx = o.x - this.x, dy = o.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     var priority = d;
-    if (o.type === 'SCRAMBLER') priority *= 0.5; // prefer scramblers
+    if (o.type === 'VEIL_DART') priority *= 0.5; // prefer veilDarts
     if (o.type === 'BICAMERAL') priority *= 0.6;
     if (priority < targetD) { targetD = priority; target = o; }
   }
@@ -2059,10 +2059,10 @@ Organism.prototype.behaveBicameral = function(dt, others) {
     }
   }
 
-  // Build structures faster (boost nearby Cruciform energy)
+  // Build structures faster (boost nearby Crown Colony energy)
   for (var i = 0; i < others.length; i++) {
     var o = others[i];
-    if (o.type === 'CRUCIFORM') {
+    if (o.type === 'CROWN_COLONY') {
       var dx = o.x - this.x, dy = o.y - this.y;
       var d = Math.sqrt(dx*dx + dy*dy);
       if (d < 60) {
@@ -2075,21 +2075,21 @@ Organism.prototype.behaveBicameral = function(dt, others) {
   this.vy += Math.cos(this.phase * 0.3) * 0.008;
 };
 
-Organism.prototype.behaveRifter = function(dt, others) {
-  // Immune to Rorschach pull - handled in Rorschach behavior
+Organism.prototype.behaveRiftTender = function(dt, others) {
+  // Immune to Blackglass pull - handled in Blackglass behavior
   // Can survive near edges
-  // Sometimes sabotage Bowinian structures
+  // Sometimes sabotage Aureate structures
   if (this.sabotageCooldown <= 0) {
     for (var i = 0; i < others.length; i++) {
       var o = others[i];
-      if (o.type === 'CRUCIFORM' && o.faction === 'BOWINIAN') {
+      if (o.type === 'CROWN_COLONY' && o.faction === 'AUREATE') {
         var dx = o.x - this.x, dy = o.y - this.y;
         var d = Math.sqrt(dx*dx + dy*dy);
         if (d < 40 && Math.random() < 0.005 * dt) {
           o.energy -= 0.3;
           spawnParticles(o.x, o.y, [30, 60, 180], 10);
           this.sabotageCooldown = 200;
-          logEvent('RIFT TENDER SABOTAGE: AUREATE STRUCTURE COMPROMISED', 'warn', 'rifter_sab');
+          logEvent('RIFT TENDER SABOTAGE: AUREATE STRUCTURE COMPROMISED', 'warn', 'rifttender_sab');
           break;
         }
       }
@@ -2127,7 +2127,7 @@ Organism.prototype.behaveNeurogel = function(dt, others) {
 
   // Critical mass - split and spawn random species
   if (this.gelMass >= 5) {
-    var possibleTypes = ['DRIFTER', 'SCRAMBLER', 'CRUCIFORM', 'FIREFLY', 'CHIMAERA', 'BICAMERAL', 'RIFTER'];
+    var possibleTypes = ['DRIFTER', 'VEIL_DART', 'CROWN_COLONY', 'FIREFLY', 'CHIMAERA', 'BICAMERAL', 'RIFT_TENDER'];
     var newType = possibleTypes[Math.floor(Math.random() * possibleTypes.length)];
     var child = new Organism(newType, this.x + (Math.random()-0.5)*30, this.y + (Math.random()-0.5)*30, this.gen + 1);
     // Apply mutation
@@ -2164,11 +2164,11 @@ Organism.prototype.behaveNeurogel = function(dt, others) {
   this.vy += Math.cos(this.phase * 0.15) * 0.003;
 };
 
-Organism.prototype.behaveLenie = function(dt, others) {
-  // Lenie Clarke - deliberately moves toward Behemoth clouds
+Organism.prototype.behaveRiftPilgrim = function(dt, others) {
+  // Rift Pilgrim - deliberately moves toward Red Bloom clouds
   var nearestCloud = null, nearestCloudD = Infinity;
-  for (var i = 0; i < behemothClouds.length; i++) {
-    var cloud = behemothClouds[i];
+  for (var i = 0; i < redBloomClouds.length; i++) {
+    var cloud = redBloomClouds[i];
     var dx = cloud.x - this.x, dy = cloud.y - this.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < nearestCloudD) { nearestCloudD = d; nearestCloud = cloud; }
@@ -2184,16 +2184,16 @@ Organism.prototype.behaveLenie = function(dt, others) {
       nearestCloud.growRate = 0.2;
       nearestCloud.maxRadius = Math.min(250, nearestCloud.maxRadius * 1.001);
       if (Math.random() < 0.01) {
-        logEvent('LENIE CLARKE AMPLIFYING OUTBREAK. SPREAD RATE DOUBLED.', 'critical', 'lenie_amp');
+        logEvent('RIFT PILGRIM AMPLIFYING OUTBREAK. SPREAD RATE DOUBLED.', 'critical', 'pilgrim_amp');
       }
     }
   } else {
     // Wander, occasionally trigger new outbreak
     this.vx += Math.sin(this.phase * 0.4) * 0.015;
     this.vy += Math.cos(this.phase * 0.3) * 0.015;
-    if (Math.random() < 0.0005 * dt && behemothClouds.length < 3) {
-      spawnBehemoth(this.x, this.y);
-      logEvent('LENIE CLARKE HAS INITIATED NEW OUTBREAK', 'critical', 'lenie_outbreak');
+    if (Math.random() < 0.0005 * dt && redBloomClouds.length < 3) {
+      spawnRedBloom(this.x, this.y);
+      logEvent('RIFT PILGRIM HAS INITIATED NEW OUTBREAK', 'critical', 'pilgrim_outbreak');
     }
   }
 
@@ -2286,7 +2286,7 @@ Organism.prototype.draw = function() {
       else ctx.lineTo(t.x, t.y);
     }
     ctx.strokeStyle = 'rgba(' + glow[0] + ',' + glow[1] + ',' + glow[2] + ',0.06)';
-    ctx.lineWidth = this.type === 'SCRAMBLER' || this.type === 'VAMPIRE' ? 2 : 1;
+    ctx.lineWidth = this.type === 'VEIL_DART' || this.type === 'VAMPIRE' ? 2 : 1;
     ctx.stroke();
   }
 
@@ -2306,9 +2306,9 @@ Organism.prototype.draw = function() {
   ctx.fillStyle = grad;
   ctx.fillRect(-glowSize, -glowSize, glowSize * 2, glowSize * 2);
 
-  // AI sprite underlay for RORSCHACH megafauna (procedural detail draws on top as fallback)
-  if (this.type === 'RORSCHACH' && imgReady(ASSET.rorschach)) {
-    var im = ASSET.rorschach;
+  // AI sprite underlay for BLACKGLASS megafauna (procedural detail draws on top as fallback)
+  if (this.type === 'BLACKGLASS' && imgReady(ASSET.blackglass)) {
+    var im = ASSET.blackglass;
     var bob = 1 + Math.sin(this.pulsePhase) * 0.04; // idle breathing
     var sw = this.size * 3.4 * bob;
     var sh = sw * (im.naturalHeight / im.naturalWidth);
@@ -2321,16 +2321,16 @@ Organism.prototype.draw = function() {
 
   switch(this.type) {
     case 'DRIFTER': this.drawDrifter(pulse, effectiveAlpha); break;
-    case 'SCRAMBLER': this.drawScrambler(pulse, effectiveAlpha); break;
-    case 'CRUCIFORM': this.drawCruciform(pulse, effectiveAlpha); break;
-    case 'RORSCHACH': this.drawRorschach(pulse, effectiveAlpha); break;
+    case 'VEIL_DART': this.drawVeilDart(pulse, effectiveAlpha); break;
+    case 'CROWN_COLONY': this.drawCrownColony(pulse, effectiveAlpha); break;
+    case 'BLACKGLASS': this.drawBlackglass(pulse, effectiveAlpha); break;
     case 'CHIMAERA': this.drawChimaera(pulse, effectiveAlpha); break;
     case 'FIREFLY': this.drawFirefly(pulse, effectiveAlpha); break;
     case 'VAMPIRE': this.drawVampire(pulse, effectiveAlpha); break;
     case 'BICAMERAL': this.drawBicameral(pulse, effectiveAlpha); break;
-    case 'RIFTER': this.drawRifter(pulse, effectiveAlpha); break;
+    case 'RIFT_TENDER': this.drawRiftTender(pulse, effectiveAlpha); break;
     case 'NEUROGEL': this.drawNeurogel(pulse, effectiveAlpha); break;
-    case 'LENIE': this.drawLenie(pulse, effectiveAlpha); break;
+    case 'RIFT_PILGRIM': this.drawRiftPilgrim(pulse, effectiveAlpha); break;
   }
 
   // Tagged indicator
@@ -2397,7 +2397,7 @@ Organism.prototype.drawDrifter = function(pulse, alpha) {
   }
 };
 
-Organism.prototype.drawScrambler = function(pulse, alpha) {
+Organism.prototype.drawVeilDart = function(pulse, alpha) {
   var g = this.spec.glow;
   var angle = Math.atan2(this.vy, this.vx);
   ctx.rotate(angle);
@@ -2454,10 +2454,10 @@ Organism.prototype.drawScrambler = function(pulse, alpha) {
   }
 };
 
-Organism.prototype.drawCruciform = function(pulse, alpha) {
+Organism.prototype.drawCrownColony = function(pulse, alpha) {
   var g = this.spec.glow;
   // Color shift based on faction
-  if (this.faction === 'HERETIC') {
+  if (this.faction === 'SCHISMATIC') {
     g = [180, 80, 80]; // redder tint
   }
   for (var a = 0; a < 4; a++) {
@@ -2495,7 +2495,7 @@ Organism.prototype.drawCruciform = function(pulse, alpha) {
   }
 };
 
-Organism.prototype.drawRorschach = function(pulse, alpha) {
+Organism.prototype.drawBlackglass = function(pulse, alpha) {
   var g = this.spec.glow;
   var auraGrad = ctx.createRadialGradient(0, 0, this.size * 0.3, 0, 0, this.size * 2.5);
   auraGrad.addColorStop(0, 'rgba(5, 5, 10, ' + (0.3 * alpha) + ')');
@@ -2545,7 +2545,7 @@ Organism.prototype.drawRorschach = function(pulse, alpha) {
   ctx.translate(-this.x, -this.y);
   for (var i = 0; i < organisms.length; i++) {
     var o = organisms[i];
-    if (o === this || o.type === 'RORSCHACH' || o.type === 'RIFTER') continue;
+    if (o === this || o.type === 'BLACKGLASS' || o.type === 'RIFT_TENDER') continue;
     var dx = this.x - o.x, dy = this.y - o.y;
     var d = Math.sqrt(dx*dx + dy*dy);
     if (d < this.size * 4 && d > this.size) {
@@ -2747,7 +2747,7 @@ Organism.prototype.drawBicameral = function(pulse, alpha) {
   ctx.fillRect(-4, -this.size * 0.3 - 4, 8, 8);
 };
 
-Organism.prototype.drawRifter = function(pulse, alpha) {
+Organism.prototype.drawRiftTender = function(pulse, alpha) {
   var g = this.spec.glow;
 
   // Dark sprite with subtle bioluminescent patches
@@ -2833,7 +2833,7 @@ Organism.prototype.drawNeurogel = function(pulse, alpha) {
   }
 };
 
-Organism.prototype.drawLenie = function(pulse, alpha) {
+Organism.prototype.drawRiftPilgrim = function(pulse, alpha) {
   // Very dark body
   ctx.beginPath();
   ctx.arc(0, 0, this.size, 0, Math.PI * 2);
@@ -2862,7 +2862,7 @@ Organism.prototype.drawLenie = function(pulse, alpha) {
   // Name label
   ctx.fillStyle = 'rgba(255, 30, 30, 0.4)';
   ctx.font = '7px Share Tech Mono, monospace';
-  ctx.fillText('CLARKE', -this.size, -this.size - 4);
+  ctx.fillText('PILGRIM', -this.size, -this.size - 4);
 };
 
 // ============================================================
@@ -2908,17 +2908,17 @@ function drawDepthBlur() {
 function seed() {
   organisms = [];
   for (var i = 0; i < 18; i++) organisms.push(new Organism('DRIFTER'));
-  for (var i = 0; i < 5; i++) organisms.push(new Organism('SCRAMBLER'));
-  for (var i = 0; i < 14; i++) organisms.push(new Organism('CRUCIFORM'));
-  for (var i = 0; i < 2; i++) organisms.push(new Organism('RORSCHACH'));
+  for (var i = 0; i < 5; i++) organisms.push(new Organism('VEIL_DART'));
+  for (var i = 0; i < 14; i++) organisms.push(new Organism('CROWN_COLONY'));
+  for (var i = 0; i < 2; i++) organisms.push(new Organism('BLACKGLASS'));
   for (var i = 0; i < 7; i++) organisms.push(new Organism('CHIMAERA'));
   for (var i = 0; i < 30; i++) organisms.push(new Organism('FIREFLY'));
   for (var i = 0; i < 2; i++) organisms.push(new Organism('VAMPIRE'));
   for (var i = 0; i < 6; i++) organisms.push(new Organism('BICAMERAL'));
-  for (var i = 0; i < 3; i++) organisms.push(new Organism('RIFTER'));
+  for (var i = 0; i < 3; i++) organisms.push(new Organism('RIFT_TENDER'));
   for (var i = 0; i < 3; i++) organisms.push(new Organism('NEUROGEL'));
-  // Lenie spawns later via event
-  lenieExists = false;
+  // Rift Pilgrim spawns later via event
+  pilgrimExists = false;
   vampireCount = 2;
 }
 
@@ -3019,17 +3019,17 @@ function updateDynamicEvents(dt) {
     logEvent('VAMPIRE DETECTED IN SECTOR ' + sector + '. ALL ORGANISMS ALERT.', 'danger', 'vamp_detect');
   }
 
-  // Lenie Clarke spawn
-  if (!lenieExists && simTime > 500 && Math.random() < 0.0002 * dt) {
-    organisms.push(new Organism('LENIE', Math.random() * W, Math.random() * H));
-    lenieExists = true;
-    logEvent('LENIE CLARKE SIGHTED. HEADING TOWARD OUTBREAK ZONE.', 'critical', 'lenie_sight');
+  // Rift Pilgrim spawn
+  if (!pilgrimExists && simTime > 500 && Math.random() < 0.0002 * dt) {
+    organisms.push(new Organism('RIFT_PILGRIM', Math.random() * W, Math.random() * H));
+    pilgrimExists = true;
+    logEvent('RIFT PILGRIM SIGHTED. HEADING TOWARD OUTBREAK ZONE.', 'critical', 'pilgrim_sight');
     flashScreen(200, 20, 20, 0.08);
   }
 
-  // Behemoth spontaneous outbreak
-  if (behemothClouds.length === 0 && Math.random() < 0.0003 * dt && simTime > 300) {
-    spawnBehemoth();
+  // Red Bloom spontaneous outbreak
+  if (redBloomClouds.length === 0 && Math.random() < 0.0003 * dt && simTime > 300) {
+    spawnRedBloom();
   }
 
   // Population crash detection
@@ -3045,7 +3045,7 @@ function updateDynamicEvents(dt) {
     var v = vamps[i];
     var nearSettlement = 0;
     for (var j = 0; j < organisms.length; j++) {
-      if (organisms[j].type === 'CRUCIFORM') {
+      if (organisms[j].type === 'CROWN_COLONY') {
         var dx = organisms[j].x - v.x, dy = organisms[j].y - v.y;
         if (Math.sqrt(dx*dx+dy*dy) < 100) nearSettlement++;
       }
@@ -3197,11 +3197,11 @@ function loop(time) {
     var deaths = before - organisms.length;
     totalDeaths += deaths;
 
-    // Track Lenie
-    lenieExists = false;
+    // Track Rift Pilgrim
+    pilgrimExists = false;
     vampireCount = 0;
     for (var i = 0; i < organisms.length; i++) {
-      if (organisms[i].type === 'LENIE') lenieExists = true;
+      if (organisms[i].type === 'RIFT_PILGRIM') pilgrimExists = true;
       if (organisms[i].type === 'VAMPIRE') vampireCount++;
     }
 
@@ -3225,9 +3225,9 @@ function loop(time) {
       speciesCounts[organisms[i].type] = (speciesCounts[organisms[i].type] || 0) + 1;
     }
     var minimums = {
-      DRIFTER: 6, SCRAMBLER: 2, CRUCIFORM: 5, RORSCHACH: 1,
+      DRIFTER: 6, VEIL_DART: 2, CROWN_COLONY: 5, BLACKGLASS: 1,
       CHIMAERA: 2, FIREFLY: 12, VAMPIRE: 1, BICAMERAL: 3,
-      RIFTER: 1, NEUROGEL: 2
+      RIFT_TENDER: 1, NEUROGEL: 2
     };
     for (var type in minimums) {
       var min = minimums[type];
@@ -3257,7 +3257,7 @@ function loop(time) {
     updateParticles(dt);
     updateGlitch(dt);
     updateWarnings(dt);
-    updateBehemoth(dt);
+    updateRedBloom(dt);
     updateDynamicEvents(dt);
     checkEvolution();
     updatePopChart();
@@ -3310,8 +3310,8 @@ function loop(time) {
   // Ambient particles
   drawAmbientParticles();
 
-  // Draw Behemoth/Seppuku clouds (behind organisms)
-  drawBehemoth();
+  // Draw Red Bloom/Veil Shear clouds (behind organisms)
+  drawRedBloom();
 
   // Sort organisms by depth
   organisms.sort(function(a, b) { return a.depth - b.depth; });
@@ -3373,12 +3373,12 @@ document.addEventListener('keydown', function(e) {
       sfx('gate');
       break;
     case 'v':
-      // Deploy Seppuku manually
-      spawnSeppuku(mx, my);
+      // Deploy Veil Shear manually
+      spawnVeilShear(mx, my);
       break;
     case 'b':
-      // Spawn Behemoth manually
-      spawnBehemoth(mx, my);
+      // Spawn Red Bloom manually
+      spawnRedBloom(mx, my);
       break;
   }
 });
@@ -3411,16 +3411,16 @@ var popChartInterval = 30; // update every 30 frames
 
 var CHART_COLORS = {
   DRIFTER: '#28DC96',
-  SCRAMBLER: '#DC3C28',
-  CRUCIFORM: '#966EE0',
-  RORSCHACH: '#787878',
+  VEIL_DART: '#DC3C28',
+  CROWN_COLONY: '#966EE0',
+  BLACKGLASS: '#787878',
   CHIMAERA: '#DCB428',
   FIREFLY: '#3CBEFF',
   VAMPIRE: '#FF1E1E',
   BICAMERAL: '#28DCDC',
-  RIFTER: '#1E3CB4',
+  RIFT_TENDER: '#1E3CB4',
   NEUROGEL: '#B450FF',
-  LENIE: '#C81414'
+  RIFT_PILGRIM: '#C81414'
 };
 
 function initPopChart() {
@@ -3476,7 +3476,7 @@ function drawPopChart() {
   }
 
   // Draw each species line
-  var drawOrder = ['FIREFLY','DRIFTER','CRUCIFORM','BICAMERAL','CHIMAERA','NEUROGEL','RIFTER','SCRAMBLER','RORSCHACH','VAMPIRE','LENIE'];
+  var drawOrder = ['FIREFLY','DRIFTER','CROWN_COLONY','BICAMERAL','CHIMAERA','NEUROGEL','RIFT_TENDER','VEIL_DART','BLACKGLASS','VAMPIRE','RIFT_PILGRIM'];
   for (var si = 0; si < drawOrder.length; si++) {
     var type = drawOrder[si];
     var data = popHistory[type];
@@ -3661,11 +3661,11 @@ function updateAiWindow(dt) {
   } else if (roll < 0.22 && infected > 0) {
     // Infection analysis
     addAiLine('Red Bloom infection: ' + infected + '/' + pop + ' hosts (' + Math.floor(infected/pop*100) + '%). Vectors active.', 'threat');
-  } else if (roll < 0.32 && counts.SCRAMBLER > 0) {
+  } else if (roll < 0.32 && counts.VEIL_DART > 0) {
     // Predation
-    var scramblers = organisms.filter(function(o) { return o.type === 'SCRAMBLER' && o.huntTarget; });
-    if (scramblers.length > 0) {
-      var s = scramblers[Math.floor(Math.random() * scramblers.length)];
+    var veilDarts = organisms.filter(function(o) { return o.type === 'VEIL_DART' && o.huntTarget; });
+    if (veilDarts.length > 0) {
+      var s = veilDarts[Math.floor(Math.random() * veilDarts.length)];
       addAiLine('Veil Dart pursuing ' + fieldName(s.huntTarget.type) + '. Closing velocity high.', 'action');
     } else {
       addAiLine('Veil Darts idle. No prey in acquisition range.', '');
@@ -3673,11 +3673,11 @@ function updateAiWindow(dt) {
   } else if (roll < 0.40 && counts.FIREFLY > 5) {
     // Swarm behavior
     addAiLine('Lumen Swarm: ' + counts.FIREFLY + ' units. Pulse sync detected.', 'action');
-  } else if (roll < 0.48 && counts.CRUCIFORM > 3) {
+  } else if (roll < 0.48 && counts.CROWN_COLONY > 3) {
     // Settlement
-    var bowinian = 0, heretic = 0;
-    organisms.forEach(function(o) { if (o.faction === 'BOWINIAN') bowinian++; if (o.faction === 'HERETIC') heretic++; });
-    addAiLine('Settlements: Aureate=' + bowinian + ' Null=' + heretic + '. Tension index: ' + Math.floor(Math.abs(bowinian-heretic)/(bowinian+heretic||1)*100) + '%', 'event');
+    var aureate = 0, schismatic = 0;
+    organisms.forEach(function(o) { if (o.faction === 'AUREATE') aureate++; if (o.faction === 'SCHISMATIC') schismatic++; });
+    addAiLine('Settlements: Aureate=' + aureate + ' Null=' + schismatic + '. Tension index: ' + Math.floor(Math.abs(aureate-schismatic)/(aureate+schismatic||1)*100) + '%', 'event');
   } else if (roll < 0.55 && counts.BICAMERAL > 0) {
     addAiLine('Twin Choir: ' + counts.BICAMERAL + ' linked nodes. Group coherence nominal.', 'action');
   } else if (roll < 0.62 && counts.NEUROGEL > 0) {
@@ -3685,12 +3685,12 @@ function updateAiWindow(dt) {
     var maxMass = 0;
     gels.forEach(function(g) { if (g.gelMass > maxMass) maxMass = g.gelMass; });
     addAiLine('Dream Gel mass peak: ' + maxMass + '/5. ' + (maxMass >= 4 ? 'SPECIATION IMMINENT.' : 'Accumulating.'), maxMass >= 4 ? 'event' : '');
-  } else if (roll < 0.68 && counts.RORSCHACH > 0) {
+  } else if (roll < 0.68 && counts.BLACKGLASS > 0) {
     addAiLine('Blackglass Architect field active. Nearby organisms drawn to gravity well.', '');
-  } else if (roll < 0.74 && counts.RIFTER > 0) {
-    var rifters = organisms.filter(function(o) { return o.type === 'RIFTER'; });
-    var sabReady = rifters.filter(function(r) { return r.sabotageCooldown <= 0; }).length;
-    addAiLine('Rift Tender unit' + (counts.RIFTER > 1 ? 's' : '') + ': ' + counts.RIFTER + '. Sabotage-ready: ' + sabReady + '.', sabReady > 0 ? 'event' : '');
+  } else if (roll < 0.74 && counts.RIFT_TENDER > 0) {
+    var riftTenders = organisms.filter(function(o) { return o.type === 'RIFT_TENDER'; });
+    var sabReady = riftTenders.filter(function(r) { return r.sabotageCooldown <= 0; }).length;
+    addAiLine('Rift Tender unit' + (counts.RIFT_TENDER > 1 ? 's' : '') + ': ' + counts.RIFT_TENDER + '. Sabotage-ready: ' + sabReady + '.', sabReady > 0 ? 'event' : '');
   } else if (roll < 0.80) {
     // Overall ecosystem
     var avgE = totalE / pop;
@@ -3713,7 +3713,7 @@ function updateAiWindow(dt) {
         if (d < nd) { nd = d; nearest = organisms[i]; }
       }
       if (nearest && nd < 100) {
-        var verb = o1.type === 'SCRAMBLER' || o1.type === 'VAMPIRE' ? 'hunting' :
+        var verb = o1.type === 'VEIL_DART' || o1.type === 'VAMPIRE' ? 'hunting' :
                    o1.type === 'CHIMAERA' ? 'parasitizing' :
                    o1.type === 'DRIFTER' ? 'drifting near' : 'interacting with';
         addAiLine(fieldName(o1.type) + ' ' + verb + ' ' + fieldName(nearest.type) + ' (dist: ' + Math.floor(nd) + 'u)', 'action');
@@ -3760,10 +3760,10 @@ function population(){return Array.isArray(window.organisms)?window.organisms:[]
 function sync(){const e=EPOCHS[C.epoch];document.querySelectorAll(".census-epoch").forEach((b,i)=>b.classList.toggle("on",i===C.epoch));card.style.setProperty("--c-accent",e.accent);$("census-form").textContent=`${e.form.toUpperCase()} // ${e.mantle.toUpperCase()}`;$("census-role").textContent=e.role;$("census-count").textContent=`${C.bonds} / 4`;$("census-health").textContent=Math.round(C.health);$("census-power").textContent=`${e.power.toUpperCase()} [E]`;$("census-power").disabled=!C.powerReady;const vals=document.querySelectorAll("#info-panel .val");if(vals[1])vals[1].textContent=e.name.toUpperCase();if(vals[2])vals[2].textContent=e.power.toUpperCase();if(vals[3])vals[3].textContent="MORROW CENSUS / ACTIVE"}
 function show(){const e=EPOCHS[C.epoch],q=$("census-transform");q.style.setProperty("--c-accent",e.accent);q.querySelector("b").textContent=e.mantle.toUpperCase();q.querySelector("span").textContent=`${e.power.toUpperCase()} ONLINE`;q.classList.add("on");C.transform=1.6}
 function setEpoch(i,manual=true){C.epoch=clamp(Number(i)||0,0,2);C.bonds=0;C.health=100;C.powerReady=true;C.pulse=0;C.player={x:layer.width*.5,y:layer.height*.58,vx:0,vy:0,dir:1};population().forEach(o=>o._censusBond=false);sync();show();if(manual)C.pulse=1.2}
-function usePower(){if(!C.powerReady)return false;C.powerReady=false;C.pulse=5;const e=EPOCHS[C.epoch],p=C.player;population().forEach(o=>{const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1;if(d>260)return;if(C.epoch===0){o.energy=Math.max(o.energy||0,1);o.tagged=true}else if(C.epoch===1&&["VAMPIRE","SCRAMBLER","RORSCHACH"].includes(o.type)){o.vx=(o.vx||0)+dx/d*4;o.vy=(o.vy||0)+dy/d*4;o.energy=Math.min(o.energy||1,.45)}else if(C.epoch===2){o.infected=false;o.energy=Math.max(o.energy||0,.9)}});sync();return true}
+function usePower(){if(!C.powerReady)return false;C.powerReady=false;C.pulse=5;const e=EPOCHS[C.epoch],p=C.player;population().forEach(o=>{const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1;if(d>260)return;if(C.epoch===0){o.energy=Math.max(o.energy||0,1);o.tagged=true}else if(C.epoch===1&&["VAMPIRE","VEIL_DART","BLACKGLASS"].includes(o.type)){o.vx=(o.vx||0)+dx/d*4;o.vy=(o.vy||0)+dy/d*4;o.energy=Math.min(o.energy||1,.45)}else if(C.epoch===2){o.infected=false;o.energy=Math.max(o.energy||0,.9)}});sync();return true}
 function pad(){const ps=navigator.getGamepads?navigator.getGamepads():[],p=ps&&ps[0];if(!p)return{x:0,y:0,power:false};return{x:Math.abs(p.axes[0]||0)>.18?p.axes[0]:0,y:Math.abs(p.axes[1]||0)>.18?p.axes[1]:0,power:!!(p.buttons[0]&&p.buttons[0].pressed)}}
 function input(){let x=(keys.ArrowRight||keys.KeyD||touch.right?1:0)-(keys.ArrowLeft||keys.KeyA||touch.left?1:0),y=(keys.ArrowDown||keys.KeyS||touch.down?1:0)-(keys.ArrowUp||keys.KeyW||touch.up?1:0);const p=pad();if(Math.abs(p.x)+Math.abs(p.y)>.1){x=p.x;y=p.y}if(p.power&&!padLatch)usePower();padLatch=p.power;const d=Math.hypot(x,y);return d>1?{x:x/d,y:y/d}:{x,y}}
-function update(dt){C.time+=dt;C.pulse=Math.max(0,C.pulse-dt);C.hit=Math.max(0,C.hit-dt);if(C.transform>0){C.transform-=dt;if(C.transform<=0)$("census-transform").classList.remove("on")}const e=EPOCHS[C.epoch],p=C.player,v=input();p.vx+=(v.x*e.speed-p.vx)*Math.min(1,dt*7);p.vy+=(v.y*e.speed-p.vy)*Math.min(1,dt*7);p.x=clamp(p.x+p.vx*dt,36,layer.width-36);p.y=clamp(p.y+p.vy*dt,70,layer.height-36);if(Math.abs(p.vx)>4)p.dir=Math.sign(p.vx);let nearest=null,nd=1e9;population().forEach(o=>{const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);if(d<nd){nd=d;nearest=o}if(d<28+(o.size||8)*.35&&!o._censusBond){o._censusBond=true;o.tagged=true;o.energy=Math.max(o.energy||0,.8);C.bonds++;C.total++;sync();if(C.bonds>=4){if(C.epoch<2){C.phase="transition";setTimeout(()=>{C.phase="running";setEpoch(C.epoch+1,false)},650)}else{C.phase="complete";const q=$("census-transform");q.querySelector("b").textContent="LIVING CHOIR COVENANT SEALED";q.querySelector("span").textContent=`${C.total} ORGANISMS ATTUNED // MORROW CENSUS`;q.classList.add("on")}}}if(d<34&&["VAMPIRE","SCRAMBLER"].includes(o.type)&&C.hit<=0){C.hit=1;C.health-=8+C.epoch*3;if(C.health<=0){C.health=100;p.x=layer.width*.5;p.y=layer.height*.58}sync()}});C.nearest=nearest?{type:nearest.type,distance:nd,x:nearest.x,y:nearest.y}:null}
+function update(dt){C.time+=dt;C.pulse=Math.max(0,C.pulse-dt);C.hit=Math.max(0,C.hit-dt);if(C.transform>0){C.transform-=dt;if(C.transform<=0)$("census-transform").classList.remove("on")}const e=EPOCHS[C.epoch],p=C.player,v=input();p.vx+=(v.x*e.speed-p.vx)*Math.min(1,dt*7);p.vy+=(v.y*e.speed-p.vy)*Math.min(1,dt*7);p.x=clamp(p.x+p.vx*dt,36,layer.width-36);p.y=clamp(p.y+p.vy*dt,70,layer.height-36);if(Math.abs(p.vx)>4)p.dir=Math.sign(p.vx);let nearest=null,nd=1e9;population().forEach(o=>{const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);if(d<nd){nd=d;nearest=o}if(d<28+(o.size||8)*.35&&!o._censusBond){o._censusBond=true;o.tagged=true;o.energy=Math.max(o.energy||0,.8);C.bonds++;C.total++;sync();if(C.bonds>=4){if(C.epoch<2){C.phase="transition";setTimeout(()=>{C.phase="running";setEpoch(C.epoch+1,false)},650)}else{C.phase="complete";const q=$("census-transform");q.querySelector("b").textContent="LIVING CHOIR COVENANT SEALED";q.querySelector("span").textContent=`${C.total} ORGANISMS ATTUNED // MORROW CENSUS`;q.classList.add("on")}}}if(d<34&&["VAMPIRE","VEIL_DART"].includes(o.type)&&C.hit<=0){C.hit=1;C.health-=8+C.epoch*3;if(C.health<=0){C.health=100;p.x=layer.width*.5;p.y=layer.height*.58}sync()}});C.nearest=nearest?{type:nearest.type,distance:nd,x:nearest.x,y:nearest.y}:null}
 function line(a,b,c,d,col,w=1,al=1){g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();g.globalAlpha=1}
 function architecture(){const e=EPOCHS[C.epoch],W=layer.width,H=layer.height;g.save();g.globalCompositeOperation="screen";if(C.epoch===0){for(let i=0;i<8;i++){g.strokeStyle=e.accent+"24";g.lineWidth=2;g.beginPath();g.arc(W*.5,H*.52,65+i*48+Math.sin(C.time+i)*4,0,6.28);g.stroke()}}else if(C.epoch===1){for(let x=40;x<W;x+=80)line(x,70,W-x,H-30,e.accent,x%160?1:2,.2);for(let y=90;y<H;y+=65)line(20,y,W-20,H-y,e.accent2,1,.16)}else{for(let i=0;i<10;i++){const px=i*W/9;g.fillStyle=i%2?e.accent+"20":e.accent2+"16";g.beginPath();g.moveTo(px-45,H);g.lineTo(px,H*.62-Math.sin(i)*50);g.lineTo(px+45,H);g.fill()}}g.restore()}
 function morrow(){const e=EPOCHS[C.epoch],p=C.player,m=Math.hypot(p.vx,p.vy),step=Math.sin(C.time*(5+m/30)),bob=step*Math.min(4,m/70);g.save();g.translate(p.x,p.y+bob);g.scale(p.dir,1);g.shadowColor=e.accent;g.shadowBlur=19;g.strokeStyle=e.accent;g.lineWidth=3;if(C.epoch===0){g.fillStyle="rgba(28,20,5,.84)";g.beginPath();g.arc(0,-8,37,0,6.28);g.fill();g.stroke();for(let i=0;i<6;i++){const a=i*1.047;line(Math.cos(a)*28,Math.sin(a)*28-8,Math.cos(a)*51,Math.sin(a)*51-8,e.accent2,3,.72)}}else if(C.epoch===1){g.fillStyle="rgba(5,20,30,.86)";g.beginPath();g.moveTo(0,-58);g.lineTo(48,-27);g.lineTo(30,34);g.lineTo(0,47);g.lineTo(-30,34);g.lineTo(-48,-27);g.closePath();g.fill();g.stroke();for(let i=0;i<4;i++)line(-38+i*25,-25,38-i*25,36,e.accent2,2,.7)}else{g.fillStyle="rgba(42,6,10,.9)";g.beginPath();g.moveTo(-12,-49);g.lineTo(-26,-68);g.lineTo(-28,-38);g.lineTo(-57,-12);g.lineTo(-38,31);g.lineTo(-10,45);g.lineTo(18,38);g.lineTo(58,9);g.lineTo(30,-22);g.lineTo(24,-61);g.lineTo(9,-47);g.closePath();g.fill();g.stroke()}g.fillStyle="#03060a";g.beginPath();g.ellipse(0,-35,13,17,0,0,6.28);g.fill();g.stroke();g.fillStyle=e.accent2;g.fillRect(-8,-37,16,3);line(-10,32,-15+step*5,55,e.accent,6,.8);line(10,32,15-step*5,55,e.accent2,6,.8);g.restore();if(C.pulse>0){g.strokeStyle=e.accent;g.globalAlpha=C.pulse/5;g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,(5-C.pulse)*95,0,6.28);g.stroke();g.globalAlpha=1}if(C.nearest&&C.nearest.distance<190)line(p.x,p.y,C.nearest.x,C.nearest.y,e.accent,1,.25)}

@@ -324,7 +324,7 @@ def test_wave2_playwright_interactive_responsive_and_forced_colors(static_url: s
             # /education/ quick jump pills + study kit funnel
             page.goto(f"{static_url}/education/", wait_until="domcontentloaded", timeout=30000)
             assert page.locator("#edu-quick-jumps .edu-jump-pill").count() == 4
-            assert "22 of 22" in page.locator("#edu-count").inner_text()
+            assert "25 of 25" in page.locator("#edu-count").inner_text()
             assert page.locator("#paid-study-kits .edu-kit-card").count() == 4
             ctx.close()
         finally:

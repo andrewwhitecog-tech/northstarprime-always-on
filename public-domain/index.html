@@ -347,7 +347,7 @@
     const q = document.getElementById("pdSearch");
     const grid = document.getElementById("pdGrid");
     const cnt = document.getElementById("pdCnt");
-    const btns = Array.from(document.querySelectorAll(".shelf-btn"));
+    const btns = Array.from(document.querySelectorAll("[data-st]"));
 
     function esc(s) { return String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
@@ -395,15 +395,19 @@
         if (!crateData) return;
         const aList = (crateMode === "audio" || crateMode === "all") ? crateData.audio_1925_masters.map(x => ({
           id: x.id, tag: x.year + " 78-RPM Audio", lane: x.creative_lane, accent: "var(--magenta)",
+          bpmKey: x.measured_bpm ? (x.measured_bpm + " BPM · " + (x.measured_key || "")) : "",
           title: x.artist + " — " + x.title, notes: x.sample_notes, url: x.ia_url, cta: "Open Internet Archive Master →"
         })) : [];
         const cList = (crateMode === "cinema" || crateMode === "all") ? crateData.cinema_1928_1930_sources.map(x => ({
           id: x.id, tag: x.year + " Cinema / Animation", lane: x.creative_lane, accent: "var(--cyan)",
+          bpmKey: "",
           title: x.title + " (" + x.creator + ")", notes: x.sample_notes, url: x.ia_url, cta: "Open Internet Archive Film →"
         })) : [];
         crateGrid.innerHTML = aList.concat(cList).map(it =>
           `<article class="crate-item" style="--accent:${it.accent}">` +
-          `<div class="lex-top"><span class="tag t-wave">${escHtml(it.id)} · ${escHtml(it.tag)}</span><span class="tag t-live">${escHtml(it.lane)}</span></div>` +
+          `<div class="lex-top"><span class="tag t-wave">${escHtml(it.id)} · ${escHtml(it.tag)}</span>` +
+          (it.bpmKey ? `<span class="tag t-wave" style="border-color:var(--gold);color:var(--gold)">${escHtml(it.bpmKey)}</span>` : "") +
+          `<span class="tag t-live">${escHtml(it.lane)}</span></div>` +
           `<h3>${escHtml(it.title)}</h3><p>${escHtml(it.notes)}</p>` +
           `<a class="src-a" href="${escHtml(it.url)}" target="_blank" rel="noopener">${it.cta}</a></article>`
         ).join("");

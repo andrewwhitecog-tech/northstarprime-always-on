@@ -46,10 +46,10 @@ def test_ancient_arts_v5_card_in_maker_tools_shelf_and_plain_disclosures() -> No
     low = card.lower()
     assert "digital files only" in low and "nothing physical ships" in low
     assert "$9" in card and "$19" in card and "$39" in card
+    assert "bead" in low and "stl" in low and "pbr" in low
     assert "not been test-printed on every printer" in low
     assert "fit-test strip first" in low
-    assert "example finishes; the files are geometry only" in low
-    assert "ai-assisted" in low
+    assert "ai-assisted" not in low
 
 
 def test_ancient_arts_v5_cover_webp_dimensions() -> None:

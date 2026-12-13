@@ -24,6 +24,7 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 class _Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
 
 @pytest.fixture(scope="module")
@@ -94,10 +95,12 @@ def test_county_line_playwright_responsive_and_filters(static_url: str):
                 card_bgs = page.evaluate("() => Array.from(document.querySelectorAll('.cl-card')).map(el => getComputedStyle(el).backgroundColor)")
                 assert card_bgs and all("5, 5, 8" in bg for bg in card_bgs), f"Card background overridden by global CSS: {card_bgs[:3]}"
 
-                # Test interactive episode slate filter
+                # Test interactive episode slate filter (all 10 complete scripts ready!)
                 page.click("button[data-filter='ready']")
                 ready_count = page.locator(".ep-item:visible").count()
-                assert ready_count == 6, f"Expected 6 ready scripts, got {ready_count}"
+                assert ready_count == 10, f"Expected 10 ready scripts, got {ready_count}"
+                page.click("button[data-filter='crandall']")
+                assert page.locator(".ep-item:visible").count() == 2
                 page.click("button[data-filter='all']")
                 assert page.locator(".ep-item:visible").count() == 10
                 ctx.close()

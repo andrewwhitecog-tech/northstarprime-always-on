@@ -77,9 +77,9 @@ def test_county_line_truthfulness_assets_and_palette():
     for plate in (
         "county-line-og-1344x756.jpg",
         "art_01_ensemble_key_art.webp",
-        "art_02_mephesto_ranch.webp",
-        "art_03_barbrady_pi_office.webp",
-        "art_04_tenorman_war_room.webp",
+        "art_02_vane_ranch.webp",
+        "art_03_crandall_pi_office.webp",
+        "art_04_vance_unit_404.webp",
         "painted_cosmic_oil_backdrop.webp",
         "painted_cmdbar_header_frieze.webp",
         "painted_hardware_instrument_panel.webp",

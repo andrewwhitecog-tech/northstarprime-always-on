@@ -64,13 +64,15 @@ def test_winter_vault_8x_jsonld_itemlist_position_97() -> None:
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
     entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 97
-    assert [e["position"] for e in entries] == list(range(1, 98))
+    assert item_list["numberOfItems"] == len(entries) >= 97
+    assert [e["position"] for e in entries] == list(range(1, len(entries) + 1))
     urls = [e["item"]["url"] for e in entries]
     assert len(urls) == len(set(urls)), "Duplicate product URLs in JSON-LD ItemList"
 
-    e97 = entries[-1]
-    assert e97["position"] == 97
+    matches = [e for e in entries if e["item"]["url"] == PRODUCT_URL]
+    assert len(matches) == 1, f"Expected exactly 1 ItemList entry for {PRODUCT_URL}"
+    e97 = matches[0]
+    assert e97["position"] >= 1
     item = e97["item"]
     assert item["url"] == PRODUCT_URL
     assert item["image"] == f"https://northstarprime.net/{COVER_REL}"

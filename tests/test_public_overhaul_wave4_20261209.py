@@ -206,15 +206,15 @@ def test_wave4_playwright_interactive_responsive_and_forced_colors(static_base_u
 
             # /chromatic/ search + pill + empty state + reset
             page.goto(f"{static_base_url}/chromatic/", wait_until="networkidle")
-            assert "Showing 24 of 24 releases" in page.locator("#chromatic-filter-count").inner_text()
+            assert "Showing 25 of 25 releases" in page.locator("#chromatic-filter-count").inner_text()
             page.locator('.chromatic-pill[data-cfilter="fonts-tools"]').click()
-            assert "Showing 3 of 24 releases" in page.locator("#chromatic-filter-count").inner_text()
+            assert "Showing 3 of 25 releases" in page.locator("#chromatic-filter-count").inner_text()
             page.locator('.chromatic-pill[data-cfilter="free"]').click()
-            assert "Showing 2 of 24 releases" in page.locator("#chromatic-filter-count").inner_text()
+            assert "Showing 2 of 25 releases" in page.locator("#chromatic-filter-count").inner_text()
             page.locator("#chromatic-search").fill("zzzz-no-match")
             assert page.locator("#chromatic-empty-state").is_visible()
             page.locator("#chromatic-empty-reset").click()
-            assert "Showing 24 of 24 releases" in page.locator("#chromatic-filter-count").inner_text()
+            assert "Showing 25 of 25 releases" in page.locator("#chromatic-filter-count").inner_text()
             ctx.close()
 
             # 3. Forced-colors active zero-leak & zero-overflow check on /watch/ and /chromatic/

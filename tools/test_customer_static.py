@@ -682,7 +682,7 @@ class CustomerStaticTests(unittest.TestCase):
         # Wave 04 live checkout verified across store, solstice-originals gallery, and /links/
         self.assertIn("https://andrewcog.gumroad.com/l/crucifix-atelier-wave04-solstice-originals", store_html)
 
-        # Complete symmetrical 6-card shelf inside #crucifix-atelier-vault-shelf (never mixed into Comedy shelf)
+        # Complete 7-card shelf inside #crucifix-atelier-vault-shelf (never mixed into Comedy shelf)
         shelf_match = re.search(r'<section[^>]*id="crucifix-atelier-vault-shelf"[^>]*>(.*?)</section>', store_html, re.S)
         self.assertIsNotNone(shelf_match)
         shelf_html = shelf_match.group(1)
@@ -693,13 +693,14 @@ class CustomerStaticTests(unittest.TestCase):
             "card-crucifix-atelier-vol3",
             "card-crucifix-atelier-complete-107",
             "card-crucifix-atelier-wave04-solstice",
+            "card-ryn-crucifix-atelier-17-sticker-vault",
         ):
             self.assertEqual(store_html.count(f'id="{card_id}"'), 1, card_id)
             self.assertIn(f'id="{card_id}"', shelf_html, card_id)
         # Every card on the shelf uses a distinct cover image (no duplicates)
         shelf_srcs = re.findall(r'<img[^>]*src="([^"]+)"', shelf_html)
-        self.assertEqual(len(shelf_srcs), 6)
-        self.assertEqual(len(set(shelf_srcs)), 6, f"Duplicate cover on crucifix shelf: {shelf_srcs}")
+        self.assertEqual(len(shelf_srcs), 7)
+        self.assertEqual(len(set(shelf_srcs)), 7, f"Duplicate cover on crucifix shelf: {shelf_srcs}")
 
         # Permanent discovery links on /links/
         links_html = (repo_root / "links" / "index.html").read_text(encoding="utf-8")

@@ -40,6 +40,10 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 class _Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
     allow_reuse_address = True
+    daemon_threads = True
+
+    def handle_error(self, request, client_address) -> None:
+        pass
 
 
 @pytest.fixture(scope="module")
@@ -65,13 +69,22 @@ def test_all_16_files_have_style_id_and_forced_colors():
         p = _route_to_file(route)
         assert p.is_file(), f"Missing {p}"
         txt = p.read_text(encoding="utf-8")
+        if route == "/sovereign-merch/":
+            # Intentionally replaced with a clean noindex Merch Reset takedown stub on main.
+            assert "Taken Down" in txt
+            assert "noindex,follow" in txt
+            assert "forced-colors" in txt, f"Missing forced-colors in {route}"
+            continue
         assert STYLE_ID in txt, f"Missing {STYLE_ID} in {route}"
         assert "@media (forced-colors: active)" in txt, f"Missing forced-colors in {route}"
 
 
 def test_null_calendar_closed_nav_menu_collapsed_and_unoccluded(static_base_url):
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--mute-audio", "--disable-gpu", "--disable-webgl", "--no-sandbox"],
+        )
         try:
             ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             page = ctx.new_page()
@@ -115,7 +128,10 @@ def test_null_calendar_closed_nav_menu_collapsed_and_unoccluded(static_base_url)
 
 def test_zero_horizontal_overflow_mobile_and_desktop(static_base_url):
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--mute-audio", "--disable-gpu", "--disable-webgl", "--no-sandbox"],
+        )
         try:
             for width, height, dpr in [(390, 844, 2), (1280, 800, 1)]:
                 ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=dpr)
@@ -135,7 +151,10 @@ def test_zero_horizontal_overflow_mobile_and_desktop(static_base_url):
 
 def test_forced_colors_active_zero_leaks_and_high_contrast(static_base_url):
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--mute-audio", "--disable-gpu", "--disable-webgl", "--no-sandbox"],
+        )
         try:
             ctx = browser.new_context(viewport={"width": 1280, "height": 800}, forced_colors="active")
             page = ctx.new_page()
@@ -245,7 +264,10 @@ def test_forced_colors_active_zero_leaks_and_high_contrast(static_base_url):
 
 def test_normal_mode_vorath_plaques_remain_intact(static_base_url):
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--mute-audio", "--disable-gpu", "--disable-webgl", "--no-sandbox"],
+        )
         try:
             ctx = browser.new_context(viewport={"width": 1280, "height": 800})
             page = ctx.new_page()
@@ -262,8 +284,9 @@ def test_normal_mode_vorath_plaques_remain_intact(static_base_url):
 
             page.goto(f"{static_base_url}/sovereign-merch/", wait_until="domcontentloaded", timeout=15000)
             page.wait_for_timeout(60)
-            ask_bi = page.evaluate("getComputedStyle(document.querySelector('a.ask')).borderImageSource")
-            assert "vorath_btn_obsidian.webp" in ask_bi, f"Normal mode sovereign-merch ask broken: {ask_bi}"
+            # /sovereign-merch/ is now the Merch Reset takedown stub; its secondary CTA retains the obsidian plaque.
+            sec_bi = page.evaluate("getComputedStyle(document.querySelector('a.btn.secondary')).borderImageSource")
+            assert "vorath_btn_obsidian.webp" in sec_bi, f"Normal mode sovereign-merch secondary CTA broken: {sec_bi}"
 
             page.goto(f"{static_base_url}/little-light-library/", wait_until="domcontentloaded", timeout=15000)
             page.wait_for_timeout(60)

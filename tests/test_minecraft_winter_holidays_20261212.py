@@ -64,7 +64,7 @@ def test_minecraft_and_realm_winter_holidays_static_parity() -> None:
         "GS46 Harvest Parade Citadel",
         "GS47 ZooLights Lantern Kingdom",
         "GS48 Snowman Wizard",
-        "/trigger nsp_play set 14",
+        "5800, 73, 12372",
         "Ceremony effects play at each village once you are there",
         "Kwanzaa Kinara Citadel",
         "Winter Solstice &amp; Yule Henge",
@@ -72,6 +72,7 @@ def test_minecraft_and_realm_winter_holidays_static_parity() -> None:
         "New Year's 2027 Prism Tower",
     ):
         assert marker in mc, f"Missing {marker!r}"
+    assert "/trigger nsp_play set 14" not in mc, "Unsafe live d_14 warp must not be advertised before pack v1.0.2 deploys"
 
     for rel in (
         "static/front/realm/yule-cathedral-gs42.webp",

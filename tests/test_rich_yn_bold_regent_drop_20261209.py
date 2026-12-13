@@ -93,8 +93,8 @@ def test_rich_yn_vault_wired_on_store_and_jsonld():
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
     entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 97
-    assert [e["position"] for e in entries] == list(range(1, 98))
+    assert item_list["numberOfItems"] == len(entries) == 98
+    assert [e["position"] for e in entries] == list(range(1, 99))
     urls = [e["item"]["url"] for e in entries]
     assert len(urls) == len(set(urls)), "Duplicate product URLs in ItemList"
 

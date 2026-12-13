@@ -21,7 +21,7 @@ def test_chronicle_of_all_time_static_atlas_integrity() -> None:
     assert "unified_evolution_master_canvas.webp" in idx
     assert "unified_history_master_canvas.webp" in idx
     assert "og-chronicle-of-all-time.jpg" in idx
-    assert "https://andrewcog.gumroad.com/l/chronicle-of-all-time" not in idx
+    assert "https://andrewcog.gumroad.com/l/chronicle-of-all-time" in idx
     # Ensure the 6 print preview cards in #exportsModal do not pretend /store/ lists them yet
     modal_match = re.search(r'<div id="exportsModal".*?<!-- PAINTED MURAL GALLERY MODAL -->', idx, re.S)
     assert modal_match is not None

@@ -92,11 +92,11 @@ def test_wave1_store_static_start_here_filter_utms_and_jsonld():
         assert "utm_source=northstarprime.net" in u and "utm_medium=store_page" in u, u
         assert not re.search(r"utm_(?:source|medium|campaign|content)=[^&\"']*[A-Z]", u), u
 
-    # JSON-LD ItemList preserved untouched (97 items, sequential positions)
+    # JSON-LD ItemList preserved untouched (98 items, sequential positions)
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 97
-    assert [e["position"] for e in item_list["itemListElement"]] == list(range(1, 98))
+    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 98
+    assert [e["position"] for e in item_list["itemListElement"]] == list(range(1, 99))
 
 
 def test_wave1_links_static_human_h1_jump_pills_and_no_cancelling_ks():

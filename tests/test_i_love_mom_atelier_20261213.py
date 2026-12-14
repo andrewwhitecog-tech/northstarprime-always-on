@@ -35,7 +35,7 @@ class ILoveMomStorefrontTests(unittest.TestCase):
 
         assets_dir = ROOT / "stickerforge" / "i-love-mom" / "assets"
         webps = sorted(assets_dir.glob("*.webp"))
-        self.assertEqual(len(webps), 38, f"Expected 32 stickers + 6 covers = 38 WebPs, got {len(webps)}")
+        self.assertEqual(len(webps), 43, f"Expected 32 stickers + 6 covers + 5 small top pictures = 43 WebPs, got {len(webps)}")
         vol04_webps = [p for p in webps if "vol04" in p.name]
         self.assertEqual(len(vol04_webps), 9, f"Expected 8 Vol. 4 stickers + 1 cover = 9 WebPs, got {len(vol04_webps)}")
         total_mb = sum(p.stat().st_size for p in webps) / (1024 * 1024)

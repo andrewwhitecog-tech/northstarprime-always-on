@@ -43,7 +43,7 @@ def test_warband_pledge_calculator_exact_campaign_table_and_pages_og():
         assert re.search(pat, wb), f"Missing/wrong shipping row for {band}: expected {(us, ca, eu, row)}"
 
     # Claude #3, #4, #5, #6, 320px grid (aligned to PR #620 REFRACTION Hybrid 2D + 19-STL edition)
-    assert "planned Hybrid 2D + 19-STL Kickstarter tiers" in wb
+    assert "the Hybrid 2D + 19-STL Kickstarter tiers" in wb
     assert "live Kickstarter campaign table" not in wb
     assert "(Digital Credit)" not in wb
     assert "Signal Witness + Free Beta Sample STL" in wb

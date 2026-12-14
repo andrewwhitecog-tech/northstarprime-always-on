@@ -194,7 +194,7 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
     cp = json.loads(parser.jsonld_blocks[0])
     il = json.loads(parser.jsonld_blocks[1])
     assert cp["@type"] == "CollectionPage" and cp["mainEntity"]["softwareVersion"] == "1.0.0"
-    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 14
+    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 13
     jsonld_prices = {e["item"]["url"]: float(e["item"]["offers"]["price"]) for e in il["itemListElement"]}
     assert jsonld_prices["https://andrewcog.gumroad.com/l/tnpdlx"] == 19.0
     assert jsonld_prices["https://andrewcog.gumroad.com/l/vorath-dast-360"] == 9.0
@@ -281,10 +281,6 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
         "mc-pack-v13": (
             ["https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/mc-pack-66a471ae", "/minecraft/"],
             ("pre-release", "not an official minecraft product. not approved by or associated with mojang or microsoft."),
-        ),
-        "geometry-dash-mod": (
-            ["/geometry-dash/", "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/gd-vorath-mythic-v0.4"],
-            ("pre-release", "still open", "robtop"),
         ),
         "halo-mod-pack": (
             ["/halo/"],
@@ -429,11 +425,11 @@ def test_software_hub_render_filters_and_tap_targets() -> None:
                         assert not bad_local, f"Broken local responses at {vw}x{vh}: {bad_local}"
                         assert not metrics["broken"], f"Broken images at {vw}x{vh}: {metrics['broken']}"
                         assert metrics["sw"] <= metrics["iw"], f"Overflow at {vw}x{vh}: {metrics['sw']} > {metrics['iw']}"
-                        assert metrics["totalItems"] == 18
+                        assert metrics["totalItems"] == 17
                         assert not metrics["smallLinks"], f"Tap targets under 24px at {vw}x{vh}: {metrics['smallLinks']}"
                         assert all(1.65 <= r <= 1.90 for r in metrics["cardRatios"]), f"Bad card ratios at {vw}x{vh}: {metrics['cardRatios']}"
 
-                        for tier, expected in [("pro", 4), ("mods", 6), ("oss", 5), ("web", 3), ("all", 18)]:
+                        for tier, expected in [("pro", 4), ("mods", 5), ("oss", 5), ("web", 3), ("all", 17)]:
                             page.locator(f'button.filter-btn[data-filter="{tier}"]').click()
                             page.wait_for_timeout(100)
                             state = page.evaluate("""(activeTier) => {

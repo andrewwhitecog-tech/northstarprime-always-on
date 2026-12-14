@@ -72,7 +72,7 @@ class ILoveMomStorefrontTests(unittest.TestCase):
         lhtml = (ROOT / "links" / "index.html").read_text(encoding="utf-8")
         self.assertIn("/store/#i-love-mom-atelier-shelf", lhtml)
         self.assertIn("/stickerforge/i-love-mom/", lhtml)
-        self.assertIn("32 Original 300-DPI Vaults", lhtml)
+        self.assertIn("32 Original 300-DPI Designs", lhtml)
         ryhtml = (ROOT / "rich-yn" / "index.html").read_text(encoding="utf-8")
         self.assertIn("rich-yn-x-i-love-mom-x-crucifix-atelier", ryhtml)
         self.assertIn("cover_vol04_1600x900.webp", ryhtml)

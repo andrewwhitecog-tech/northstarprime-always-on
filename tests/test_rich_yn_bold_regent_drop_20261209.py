@@ -165,7 +165,7 @@ def test_rich_yn_bold_regent_hero_and_truth_disclosures():
     assert "gildan 18500" in low and "nsa-03" not in low
     assert "nicaragua" in low and "not thread-embroidered" in low
     # The only composite mockup on this page was the NSA-03 tee; the hoodie uses official Printful renders.
-    assert "official printful mockup generator api render" in low and "us addresses only" in low
+    assert "official printful renders" in low and "us addresses only" in low
     assert "/games/rich-yn-drift/" in html
     assert 'id="w2-ryn-heading"' in html
     assert 'id="rich-yn-bold-regent-vault"' in html

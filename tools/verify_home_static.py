@@ -163,7 +163,7 @@ def main() -> None:
     path = ROOT / "index.html"
     page = read_page(path)
     check_identity(page, "NorthStar Prime — Music, Games & Films", ORIGIN + "/")
-    required = {"/idc-programming/", "/idr/", "/arcade/", "/chromatic/", "/mystery-school/", "/hire/", "/literature/", "/rich-yn/", "/unc-v/",
+    required = {"/idc-programming/", "/idr/", "/arcade/", "/mystery-school/", "/hire/", "/literature/", "/rich-yn/", "/unc-v/",
                 "/ckd-kitchen/", "/renalshield/", "/software/", "/links/", "/harm-reduction/", "/continuity-atlas/",
                 "/sitemap.xml", "mailto:contact@northstarprime.net"}
     if not required.issubset(page.links):

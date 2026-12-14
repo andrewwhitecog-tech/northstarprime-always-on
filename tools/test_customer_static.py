@@ -230,22 +230,14 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn("175", html, route)
             self.assertNotRegex(html, r"85\s?\$|\$85", f"{route} still asks for the old tarot price")
 
-    def test_merch_social_share_meta_tags(self):
+    def test_closed_shop_pages_are_noindex_and_short(self):
         repo_root = Path(__file__).resolve().parents[1]
-        merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
-        og_img = "https://northstarprime.net/static/og/merch-1376x720.jpg"
-        self.assertTrue((repo_root / "static" / "og" / "merch-1376x720.jpg").is_file())
-        self.assertIn(f'<meta property="og:image" content="{og_img}">', merch_html)
-        self.assertIn('<meta property="og:image:type" content="image/jpeg">', merch_html)
-        self.assertIn('<meta property="og:image:width" content="1376">', merch_html)
-        self.assertIn('<meta property="og:image:height" content="720">', merch_html)
-        self.assertIn('<meta property="og:image:alt" content="', merch_html)
-        self.assertIn('<meta name="twitter:card" content="summary_large_image">', merch_html)
-        self.assertIn('<meta name="twitter:title" content="', merch_html)
-        self.assertIn('<meta name="twitter:description" content="', merch_html)
-        self.assertIn(f'<meta name="twitter:image" content="{og_img}">', merch_html)
-        self.assertIn('<meta name="twitter:image:alt" content="', merch_html)
-        self.assertNotIn("winter cards", merch_html)
+        for route in ("store", "merch", "chromatic", "3d-prints", "stream-overlays"):
+            html = (repo_root / route / "index.html").read_text(encoding="utf-8")
+            self.assertIn("The shop is closed", html, route)
+            if route != "store":
+                self.assertIn('<meta name="robots" content="noindex,follow">', html, route)
+            self.assertLess(len(html), 8000, route)
 
 if __name__ == "__main__":
     unittest.main()

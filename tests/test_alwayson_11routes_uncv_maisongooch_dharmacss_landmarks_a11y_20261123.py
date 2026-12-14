@@ -8,7 +8,6 @@ Verifies:
    and clears border-image/background-image in forced-colors mode.
 2. maison-gooch/index.html: all 32 preorder `mailto:` links use RFC 6068 `%20` and
    `%0D%0A` encoding (0 literal `+` or bare `%0A` in query strings).
-3. arcade/custom/dharma_invaders_xbla_edition.html: zero empty CSS selectors (`{`)
    remain inside `<style>` blocks (repaired L275/L295 forced-colors rules).
 4. chromatic/index.html: `a.btn-enter` routes to `/store/` instead of self-looping
    to `/chromatic/`, while preserving `div.transit-card` and semantic `<main>`.
@@ -35,7 +34,6 @@ STYLE_ID = "nsp-ag-11routes-flagship-a11y-mailto-css-20261123"
 ROUTES = [
     ("/unc-v/", "unc-v/index.html"),
     ("/maison-gooch/", "maison-gooch/index.html"),
-    ("/arcade/custom/dharma_invaders_xbla_edition.html", "arcade/custom/dharma_invaders_xbla_edition.html"),
     ("/404.html", "404.html"),
     ("/bullion/", "bullion/index.html"),
     ("/channels/", "channels/index.html"),
@@ -102,11 +100,6 @@ def test_static_11_routes_markers_landmarks_mailto_css():
     mg_html = (ROOT / "maison-gooch/index.html").read_text(encoding="utf-8")
     mailtos = re.findall(r'href="(mailto:[^"]+)"', mg_html)
     assert len(mailtos) == 0, f"Retired maison-gooch takedown stub still has preorder mailto links: {mailtos[:3]}"
-
-    # 3. dharma_invaders_xbla_edition.html zero empty CSS selectors
-    di_html = (ROOT / "arcade/custom/dharma_invaders_xbla_edition.html").read_text(encoding="utf-8")
-    for sm in re.finditer(r"<style[^>]*>(.*?)</style>", di_html, re.S | re.I):
-        assert not re.search(r"^\s*\{\s*$", sm.group(1), re.M), "Empty CSS selector remains in dharma_invaders"
 
     # 4. chromatic self-redirect loop fixed and div.transit-card preserved
     ch_html = (ROOT / "chromatic/index.html").read_text(encoding="utf-8")

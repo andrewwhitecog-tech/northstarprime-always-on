@@ -1,11 +1,12 @@
 """Regression & Playwright visual/a11y tests for RICH YN x I LOVE MOM x Crucifix physical editions:
 - 8 live signed-out verified Zazzle Vertical 5x7 folded cards on /rich-yn/ & /stickerforge/i-love-mom/
-- Official Printful Mockup Generator API pre-drop showcase (8x Gildan 18500 Hoodies + 2x 3x3 Holo 4-Packs)
-- Zero fake buy buttons on staged Printful drafts, lowercase UTMs, honest flat-print & AI-assisted disclosures, forced-colors safe.
+- Official Printful pre-drop showcase (8x Gildan 18500 Hoodies + 2x 3x3 Holo 4-Packs)
+- Zero fake buy buttons on staged Printful items, lowercase UTMs, honest flat-print & AI-assisted disclosures, zero internal jargon, forced-colors safe.
 """
 from __future__ import annotations
 
 import functools
+import html as html_mod
 import http.server
 import pathlib
 import re
@@ -111,6 +112,32 @@ def test_rich_yn_and_mom_gallery_physical_wiring_and_honesty():
     assert pf_mom
     assert "zazzle.com" not in pf_mom.group(0)
     assert "gumroad.com" not in pf_mom.group(0)
+
+
+def test_no_internal_tool_jargon_in_visible_or_alt_text():
+    """Fail if 'API', 'draft', 'catalog ID', or shop number appears in visible text or img alt text."""
+    forbidden = [
+        (r"\bapi\b", "API"),
+        (r"\bdrafts?\b", "draft"),
+        (r"catalog\s*id", "catalog ID"),
+        (r"18501821", "shop number 18501821"),
+    ]
+    for rel in ("rich-yn/index.html", "stickerforge/i-love-mom/index.html"):
+        raw = (ROOT / rel).read_text(encoding="utf-8")
+        # Strip <script> and <style> blocks, keep alt attributes + visible text
+        no_code = re.sub(r"<(script|style)\b[^>]*>[\s\S]*?</\1>", " ", raw, flags=re.I)
+        alts = re.findall(r'\balt\s*=\s*"([^"]*)"', no_code, flags=re.I)
+        visible = html_mod.unescape(re.sub(r"<[^>]+>", " ", no_code))
+        haystack = visible + "\n" + "\n".join(html_mod.unescape(a) for a in alts)
+        for pat, desc in forbidden:
+            m = re.search(pat, haystack, flags=re.I)
+            assert m is None, f"Forbidden internal text ({desc}) found in {rel}: {m.group(0)!r}"
+
+        # No 'Lettering:' inside hoodie pre-drop preview sections
+        sec_pat = r'<section[^>]*id="(?:rich-yn-ilm-printful-preview|ilm-printful-preview)"[\s\S]*?</section>'
+        sec_m = re.search(sec_pat, raw)
+        assert sec_m is not None
+        assert "lettering:" not in sec_m.group(0).lower(), f"'Lettering:' leaked into pre-drop preview in {rel}"
 
 
 def test_playwright_desktop_mobile_forced_colors_no_overflow_or_broken_imgs(static_url):

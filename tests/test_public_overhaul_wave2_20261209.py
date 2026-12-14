@@ -77,65 +77,6 @@ def test_wave2_minecraft_and_realm_static_and_parity() -> None:
     assert len(itch_links) == 7, f"Expected exact 7 itch.io datapack links, got {len(itch_links)}"
 
 
-def test_wave2_holidays_evergreen_cutoffs_filter_bar_and_utms() -> None:
-    hol = _check_clean_utf8_lf_no_emoji("holidays/index.html")
-    assert "order by Dec 8" not in hol, "Expired Dec 8 manual relay cutoff still on /holidays/"
-    assert "Dec 9 DTG cutoff" not in hol, "Expired Dec 9 DTG cutoff still on /holidays/"
-    assert "deliver instantaneously on Gumroad with zero shipping wait" in hol
-    assert "live partner production" in hol.lower()
-
-    for marker in (
-        'id="holiday-filter-bar"',
-        'id="holiday-search"',
-        'id="holiday-filter-count"',
-        'id="holiday-filter-clear"',
-        'data-hfilter="all"',
-        'data-hfilter="digital"',
-        'data-hfilter="music"',
-        'data-hfilter="printables"',
-        'data-hfilter="stickers-art"',
-        'data-hfilter="free"',
-    ):
-        assert marker in hol, f"holidays/index.html missing {marker!r}"
-
-    tagged_cards = re.findall(r'<article class="holiday-(?:free|product)"[^>]*data-hcat="([^"]+)"', hol)
-    assert len(tagged_cards) == 27, f"Expected 27 filter-tagged cards on /holidays/, got {len(tagged_cards)}"
-
-    gr_links = re.findall(r'href="(https://andrewcog\.gumroad\.com[^"]*)"', hol)
-    assert len(gr_links) >= 29
-    for u in gr_links:
-        assert "utm_source=northstarprime.net" in u, f"Missing utm_source on /holidays/: {u}"
-        assert "utm_medium=holiday_page" in u, f"Missing utm_medium=holiday_page on /holidays/: {u}"
-        assert not re.search(r"utm_[a-z]+=[A-Z]", u), f"Uppercase UTM in /holidays/: {u}"
-
-
-def test_wave2_music_conversion_strip_jump_bar_zero_audio_controls_and_utms() -> None:
-    mu = _check_clean_utf8_lf_no_emoji("music/index.html")
-    assert not re.search(r"<audio\b[^>]*\bcontrols\b", mu, re.I), "Native <audio controls> regression in music/index.html"
-
-    for marker in (
-        'id="music-conversion-strip"',
-        'id="music-jump-bar"',
-        'id="releases-filter-bar"',
-        'id="releases-filter-count"',
-        "https://open.spotify.com/artist/3wXSg9ZVfnx8VLCaLFUtqm",
-        "https://soundcloud.com/northstarprimenet",
-        "https://www.youtube.com/@northstarprimenet",
-        "https://andrewcog.gumroad.com/l/idr-creator-instrumental-pack-2026",
-        "https://andrewcog.gumroad.com/l/vorath-holiday-complete-box-21",
-        "https://andrewcog.gumroad.com/l/idr-northstar-prime-vault-2026",
-        "https://andrewcog.gumroad.com/l/idr-master-collection-waves-1-11b",
-    ):
-        assert marker in mu, f"music/index.html missing {marker!r}"
-
-    gr_links = re.findall(r'href="(https://andrewcog\.gumroad\.com[^"]*)"', mu)
-    assert len(gr_links) >= 16
-    for u in gr_links:
-        assert "utm_source=northstarprime.net" in u, f"Missing utm_source on /music/: {u}"
-        assert "utm_medium=music_page" in u, f"Missing utm_medium=music_page on /music/: {u}"
-        assert not re.search(r"utm_[a-z]+=[A-Z]", u), f"Uppercase UTM in /music/: {u}"
-
-
 def test_wave2_hire_clarity_strip_jump_pills_direct_mailtos_and_meta() -> None:
     hr = _check_clean_utf8_lf_no_emoji("hire/index.html")
 

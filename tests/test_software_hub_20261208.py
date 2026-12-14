@@ -194,12 +194,11 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
     cp = json.loads(parser.jsonld_blocks[0])
     il = json.loads(parser.jsonld_blocks[1])
     assert cp["@type"] == "CollectionPage" and cp["mainEntity"]["softwareVersion"] == "1.0.0"
-    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 12
+    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 9
     jsonld_prices = {e["item"]["url"]: float(e["item"]["offers"]["price"]) for e in il["itemListElement"]}
-    assert jsonld_prices["https://andrewcog.gumroad.com/l/tnpdlx"] == 19.0
-    assert jsonld_prices["https://andrewcog.gumroad.com/l/vorath-dast-360"] == 9.0
-    assert jsonld_prices["https://andrewcog.gumroad.com/l/xjprny"] == 24.0
-    assert "https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault" not in jsonld_prices  # hidden 2026-12-14
+    # The shop is closed (2026-12-14): nothing on /software/ is for sale, so no Gumroad offer may be listed.
+    assert not [u for u in jsonld_prices if "gumroad.com" in u], "Gumroad offer still listed in /software/ JSON-LD"
+    assert set(jsonld_prices.values()) == {0.0}, f"/software/ lists a priced offer: {jsonld_prices}"
     for free_url in (
         "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/apex-eclipse-v4.6.0",
         "https://andrewwhitecog-tech.itch.io/northstar-stack-guardian-public-26-3",
@@ -209,33 +208,13 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
     ):
         assert jsonld_prices[free_url] == 0.0, f"Expected $0 JSON-LD offer for {free_url}"
 
-    # 5. Paid pro cards: EXACT primary <a href> binding AND EXACT numeric parity between visible prices & JSON-LD!
-    paid_specs = [
-        ("signalgrade", "https://andrewcog.gumroad.com/l/tnpdlx", "https://andrewcog.gumroad.com/l/tnpdlx?src=software", [19.0], ("verified by northstar prime publishing", "windows tested")),
-        ("dast-360", "https://andrewcog.gumroad.com/l/vorath-dast-360", "https://andrewcog.gumroad.com/l/vorath-dast-360?src=software", [9.0], ("ai-assisted",)),
-        ("tax-studio-2027", "https://andrewcog.gumroad.com/l/xjprny", "https://andrewcog.gumroad.com/l/xjprny?src=software", [24.0], ("1040-es", "not tax, legal, or accounting advice")),
-    ]
-    for cid, ld_url, expected_href, expected_prices, req_phrases in paid_specs:
-        art = parser.articles.get(cid)
-        assert art is not None, f"Missing paid card article #{cid}"
-        primaries = [a for a in art["anchors"] if "primary" in a["classes"]]
-        assert len(primaries) == 1, f"Card #{cid} expected 1 primary anchor, found {len(primaries)}"
-        prim = primaries[0]
-        assert prim["has_href"] and prim["href"] == expected_href, (
-            f"Card #{cid} primary <a href> mismatch: got {prim['href']!r} (has_href={prim['has_href']}), expected {expected_href!r}"
-        )
-        ld_price = jsonld_prices[ld_url]
-        btn_prices = _dollar_values(prim["text"])
-        badge_prices = [v for b in art["badges"] for v in _dollar_values(b)]
-        assert btn_prices == expected_prices == [ld_price], (
-            f"Card #{cid} primary button price mismatch: button={btn_prices}, jsonld={[ld_price]}"
-        )
-        assert badge_prices == expected_prices == [ld_price], (
-            f"Card #{cid} badge price mismatch: badge={badge_prices}, jsonld={[ld_price]}"
-        )
-        vis_low = art["text"].lower()
-        for phrase in req_phrases:
-            assert phrase in vis_low, f"Card #{cid} missing required visible text: {phrase}"
+    # 5. Nothing is for sale on /software/: no Gumroad link, no paid tier, no price badge, no "Buy/Get ($n)" button.
+    assert "gumroad.com" not in lower, "Gumroad link on /software/"
+    for gone_id in ("signalgrade", "dast-360", "tax-studio-2027"):
+        assert gone_id not in parser.articles, f"Closed-shop card #{gone_id} is back"
+    assert 'data-tier="pro"' not in text and 'data-filter="pro"' not in text and 'data-section="pro"' not in text
+    for art in parser.articles.values():
+        assert not [a for a in art["anchors"] if "primary" in a["classes"] and _dollar_values(a["text"])], f"Priced button on card #{art['id']}"
 
     # Godot game packs are hidden (Andrew, 2026-12-14) until the games inside are fixed: no card, no link, no cover.
     assert "godot4-desktop-vault" not in parser.articles, "Hidden #godot4-desktop-vault card is back"
@@ -317,7 +296,8 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
 
     # 8. Footer legal line intact
     foot_low = " ".join(parser.footer_text).lower()
-    for term in ("mojang", "microsoft", "robtop", "halo studios", "not tax, legal, or financial advice"):
+    assert "robtop" not in foot_low, "RobTop line must stay off: nothing of theirs is on the page"
+    for term in ("mojang", "microsoft", "halo studios", "not tax, legal, or financial advice"):
         assert term in foot_low, f"Footer missing legal disclosure term: {term}"
 
 
@@ -329,17 +309,10 @@ def test_static_checker_rejects_broken_mutations() -> None:
     """Self-test proving the static CI checker catches Codex's exact 3 mutations + price/disclaimer tampering."""
     base = SOFTWARE_HTML.read_text(encoding="utf-8")
     mutations = [
-        ("price $19 -> $190 while JSON-LD stays 19.00", base.replace("$19", "$190")),
+        ("Gumroad buy button injected", base.replace("</body>", '<a class="button primary" href="https://andrewcog.gumroad.com/l/tnpdlx?src=software">Get it ($19)</a></body>')),
         (
             "removed [hidden] display:none !important CSS override",
             re.sub(r"\[hidden\][^{]*\{[^}]*\}", "", base, flags=re.S),
-        ),
-        (
-            "SignalGrade href renamed to data-href",
-            base.replace(
-                'href="https://andrewcog.gumroad.com/l/tnpdlx?src=software"',
-                'data-href="https://andrewcog.gumroad.com/l/tnpdlx?src=software"',
-            ),
         ),
         (
             "Mojang line removed from datapacks card",
@@ -419,11 +392,11 @@ def test_software_hub_render_filters_and_tap_targets() -> None:
                         assert not bad_local, f"Broken local responses at {vw}x{vh}: {bad_local}"
                         assert not metrics["broken"], f"Broken images at {vw}x{vh}: {metrics['broken']}"
                         assert metrics["sw"] <= metrics["iw"], f"Overflow at {vw}x{vh}: {metrics['sw']} > {metrics['iw']}"
-                        assert metrics["totalItems"] == 16
+                        assert metrics["totalItems"] == 13
                         assert not metrics["smallLinks"], f"Tap targets under 24px at {vw}x{vh}: {metrics['smallLinks']}"
                         assert all(1.65 <= r <= 1.90 for r in metrics["cardRatios"]), f"Bad card ratios at {vw}x{vh}: {metrics['cardRatios']}"
 
-                        for tier, expected in [("pro", 3), ("mods", 5), ("oss", 5), ("web", 3), ("all", 16)]:
+                        for tier, expected in [("mods", 5), ("oss", 5), ("web", 3), ("all", 13)]:
                             page.locator(f'button.filter-btn[data-filter="{tier}"]').click()
                             page.wait_for_timeout(100)
                             state = page.evaluate("""(activeTier) => {

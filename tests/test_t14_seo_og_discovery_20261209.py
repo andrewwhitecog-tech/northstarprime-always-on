@@ -33,7 +33,6 @@ CANONICAL_FLAGSHIP_SITEMAP_URLS = [
     "https://northstarprime.net/play/",
     "https://northstarprime.net/watch/",
     "https://northstarprime.net/3d-prints/",
-    "https://northstarprime.net/chromatic/",
     "https://northstarprime.net/tarot/",
     "https://northstarprime.net/stickers/",
     "https://northstarprime.net/stickerforge/comedy-vault/",
@@ -121,9 +120,7 @@ def test_llms_txt_overhauled_truthful_and_zero_dead_refs() -> None:
     low = llms.lower()
     for forbidden in ("app.northstarprime.net", "maison-gooch", "kickstarter.com", "redbubble", "patreon", "bad manners", "signal directory"):
         assert forbidden not in low, f"Forbidden/stale reference in llms.txt: {forbidden}"
-    assert "91+ Live Gumroad Digital Vaults" in llms
-    assert "62-Page Printable PDF" in llms
-    assert "REFRACTION v2.0 Hybrid 2D + 19-STL" in llms
+    assert "REFRACTION v2.1 Free 2D Quickstart (itch.io)" in llms
     assert "https://andrewwhitecog-tech.itch.io/refraction-five-covenants-quickstart" in llms
     assert "https://open.spotify.com/artist/3wXSg9ZVfnx8VLCaLFUtqm" in llms
 

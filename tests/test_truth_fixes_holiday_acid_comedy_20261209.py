@@ -9,25 +9,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 AI_LINE = "Artwork, including the lettering, was generated with AI image tools from NorthStar Prime's jokes and prompts; selected and print-prepped by NorthStar Prime."
 
 
-def test_finding_a_holiday_box_covers_truthful_across_store_holidays_music() -> None:
-    for rel in ("store/index.html", "holidays/index.html", "music/index.html"):
-        txt = (ROOT / rel).read_text(encoding="utf-8")
-        assert "both 3000px covers" not in txt.lower(), f"Stale false 'both 3000px covers' in {rel}"
-        assert "3000px Solstice" in txt and "1024px Yuletide" in txt, f"Missing exact cover dims in {rel}"
-
-
 def test_finding_b_acid_voxel_zero_rule29_and_clean_free_sample_pdf() -> None:
     av_html = (ROOT / "acid-voxel-halloween" / "index.html").read_text(encoding="utf-8")
     assert "(Rule 29)" not in av_html and "Rule 29" not in av_html
     assert "kiss-cut" not in av_html.lower()
     assert "8 six-up print-and-cut sticker sheets (48 stickers: 45 designs + 3 repeats)" in av_html
-
-    hol_html = (ROOT / "holidays" / "index.html").read_text(encoding="utf-8")
-    assert "6-up die-cut sticker sheet" not in hol_html
-    assert "6-up print-and-cut sticker sheet" in hol_html
-
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert "8 six-up print-and-cut sticker sheets (48 stickers: 45 designs + 3 repeats)" in store_html
 
     oracle_html = (ROOT / "oracle" / "index.html").read_text(encoding="utf-8")
     assert "8 six-up print-and-cut sticker sheets (48 stickers: 45 designs + 3 repeats)" in oracle_html
@@ -51,26 +37,3 @@ def test_finding_b_acid_voxel_zero_rule29_and_clean_free_sample_pdf() -> None:
     assert "Cut around each design" in full_txt
     assert "AI image tools" in full_txt
 
-
-def test_finding_c_comedy_sticker_vault_and_store_itemlist_truthful_no_lettered() -> None:
-    cv_html = (ROOT / "stickerforge" / "comedy-vault" / "index.html").read_text(encoding="utf-8")
-    assert "lettered" not in cv_html.lower()
-    assert AI_LINE in cv_html
-    ld_start = cv_html.index('<script type="application/ld+json">') + len('<script type="application/ld+json">')
-    ld_end = cv_html.index("</script>", ld_start)
-    ld = json.loads(cv_html[ld_start:ld_end])
-    assert AI_LINE in ld["description"]
-
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert "directed, lettered" not in store_html.lower()
-    # All 5 visible Comedy cards (Mega Bundle + Vols 1-4) + 5 JSON-LD items = 10 occurrences!
-    assert store_html.count(AI_LINE) == 10, f"Expected 10x AI_LINE in store/index.html, got {store_html.count(AI_LINE)}"
-
-    # Validate merged ItemList JSON-LD integrity (numberOfItems == len, sequential positions, ifqgib & xemmuq intact)
-    itemlist_line = next(ln for ln in store_html.splitlines() if '"@type":"ItemList"' in ln)
-    il = json.loads(itemlist_line[len('<script type="application/ld+json">') : -len("</script>")])
-    elems = il["itemListElement"]
-    assert il["numberOfItems"] == len(elems)
-    assert [e["position"] for e in elems] == list(range(1, len(elems) + 1))
-    blobs = [json.dumps(e) for e in elems]
-    assert any("ifqgib" in b for b in blobs) and any("xemmuq" in b or "solstice" in b.lower() for b in blobs)

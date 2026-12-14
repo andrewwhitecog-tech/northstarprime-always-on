@@ -30,13 +30,6 @@ LIVE_GUMROAD_VAULTS = [
         "routes": ["/3d-prints/", "/merch/", "/store/"],
     },
     {
-        "url": "https://andrewcog.gumroad.com/l/northstar-idg-5game-html5-webgl-arcade-pack",
-        "price_str": "$9",
-        "price_num": 9.0,
-        "cover": "/static/front/store/northstar-idg-5game-html5-arcade-cover.webp",
-        "routes": ["/games/", "/store/"],
-    },
-    {
         "url": "https://andrewcog.gumroad.com/l/anodized-empires-and-anomalies-collector-vault",
         "price_str": "$19",
         "price_num": 19.0,
@@ -45,6 +38,8 @@ LIVE_GUMROAD_VAULTS = [
     },
 ]
 
+# Off sale 2026-12-14 (Andrew: games are not on the paid list, A1 of the 2026-12-08 publishing policy). The $9 five-game
+# browser pack is in this list too; the five browser games themselves stay free to play.
 # Hidden 2026-12-14 (Andrew) until the games inside are fixed. They must NOT be offered on any page while hidden;
 # cover files stay in the repo so the packs can come back.
 HIDDEN_GUMROAD_PACKS = [
@@ -58,8 +53,20 @@ HIDDEN_GUMROAD_PACKS = [
         "slug": "northstar-godot4-9game-clean-vault",
         "cover": "/static/front/store/northstar-godot4-9game-clean-vault-cover.webp",
     },
+    {
+        "url": "https://andrewcog.gumroad.com/l/northstar-idg-5game-html5-webgl-arcade-pack",
+        "slug": "northstar-idg-5game-html5-webgl-arcade-pack",
+        "cover": "/static/front/store/northstar-idg-5game-html5-arcade-cover.webp",
+    },
 ]
-HIDDEN_PACK_ROUTES = ["games/index.html", "store/index.html", "software/index.html"]
+HIDDEN_PACK_ROUTES = ["games/index.html", "store/index.html", "software/index.html", "arcade/index.html", "links/index.html"]
+# Unreal Engine 5.8 "$9 Direct Edition" cards are off sale too: no cover, no suite anchor, no price wording.
+UE58_COVERS = [
+    "/games/assets/ue58_oilslick_sanctum_cover.webp",
+    "/games/assets/ue58_vorath_hearth_cover.webp",
+    "/games/assets/ue58_vorath_souls_cover.webp",
+    "/games/assets/ue58_loomwheel_hyperdrift_cover.webp",
+]
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -103,78 +110,35 @@ def _extract_itemlist_ldjson(doc_html: str) -> dict:
     raise AssertionError("No ItemList JSON-LD block found")
 
 
-def test_wave7_gumroad_vaults_covers_copy_and_jsonld():
-    for v in LIVE_GUMROAD_VAULTS:
-        cover = ROOT / v["cover"].lstrip("/")
-        assert cover.is_file(), f"Missing cover WebP: {cover}"
-        assert cover.read_bytes()[:4] == b"RIFF" and cover.read_bytes()[8:12] == b"WEBP"
-        assert 10_000 < cover.stat().st_size <= 350_000, f"Unexpected cover size: {cover}"
-        for r in v["routes"]:
-            rel = r.strip("/") + "/index.html"
-            raw = (ROOT / rel).read_text(encoding="utf-8")
-            assert not re.search(r"[\U00010000-\U0010ffff]", raw), f"Emoji in {rel}"
-            assert v["url"] in raw, f"{rel} missing {v['url']}"
-            assert v["price_str"] in raw, f"{rel} missing {v['price_str']}"
-
-    # Parody drop stale placeholder removed
-    pd = (ROOT / "parody-drop" / "index.html").read_text(encoding="utf-8")
-    assert "not yet on sale" not in pd.lower()
-    assert "after daily quota reset" not in pd.lower()
-
-    # Honest disclosures on 3D prints STL vault
-    p3d = (ROOT / "3d-prints" / "index.html").read_text(encoding="utf-8")
-    assert "not yet physically resin-test-printed" in p3d
-    assert "lost-wax metal casting" in p3d
-
-    # JSON-LD ItemList sync across routes
-    minimum_counts = {
-        "3d-prints/index.html": 17,
-        "chromatic/index.html": 19,
-        "merch/index.html": 57,
-        "store/index.html": 42,
-    }
-    for rel, minimum in minimum_counts.items():
-        raw = (ROOT / rel).read_text(encoding="utf-8")
-        ld = _extract_itemlist_ldjson(raw)
-        items = ld["itemListElement"]
-        assert ld["numberOfItems"] == len(items) >= minimum, rel
-        assert [el["position"] for el in items] == list(range(1, len(items) + 1))
-
-        urls = []
-        for entry in items:
-            product = entry.get("item", entry)
-            urls.append(product.get("offers", {}).get("url") or product.get("url"))
-        route = "/" + rel.removesuffix("index.html")
-        for vault in LIVE_GUMROAD_VAULTS:
-            if route in vault["routes"]:
-                assert urls.count(vault["url"]) == 1, f"{route}: {vault['url']}"
-
-
 def test_hidden_godot_packs_are_not_on_any_page():
     for rel in HIDDEN_PACK_ROUTES:
         raw = (ROOT / rel).read_text(encoding="utf-8")
         for pack in HIDDEN_GUMROAD_PACKS:
             assert pack["slug"] not in raw, f"{rel} still links hidden pack {pack['slug']}"
             assert pack["cover"] not in raw, f"{rel} still shows hidden pack cover {pack['cover']}"
-    # The $9 five-game browser pack stays on sale and must still be offered on /games/ and /store/.
-    five = "northstar-idg-5game-html5-webgl-arcade-pack"
-    for rel in ("games/index.html", "store/index.html"):
-        assert five in (ROOT / rel).read_text(encoding="utf-8"), f"{rel} lost the $9 five-game pack"
+    for rel in HIDDEN_PACK_ROUTES:
+        raw = (ROOT / rel).read_text(encoding="utf-8")
+        for cover in UE58_COVERS:
+            assert cover not in raw, f"{rel} still shows off-sale UE 5.8 cover {cover}"
+        for word in ("ue58-desktop-suite", "Direct Edition", "UE 5.8 Win64", "Own the Games Offline"):
+            assert word not in raw, f"{rel} still has off-sale wording {word!r}"
+    games = (ROOT / "games/index.html").read_text(encoding="utf-8")
+    for word in ("gumroad.com", "$9", "Buy "):
+        assert word not in games, f"/games/ must offer nothing for sale, found {word!r}"
+    # The shop is closed (2026-12-14): /store/ is one short page with no catalogue.
     store = (ROOT / "store/index.html").read_text(encoding="utf-8")
-    ld = _extract_itemlist_ldjson(store)
-    assert ld["numberOfItems"] == len(ld["itemListElement"]) == 102
+    assert "The shop is closed." in store
+    assert "ItemList" not in store
     soft = (ROOT / "software/index.html").read_text(encoding="utf-8")
     ld = _extract_itemlist_ldjson(soft)
-    assert ld["numberOfItems"] == len(ld["itemListElement"]) == 12
+    assert ld["numberOfItems"] == len(ld["itemListElement"]) == 9
 
 
 def test_wave7_all_7_routes_playwright_desktop_mobile_and_forced_colors(static_site_url):
     route_vaults = {
         "/parody-drop/": ["/parody-drop/assets/cover_vault_pack.webp"],
         "/3d-prints/": ["/static/front/store/northstar-12pack-watertight-stl-vault-cover.webp"],
-        "/games/": [
-            "/static/front/store/northstar-idg-5game-html5-arcade-cover.webp",
-        ],
+        "/games/": [],
         "/chromatic/": [],
         "/merch/": [
             "/parody-drop/assets/cover_vault_pack.webp",
@@ -184,16 +148,13 @@ def test_wave7_all_7_routes_playwright_desktop_mobile_and_forced_colors(static_s
         "/store/": [
             "/parody-drop/assets/cover_vault_pack.webp",
             "/static/front/store/northstar-12pack-watertight-stl-vault-cover.webp",
-            "/static/front/store/northstar-idg-5game-html5-arcade-cover.webp",
             "/static/front/store/anodized-empires-collector-vault-cover.webp",
         ],
     }
     route_links = {
         "/parody-drop/": ["https://andrewcog.gumroad.com/l/northstar-7icon-parody-vault"],
         "/3d-prints/": ["https://andrewcog.gumroad.com/l/northstar-12pack-watertight-stl-vault"],
-        "/games/": [
-            "https://andrewcog.gumroad.com/l/northstar-idg-5game-html5-webgl-arcade-pack",
-        ],
+        "/games/": [],
         "/chromatic/": ["https://andrewcog.gumroad.com/l/anodized-empires-and-anomalies-collector-vault"],
         "/merch/": [
             "https://andrewcog.gumroad.com/l/northstar-7icon-parody-vault",

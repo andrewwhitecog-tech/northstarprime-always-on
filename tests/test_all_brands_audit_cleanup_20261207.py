@@ -143,8 +143,6 @@ def test_3a_prism_pheasant_and_assay_lab_split():
     links = (ROOT / "links" / "index.html").read_text(encoding="utf-8")
     assert "golden pheasant" not in store.lower()
     assert "golden pheasant" not in links.lower()
-    assert "Prism Pheasant — DIY Sacred Geometry Mural Stencil &amp; Projector Kit" in store
-    assert "Prism Pheasant Sacred Geometry Mural Kit" in links
 
     bul = (ROOT / "bullion" / "index.html").read_text(encoding="utf-8")
     sl = (ROOT / "silver-lab" / "index.html").read_text(encoding="utf-8")

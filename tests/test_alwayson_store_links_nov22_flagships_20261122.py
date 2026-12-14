@@ -49,23 +49,6 @@ def static_base_url():
         srv.server_close()
 
 
-def test_store_and_links_surface_all_nov22_live_flagships():
-    for rel in ("store/index.html", "links/index.html"):
-        html = (ROOT / rel).read_text(encoding="utf-8")
-        for href in FLAGSHIP_HREFS:
-            assert f'href="{href}"' in html, f"{rel} missing flagship link {href}"
-            target_dir = ROOT / href.strip("/")
-            assert (target_dir / "index.html").is_file(), f"Target route missing on disk: {href}"
-        assert "app.northstarprime.net" not in html, f"{rel} must not contain legacy Render links"
-        assert not re.search(r"[\U00010000-\U0010ffff]", html), f"{rel} must contain 0 emojis"
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert 'id="nov22-live-flagships"' in store_html
-    assert "Brick Alchemy CAD Studio v2.2" in store_html
-    assert "RICH YN" in store_html
-    assert "Unc V (Uncle Vorath)" in store_html
-    assert "Custom Games &amp; 3D Showcase" in store_html
-
-
 def test_rule6_buy_path_and_contact_alias_truth():
     for rel in ("store/index.html", "links/index.html", "hire/index.html", "merch/index.html"):
         html = (ROOT / rel).read_text(encoding="utf-8")

@@ -91,10 +91,8 @@ def test_oracle_lenses_synthesis_and_storefront_conversion_funnel():
 
 
 def test_oracle_discoverability_in_store_links_and_sitemap():
-    store_html = (REPO_ROOT / "store" / "index.html").read_text(encoding="utf-8")
     links_html = (REPO_ROOT / "links" / "index.html").read_text(encoding="utf-8")
     sitemap_xml = (REPO_ROOT / "sitemap.xml").read_text(encoding="utf-8")
 
-    assert 'href="/oracle/"' in store_html
     assert 'href="/oracle/"' in links_html
     assert "<loc>https://northstarprime.net/oracle/</loc>" in sitemap_xml

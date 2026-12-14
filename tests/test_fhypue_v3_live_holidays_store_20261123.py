@@ -77,66 +77,6 @@ def _extract_itemlist_ldjson(doc_html: str) -> dict:
     raise AssertionError("No ItemList JSON-LD block found")
 
 
-def test_fhypue_v3_static_truth_jsonld_and_cover_asset():
-    cover = ROOT / COVER_PATH.lstrip("/")
-    assert cover.is_file(), f"Missing cover WebP: {cover}"
-    size = cover.stat().st_size
-    assert 10_000 < size <= 350_000, f"Unexpected cover WebP byte size: {size}"
-
-    checks = [
-        (
-            "holidays/index.html",
-            r'<article[^>]+id="vorath-santa-4k-wallpapers"[^>]*>.*?</article>',
-        ),
-        (
-            "store/index.html",
-            r'<a[^>]+id="card-vorath-santa-4k-wallpapers"[^>]*>.*?</a>',
-        ),
-    ]
-    for rel, card_re in checks:
-        raw = (ROOT / rel).read_text(encoding="utf-8")
-        assert not re.search(r"[\U00010000-\U0010ffff]", raw), f"Emoji found in {rel}"
-
-        m = re.search(card_re, raw, re.DOTALL)
-        assert m is not None, f"Missing Vorath x Santa card block in {rel}"
-        card_html = m.group(0)
-        card_text = html_lib.unescape(re.sub(r"<[^>]+>", " ", card_html))
-        card_lower = card_text.lower()
-
-        assert f'href="{CHECKOUT_URL}"' in card_html, f"{rel} card missing exact Gumroad checkout URL"
-        assert COVER_PATH in card_html, f"{rel} card missing cover WebP path"
-        assert "$7" in card_text, f"{rel} card missing $7 price"
-        assert "17.3 MB" in card_text, f"{rel} card missing 17.3 MB ZIP fact"
-        assert "4K 16:9" in card_text, f"{rel} card missing 4K 16:9 fact"
-        assert "3840" in card_text and "2160" in card_text, f"{rel} card missing 3840x2160 resolution"
-        assert "README" in card_text, f"{rel} card missing README disclosure"
-        assert "personal use only" in card_lower, f"{rel} card missing personal-use license fact"
-        assert "ai-made" in card_lower, f"{rel} card missing AI-made provenance fact"
-
-        for scene in EXACT_SCENES:
-            assert scene in card_text, f"{rel} card missing exact scene title: {scene}"
-        for bad in FORBIDDEN_CLAIMS:
-            assert bad not in card_lower, f"{rel} card contains forbidden claim '{bad}'"
-
-        ld = _extract_itemlist_ldjson(raw)
-        items = ld["itemListElement"]
-        assert ld["numberOfItems"] == len(items), f"{rel} ItemList numberOfItems mismatch"
-        matches = [
-            entry["item"]
-            for entry in items
-            if entry.get("item", {}).get("url") == CHECKOUT_URL
-        ]
-        assert len(matches) == 1, f"{rel} JSON-LD expected 1 entry for {CHECKOUT_URL}, got {len(matches)}"
-        prod = matches[0]
-        assert prod["sku"] == "vorath-santa-4k-wallpaper-suite"
-        assert prod["offers"]["price"] == 7.0
-        assert prod["offers"]["priceCurrency"] == "USD"
-        assert prod["offers"]["url"] == CHECKOUT_URL
-        desc_lower = prod["description"].lower()
-        for bad in FORBIDDEN_CLAIMS:
-            assert bad not in desc_lower, f"{rel} JSON-LD contains forbidden claim '{bad}'"
-
-
 def test_fhypue_v3_playwright_desktop_mobile_320_and_forced_colors(static_site_url):
     routes = (
         ("/holidays/", "#vorath-santa-4k-wallpapers"),

@@ -238,7 +238,8 @@ class CustomerStaticTests(unittest.TestCase):
         ):
             self.assertIn(cover, holidays_html)
 
-    def test_ue58_aaa_covers_and_flagship_storefront_wiring(self):
+    def test_ue58_off_sale_covers_stay_in_repo_but_not_on_pages(self):
+        # Off sale 2026-12-14 (Andrew): games are not on the paid list. Cover files stay so the editions can return.
         repo_root = Path(__file__).resolve().parents[1]
         ue58_covers = (
             "games/assets/ue58_oilslick_sanctum_cover.webp",
@@ -254,7 +255,8 @@ class CustomerStaticTests(unittest.TestCase):
             html = page_path.read_text(encoding="utf-8")
             home.check_local_links(repo_root, page_path, home.read_page(page_path))
             for rel in ue58_covers:
-                self.assertIn(f"/{rel}", html, f"{route} missing /{rel}")
+                self.assertNotIn(f"/{rel}", html, f"{route} still shows off-sale /{rel}")
+            self.assertNotIn("ue58-desktop-suite", html, f"{route} still has the UE 5.8 suite anchor")
 
         games_html = (repo_root / "games" / "index.html").read_text(encoding="utf-8")
         self.assertIn("/games/assets/thumb_quantum_pinball.webp", games_html)
@@ -266,7 +268,7 @@ class CustomerStaticTests(unittest.TestCase):
         links_path = repo_root / "links" / "index.html"
         links_html = links_path.read_text(encoding="utf-8")
         home.check_local_links(repo_root, links_path, home.read_page(links_path))
-        self.assertIn('href="/games/#ue58-desktop-suite"', links_html)
+        self.assertNotIn('ue58-desktop-suite', links_html)
         self.assertIn('href="/comics/superjew-league-of-chutzpah/"', links_html)
         self.assertIn("REFRACTION v2.0", links_html)
 

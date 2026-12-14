@@ -10,7 +10,8 @@ EP = "card-holiday-music-chill-funk-christmas-ep"
 TRIAL = "card-vorath-font-teaser-sampler"
 MASTER = "card-vorath-font-studio-master"
 BOOKS = {"/little-light-library/", "https://andrewcog.gumroad.com/l/ehzznt"}
-GAMES = "https://andrewcog.gumroad.com/l/northstar-godot4-6game-core-bundle"
+# Hidden 2026-12-14 until the games inside are fixed: must not be offered on /store/ at all.
+HIDDEN_GAMES = "https://andrewcog.gumroad.com/l/northstar-godot4-6game-core-bundle"
 
 
 def check(browser, width):
@@ -41,7 +42,8 @@ def check(browser, width):
     books = results("children’s books")
     assert set(books.values()) == BOOKS
     for word in ["kid", "kid's", "kids", "child", "children", "lullabies", "lullaby"]:
-        assert set(results(word).values()) == BOOKS | {GAMES}, word
+        assert set(results(word).values()) == BOOKS, word
+        assert HIDDEN_GAMES not in results(word).values(), word
     assert not results("kids tarot")
     assert set(results("kids books", price="free").values()) == {"/little-light-library/"}
     assert set(results("kids books", price="under15").values()) == BOOKS - {"/little-light-library/"}

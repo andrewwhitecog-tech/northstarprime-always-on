@@ -37,20 +37,6 @@ LIVE_GUMROAD_VAULTS = [
         "routes": ["/games/", "/store/"],
     },
     {
-        "url": "https://andrewcog.gumroad.com/l/northstar-godot4-6game-core-bundle",
-        "price_str": "$12",
-        "price_num": 12.0,
-        "cover": "/static/front/store/northstar-godot4-6game-core-bundle-cover.webp",
-        "routes": ["/games/", "/store/"],
-    },
-    {
-        "url": "https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault",
-        "price_str": "$15",
-        "price_num": 15.0,
-        "cover": "/static/front/store/northstar-godot4-9game-clean-vault-cover.webp",
-        "routes": ["/games/", "/store/"],
-    },
-    {
         "url": "https://andrewcog.gumroad.com/l/anodized-empires-and-anomalies-collector-vault",
         "price_str": "$19",
         "price_num": 19.0,
@@ -58,6 +44,22 @@ LIVE_GUMROAD_VAULTS = [
         "routes": ["/chromatic/", "/merch/", "/store/"],
     },
 ]
+
+# Hidden 2026-12-14 (Andrew) until the games inside are fixed. They must NOT be offered on any page while hidden;
+# cover files stay in the repo so the packs can come back.
+HIDDEN_GUMROAD_PACKS = [
+    {
+        "url": "https://andrewcog.gumroad.com/l/northstar-godot4-6game-core-bundle",
+        "slug": "northstar-godot4-6game-core-bundle",
+        "cover": "/static/front/store/northstar-godot4-6game-core-bundle-cover.webp",
+    },
+    {
+        "url": "https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault",
+        "slug": "northstar-godot4-9game-clean-vault",
+        "cover": "/static/front/store/northstar-godot4-9game-clean-vault-cover.webp",
+    },
+]
+HIDDEN_PACK_ROUTES = ["games/index.html", "store/index.html", "software/index.html"]
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -148,14 +150,30 @@ def test_wave7_gumroad_vaults_covers_copy_and_jsonld():
                 assert urls.count(vault["url"]) == 1, f"{route}: {vault['url']}"
 
 
+def test_hidden_godot_packs_are_not_on_any_page():
+    for rel in HIDDEN_PACK_ROUTES:
+        raw = (ROOT / rel).read_text(encoding="utf-8")
+        for pack in HIDDEN_GUMROAD_PACKS:
+            assert pack["slug"] not in raw, f"{rel} still links hidden pack {pack['slug']}"
+            assert pack["cover"] not in raw, f"{rel} still shows hidden pack cover {pack['cover']}"
+    # The $9 five-game browser pack stays on sale and must still be offered on /games/ and /store/.
+    five = "northstar-idg-5game-html5-webgl-arcade-pack"
+    for rel in ("games/index.html", "store/index.html"):
+        assert five in (ROOT / rel).read_text(encoding="utf-8"), f"{rel} lost the $9 five-game pack"
+    store = (ROOT / "store/index.html").read_text(encoding="utf-8")
+    ld = _extract_itemlist_ldjson(store)
+    assert ld["numberOfItems"] == len(ld["itemListElement"]) == 102
+    soft = (ROOT / "software/index.html").read_text(encoding="utf-8")
+    ld = _extract_itemlist_ldjson(soft)
+    assert ld["numberOfItems"] == len(ld["itemListElement"]) == 12
+
+
 def test_wave7_all_7_routes_playwright_desktop_mobile_and_forced_colors(static_site_url):
     route_vaults = {
         "/parody-drop/": ["/parody-drop/assets/cover_vault_pack.webp"],
         "/3d-prints/": ["/static/front/store/northstar-12pack-watertight-stl-vault-cover.webp"],
         "/games/": [
             "/static/front/store/northstar-idg-5game-html5-arcade-cover.webp",
-            "/static/front/store/northstar-godot4-6game-core-bundle-cover.webp",
-            "/static/front/store/northstar-godot4-9game-clean-vault-cover.webp",
         ],
         "/chromatic/": [],
         "/merch/": [
@@ -167,8 +185,6 @@ def test_wave7_all_7_routes_playwright_desktop_mobile_and_forced_colors(static_s
             "/parody-drop/assets/cover_vault_pack.webp",
             "/static/front/store/northstar-12pack-watertight-stl-vault-cover.webp",
             "/static/front/store/northstar-idg-5game-html5-arcade-cover.webp",
-            "/static/front/store/northstar-godot4-6game-core-bundle-cover.webp",
-            "/static/front/store/northstar-godot4-9game-clean-vault-cover.webp",
             "/static/front/store/anodized-empires-collector-vault-cover.webp",
         ],
     }
@@ -177,8 +193,6 @@ def test_wave7_all_7_routes_playwright_desktop_mobile_and_forced_colors(static_s
         "/3d-prints/": ["https://andrewcog.gumroad.com/l/northstar-12pack-watertight-stl-vault"],
         "/games/": [
             "https://andrewcog.gumroad.com/l/northstar-idg-5game-html5-webgl-arcade-pack",
-            "https://andrewcog.gumroad.com/l/northstar-godot4-6game-core-bundle",
-            "https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault",
         ],
         "/chromatic/": ["https://andrewcog.gumroad.com/l/anodized-empires-and-anomalies-collector-vault"],
         "/merch/": [

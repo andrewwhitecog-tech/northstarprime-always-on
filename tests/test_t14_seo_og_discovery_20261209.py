@@ -123,7 +123,7 @@ def test_llms_txt_overhauled_truthful_and_zero_dead_refs() -> None:
         assert forbidden not in low, f"Forbidden/stale reference in llms.txt: {forbidden}"
     assert "91+ Live Gumroad Digital Vaults" in llms
     assert "62-Page Printable PDF" in llms
-    assert "REFRACTION v2.1 Hybrid 2D + 19-STL" in llms
+    assert "REFRACTION v2.0 Hybrid 2D + 19-STL" in llms
     assert "https://andrewwhitecog-tech.itch.io/refraction-five-covenants-quickstart" in llms
     assert "https://open.spotify.com/artist/3wXSg9ZVfnx8VLCaLFUtqm" in llms
 

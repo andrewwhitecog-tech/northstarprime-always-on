@@ -27,21 +27,16 @@ STILL_TO_CLEAN: set[str] = {
     "coloring-studio/index.html",
     "comics/index.html",
     "community/index.html",
-    "cs/index.html",
     "education/index.html",
-    "es/index.html",
     "idc-programming/index.html",
     "idr/index.html",
     "index.html",
-    "ja/index.html",
-    "ko/index.html",
     "literature/index.html",
     "little-light-library/index.html",
     "merch/index.html",
     "oracle/index.html",
     "play/index.html",
     "rich-yn/index.html",
-    "ru/index.html",
     "sacred-worlds/index.html",
     "stickerforge/comedy-vault/index.html",
     "stickerforge/crucifix/biker-regal-v02/index.html",
@@ -62,7 +57,6 @@ STILL_TO_CLEAN: set[str] = {
     "unc-v/index.html",
     "vorath2028/index.html",
     "watch/index.html",
-    "zh/index.html",
 }
 
 
@@ -84,6 +78,15 @@ def test_no_page_offers_a_gumroad_purchase_except_the_free_health_printable():
                 continue
             offenders.setdefault(rel, set()).add(product)
     assert not offenders, "Gumroad purchase links still on the site: " + json.dumps({k: sorted(v) for k, v in offenders.items()}, indent=1)
+
+
+def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists():
+    links = (ROOT / "links/index.html").read_text(encoding="utf-8")
+    first = links.split('id="start-here-heading"', 1)[1]
+    hrefs = re.findall(r'<a class="link [^>]*href="([^"]+)"', first)
+    assert hrefs[0].startswith("https://www.kickstarter.com/projects/vorathicprocession/refraction-")
+    # The frozen home page still links to /store/#store-gift-shelf, so the closed page has to keep that anchor.
+    assert 'id="store-gift-shelf"' in (ROOT / "store/index.html").read_text(encoding="utf-8")
 
 
 def test_store_is_one_short_closed_page():

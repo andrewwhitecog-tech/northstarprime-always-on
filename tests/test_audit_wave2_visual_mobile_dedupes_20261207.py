@@ -7,18 +7,6 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def test_store_dedupes_and_distinct_comedy_cover_and_78_plus():
-    st = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert re.search(r"\b(?:7[89]|8\d|9\d)\+\s+NorthStar Prime\b", st), "Expected >=78+ NorthStar Prime catalog count"
-    assert "65+ NorthStar Prime" not in st
-    assert "all4_volumes_gallery_cover.webp" in st
-    assert (ROOT / "stickerforge" / "comedy-vault" / "assets" / "all4_volumes_gallery_cover.webp").is_file()
-    assert "store-cta-grid" in st
-    # Deduplicated acid-voxel-halloween-45-pack: exactly 1 card anchor (plus JSON-LD)
-    card_hits = re.findall(r'<a class="card"[^>]+acid-voxel-halloween-45-pack', st)
-    assert len(card_hits) == 1, f"Expected 1 card for acid-voxel-halloween-45-pack, got {len(card_hits)}"
-
-
 def test_homepage_lazy_loading_and_merch_link_and_favicon_optimized():
     hm = (ROOT / "index.html").read_text(encoding="utf-8")
     assert 'href="/merch/"' in hm

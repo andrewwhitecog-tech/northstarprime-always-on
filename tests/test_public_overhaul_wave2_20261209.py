@@ -125,23 +125,20 @@ def test_wave2_education_jump_pills_and_study_kit_funnel() -> None:
         "50 Free Books",
         "Interactive Labs",
         "Preprints &amp; Guides",
-        "Paid Study Kits &amp; Planners",
+        "Free Tools &amp; Books",
         'id="free-tools"',
         'href="/money-atlas/"',
         'href="/little-light-library/"',
-        'href="/store/?utm_source=northstarprime.net&amp;utm_medium=education_page"',
         '<script src="/static/front/nsp-src-attribution.js" defer></script>',
     ):
         assert marker in edu, f"education/index.html missing {marker!r}"
 
     edu_cards = re.findall(r'<a\s+class="edu-card(?:\s|")', edu)
-    assert len(edu_cards) == 23, f"Expected exact 23 .edu-card items preserved, got {len(edu_cards)}"
+    assert len(edu_cards) == 25, f"Expected exact 25 .edu-card items preserved, got {len(edu_cards)}"
 
     gr_links = re.findall(r'href="(https://andrewcog\.gumroad\.com[^"]*)"', edu)
-    assert len(gr_links) == 4
-    for u in gr_links:
-        assert "utm_source=northstarprime.net" in u and "utm_medium=education_page" in u
-        assert not re.search(r"utm_[a-z]+=[A-Z]", u)
+    assert gr_links == [], "The shop is closed: no Gumroad links on /education/"
+    assert "/store/?" not in edu, "No store links on /education/"
 
 
 def test_wave2_playwright_interactive_responsive_and_forced_colors(static_url: str) -> None:

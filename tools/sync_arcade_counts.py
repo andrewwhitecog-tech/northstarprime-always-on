@@ -16,7 +16,7 @@ SKIP_DIRS = {"output", ".git", "node_modules", "tests", "tools", "archive"}
 WRONG = ("59", "60", "61", "62")
 WORDS = r"(?:original |free |browser |arcade |playable |guest )*(?:cabinets?|games?)\b"
 RULES = [
-    (re.compile(r"(Arcade \()(\d+)(\))"), None),
+    (re.compile(r"(Arcade(?: Pavilion)? \()(\d+)(\))"), None),
     (re.compile(r"(data-filter=\"all\">All \()(\d+)(\))"), None),
     (re.compile(r"(id=\"visible-count\"[^>]*>)(\d+)(</span> of )(\d+)( cabinets)"), "visible"),
     (re.compile(r"(?<![\w.#/$:-])(%s)(\+?)(?=[- ]%s)" % ("|".join(WRONG), WORDS), re.I), "plain"),
@@ -54,6 +54,10 @@ def fix(text: str, n: int) -> str:
     text = RULES[1][0].sub(lambda m: m.group(1) + s + m.group(3), text)
     text = RULES[2][0].sub(lambda m: m.group(1) + s + m.group(3) + s + m.group(5), text)
     text = RULES[3][0].sub(lambda m: s, text)
+    # "(60 Instant-Play Cabinets)", "Arcade (60", "60 instant HTML5 ...", "60+ instant browser games"
+    text = re.sub(r"(Arcade(?: Pavilion)? \()(\d+)(?=[ )])", lambda m: m.group(1) + s, text)
+    text = re.sub(r"(\()(\d+)(?= Instant-Play)", lambda m: m.group(1) + s, text)
+    text = re.sub(r"(?<![\w.#/$:-])(?:%s)\+?(?= instant\b)" % "|".join(WRONG), s, text, flags=re.I)
     text = re.sub(r"(placeholder=\"Search )(\d+)( games)", lambda m: m.group(1) + s + m.group(3), text)
     return text
 

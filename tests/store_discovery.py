@@ -50,7 +50,7 @@ def check(browser, width):
     for word in ["X-Mas", "X‑mas", "xmas"]:
         assert results(word) == winter, word
     for category in ["music", "holidays"]:
-        assert EP in results("chrome chimes", category, "under15")
+        assert EP in results("celesta", category, "under15")
         assert EP not in results("christmas", category, "free")
     for category in ["tools", "art-books"]:
         free = results("font", category, "free")

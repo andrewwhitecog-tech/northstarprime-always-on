@@ -47,6 +47,8 @@ def test_warband_hybrid_assets_and_copy_truthfulness():
     assert "`" not in html.split("<script>")[0], "No raw markdown backticks in visible HTML"
     # 2026-12-14: the C04 sample is unlinked (Hunyuan3D-2.1 licence gap); the file stays in the repo.
     assert "REFRACTION_FREE_BETA_PRINTER_SAMPLE_STL_20261209.zip" not in html
+    assert "REFRACTION_FREE_SAMPLE_P03_CLOCKWORK_PORTAL_ALTAR_20261214.zip" in html
+    assert (WARBAND / "REFRACTION_FREE_SAMPLE_P03_CLOCKWORK_PORTAL_ALTAR_20261214.zip").is_file()
     assert "Correction, December 14." in html
     assert "10 Commercial-Clean" not in html
     assert "ks_hybrid_5champions_stl.webp" in html

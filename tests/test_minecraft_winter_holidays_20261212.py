@@ -135,3 +135,12 @@ def test_minecraft_winter_holidays_playwright_responsive_and_forced_colors(stati
             fc_ctx.close()
         finally:
             browser.close()
+
+
+def test_yule_coaster_comes_first_with_its_command_and_picture() -> None:
+    html = (ROOT / "realm" / "index.html").read_text(encoding="utf-8")
+    ride = html[html.index('id="yule-coaster"'):html.index('id="winter-holidays-2026"')]
+    assert 'data-copy-literal="/trigger nsp_coaster"' in ride
+    assert "/trigger nsp_coaster set 2" in ride
+    assert (ROOT / "static/front/realm/yule-coaster-night.webp").stat().st_size < 200_000
+    assert html.index('href="#yule-coaster"') < html.index('href="#winter-holidays-2026"')

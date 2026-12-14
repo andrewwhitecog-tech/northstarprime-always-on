@@ -194,12 +194,12 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
     cp = json.loads(parser.jsonld_blocks[0])
     il = json.loads(parser.jsonld_blocks[1])
     assert cp["@type"] == "CollectionPage" and cp["mainEntity"]["softwareVersion"] == "1.0.0"
-    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 13
+    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 12
     jsonld_prices = {e["item"]["url"]: float(e["item"]["offers"]["price"]) for e in il["itemListElement"]}
     assert jsonld_prices["https://andrewcog.gumroad.com/l/tnpdlx"] == 19.0
     assert jsonld_prices["https://andrewcog.gumroad.com/l/vorath-dast-360"] == 9.0
     assert jsonld_prices["https://andrewcog.gumroad.com/l/xjprny"] == 24.0
-    assert jsonld_prices["https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault"] == 15.0
+    assert "https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault" not in jsonld_prices  # hidden 2026-12-14
     for free_url in (
         "https://github.com/andrewwhitecog-tech/northstarprime-always-on/releases/tag/apex-eclipse-v4.6.0",
         "https://andrewwhitecog-tech.itch.io/northstar-stack-guardian-public-26-3",
@@ -237,16 +237,10 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
         for phrase in req_phrases:
             assert phrase in vis_low, f"Card #{cid} missing required visible text: {phrase}"
 
-    # Godot bundle card: primary anchor = $15 matching JSON-LD 15.00; badge = [$9, $15]; body mentions $15, $12, $9 only
-    godot = parser.articles.get("godot4-desktop-vault")
-    assert godot is not None, "Missing #godot4-desktop-vault"
-    g_primaries = [a for a in godot["anchors"] if "primary" in a["classes"]]
-    assert len(g_primaries) == 1
-    assert g_primaries[0]["has_href"] and g_primaries[0]["href"] == "https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault?src=software"
-    assert _dollar_values(g_primaries[0]["text"]) == [jsonld_prices["https://andrewcog.gumroad.com/l/northstar-godot4-9game-clean-vault"]] == [15.0]
-    g_badge_prices = [v for b in godot["badges"] for v in _dollar_values(b)]
-    assert g_badge_prices == [9.0, 15.0], f"Godot badge prices mismatch: {g_badge_prices}"
-    assert set(_dollar_values(godot["text"])) == {9.0, 12.0, 15.0}, f"Unexpected Godot card prices: {_dollar_values(godot['text'])}"
+    # Godot game packs are hidden (Andrew, 2026-12-14) until the games inside are fixed: no card, no link, no cover.
+    assert "godot4-desktop-vault" not in parser.articles, "Hidden #godot4-desktop-vault card is back"
+    for hidden in ("northstar-godot4-6game-core-bundle", "northstar-godot4-9game-clean-vault", "northstar-godot4-9game-clean-vault-cover.webp", "northstar-godot4-6game-core-bundle-cover.webp"):
+        assert hidden not in lower, f"Hidden Godot pack still referenced on /software/: {hidden}"
 
     # 6. Non-paid cards: real <a href> attributes + required visible disclosures
     free_specs = {
@@ -425,11 +419,11 @@ def test_software_hub_render_filters_and_tap_targets() -> None:
                         assert not bad_local, f"Broken local responses at {vw}x{vh}: {bad_local}"
                         assert not metrics["broken"], f"Broken images at {vw}x{vh}: {metrics['broken']}"
                         assert metrics["sw"] <= metrics["iw"], f"Overflow at {vw}x{vh}: {metrics['sw']} > {metrics['iw']}"
-                        assert metrics["totalItems"] == 17
+                        assert metrics["totalItems"] == 16
                         assert not metrics["smallLinks"], f"Tap targets under 24px at {vw}x{vh}: {metrics['smallLinks']}"
                         assert all(1.65 <= r <= 1.90 for r in metrics["cardRatios"]), f"Bad card ratios at {vw}x{vh}: {metrics['cardRatios']}"
 
-                        for tier, expected in [("pro", 4), ("mods", 5), ("oss", 5), ("web", 3), ("all", 17)]:
+                        for tier, expected in [("pro", 3), ("mods", 5), ("oss", 5), ("web", 3), ("all", 16)]:
                             page.locator(f'button.filter-btn[data-filter="{tier}"]').click()
                             page.wait_for_timeout(100)
                             state = page.evaluate("""(activeTier) => {

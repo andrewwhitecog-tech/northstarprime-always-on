@@ -1,4 +1,4 @@
-"""The /store/ gift shelf: six emailed gifts whose price and checkout match the product's own card."""
+"""The /store/ gift shelf: two print-tonight cards for Mom and six emailed gifts whose price and checkout match the product's own card."""
 import re
 from pathlib import Path
 
@@ -8,14 +8,14 @@ REST = STORE.replace(SHELF, "")
 ROWS = re.findall(r'<a class="gift-row" href="https://andrewcog\.gumroad\.com/l/([\w-]+)\?([^"]+)"(.*?)</a>', SHELF, re.S)
 
 
-def test_six_gifts_with_their_own_campaign():
-    assert len(ROWS) == 6 and len({r[0] for r in ROWS}) == 6
+def test_eight_gifts_with_their_own_campaign():
+    assert len(ROWS) == 8 and len({r[0] for r in ROWS}) == 8
     assert all("utm_campaign=store_gift_shelf_2026" in r[1] for r in ROWS)
 
 
 def test_each_price_matches_the_catalog_card():
     for slug, _, body in ROWS:
-        price = re.search(r"Gift it · \$([\d.]+)<", body)[1]
+        price = re.search(r"(?:Gift|Print) it · \$([\d.]+)<", body)[1]
         cards = [c for c in re.findall(r'<a class="card".*?</a>', REST, re.S) if f"gumroad.com/l/{slug}?" in c]
         assert cards, slug
         assert re.search(rf"USD \${re.escape(price)}(?![\d.]*\d)", cards[0]), (slug, price)
@@ -33,3 +33,9 @@ def test_home_and_holidays_lead_to_the_shelf():
     for page in ("index.html", "holidays/index.html"):
         html = (root / page).read_text(encoding="utf-8")
         assert html.count('id="gift-shelf-link" href="/store/#store-gift-shelf"') == 1, page
+
+
+def test_short_address_leads_to_the_shelf():
+    html = (Path(__file__).resolve().parents[1] / "gifts" / "index.html").read_text(encoding="utf-8")
+    assert "0;url=/store/#store-gift-shelf" in html and 'href="/store/#store-gift-shelf"' in html
+    assert '<link rel="canonical" href="https://northstarprime.net/store/">' in html

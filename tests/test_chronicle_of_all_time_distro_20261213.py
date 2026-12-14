@@ -34,23 +34,3 @@ def test_chronicle_of_all_time_route_and_zero_leading_asset_paths() -> None:
     vcss = (atlas_dir / "assets" / "vorath_painted_cockpit.css").read_text(encoding="utf-8")
     assert "url('/assets/" not in vcss and 'url("/assets/' not in vcss
 
-
-def test_chronicle_of_all_time_store_card_and_jsonld() -> None:
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert 'id="chronicle-of-all-time-shelf"' in store_html
-    assert 'id="card-chronicle-of-all-time-live-atlas"' in store_html
-    assert 'id="card-chronicle-of-all-time-print-vault"' in store_html
-    assert f'href="{GUMROAD_URL}?utm_source=northstarprime.net&amp;utm_medium=store_page&amp;utm_campaign=storefront_2026"' in store_html
-    assert (ROOT / "static" / "front" / "store" / "chronicle-of-all-time-cover.webp").is_file()
-
-    blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
-    item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) >= 98
-    assert [e["position"] for e in entries] == list(range(1, len(entries) + 1))
-    by_url = {e["item"]["url"]: e["item"] for e in entries}
-    assert GUMROAD_URL in by_url
-    assert by_url[GUMROAD_URL]["offers"]["price"] == 19.0
-
-    sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
-    assert "https://northstarprime.net/chronicle-of-all-time/" in sm

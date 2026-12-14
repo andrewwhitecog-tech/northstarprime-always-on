@@ -53,18 +53,12 @@ def test_warband_pledge_calculator_exact_campaign_table_and_pages_og():
     assert "nsp-src-attribution.js" in wb
 
 
-def test_music_truthful_wav_copy_and_lowercase_utms_and_mobile_clamp():
+def test_music_page_streams_only_and_keeps_release_filter_and_mobile_clamp():
     mu = (ROOT / "music" / "index.html").read_text(encoding="utf-8")
-    assert "MP3/WAV" in mu
-    holiday_match = re.search(r'<div class="releases-grid" id="holiday-albums-grid">.*?</div>\s*</section>', mu, re.S)
-    assert holiday_match is not None
-    assert "FLAC" not in holiday_match.group(0)
-    gumroad_links = re.findall(r'href="(https://andrewcog\.gumroad\.com[^"]*)"', mu)
-    assert len(gumroad_links) >= 8
-    for u in gumroad_links:
-        assert "utm_source=northstarprime.net" in u, f"Missing UTM on {u}"
-        assert "utm_medium=music_page" in u
-        assert not re.search(r"utm_[a-z]+=[A-Z]", u), f"Uppercase UTM in {u}"
+    assert "gumroad.com/l/" not in mu  # the shop is closed (2026-12-14)
+    for host in ("open.spotify.com", "soundcloud.com", "youtube.com"):
+        assert host in mu, f"/music/ lost its {host} links"
+    assert "rel-filter-btn" in mu and "rel-filter-bar" in mu
     assert "@media (max-width: 480px)" in mu
 
 
@@ -97,7 +91,6 @@ def test_llms_txt_flagship_coverage_and_zero_retired_links():
     llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
     assert "redbubble" not in llms.lower()
     assert "patreon" not in llms.lower()
-    assert "91+ Live Gumroad Digital Vaults" in llms
     required_routes = [
         "https://northstarprime.net/merch/",
         "https://northstarprime.net/music/",

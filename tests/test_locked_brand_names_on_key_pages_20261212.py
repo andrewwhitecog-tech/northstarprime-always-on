@@ -23,7 +23,7 @@ EXPECTED = {
     "literature": "<title>Interdimensional Library — Novels, Comics &amp; Rare Folios</title>",
     "merch": "<h2>Astrolabe Hoodie</h2>",
     "rich-yn": "<h3>RICH YN Vault Coupe Ceramic Ornament</h3>",
-    "store": "House of RICH YN &middot; $64 Hoodie",
+    "store": "The shop is closed.",
     "unc-v": "original comedy collections",
 }
 

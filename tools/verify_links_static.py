@@ -27,7 +27,6 @@ EXPECTED = (
 )
 LOCAL_ROUTES = (
     "/",
-    "/store/",
     "/hire/",
     "/hire/local-business-website/",
     "/hire/website-repair/",
@@ -42,10 +41,7 @@ LOCAL_ROUTES = (
     "/contact/",
     "/software/",
 )
-STOREFRONT_LINKS = (
-    "/chromatic/",
-    "https://andrewcog.gumroad.com/",
-)
+STOREFRONT_LINKS = ()
 RETIRED_LINKS = (
     "https://www.redbubble.com/people/UncleVorath420/shop",
     "https://www.patreon.com/cw/northstarprimenet",
@@ -85,24 +81,24 @@ def main() -> None:
 
     html = PAGE.read_text(encoding="utf-8")
     home = HOME.read_text(encoding="utf-8")
-    if "<title>NorthStar Prime — Digital Downloads, Music, Games and Merch</title>" not in html:
+    if "<title>NorthStar Prime — Music, Games, Minecraft and Services</title>" not in html:
         raise SystemExit("Links page title is missing or changed")
     expected_desc = (
-        "Free 7-PDF sampler, holiday printables and music, fonts, game packs "
-        "and ceramic ornaments — every NorthStar Prime link in one place."
+        "Music, free browser games, Minecraft and fixed-scope services "
+        "— every NorthStar Prime link in one place."
     )
     for required_meta in (
         f'name="description" content="{expected_desc}"',
-        'property="og:title" content="NorthStar Prime — Digital Downloads, Music, Games and Merch"',
+        'property="og:title" content="NorthStar Prime — Music, Games, Minecraft and Services"',
         f'property="og:description" content="{expected_desc}"',
-        'property="og:image" content="https://northstarprime.net/static/og/store-1376x720.jpg"',
-        'property="og:image:width" content="1376"',
-        'property="og:image:height" content="720"',
+        'property="og:image" content="https://northstarprime.net/static/og/arcade-1200x630.jpg"',
+        'property="og:image:width" content="1200"',
+        'property="og:image:height" content="630"',
         'property="og:image:alt"',
         'name="twitter:card" content="summary_large_image"',
-        'name="twitter:title" content="NorthStar Prime — Digital Downloads, Music, Games and Merch"',
+        'name="twitter:title" content="NorthStar Prime — Music, Games, Minecraft and Services"',
         f'name="twitter:description" content="{expected_desc}"',
-        'name="twitter:image" content="https://northstarprime.net/static/og/store-1376x720.jpg"',
+        'name="twitter:image" content="https://northstarprime.net/static/og/arcade-1200x630.jpg"',
         'name="twitter:image:alt"',
     ):
         if required_meta not in html:

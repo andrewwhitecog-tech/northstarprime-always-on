@@ -38,28 +38,6 @@ def static_url():
             httpd.shutdown()
 
 
-def test_p4_dast360_store_card_and_jsonld():
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    url = "https://andrewcog.gumroad.com/l/vorath-dast-360"
-    cover_rel = "static/front/store/vorath-dast-360-cover.webp"
-
-    assert 'id="card-vorath-dast-360"' in store_html
-    assert url in store_html
-    assert (ROOT / cover_rel).is_file()
-    assert f"/{cover_rel}" in store_html
-    assert "no OCR in browser" in store_html
-
-    blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
-    item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) >= 79
-    by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-    assert url in by_url
-    entry = by_url[url]
-    assert entry["sku"] == "twxyndx"
-    assert float(entry["offers"]["price"]) == 9.0
-    assert entry["image"] == f"https://northstarprime.net/{cover_rel}"
-
-
 def test_p4_dast360_store_zero_overflow(static_url):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(

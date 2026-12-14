@@ -73,68 +73,6 @@ def static_url():
             httpd.shutdown()
 
 
-def test_music_vaults_wired_on_music_store_and_jsonld():
-    music_html = (ROOT / "music" / "index.html").read_text(encoding="utf-8")
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-
-    blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
-    item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 104
-    assert [e["position"] for e in item_list["itemListElement"]] == list(range(1, 105))
-    by_url = {e["item"]["url"]: e["item"] for e in item_list["itemListElement"]}
-
-    for url, sku, price, cover_rel, store_cid, music_cid in VAULTS:
-        assert f'id="{music_cid}"' in music_html
-        assert f'id="{store_cid}"' in store_html
-        assert url in music_html
-        assert url in store_html
-        assert (ROOT / cover_rel).is_file()
-        assert f"/{cover_rel}" in store_html
-        assert url in by_url
-        entry = by_url[url]
-        assert entry["sku"] == sku
-        assert float(entry["offers"]["price"]) == price
-        assert entry["image"] == f"https://northstarprime.net/{cover_rel}"
-        assert "generated with ai music tools" in entry["description"].lower()
-
-    # PR #597 post-merge truth & P07 AI-disclosure conditions
-    for page_name, html in (("music", music_html), ("store", store_html)):
-        low = html.lower()
-        assert "generated with ai music tools" in low, f"{page_name} missing AI disclosure"
-        assert "yuletide remixes and alternate holiday takes are sold separately" in low, f"{page_name} missing Yuletide Remixes disclaimer"
-        assert "solstice in the censer deeps ep and three singles" in low, f"{page_name} missing exact Solstice phrasing"
-        assert "mostly instrumental, with a few vocal cuts" in low, f"{page_name} missing Vorath vocal-cuts note"
-        assert "no explicit-flagged tracks" in low, f"{page_name} missing exact explicit-flag phrasing"
-        assert "clean catalog" not in low, f"{page_name} still carries unverified 'Clean Catalog'"
-        assert "solstice singles" not in low, f"{page_name} still carries imprecise 'solstice singles'"
-        assert "every 2026 uncle vorath release" not in low, f"{page_name} still carries Vorath oversell"
-        assert "every public northstar prime" not in low, f"{page_name} still carries Master oversell"
-
-    # Store meta / OG / JSON-LD count updated past stale 78+
-    assert "78+ NorthStar Prime" not in store_html
-    assert "85+ NorthStar Prime" in store_html
-
-    # VAULT-03 Creator Instrumental Pack honest license, choir texture & Content ID disclosures
-    for page_name, html in (("music", music_html), ("store", store_html)):
-        low = html.lower()
-        assert "seven include wordless choir or voice textures" in low, f"{page_name} missing VAULT-03 choir disclosure"
-        assert "not registered with youtube content id" in low, f"{page_name} missing VAULT-03 Content ID note"
-        assert "perpetual creator background-music license" in low, f"{page_name} missing VAULT-03 license summary"
-        assert "creator_license.txt" in low, f"{page_name} missing CREATOR_LICENSE.txt reference"
-
-    # Retired stream-safe slug & held VAULT-04 stay excluded
-    for held in (
-        "stream-safe",
-        "vocal-sessions",
-        "idr-stream-safe-instrumental-vault",
-        "idr-stream-safe-instrumental-vault-2026",
-        "idr-vocal-sessions-box-2026",
-        "idr-clean-vocal-sessions-2026",
-    ):
-        assert held not in music_html.lower(), f"held vault token {held} leaked into music/index.html"
-        assert held not in store_html.lower(), f"held vault token {held} leaked into store/index.html"
-
-
 def test_music_and_store_zero_overflow_all_viewports(static_url):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(

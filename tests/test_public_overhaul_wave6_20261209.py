@@ -136,30 +136,11 @@ def test_crucifix_11_pages_utms_og_images_and_attribution():
             assert url == url.lower() or urlsplit(url).query == urlsplit(url).query.lower()
 
 
-def test_localized_6_homes_utms_and_attribution():
-    expected_slugs = {"cbffq", "doonjn", "northstar-calendar-2027", "vdquzp"}
-    for rel in LOCALIZED_HOMES:
-        html = (ROOT / rel).read_text(encoding="utf-8")
-        assert html.count(ATTR_TAG) == 1, f"Expected exactly 1 attribution script tag in {rel}"
-        links = _gumroad_l_hrefs(html)
-        assert len(links) == 4, f"Expected 4 Gumroad /l/ links in {rel}, got {len(links)}"
-        seen = set()
-        for url in links:
-            sp = urlsplit(url)
-            seen.add(sp.path.rstrip("/").split("/")[-1])
-            qs = parse_qs(sp.query)
-            assert qs.get("utm_source") == ["northstarprime.net"], f"Bad utm_source in {rel}: {url}"
-            assert qs.get("utm_medium") == ["localized_home"], f"Bad utm_medium in {rel}: {url}"
-            assert qs.get("utm_campaign") == ["i18n_home_2026"], f"Bad utm_campaign in {rel}: {url}"
-        assert seen == expected_slugs, f"Slug mismatch in {rel}: {seen}"
-
-
 def test_english_6_hubs_utms_attribution_and_acid_voxel_parity():
     for rel, expected_medium in ENGLISH_HUBS.items():
         html = (ROOT / rel).read_text(encoding="utf-8")
         assert html.count(ATTR_TAG) == 1, f"Expected exactly 1 attribution script tag in {rel}"
         links = _gumroad_l_hrefs(html)
-        assert len(links) >= 1, f"Expected >=1 Gumroad /l/ link in {rel}"
         for url in links:
             qs = parse_qs(urlsplit(url).query)
             assert qs.get("utm_source") == ["northstarprime.net"], f"Bad utm_source in {rel}: {url}"

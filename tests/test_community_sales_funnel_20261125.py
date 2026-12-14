@@ -44,7 +44,7 @@ def static_site_url():
 
 
 def test_community_funnel_markup_and_links():
-    for rel in ("index.html", "community/index.html", "play/index.html", "store/index.html", "links/index.html"):
+    for rel in ("index.html", "community/index.html", "play/index.html"):
         raw = (ROOT / rel).read_text(encoding="utf-8")
         assert not re.search(r"[\U00010000-\U0010ffff]", raw), f"Emoji found in {rel}"
         assert "patreon.com" not in raw.lower(), f"Retired Patreon link in {rel}"
@@ -54,10 +54,8 @@ def test_community_funnel_markup_and_links():
     home = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "One app." not in home
     assert "Welcome to NorthStar" in home
-    assert FREE_SAMPLER_URL in home
 
     comm = (ROOT / "community" / "index.html").read_text(encoding="utf-8")
-    assert FREE_SAMPLER_URL in comm
     assert "play.northstarprime.net" in comm
     assert "mc.northstarprime.net" in comm
     assert "/trigger feast_hall" in comm
@@ -77,8 +75,6 @@ def test_community_funnel_markup_and_links():
     ):
         assert social in comm, f"Missing active social link {social} on /community/"
 
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert FREE_SAMPLER_URL in store_html
 
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     assert "https://northstarprime.net/community/" in sitemap

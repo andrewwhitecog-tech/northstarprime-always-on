@@ -10,7 +10,6 @@ GIF_1X1 = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAE
 
 def test_wave5_empty_modal_and_reader_imgs_fixed():
     targets = [
-        ("geometry-dash/index.html", f'<img id="lbImg" src="{GIF_1X1}" alt="">', '<img id="lbImg" src=""'),
         ("merch/wave2-drop/index.html", f'<img id="lbImg" src="{GIF_1X1}" alt="">', '<img id="lbImg" alt="">'),
         ("literature/the-obituary-engine/index.html", f'<img src="{GIF_1X1}" alt="Enlarged concept artwork">', '<img alt="Enlarged concept artwork">'),
         ("comics/reader/index.html", f'<img id="mainPageImg" class="comic-page-img" src="{GIF_1X1}"', '<img id="mainPageImg" class="comic-page-img" alt='),
@@ -23,15 +22,10 @@ def test_wave5_empty_modal_and_reader_imgs_fixed():
         assert must_not not in txt, f"Found unfixed empty img in {rel}"
 
 
-def test_wave5_overflow_fixes_and_geometry_dash_home_link():
+def test_wave5_overflow_fixes():
     cl = (ROOT / "cinema-lab" / "index.html").read_text(encoding="utf-8")
     assert '<main id="main">' in cl and "</main>" in cl
     assert "overflow-wrap: anywhere" in cl
-
-    gd = (ROOT / "geometry-dash" / "index.html").read_text(encoding="utf-8")
-    assert "minmax(min(320px, 100%), 1fr)" in gd
-    assert "minmax(min(280px, 100%), 1fr)" in gd
-    assert 'href="../404.html"' not in gd
 
     rs = (ROOT / "radio-sky" / "index.html").read_text(encoding="utf-8")
     assert "minmax(min(300px, 100%), 1fr)" in rs

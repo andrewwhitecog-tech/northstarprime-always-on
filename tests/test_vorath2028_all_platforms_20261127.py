@@ -39,12 +39,9 @@ def static_base_url():
 
 
 def test_vorath2028_media_zine_and_patreon_fix():
-    gum_url = "https://andrewcog.gumroad.com/l/uncle-vorath-2028-campaign-kit"
     v_html = (ROOT / "vorath2028" / "index.html").read_text(encoding="utf-8")
     assert "uv2028_campaign_spot_web_16x9.mp4" in v_html
     assert "Uncle_Vorath_2028_Campaign_Manifesto_Zine_20261121.pdf" in v_html
-    assert 'href="/store/"' in v_html
-    assert gum_url in v_html
     assert "Patreon (/merch/" not in v_html
     assert "patreon.com" not in v_html
     assert (ROOT / "vorath2028" / "assets" / "uv2028_campaign_spot_web_16x9.mp4").is_file()
@@ -54,13 +51,6 @@ def test_vorath2028_media_zine_and_patreon_fix():
     w_html = (ROOT / "watch" / "index.html").read_text(encoding="utf-8")
     assert "uv2028_campaign_spot_web_16x9.mp4" in w_html
     assert "/vorath2028/" in w_html
-
-    s_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert gum_url in s_html
-    assert "uncle-vorath-2028-campaign-kit-cover.webp" in s_html
-
-    l_html = (ROOT / "links" / "index.html").read_text(encoding="utf-8")
-    assert gum_url in l_html
 
     for rel in ["vorath2028/index.html", "watch/index.html", "store/index.html", "links/index.html"]:
         raw = (ROOT / rel).read_text(encoding="utf-8")

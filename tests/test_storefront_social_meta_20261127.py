@@ -27,31 +27,6 @@ def _extract_page_ldjson(doc: str, page_type: str) -> dict:
     raise AssertionError(f"Missing JSON-LD @type={page_type}")
 
 
-def test_holidays_meta_reflects_physical_zazzle_and_winter_kits():
-    doc = _read("holidays/index.html")
-    for val in (
-        _extract_meta(doc, "name", "description"),
-        _extract_meta(doc, "property", "og:description"),
-        _extract_meta(doc, "name", "twitter:description"),
-        _extract_page_ldjson(doc, "WebPage")["description"],
-    ):
-        assert "no physical items" not in val.lower()
-        assert "Zazzle" in val
-        assert "Mega Sampler" in val
-
-
-def test_store_meta_leads_with_winter_and_vaults_not_halloween():
-    doc = _read("store/index.html")
-    meta_desc = _extract_meta(doc, "name", "description")
-    og_desc = _extract_meta(doc, "property", "og:description")
-    tw_desc = _extract_meta(doc, "name", "twitter:description")
-    ld_desc = _extract_page_ldjson(doc, "WebPage")["description"]
-    for val in (meta_desc, og_desc, tw_desc, ld_desc):
-        assert not val.startswith("Explore original NorthStar Prime Halloween")
-        assert "Winter 2026" in val
-        assert "Gumroad" in val
-
-
 def test_tarot_and_sovereign_merch_meta_surface_direct_buy_paths():
     tarot_doc = _read("tarot/index.html")
     for val in (

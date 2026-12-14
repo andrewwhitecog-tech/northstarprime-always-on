@@ -78,13 +78,10 @@ def test_tai_chi_waits_for_its_recording():
     assert body.index("await Promise.race([loadTierTrack(tierKey)") < body.index("S.running = true")
 
 
-def test_games_page_offers_the_offline_packs_on_its_first_screen():
+def test_games_page_sells_no_offline_packs():
     text = (ROOT / "games" / "index.html").read_text(encoding="utf-8")
-    hero = text[text.index('aria-labelledby="games-heading"'):text.index('class="hero-preview-frame"')]
-    assert 'href="#gumroad-offline-vaults">Own the Games Offline, from $9' in hero
-    vaults = text[text.index('id="gumroad-offline-vaults"'):]
-    prices = [int(p) for p in re.findall(r">Buy [^<(]*\(\$(\d+)\)", vaults)]
-    assert min(prices) == 9
+    assert "gumroad-offline-vaults" not in text
+    assert "gumroad.com/l/" not in text
 
 
 def test_archive_sparks_never_draw_with_a_negative_radius():

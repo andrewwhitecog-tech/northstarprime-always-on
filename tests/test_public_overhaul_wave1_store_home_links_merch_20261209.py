@@ -66,66 +66,6 @@ def test_wave1_home_static_conversion_and_no_cancelling_ks():
         assert not re.search(r"utm_(?:source|medium|campaign|content)=[^&\"']*[A-Z]", u), u
 
 
-def test_wave1_store_static_start_here_filter_utms_and_jsonld():
-    html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert "\r" not in html
-    assert 'id="store-start-here"' in html
-    assert 'id="store-catalog-filter"' in html
-    assert 'id="store-search-input"' in html
-    assert 'id="store-filter-count"' in html
-    assert 'id="store-filter-clear"' in html
-    assert REASSURANCE_TEXT in html
-    for fid in (
-        "featured-free-mega-sampler",
-        "featured-holiday-complete-box",
-        "featured-signalgrade-toolkit",
-        "featured-freelancer-tax-studio",
-        "featured-creator-starter-bundle",
-        "featured-all-access-creator-vault",
-    ):
-        assert f'id="{fid}"' in html
-
-    # 100% of Gumroad anchors on /store/ carry lowercase store_page UTMs
-    gumroad_hrefs = re.findall(r'href="(https://andrewcog\.gumroad\.com[^"]*)"', html)
-    assert len(gumroad_hrefs) >= 95
-    for u in gumroad_hrefs:
-        assert "utm_source=northstarprime.net" in u and "utm_medium=store_page" in u, u
-        assert not re.search(r"utm_(?:source|medium|campaign|content)=[^&\"']*[A-Z]", u), u
-
-    # JSON-LD ItemList preserved untouched (98 items, sequential positions)
-    blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S)
-    item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    assert item_list["numberOfItems"] == len(item_list["itemListElement"]) == 104
-    assert [e["position"] for e in item_list["itemListElement"]] == list(range(1, 105))
-
-
-def test_wave1_links_static_human_h1_jump_pills_and_no_cancelling_ks():
-    html = (ROOT / "links" / "index.html").read_text(encoding="utf-8")
-    assert "\r" not in html
-    assert CANCELLING_KS not in html
-    assert "Signal Directory" not in html
-    assert "Signal <span>Directory</span>" not in html
-    assert "Thanksgiving" not in html
-    assert "analytics" not in html.lower()
-    assert "googletagmanager" not in html.lower()
-    assert "Watch, Play &amp; Shop Official Releases" in html
-    assert 'class="jump-pills"' in html
-    for target in (
-        "#start-here-heading",
-        "#free-kits-heading",
-        "#journeys-heading",
-        "#flagships-heading",
-        "#storefronts-heading",
-        "#services-heading",
-    ):
-        assert f'href="{target}"' in html
-        assert f'id="{target[1:]}"' in html
-    assert 'href="/warband/"' in html
-    assert "andrewwhitecog-tech.itch.io/refraction-five-covenants-quickstart" in html
-    assert "https://andrewcog.gumroad.com/l/ifqgib?utm_source=northstarprime.net&amp;utm_medium=links_page" in html
-    assert "Digital downloads deliver instantly from Gumroad or itch.io" in html
-
-
 def test_wave1_merch_static_decoupled_brand_evergreen_shipping_and_meta():
     html = (ROOT / "merch" / "index.html").read_text(encoding="utf-8")
     assert "\r" not in html

@@ -65,50 +65,6 @@ def static_url():
             httpd.shutdown()
 
 
-def test_solstice_vault_wired_on_store_and_jsonld():
-    store_html = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
-    assert 'id="card-vorath-celestial-astrolabe-solstice-vault"' in store_html
-    assert (
-        f'href="{GUMROAD_URL}?utm_source=northstarprime.net&amp;utm_medium=store_page&amp;utm_campaign=solstice_2026"'
-        in store_html
-    )
-    assert f"/{GUMROAD_COVER_REL}" in store_html
-
-    cover_path = ROOT / GUMROAD_COVER_REL
-    assert cover_path.is_file()
-    with Image.open(cover_path) as im:
-        assert im.size == (1280, 720)
-
-    blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', store_html, re.S)
-    item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
-    entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 104
-    assert [e["position"] for e in entries] == list(range(1, 105))
-    by_url = {e["item"]["url"]: e["item"] for e in entries}
-    # Preserve recently merged #606 (tnpdlx) & #609 (ifqgib) alongside #608 (xemmuq)
-    assert "https://andrewcog.gumroad.com/l/tnpdlx" in by_url
-    assert "https://andrewcog.gumroad.com/l/ifqgib" in by_url
-    assert GUMROAD_URL in by_url
-    entry = by_url[GUMROAD_URL]
-    assert entry["sku"] == "xemmuq"
-    assert float(entry["offers"]["price"]) == 19.0
-    assert entry["offers"]["availability"] == "https://schema.org/InStock"
-    assert entry["image"] == f"https://northstarprime.net/{GUMROAD_COVER_REL}"
-    desc_low = entry["description"].lower()
-    assert "15 files total" in desc_low
-    assert "ai-generated" in desc_low
-    assert "personal use only" in desc_low
-    for not_in_zip in ("ornament masters", "proof sheets", "sha-256", "museum-grade"):
-        assert not_in_zip not in desc_low, f"Unincluded claim '{not_in_zip}' in Solstice JSON-LD"
-
-    card_m = re.search(r'<a class="card" id="card-vorath-celestial-astrolabe-solstice-vault".*?</a>', store_html, re.S)
-    assert card_m
-    card_low = card_m.group(0).lower()
-    assert "15 files total" in card_low
-    for not_in_zip in ("ornament masters", "proof sheets", "sha-256", "museum-grade"):
-        assert not_in_zip not in card_low, f"Unincluded claim '{not_in_zip}' in Solstice store card"
-
-
 def test_four_solstice_zazzle_ornaments_wired_with_square_renders():
     merch_html = (ROOT / "merch" / "index.html").read_text(encoding="utf-8")
     for card_id, zazzle_url, img_rel in ZAZZLE_ORNAMENTS:

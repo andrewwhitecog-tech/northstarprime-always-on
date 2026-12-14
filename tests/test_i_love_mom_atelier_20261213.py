@@ -82,6 +82,22 @@ class ILoveMomStorefrontTests(unittest.TestCase):
         sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
         self.assertIn("https://northstarprime.net/stickerforge/i-love-mom/", sm)
 
+    def test_art_comes_first_and_every_design_can_be_bought(self) -> None:
+        text = (ROOT / "stickerforge" / "i-love-mom" / "index.html").read_text(encoding="utf-8")
+        self.assertLess(text.index('class="hero-art"'), text.index('class="vault-bar"'))
+        for src in re.findall(r'src="(assets/top_[^"]+)"', text):
+            self.assertTrue((ROOT / "stickerforge" / "i-love-mom" / src).is_file(), src)
+        store = (ROOT / "store" / "index.html").read_text(encoding="utf-8")
+        cards = re.findall(r'<article class="mom-card" data-vol="(vol\d\d)".*?</article>', text, re.S)
+        self.assertEqual(len(cards), 32)
+        links = re.findall(
+            r'class="card-buy" href="https://andrewcog\.gumroad\.com/l/([\w-]+)\?[^"]+"[^>]*>Get it in Vol\. (\d) &middot; \$(\d+)</a>', text
+        )
+        self.assertEqual([f"vol0{v}" for _, v, _ in links], cards)
+        for slug, _, price in set(links):
+            card = next(c for c in re.findall(r'<a class="card".*?</a>', store, re.S) if f"/l/{slug}?" in c)
+            self.assertRegex(card, rf"USD \${price}(?!\d)")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

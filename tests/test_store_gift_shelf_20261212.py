@@ -28,9 +28,9 @@ def test_pictures_exist_and_shelf_retires_after_the_holidays():
     assert "new Date(2026,11,27)" in SHELF and ".hidden=true" in SHELF
 
 
-def test_home_and_holidays_lead_to_the_shelf():
+def test_home_holidays_and_links_lead_to_the_shelf():
     root = Path(__file__).resolve().parents[1]
-    for page in ("index.html", "holidays/index.html"):
+    for page in ("index.html", "holidays/index.html", "links/index.html"):
         html = (root / page).read_text(encoding="utf-8")
         assert html.count('id="gift-shelf-link" href="/store/#store-gift-shelf"') == 1, page
 
@@ -39,3 +39,10 @@ def test_short_address_leads_to_the_shelf():
     html = (Path(__file__).resolve().parents[1] / "gifts" / "index.html").read_text(encoding="utf-8")
     assert "0;url=/store/#store-gift-shelf" in html and 'href="/store/#store-gift-shelf"' in html
     assert '<link rel="canonical" href="https://northstarprime.net/store/">' in html
+
+
+def test_links_page_opens_with_mom_and_gifts():
+    html = (Path(__file__).resolve().parents[1] / "links" / "index.html").read_text(encoding="utf-8")
+    first = html.split('id="start-here-heading"', 1)[1]
+    hrefs = re.findall(r'<a class="link [^>]*href="([^"]+)"', first)[:2]
+    assert hrefs == ["/stickerforge/i-love-mom/", "/store/#store-gift-shelf"]

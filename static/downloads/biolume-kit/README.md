@@ -31,11 +31,11 @@ Think alien-artifact jewelry energy on a board you can flash tonight.
 | [firmware/circuitpython/code.py](firmware/circuitpython/code.py) | **Primary** — CircuitPython 7-mode firmware |
 | [firmware/circuitpython/DEPENDENCIES.md](firmware/circuitpython/DEPENDENCIES.md) | Library notes |
 | [firmware/arduino/helmet_light.ino](firmware/arduino/helmet_light.ino) | **Alt** — Classic Arduino path |
-| [BOM.md](BOM.md) | Parts + approx prices; DIY kit vs assembled SKU |
+| [BOM.md](BOM.md) | Parts list with approximate prices for a DIY build |
 | [BUILD.md](BUILD.md) | Flash + wire + assemble steps |
 | [MODE_GUIDE.md](MODE_GUIDE.md) | All 7 modes + controls |
 | [SAFETY.md](SAFETY.md) | LiPo care + photosensitivity + **no medical claims** |
-| [FREEMIUM.md](FREEMIUM.md) | Free taste → tip / paid upgrade path |
+| [FREEMIUM.md](FREEMIUM.md) | Free to use; nothing here is for sale |
 | [MANIFEST.json](MANIFEST.json) | File inventory + version date |
 | [reference/](reference/) | Lineage notes only (no medical HTML in public pack) |
 | [qc/](qc/) | Creative QA stamp |
@@ -48,11 +48,7 @@ Think alien-artifact jewelry energy on a board you can flash tonight.
 - Flash / wire / wear instructions
 - BOM with Adafruit part numbers and approx USD prices
 
-**Paid / tip upgrades (when assets exist):**
-
-- Printable enclosure STL (dodecahedron / medallion pendant shell)
-- Assembled / limited numbered units
-- Optional DIY kit SKU (board + printed shell + resin notes)
+**Not included yet:** a printable enclosure (no CAD file exists yet).
 
 ### GAP — enclosure STL
 
@@ -63,18 +59,9 @@ Think alien-artifact jewelry energy on a board you can flash tonight.
 1. Flat **medallion / disc** (or rough dodecahedron shell) sized to seat a Circuit Playground (~50–55 mm board diameter, leave USB / battery access).
 2. Materials: black PLA or TPU body; optional clear / iridescent resin pour over the LED face as a diffuser.
 3. Lanyard / clip holes; protected LiPo pocket with puncture barrier (no bare cell against skin).
-4. Do **not** invent or ship fake CAD — treat enclosure as a tip-gated or paid deliverable once modeled and print-validated.
+4. Do **not** invent or ship fake CAD — treat the enclosure as not yet available until it is modeled and print-validated.
 
-## Product SKUs (from commercial checklist)
-
-| SKU | Approx materials | Suggested list | Notes |
-|---|---|---|---|
-| Free firmware + guide | $0 | Free / tip jar | This pack |
-| DIY kit (board + shell + resin + instructions) | ~$70 | $70–90 | Lower labor; ships flatter |
-| Assembled pendant / wearable | ~$70 | $120–180 | Artisan; numbered/limited framing |
-| Helmet-light loaded board + strip kit | board + strip | Festival accessory kit | Working code today |
-
-Mesh swarm / BLE phone-app / Spore Gate installation ideas exist in the source report as **architecture only** — do not advertise them until firmware ships. This freemium kit sells the **standalone 7-mode light** that already runs.
+Mesh swarm / BLE phone-app / Spore Gate installation ideas exist in the source report as **architecture only** — do not advertise them until firmware ships. This kit covers the **standalone 7-mode light** that already runs.
 
 ## Source lineage (read-only)
 
@@ -86,11 +73,11 @@ Mesh swarm / BLE phone-app / Spore Gate installation ideas exist in the source r
 
 ## Creative QA gate
 
-Do **not** publish listings, emails, or store pages until Creative QA reviews this pack. Rewrite any leftover medical / dialysis / BP language if found in future source merges — stripped from this pack.
+Do **not** publish this pack elsewhere until Creative QA reviews it. Rewrite any leftover medical / dialysis / BP language if found in future source merges — stripped from this pack.
 
 ## Quick start
 
 1. Read [SAFETY.md](SAFETY.md).
 2. Follow [BUILD.md](BUILD.md) CircuitPython path.
 3. Play modes with [MODE_GUIDE.md](MODE_GUIDE.md).
-4. Tip / upgrade options: [FREEMIUM.md](FREEMIUM.md).
+4. Licence and notes: [FREEMIUM.md](FREEMIUM.md).

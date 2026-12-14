@@ -38,22 +38,13 @@ Report variant totals (architecture / future; not required for freemium kit):
 
 ---
 
-## DIY kit vs assembled SKU notes
+## Notes
 
-From `vorath-biolume-pendant.md` (commercial framing, art-only):
-
-| SKU | Suggested sell | Margin logic |
-|---|---|---|
-| **DIY kit** (board + printed shell + resin + instructions) | **$70–90** | Lower labor; ships flatter; scalable path |
-| **Assembled** pendant / wearable | **$120–180** | Art-wearable pricing on ~$70 materials; hand-assembly = labor income; numbered/limited helps price |
-| Free firmware pack | Free + tip | This directory |
-
-**Do not advertise BLE mesh / phone-app features** until that firmware exists. Sell the standalone 7-mode light.
+**Do not advertise BLE mesh / phone-app features** until that firmware exists. This kit covers the standalone 7-mode light.
 
 ---
 
 ## Optional / not in freemium free tier
 
-- Enclosure STL (GAP — not yet modeled; tip/paid when available)
+- Enclosure STL (GAP — not yet modeled)
 - Resin diffuser materials (user-sourced for DIY)
-- Assembled / burnished limited units

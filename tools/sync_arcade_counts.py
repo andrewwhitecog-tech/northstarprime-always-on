@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {"output", ".git", "node_modules", "tests", "tools", "archive"}
-WRONG = ("59", "60", "61", "62")
+WRONG = tuple(str(n) for n in range(40, 100) if n != 58)
 WORDS = r"(?:original |free |browser |arcade |playable |guest |verified |offline[- ]ready |instant[- ]play |instant |html5 |pavilion )*(?:cabinets?|games?)\b"
 RULES = [
     (re.compile(r"(Arcade(?: Pavilion)? \()(\d+)(\))"), None),

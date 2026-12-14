@@ -65,8 +65,8 @@ def test_ancient_arts_v5_jsonld_itemlist_position_99() -> None:
     blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S)
     item_list = [json.loads(b) for b in blocks if '"ItemList"' in b][0]
     entries = item_list["itemListElement"]
-    assert item_list["numberOfItems"] == len(entries) == 103
-    assert [e["position"] for e in entries] == list(range(1, 104))
+    assert item_list["numberOfItems"] == len(entries) == 104
+    assert [e["position"] for e in entries] == list(range(1, 105))
     urls = [e["item"]["url"] for e in entries]
     assert len(urls) == len(set(urls)), "Duplicate product URLs in JSON-LD ItemList"
 

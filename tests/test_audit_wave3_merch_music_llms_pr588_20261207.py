@@ -46,7 +46,7 @@ def test_warband_pledge_calculator_exact_campaign_table_and_pages_og():
     assert "the Hybrid 2D + 19-STL Kickstarter tiers" in wb
     assert "live Kickstarter campaign table" not in wb
     assert "(Digital Credit)" not in wb
-    assert "Signal Witness + Free Beta Sample STL" in wb
+    assert "$1 — Signal Witness" in wb
     addons = re.findall(r'class="ks-addon" value="(\d+)"', wb)
     assert addons == ["19", "20", "19", "12", "45"], f"Expected all 5 PR #620 add-ons, got {addons}"
     assert "minmax(min(260px,100%),1fr)" in wb

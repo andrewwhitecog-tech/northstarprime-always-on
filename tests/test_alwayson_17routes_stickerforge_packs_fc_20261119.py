@@ -17,8 +17,6 @@ ROUTES = [
     "/stickerforge/packs/amethyst-carnival-glass/",
     "/stickerforge/packs/amethyst-glass-figurines/",
     "/stickerforge/packs/aurora-reliquary/",
-    "/stickerforge/packs/botanical-satire/",
-    "/stickerforge/packs/cascadia-sovereign/",
     "/stickerforge/packs/dumb-tattoos/",
     "/stickerforge/packs/halloween-cats/",
     "/stickerforge/packs/halloween-insects-reptiles/",
@@ -28,7 +26,6 @@ ROUTES = [
     "/stickerforge/packs/opal-observatory/",
     "/stickerforge/packs/realistic-gothic-cats/",
     "/stickerforge/packs/sacred-geometry-crystals/",
-    "/stickerforge/packs/springfield-satire/",
     "/stickerforge/packs/thanksgiving-originals/",
     "/stickerforge/packs/toxic-october/",
 ]
@@ -86,6 +83,46 @@ def test_zero_horizontal_overflow_mobile_and_desktop(static_base_url):
                     )
                     assert sw <= width, f"{route} overflow at {width}x{height}: scrollWidth={sw}"
                 ctx.close()
+        finally:
+            browser.close()
+
+
+def test_forced_colors_active_resets_plaque_and_badge_art(static_base_url):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
+        try:
+            ctx = browser.new_context(viewport={"width": 1280, "height": 800}, forced_colors="active")
+            page = ctx.new_page()
+            for route in ROUTES:
+                resp = page.goto(f"{static_base_url}{route}", wait_until="load", timeout=15000)
+                assert resp is not None and resp.status == 200
+                page.wait_for_timeout(60)
+                leaks = page.evaluate(
+                    """() => {
+                        const els = Array.from(document.querySelectorAll(
+                            'a, button, summary, [role="button"], input, select, textarea, label.choice, .access, .notice, .collection-tag, .vorath-plaque, .vorath-btn, .clip-btn, .card-btn, .chamber-pill, .brand-badge, .notes-badge, .card-badge, .lyric-badge'
+                        ));
+                        const bad = [];
+                        for (const el of els) {
+                            const cs = getComputedStyle(el);
+                            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                            const r = el.getBoundingClientRect();
+                            if (r.width <= 2 || r.height <= 2) continue;
+                            if (cs.borderImageSource !== 'none' || cs.backgroundImage !== 'none') {
+                                bad.push({
+                                    tag: el.tagName,
+                                    cls: String(el.className),
+                                    bi: cs.borderImageSource,
+                                    bg: cs.backgroundImage,
+                                });
+                            }
+                        }
+                        return bad;
+                    }"""
+                )
+                assert not leaks, f"forced-colors art leaks on {route}: {leaks[:5]}"
+
+            ctx.close()
         finally:
             browser.close()
 

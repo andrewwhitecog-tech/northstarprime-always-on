@@ -126,7 +126,7 @@ def test_wave2_education_jump_pills_and_study_kit_funnel() -> None:
         "Interactive Labs",
         "Preprints &amp; Guides",
         "Paid Study Kits &amp; Planners",
-        'id="paid-study-kits"',
+        'id="free-tools"',
         'href="/money-atlas/"',
         'href="/little-light-library/"',
         'href="/store/?utm_source=northstarprime.net&amp;utm_medium=education_page"',
@@ -186,7 +186,7 @@ def test_wave2_playwright_interactive_responsive_and_forced_colors(static_url: s
                     if fc == "active":
                         leaks = page.evaluate(
                             """() => {
-                                const sels = '#quick-connect-bar, #mc-featured-strip, #holiday-filter-bar, #holiday-search, .hfilter-pill, #music-conversion-strip .music-conv-panel, #music-jump-bar, #releases-filter-bar, #how-it-works-strip, #direct-inquiry-options, #tier-jump-nav, #edu-quick-jumps, #paid-study-kits .edu-tool-door, #paid-study-kits .edu-kit-card';
+                                const sels = '#quick-connect-bar, #mc-featured-strip, #holiday-filter-bar, #holiday-search, .hfilter-pill, #music-conversion-strip .music-conv-panel, #music-jump-bar, #releases-filter-bar, #how-it-works-strip, #direct-inquiry-options, #tier-jump-nav, #edu-quick-jumps, #free-tools .edu-tool-door, #free-tools .edu-kit-card';
                                 const bad = [];
                                 for (const el of document.querySelectorAll(sels)) {
                                     const cs = getComputedStyle(el);
@@ -266,7 +266,7 @@ def test_wave2_playwright_interactive_responsive_and_forced_colors(static_url: s
             page.goto(f"{static_url}/education/", wait_until="domcontentloaded", timeout=30000)
             assert page.locator("#edu-quick-jumps .edu-jump-pill").count() == 4
             assert "25 of 25" in page.locator("#edu-count").inner_text()
-            assert page.locator("#paid-study-kits .edu-kit-card").count() == 4
+            assert page.locator("#free-tools .edu-kit-card").count() == 4
             ctx.close()
         finally:
             browser.close()

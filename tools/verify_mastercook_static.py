@@ -64,7 +64,7 @@ def main():
 
     # Landing page: Free & open online Digital MasterCook HTML readers + 6-volume MasterCook v02 (2,337 recipes).
     # Owner Pick B (cookbook-free-reader-dec04, 2026-12-04T04:01Z): keep free HTML readers linked and v02 free to read online;
-    # optional prints/merch support only. Heavy binary PDFs remain omitted from GitHub Pages artifact capacity.
+    # Shop wipe 2026-12-14: no prints or merch language any more. Heavy binary PDFs remain omitted from GitHub Pages artifact capacity.
     require('href="/static/downloads/Digital_MasterCook_Book_Freeware_v09.html"' in landing, "landing page missing free classic v09 HTML reader link")
     require('href="/static/downloads/Digital_MasterCook_Deluxe_Illustrated_Edition.html"' in landing, "landing page missing free deluxe illustrated HTML reader link")
     require("commercial edition" not in landing.lower(), "landing page must not label MasterCook as a Commercial Edition (Pick B)")
@@ -72,7 +72,8 @@ def main():
     require(".pdf" not in landing.lower(), "landing page must not link heavy omitted binary PDF downloads")
     require("raw.githubusercontent.com" not in landing.lower(), "landing page must not expose raw GitHub binary links")
     require("MasterCook v02" in landing and "2,337" in landing, "landing page missing MasterCook v02 (2,337) edition overview")
-    require("free" in landing.lower() and "prints" in landing.lower(), "landing page must note free online reading + optional prints/merch")
+    require("free" in landing.lower(), "landing page must note free online reading")
+    require("merch" not in landing.lower(), "landing page must not mention merch (shop wipe, 2026-12-14)")
     require('href="/contact/?subject=MasterCook' in landing, "landing page missing MasterCook v02 release/print notice link")
     require('href="/renalshield/"' in landing, "landing page missing RenalShield educational guide link")
     require('href="/ckd-kitchen/chairside-pocket-guide.html"' in landing, "landing page missing chairside pocket guide link")

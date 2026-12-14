@@ -239,5 +239,34 @@ class CustomerStaticTests(unittest.TestCase):
                 self.assertIn('<meta name="robots" content="noindex,follow">', html, route)
             self.assertLess(len(html), 8000, route)
 
+    def test_game_counts_and_the_arcade_sitemap_follow_the_catalog(self):
+        import build_arcade_sitemap
+        import sync_arcade_counts
+        self.assertEqual(sync_arcade_counts.main_check(), [], "a page states a wrong number of games; run tools/sync_arcade_counts.py")
+        self.assertEqual(build_arcade_sitemap.main_check(), "", "run tools/build_arcade_sitemap.py")
+
+    def test_stickerforge_takes_no_orders_and_shows_no_price(self):
+        import verify_stickerforge_catalog
+        self.assertEqual(verify_stickerforge_catalog.verify()["status"], "PASS")
+
+    def test_the_order_check_rejects_an_order_link_and_a_price(self):
+        import verify_stickerforge_catalog as v
+        for bad in ('<a class="order-link" href="/contact/">Request this sticker</a>', "<p>Printed to order; price confirmed</p>", "<p>$4.50</p>", '<a href="/chromatic?item=x">Order</a>'):
+            with self.assertRaises(AssertionError, msg=bad):
+                v.assert_no_ordering(bad, "x")
+
+    def test_the_shop_closed_rules_hold_on_every_page(self):
+        """Runs tests/test_no_gumroad_purchase_20261214.py (plain functions) so CI needs no pytest."""
+        import importlib.util
+        path = Path(__file__).resolve().parents[1] / "tests" / "test_no_gumroad_purchase_20261214.py"
+        spec = importlib.util.spec_from_file_location("shop_closed_rules", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        names = [n for n in dir(module) if n.startswith("test_")]
+        self.assertGreaterEqual(len(names), 10)
+        for name in names:
+            with self.subTest(name):
+                getattr(module, name)()
+
 if __name__ == "__main__":
     unittest.main()

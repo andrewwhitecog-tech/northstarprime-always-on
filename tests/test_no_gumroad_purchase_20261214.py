@@ -21,7 +21,7 @@ STILL_TO_CLEAN: set[str] = set()
 # Shop windows that now show the same short closed page (noindex), at their old address.
 CLOSED_PAGES = (
     "3d-prints/", "chromatic/", "merch/", "merch/wave2-drop/", "stream-overlays/",
-    "stickerforge/comedy-vault/", "stickerforge/i-love-mom/",
+    "stickerforge/comedy-vault/", "stickerforge/i-love-mom/", "founders/",
 )
 POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|etsy\.com|buy\.stripe\.com", re.I)
 SHOP_LINK = re.compile(
@@ -36,7 +36,7 @@ def _site_files():
         if (
             path.suffix.lower() in {".html", ".txt", ".xml", ".json"}
             and ".git" not in path.parts and "node_modules" not in path.parts
-            and path.relative_to(ROOT).parts[0] not in {"tests", "tools"}
+            and path.relative_to(ROOT).parts[0] not in {"tests", "tools", "output"}
         ):
             yield path
 
@@ -53,6 +53,12 @@ def test_no_page_offers_a_gumroad_purchase_except_the_free_health_printable():
                 continue
             offenders.setdefault(rel, set()).add(product)
     assert not offenders, "Gumroad purchase links still on the site: " + json.dumps({k: sorted(v) for k, v in offenders.items()}, indent=1)
+
+
+def test_ckd_kitchen_keeps_the_free_renalwise_printable_link():
+    page = (ROOT / "ckd-kitchen/index.html").read_text(encoding="utf-8")
+    assert "andrewcog.gumroad.com/l/hfpzxt" in page, "the free RENALWISE printable link is missing from /ckd-kitchen/"
+    assert "Free RENALWISE Printable Bundle" in page
 
 
 def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists():

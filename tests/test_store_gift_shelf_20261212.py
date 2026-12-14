@@ -44,5 +44,7 @@ def test_short_address_leads_to_the_shelf():
 def test_links_page_opens_with_mom_and_gifts():
     html = (Path(__file__).resolve().parents[1] / "links" / "index.html").read_text(encoding="utf-8")
     first = html.split('id="start-here-heading"', 1)[1]
-    hrefs = re.findall(r'<a class="link [^>]*href="([^"]+)"', first)[:2]
-    assert hrefs == ["/stickerforge/i-love-mom/", "/store/#store-gift-shelf"]
+    hrefs = re.findall(r'<a class="link [^>]*href="([^"]+)"', first)[:3]
+    # REFRACTION Kickstarter card opens the page (campaign live 2026-12-14); mom and gifts follow.
+    assert hrefs[0].startswith("https://www.kickstarter.com/projects/vorathicprocession/refraction-")
+    assert hrefs[1:] == ["/stickerforge/i-love-mom/", "/store/#store-gift-shelf"]

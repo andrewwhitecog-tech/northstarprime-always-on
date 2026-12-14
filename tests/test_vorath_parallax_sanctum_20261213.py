@@ -61,6 +61,8 @@ def test_parallax_sanctum_literal_audio_paths_rewrite_for_pages_build():
     )
     assert len(literal_mp3s) == 42, f"Expected 42 literal mp3 paths, found {len(literal_mp3s)}"
     assert "./assets/voice/" not in raw_js
+    assert "Trompe-l'Oeil" in raw_js, "Chamber 2 must spell Trompe-l'Oeil with an apostrophe"
+    assert "Trompe-l-Oeil" not in raw_js, "Legacy hyphenated Trompe-l-Oeil must not appear"
 
     # Verify exact build-time Pages rewriter rewrites all 42 .mp3 URLs to raw.githubusercontent.com
     sys.path.insert(0, str(ROOT / "tools"))
@@ -200,7 +202,8 @@ def test_parallax_sanctum_boots_cleanly_desktop_mobile_touch_and_visibility_paus
             assert http_errors == [], http_errors
             ctx.close()
 
-            # 2) Mobile touch viewport -> touch controls MUST show automatically without tapping TOUCH
+            # 2) Mobile touch viewports (390x844 upright + 844x390 sideways):
+            #    auto-show touch deck, zero title badge overlap, topbar inside vw, >=44px thumb buttons, oracle clear of touch deck
             m_errors = []
             m_http = []
             mctx = browser.new_context(
@@ -213,11 +216,62 @@ def test_parallax_sanctum_boots_cleanly_desktop_mobile_touch_and_visibility_paus
             mpage.on("response", lambda r: m_http.append(f"{r.status} {r.url}") if r.status >= 400 else None)
             mpage.goto(f"http://127.0.0.1:{server.server_port}/arcade/custom/vorath-parallax-sanctum/", wait_until="commit", timeout=25000)
             mpage.wait_for_function("() => Boolean(window.__PARALLAX_SANCTUM__)", timeout=45000)
+
+            badge_overlap = mpage.evaluate("""() => {
+                const a = document.querySelector('.title-crest-badge')?.getBoundingClientRect();
+                const b = document.querySelector('.title-best-badge')?.getBoundingClientRect();
+                if (!a || !b) return true;
+                return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+            }""")
+            assert badge_overlap is False, "9-CHAMBER badge must not cover BEST RUN badge at 390x844"
+
             mpage.click("#btn-enter-sanctum")
             mpage.wait_for_timeout(350)
             mstate = mpage.evaluate("() => window.__PARALLAX_SANCTUM__.getState()")
             assert mstate["touchDeckVisible"] is True, "Touch controls must auto-show on touch screens without tapping TOUCH"
             assert mpage.is_visible("#touch-deck") is True
+
+            def _assert_phone_layout(vw: int, vh: int) -> None:
+                mpage.set_viewport_size({"width": vw, "height": vh})
+                mpage.wait_for_timeout(200)
+                metrics = mpage.evaluate("""() => {
+                    const rect = (el) => {
+                        const r = el.getBoundingClientRect();
+                        return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom };
+                    };
+                    const hits = (a, b) => !(a.right <= b.x || a.x >= b.right || a.bottom <= b.y || a.y >= b.bottom);
+                    const topbar = rect(document.querySelector('.hud-topbar'));
+                    const title = rect(document.querySelector('#hud-chamber-title'));
+                    const oracle = rect(document.querySelector('#oracle-ribbon'));
+                    const tools = Array.from(document.querySelectorAll('.hud-tools .tool-btn'))
+                        .filter((el) => !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none')
+                        .map((el) => ({ id: el.id, ...rect(el) }));
+                    const touches = Array.from(document.querySelectorAll('#touch-deck button'))
+                        .filter((el) => !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none')
+                        .map((el) => ({ id: el.id || el.textContent.trim(), ...rect(el) }));
+                    return {
+                        scrollW: document.documentElement.scrollWidth,
+                        topbar,
+                        title,
+                        oracle,
+                        oobTools: tools.filter((b) => b.x < 0 || b.right > window.innerWidth + 1),
+                        smallTools: tools.filter((b) => b.w < 43.5 || b.h < 43.5),
+                        smallTouch: touches.filter((b) => b.w < 43.5 || b.h < 43.5),
+                        oracleHitsTouch: touches.filter((b) => hits(oracle, b)),
+                        oracleHitsTopbar: hits(oracle, topbar),
+                    };
+                }""")
+                assert metrics["scrollW"] <= vw, f"{vw}x{vh} horizontal overflow: {metrics['scrollW']}"
+                assert metrics["topbar"]["right"] <= vw + 1, f"{vw}x{vh} topbar clipped: {metrics['topbar']}"
+                assert metrics["title"]["w"] >= 100, f"{vw}x{vh} chamber title hidden: {metrics['title']}"
+                assert metrics["oobTools"] == [], f"{vw}x{vh} buttons off-screen: {metrics['oobTools']}"
+                assert metrics["smallTools"] == [], f"{vw}x{vh} topbar buttons <44px: {metrics['smallTools']}"
+                assert metrics["smallTouch"] == [], f"{vw}x{vh} touch buttons <44px: {metrics['smallTouch']}"
+                assert metrics["oracleHitsTouch"] == [], f"{vw}x{vh} touch deck covers oracle: {metrics['oracleHitsTouch']}"
+                assert metrics["oracleHitsTopbar"] is False, f"{vw}x{vh} topbar covers oracle"
+
+            _assert_phone_layout(390, 844)
+            _assert_phone_layout(844, 390)
             assert m_errors == [], m_errors
             assert m_http == [], m_http
             mctx.close()

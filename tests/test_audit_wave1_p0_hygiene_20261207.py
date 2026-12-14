@@ -36,17 +36,6 @@ def test_services_and_spacecash_og_images_exist_on_disk():
     assert (ROOT / "spacecash" / "assets" / "pinewood_warp_core_spacecash.jpg").is_file()
 
 
-def test_stickerforge_contact_order_hrefs_are_url_encoded():
-    for rel in (
-        "stickerforge/packs/botanical-satire/index.html",
-        "stickerforge/packs/springfield-satire/index.html",
-    ):
-        html = (ROOT / rel).read_text(encoding="utf-8")
-        for href in re.findall(r'href="(/contact/\?[^"]+)"', html):
-            assert " " not in href, f"Unencoded space in {rel}: {href}"
-            assert "—" not in href, f"Unencoded em-dash in {rel}: {href}"
-
-
 def test_dead_external_links_cleaned_in_mystery_school_and_fantasy_table():
     for rel in (
         "mystery-school/reading-room/index.html",

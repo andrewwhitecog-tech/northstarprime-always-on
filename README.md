@@ -1,5 +1,5 @@
 # northstarprime-always-on
-Always-on static storefront, 60+ browser games, Minecraft Java 26.3 hub, and digital catalog for [northstarprime.net](https://northstarprime.net/).
+Always-on static storefront, 58 browser games, Minecraft Java 26.3 hub, and digital catalog for [northstarprime.net](https://northstarprime.net/).
 
 The apex and `www` hostnames are served by GitHub Pages and do not depend on Andrew's computer. The legacy hosted Render application (`app.*`) was retired on November 20, 2026; all public doorways, catalogs, and guest experiences now resolve directly on `northstarprime.net`.
 
@@ -9,7 +9,7 @@ The apex and `www` hostnames are served by GitHub Pages and do not depend on And
 |---|---|---|
 | **Home** | [`/`](https://northstarprime.net/) | Guest entrance with original artwork and direct links across Play, Watch, Listen, Shop, and Learn |
 | **Digital Store** | [`/store/`](https://northstarprime.net/store/) | Searchable 85+ release catalog of instant-download Gumroad packs, artbooks, fonts, music, planners, and software |
-| **Play Hub** | [`/play/`](https://northstarprime.net/play/) | 60+ free browser arcade cabinets, 3D WebGL worlds, logic labs, and offline game packs |
+| **Play Hub** | [`/play/`](https://northstarprime.net/play/) | 58 free browser arcade cabinets, 3D WebGL worlds, logic labs, and offline game packs |
 | **Watch Theater** | [`/watch/`](https://northstarprime.net/watch/) | 16:9 studio cinema deck, `@northstarprimenet` YouTube Constellation Hub, IDC Season One, and Uncle Vorath 2028 |
 | **Minecraft World** | [`/minecraft/`](https://northstarprime.net/minecraft/) | 1-click join guide for `play.northstarprime.net` (Java 26.3 & Bedrock Crossplay) + 7 free itch.io datapacks |
 | **Free Software & Mods** | [`/software/`](https://northstarprime.net/software/) | Zero-dependency MIT Python CLI tools (`nsp-quietrun`, `nsp-drop-sorter`, `nsp-dir-fts`), Chronosphere, APEX ECLIPSE, and Stack Guardian |

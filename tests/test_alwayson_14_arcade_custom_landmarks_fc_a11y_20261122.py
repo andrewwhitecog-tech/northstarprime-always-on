@@ -25,10 +25,8 @@ UNIQUE_ROUTES = [
     ("/arcade/custom/prism-runner-2049/", "arcade/custom/prism-runner-2049/index.html"),
     ("/arcade/custom/system1-tactical-arena.html", "arcade/custom/system1-tactical-arena.html"),
     ("/arcade/custom/void-siege/", "arcade/custom/void-siege/index.html"),
-    ("/arcade/custom/void_pong_xbla_edition.html", "arcade/custom/void_pong_xbla_edition.html"),
     ("/arcade/custom/vorath-arena.html", "arcade/custom/vorath-arena.html"),
     ("/arcade/custom/vorath_blade_tribunal.html", "arcade/custom/vorath_blade_tribunal.html"),
-    ("/arcade/custom/xbla_blades_dashboard_omniverse.html", "arcade/custom/xbla_blades_dashboard_omniverse.html"),
 ]
 
 IDENTICAL_PAIRS = [
@@ -86,8 +84,6 @@ def test_all_14_files_static_landmarks_a11y_pairs_and_css_repair():
         h2 = hashlib.sha256((ROOT / alias).read_bytes()).hexdigest()
         assert h1 == h2, f"Alias pair diverged: {primary} ({h1}) != {alias} ({h2})"
 
-    vp_txt = (ROOT / "arcade/custom/void_pong_xbla_edition.html").read_text(encoding="utf-8")
-    assert not re.search(r"(?m)^\s+\{\s*$", vp_txt), "Broken empty CSS selector still present in void_pong_xbla_edition.html"
 
 
 def test_desktop_mobile_and_forced_colors_zero_overflow_zero_leaks(static_base_url):

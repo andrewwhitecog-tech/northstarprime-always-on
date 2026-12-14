@@ -230,22 +230,43 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn("175", html, route)
             self.assertNotRegex(html, r"85\s?\$|\$85", f"{route} still asks for the old tarot price")
 
-    def test_merch_social_share_meta_tags(self):
+    def test_closed_shop_pages_are_noindex_and_short(self):
         repo_root = Path(__file__).resolve().parents[1]
-        merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
-        og_img = "https://northstarprime.net/static/og/merch-1376x720.jpg"
-        self.assertTrue((repo_root / "static" / "og" / "merch-1376x720.jpg").is_file())
-        self.assertIn(f'<meta property="og:image" content="{og_img}">', merch_html)
-        self.assertIn('<meta property="og:image:type" content="image/jpeg">', merch_html)
-        self.assertIn('<meta property="og:image:width" content="1376">', merch_html)
-        self.assertIn('<meta property="og:image:height" content="720">', merch_html)
-        self.assertIn('<meta property="og:image:alt" content="', merch_html)
-        self.assertIn('<meta name="twitter:card" content="summary_large_image">', merch_html)
-        self.assertIn('<meta name="twitter:title" content="', merch_html)
-        self.assertIn('<meta name="twitter:description" content="', merch_html)
-        self.assertIn(f'<meta name="twitter:image" content="{og_img}">', merch_html)
-        self.assertIn('<meta name="twitter:image:alt" content="', merch_html)
-        self.assertNotIn("winter cards", merch_html)
+        for route in ("store", "merch", "chromatic", "3d-prints", "stream-overlays"):
+            html = (repo_root / route / "index.html").read_text(encoding="utf-8")
+            self.assertIn("The shop is closed", html, route)
+            if route != "store":
+                self.assertIn('<meta name="robots" content="noindex,follow">', html, route)
+            self.assertLess(len(html), 8000, route)
+
+    def test_game_counts_and_the_arcade_sitemap_follow_the_catalog(self):
+        import build_arcade_sitemap
+        import sync_arcade_counts
+        self.assertEqual(sync_arcade_counts.main_check(), [], "a page states a wrong number of games; run tools/sync_arcade_counts.py")
+        self.assertEqual(build_arcade_sitemap.main_check(), "", "run tools/build_arcade_sitemap.py")
+
+    def test_stickerforge_takes_no_orders_and_shows_no_price(self):
+        import verify_stickerforge_catalog
+        self.assertEqual(verify_stickerforge_catalog.verify()["status"], "PASS")
+
+    def test_the_order_check_rejects_an_order_link_and_a_price(self):
+        import verify_stickerforge_catalog as v
+        for bad in ('<a class="order-link" href="/contact/">Request this sticker</a>', "<p>Printed to order; price confirmed</p>", "<p>$4.50</p>", '<a href="/chromatic?item=x">Order</a>'):
+            with self.assertRaises(AssertionError, msg=bad):
+                v.assert_no_ordering(bad, "x")
+
+    def test_the_shop_closed_rules_hold_on_every_page(self):
+        """Runs tests/test_no_gumroad_purchase_20261214.py (plain functions) so CI needs no pytest."""
+        import importlib.util
+        path = Path(__file__).resolve().parents[1] / "tests" / "test_no_gumroad_purchase_20261214.py"
+        spec = importlib.util.spec_from_file_location("shop_closed_rules", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        names = [n for n in dir(module) if n.startswith("test_")]
+        self.assertGreaterEqual(len(names), 10)
+        for name in names:
+            with self.subTest(name):
+                getattr(module, name)()
 
 if __name__ == "__main__":
     unittest.main()

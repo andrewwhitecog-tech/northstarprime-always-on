@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {"output", ".git", "node_modules", "tests", "tools", "archive"}
 WRONG = ("59", "60", "61", "62")
-WORDS = r"(?:original |free |browser |arcade |playable |guest )*(?:cabinets?|games?)\b"
+WORDS = r"(?:original |free |browser |arcade |playable |guest |verified |offline[- ]ready |instant[- ]play |instant |html5 |pavilion )*(?:cabinets?|games?)\b"
 RULES = [
     (re.compile(r"(Arcade(?: Pavilion)? \()(\d+)(\))"), None),
     (re.compile(r"(data-filter=\"all\">All \()(\d+)(\))"), None),
@@ -40,7 +40,13 @@ CATALOG_ONLY = {"arcade/lab/index.html"}
 FROZEN_SNAPSHOTS = ("arcade/hub.p",)
 
 
+EXTRA_FILES = ("llms.txt", "README.md", "sitemap.xml", "site.webmanifest")
+
+
 def pages():
+    for name in EXTRA_FILES:
+        if (ROOT / name).is_file():
+            yield ROOT / name
     for path in ROOT.rglob("*.html"):
         rel = path.relative_to(ROOT)
         if rel.parts[0] in SKIP_DIRS or rel.as_posix().startswith(FROZEN_SNAPSHOTS):

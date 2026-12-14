@@ -25,7 +25,7 @@ def test_wave5_empty_modal_and_reader_imgs_fixed():
 def test_wave5_overflow_fixes():
     cl = (ROOT / "cinema-lab" / "index.html").read_text(encoding="utf-8")
     assert '<main id="main">' in cl and "</main>" in cl
-    assert "overflow-wrap: anywhere" in cl
+    assert "noindex" in cl and "The shop is closed" in cl  # closed page, no offers
 
     rs = (ROOT / "radio-sky" / "index.html").read_text(encoding="utf-8")
     assert "minmax(min(300px, 100%), 1fr)" in rs

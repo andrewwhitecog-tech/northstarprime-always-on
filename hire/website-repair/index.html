@@ -41,6 +41,9 @@
     margin: 3px 2px !important;
     cursor: pointer !important;
   }
+  @media screen and (forced-colors: none) {
+    .intake .button { background-color: var(--navy) !important; }
+  }
   .button {
     display: inline-flex !important;
     align-items: center !important;
@@ -184,7 +187,10 @@
 <form id="enquiry-form" novalidate><label for="website-url">Your website address <span class="required">(required)</span></label><input id="website-url" name="website" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="500" placeholder="https://yourbusiness.com" aria-describedby="website-hint website-error" required><p id="website-hint" class="field-hint">A public http:// or https:// address. Adding https:// is fine if you enter only the domain.</p><p id="website-error" class="field-error" aria-live="polite"></p>
 <label for="visitor-need">What should be easier to find or do? <span class="required">(required)</span></label><textarea id="visitor-need" name="need" rows="4" minlength="12" maxlength="1600" placeholder="For example: the next class date is difficult to find on a phone." aria-describedby="need-hint need-error" required></textarea><p id="need-hint" class="field-hint">Describe your own observation or requested change in 12–1,600 characters.</p><p id="need-error" class="field-error" aria-live="polite"></p>
 <button class="button" type="submit">Prepare my email draft →</button><p id="intake-status" class="small" role="status"></p></form>
-<div id="draft-panel" class="draft-panel" hidden><div class="eyebrow">Your draft is ready to review</div><h3>Check the details, then send when ready.</h3><pre id="draft-preview"></pre><a class="button" id="draft-email" href="mailto:contact@northstarprime.net">Open draft in my email app →</a><p class="small muted">Opening your email app does not send anything. Review the recipient and draft, then choose Send in your app. Editing the form clears this preview; prepare it again to update your draft.</p></div>
+<div id="draft-panel" class="draft-panel" hidden><div class="eyebrow">Your draft is ready to review</div><h3>Check the details, then send when ready.</h3><pre id="draft-preview"></pre><div class="actions"><a class="button" id="draft-email" href="mailto:contact@northstarprime.net">Open draft in my email app →</a>
+<button type="button" class="button secondary" id="copy-draft">Copy completed enquiry</button></div>
+<p class="small">Send to <strong style="overflow-wrap:anywhere">contact@northstarprime.net</strong></p>
+<p class="small muted" id="copy-draft-status" role="status" aria-live="polite">Nothing has been sent. Review your draft and send it from your email app.</p></div>
 </section>
 
 <section class="columns" aria-labelledby="check-title"><div><div class="eyebrow">Try this on your own phone</div><h2 id="check-title">Three things a visitor should be able to find.</h2><p>No tools or signup needed. Open your class page and check each statement that’s true.</p><div class="checklist"><label><input type="checkbox" data-check="Dates and details are current">The next date, location, price, and class details are current.</label><label><input type="checkbox" data-check="The enquiry action is visible on mobile">I can find the enquiry or existing booking link without hunting through menus.</label><label><input type="checkbox" data-check="The contact link opens the intended destination">That link opens the right destination, and I can tell what happens next.</label></div><p id="self-check-result" role="status">Check the statements that are true for your site.</p><p class="small muted">A link check does not prove a booking system or payment works. This check sends no data to NorthStar.</p></div>
@@ -200,15 +206,43 @@ Please check the fit before taking payment.</pre></details><p class="small muted
 <script>
 (()=>{'use strict';
 const allowed=new Set(['instagram','tiktok','youtube','x','directory']);
-const raw=new URLSearchParams(location.search).get('utm_source');
-const source=allowed.has(raw)?raw:'direct';
+function referralChannel(){
+ const query=new URLSearchParams(location.search);
+ let raw=query.get('utm_source')||query.get('src')||query.get('ref_src')||'';
+ if(!raw){
+  try{raw=sessionStorage.getItem('nsp_src_channel')||'';}catch{}
+ }
+ const tag=raw.trim().toLowerCase();
+ const channel=tag==='ig'?'instagram':tag==='yt'?'youtube':tag;
+ return allowed.has(channel)?channel:'direct';
+}
+const source=referralChannel();
 const code='WR26-'+source;
 const form=document.getElementById('enquiry-form');
 const website=document.getElementById('website-url');
 const need=document.getElementById('visitor-need');
 const panel=document.getElementById('draft-panel');
 const status=document.getElementById('intake-status');
+const copyStatus=document.getElementById('copy-draft-status');
+const copyDefault=copyStatus.textContent;
+document.getElementById('copy-draft').addEventListener('click',async()=>{
+ const preview=document.getElementById('draft-preview');
+ if(panel.hidden)return;
+ const draft=preview.textContent;
+ try{
+  await navigator.clipboard.writeText(draft);
+  if(!panel.hidden && preview.textContent===draft)copyStatus.textContent='Copied. Paste into your email to contact@northstarprime.net and send when ready.';
+ }catch{
+  if(panel.hidden || preview.textContent!==draft)return;
+  const range=document.createRange();
+  range.selectNodeContents(preview);
+  const selection=window.getSelection();
+  if(selection){selection.removeAllRanges();selection.addRange(range);}
+  copyStatus.textContent='Use Copy on the selected draft, then paste it into your email. Nothing has been sent.';
+ }
+});
 function updateEnquiry(domain, observation){
+ copyStatus.textContent=copyDefault;
  const title='Website repair scope check ['+code+']';
  const body='My website: '+domain+'\nWhat visitors should find or do: '+observation+'\nHow I found NorthStar: '+source+'\n\nPlease check the fit before taking payment.';
  const href='mailto:contact@northstarprime.net?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);

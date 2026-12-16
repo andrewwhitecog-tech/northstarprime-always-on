@@ -519,7 +519,22 @@ html, body { max-width: 100%; overflow-x: hidden; }
       try { sessionStorage.removeItem(key); } catch {}
     }
 
-    const first = document.querySelector("#start-here-heading + .links");
+    if (tags.has(channel)) {
+      const hosts = new Set(["andrewcog.gumroad.com","gumroad.com","www.gumroad.com"]);
+      for (const anchor of document.querySelectorAll("a[href]")) {
+        const href = anchor.getAttribute("href");
+        if (!href.toLowerCase().startsWith("https://")) continue;
+        let url;
+        try { url = new URL(href); } catch { continue; }
+        if (!hosts.has(url.hostname) || url.username || url.password) continue;
+        if (!url.searchParams.has("utm_source")) url.searchParams.set("utm_source","northstarprime.net");
+        if (!url.searchParams.has("utm_content")) url.searchParams.set("utm_content",channel);
+        anchor.setAttribute("href",url.toString());
+      }
+    }
+
+    const first = document.querySelectorAll("#start-here-heading + .links")[0];
+    if (!first) return;
     const feature = params.get("feature") || (
       ["twitch","youtube","tiktok"].includes(channel) ? "ride" :
       ["spotify","soundcloud"].includes(channel) ? "listen" :

@@ -29,7 +29,10 @@ def test_math_playground_files_and_metadata():
     assert (MP / "og-math-playground-1200x630.jpg").stat().st_size > 20_000
     assert (MP / "downloads" / "PRISM_Math_Visual_Field_Guide_2026.pdf").stat().st_size > 500_000
     assert (MP / "downloads" / "PRISM_Math_20_Boss_Flashcards_Duplex.pdf").stat().st_size > 10_000
+    assert (MP / "downloads" / "PRISM_Math_In_Your_Pocket_Real_World_Apps.pdf").stat().st_size > 5_000
     assert (MP / "downloads" / "PRISM_Math_Anki_Deck_40_Cards.csv").stat().st_size > 5_000
+    assert 'id="real-world-apps"' in index_html
+    assert 'id="apps-surprise-btn"' in index_html
     assert 'id="boss-battle"' in index_html
     assert 'id="battle-share-btn"' in index_html
 

@@ -2792,5 +2792,48 @@
     startBossBattle();
   })();
 
+  // ---------------------------------------------------------------------------
+  // REAL-WORLD EVERYDAY APPS FILTER & SURPRISE SPOTLIGHT CONTROLLER
+  // ---------------------------------------------------------------------------
+  (function initRealWorldApps() {
+    const filterBtns = document.querySelectorAll("[data-app-filter]");
+    const cards = Array.from(document.querySelectorAll("#real-world-apps-grid .pm-app-card"));
+    const surpriseBtn = document.getElementById("apps-surprise-btn");
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cat = btn.getAttribute("data-app-filter");
+        filterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        cards.forEach((card) => {
+          card.classList.remove("is-spotlight");
+          const match = cat === "all" || card.getAttribute("data-app-cat") === cat;
+          card.classList.toggle("is-hidden", !match);
+        });
+      });
+    });
+
+    document.querySelectorAll("[data-jump-lab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetLab = btn.getAttribute("data-jump-lab");
+        selectLab(targetLab);
+        const stg = document.getElementById("playground-stage");
+        if (stg) stg.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+
+    if (surpriseBtn && cards.length > 0) {
+      let lastPick = -1;
+      surpriseBtn.addEventListener("click", () => {
+        filterBtns.forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-app-filter") === "all"));
+        cards.forEach((c) => { c.classList.remove("is-hidden"); c.classList.remove("is-spotlight"); });
+        let idx = Math.floor(Math.random() * cards.length);
+        if (idx === lastPick) idx = (idx + 1) % cards.length;
+        lastPick = idx;
+        cards[idx].classList.add("is-spotlight");
+        cards[idx].scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  })();
+
   window.requestAnimationFrame(tick);
 })();

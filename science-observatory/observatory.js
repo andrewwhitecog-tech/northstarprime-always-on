@@ -659,7 +659,7 @@
       formula: "Q = [C][D] / [A][B]  |  ln(K₂/K₁) = −(ΔH/R)(1/T₂ − 1/T₁)",
       hint: "Use Inject +[A] or Catalyst toggle below to watch live concentration curves shift",
       questDesc:
-        "Drive Product yield [C] above 2.10 M using Le Chatelier's Principle (cool the exothermic reactor and/or inject extra reactant A).",
+        "Drive Product yield [C] above 2.10 M by genuinely forming at least +0.85 M of [C] via forward reaction shift (cool the exothermic reactor and/or inject reactant A — injecting [C] directly does not count!).",
       sliders: [
         { key: "tempK", label: "Reactor Temperature (T)", min: 240, max: 460, step: 5, val: 298, unit: " K" },
         { key: "deltaH", label: "Enthalpy ΔH (Exothermic < 0)", min: -60, max: 45, step: 5, val: -35, unit: " kJ/mol" },
@@ -671,6 +671,7 @@
           kRef: 3.2,
           catalyst: false,
           conc: { A: 1.8, B: 1.8, C: 0.4, D: 0.4 },
+          netFormedC: 0,
           history: [],
           lastStep: null,
         };
@@ -699,11 +700,15 @@
       ],
       step(dt) {
         const s = state.chem;
+        const prevC = s.conc.C;
         const res = Core.stepEquilibrium(
           s.conc,
           { kRef: s.kRef, deltaHkJ: s.deltaH, tempK: s.tempK, catalyst: s.catalyst },
           dt * 1.4
         );
+        if (res.conc.C > prevC) {
+          s.netFormedC += res.conc.C - prevC;
+        }
         s.conc = res.conc;
         s.lastStep = res;
         s.history.push({ A: res.conc.A, C: res.conc.C, Q: res.Q, keq: res.keq });
@@ -776,10 +781,10 @@
           ledger: [
             { label: "Reaction Q", val: stepInfo.Q.toFixed(2) },
             { label: "Equilibrium Keq(T)", val: stepInfo.keq.toFixed(2) },
-            { label: "Product [C]", val: `${s.conc.C.toFixed(2)} M` },
+            { label: "Product [C] (Formed)", val: `${s.conc.C.toFixed(2)} M (+${s.netFormedC.toFixed(2)})` },
             { label: "Shift Status", val: stepInfo.direction.split("(")[0].trim() },
           ],
-          questCleared: s.conc.C >= 2.1,
+          questCleared: s.conc.C >= 2.1 && s.netFormedC >= 0.85,
         };
       },
     },
@@ -995,8 +1000,8 @@
       lab: "decay",
       plain:
         "Every living thing absorbs tiny traces of radioactive Carbon-14. Once a tree or bone stops breathing, that C-14 ticks downward like an atomic hourglass — cutting cleanly in half every 5,730 years.",
-      formulaExplain: "N(t) = N₀·(½)^(t/5730) lets archaeologists invert the remaining isotope ratio into a precise calendar age.",
-      everydayHook: "Load the 2-Half-Life Relic preset to watch 25% remaining Carbon-14 pinpoint an 11,460-year-old artifact.",
+      formulaExplain: "N(t) = N₀·(½)^(t/5730) yields an uncalibrated radiocarbon age; real archaeology then applies IntCal atmospheric calibration curves to convert radiocarbon years into calendar dates.",
+      everydayHook: "Load the 2-Half-Life Relic preset to watch 25% remaining Carbon-14 correspond to 11,460 uncalibrated radiocarbon years.",
       apply() {
         selectLab("decay");
         state.decay.halfLifeYrs = 5730;

@@ -1,10 +1,11 @@
 /**
- * NorthStar STEM Trilogy Shared Student Progress Passport (localStorage, zero server tracking)
- * Tracks cleared Boss Quests across all 3 Observatories:
- *   - Math (/math-playground/): 10 labs
- *   - Physics & Chemistry (/science-observatory/): 6 labs
- *   - CS, Algorithms & AI (/cs-observatory/): 6 engines
- * Total: 22 hands-on AP & College STEM Boss Quests.
+ * NorthStar 4-Wing STEM Observatory Shared Student Progress Passport (localStorage, zero server tracking)
+ * Tracks cleared Boss Quests across all 4 Observatories:
+ *   - Wing I:   Math (/math-playground/): 10 labs
+ *   - Wing II:  Physics & Chemistry (/science-observatory/): 6 labs
+ *   - Wing III: CS, Algorithms & AI (/cs-observatory/): 6 engines
+ *   - Wing IV:  Biology, Genetics & Neuroscience (/bio-observatory/): 6 labs
+ * Total: 28 hands-on AP & College STEM Boss Quests.
  */
 (function (root) {
   "use strict";
@@ -40,6 +41,14 @@
       { id: "bigo", name: "BUS 05 · Big-O Race Track" },
       { id: "logic", name: "BUS 06 · CPU Full-Adder" },
     ],
+    bio: [
+      { id: "dna", name: "BIO 01 · DNA & Ribosome" },
+      { id: "hwe", name: "BIO 02 · Hardy-Weinberg Selection" },
+      { id: "neuron", name: "BIO 03 · Hodgkin-Huxley Neuron" },
+      { id: "enzyme", name: "BIO 04 · Enzyme Kinetics & Drugs" },
+      { id: "crispr", name: "BIO 05 · CRISPR SpCas9 Scanner" },
+      { id: "ecosystem", name: "BIO 06 · Lotka-Volterra Food Web" },
+    ],
   };
 
   function load() {
@@ -52,11 +61,12 @@
             math: Array.isArray(parsed.math) ? parsed.math : [],
             science: Array.isArray(parsed.science) ? parsed.science : [],
             cs: Array.isArray(parsed.cs) ? parsed.cs : [],
+            bio: Array.isArray(parsed.bio) ? parsed.bio : [],
           };
         }
       }
     } catch (_) {}
-    return { math: [], science: [], cs: [] };
+    return { math: [], science: [], cs: [], bio: [] };
   }
 
   function save(data) {
@@ -76,7 +86,7 @@
   }
 
   function resetAll() {
-    const empty = { math: [], science: [], cs: [] };
+    const empty = { math: [], science: [], cs: [], bio: [] };
     save(empty);
     return empty;
   }
@@ -86,13 +96,18 @@
     const m = data.math.length;
     const s = data.science.length;
     const c = data.cs.length;
-    const total = m + s + c;
-    const maxTotal = CATALOG.math.length + CATALOG.science.length + CATALOG.cs.length;
+    const b = data.bio.length;
+    const total = m + s + c + b;
+    const maxTotal =
+      CATALOG.math.length +
+      CATALOG.science.length +
+      CATALOG.cs.length +
+      CATALOG.bio.length;
     let rank = "Observatory Apprentice";
-    if (total >= 22) rank = "Grand STEM Trilogy Polymath";
-    else if (total >= 14) rank = "Senior Research Fellow";
-    else if (total >= 6) rank = "Field Navigator";
-    return { data, counts: { math: m, science: s, cs: c, total, maxTotal }, rank };
+    if (total >= 28) rank = "Grand 4-Wing STEM Polymath";
+    else if (total >= 18) rank = "Senior Research Fellow";
+    else if (total >= 8) rank = "Field Navigator";
+    return { data, counts: { math: m, science: s, cs: c, bio: b, total, maxTotal }, rank };
   }
 
   root.NspStemPassport = { CATALOG, load, save, recordCleared, resetAll, summary };

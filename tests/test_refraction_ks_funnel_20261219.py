@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 LIVE_KS = "refraction-vorathic-procession-and-five-covenants-2d-stl"
 CANCELED_KS = "refraction-the-five-covenants-occult-sci-fi-skirmish-zine"
 ITCH_QS = "https://andrewwhitecog-tech.itch.io/refraction-five-covenants-quickstart"
+PRINTABLES_TRIO = "https://www.printables.com/model/1966956"
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -50,6 +51,8 @@ def test_refraction_and_games_static_links_truthful():
         assert "REFRACTION_FREE_BETA_PRINTER_SAMPLE_STL_20261209.zip" not in html
 
     assert ITCH_QS in ref_html
+    assert PRINTABLES_TRIO in ref_html
+    assert "not yet physically test-printed" in ref_html.lower()
     assert 'rel="canonical" href="https://northstarprime.net/refraction/"' in ref_html
     assert "/warband/REFRACTION_V2_FIVE_COVENANTS_ZINE.pdf" in ref_html
     assert "/warband/REFRACTION_V2_PRINTABLE_STANDEES.pdf" in ref_html
@@ -85,6 +88,8 @@ def test_refraction_and_games_browser_responsive_zero_overflow(base_url):
                         assert nw == 1600, f"Hero image failed load: naturalWidth={nw}"
                         href = page.locator("#refraction-ks-cta").get_attribute("href")
                         assert href and LIVE_KS in href
+                        p_href = page.locator("#refraction-printables-cta").get_attribute("href")
+                        assert p_href == PRINTABLES_TRIO
                     ctx.close()
         finally:
             browser.close()

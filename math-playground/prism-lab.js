@@ -9,7 +9,8 @@
   if (!M) return;
 
   const STORAGE_KEY = "nsp_prism_math_mastery_v1";
-  const LAB_ORDER = ["calculus", "linear", "fourier", "diffeq", "multivariable", "probability"];
+  const SPEEDRUN_BEST_KEY = "nsp_prism_math_speedrun_best_v1";
+  const LAB_ORDER = ["calculus", "linear", "fourier", "diffeq", "multivariable", "probability", "taylor", "neural", "graph", "quantum"];
 
   const LAB_META = {
     calculus: {
@@ -117,6 +118,74 @@
           `Bayes: P(True|+) = TP / (TP + FP) = ${(b.tp * 100).toFixed(2)}% / ${((b.tp + b.fp) * 100).toFixed(2)}% = ${(b.posteriorPositive * 100).toFixed(1)}%`,
         world: () => "Medical screening, spam filters, clinical trials, self-driving radar fusion, A/B testing, and Wall Street risk modeling."
       }
+    },
+    taylor: {
+      num: "07 · CALC BC",
+      shortTitle: "Taylor Series Sculptor",
+      title: "Taylor Series — Sculpting Any Curve from a Single Point",
+      level: "AP Calculus BC · Numerical Analysis",
+      hint: "DRAG horizontally to move the magenta error probe x, and slide Degree N or Center a to watch the 24K gold polynomial hug f(x) inside its emerald Radius of Convergence!",
+      questTitle: "Boss Quest 07 · Polynomial Precision Lock",
+      questDesc: "Set Target to sin(x) or e^x, place Probe near x = 2.0 (±0.35), and boost Degree N or shift Center a until Taylor Error < 0.0100!",
+      explain: {
+        plain: "Match a curve's height, slope, bend, and wiggle at ONE anchor point a — and a simple polynomial wraps around impossible functions like sin(x) and e^x like liquid gold. Watch ln(1+x) explode right outside its Radius of Convergence!",
+        math: (s, res) =>
+          `${s.tgt.formula}\n` +
+          `Anchor a = ${fmt(res.center)}   |   Degree N = ${s.degree}   |   Radius R = ${Number.isFinite(res.radius) ? fmt(res.radius) : "∞"}\n` +
+          `At x = ${fmt(s.probeX)}:  P_N(x) = ${fmt(res.approx)}  vs  f(x) = ${fmt(res.exact)}  (Err: ${Number.isFinite(res.error) ? res.error.toFixed(4) : "diverged"})`,
+        world: (s) => s.tgt.realWorld
+      }
+    },
+    neural: {
+      num: "08 · AI BACKPROP",
+      shortTitle: "Live Neural Net Lab",
+      title: "Neural Networks — Live 2→6→1 Backpropagation & Decision Boundaries",
+      level: "College Machine Learning · Multivariable Chain Rule",
+      hint: "CLICK on the 2D boundary heatmap (left) to drop new Cyan or Magenta training points, and watch live Backpropagation warp the decision surface and synapse weights at 60fps!",
+      questTitle: "Boss Quest 08 · Crack the Non-Linear XOR",
+      questDesc: "Train the live 2→6→1 neural net on the non-linear XOR or Concentric Circle dataset until Accuracy ≥ 95% AND Loss < 0.15!",
+      explain: {
+        plain: "A single straight line can NEVER separate XOR or a concentric circle. Stack 6 hidden neurons (each a tilted bendy crease) and let the Chain Rule nudge every weight downhill — watch a curved boundary emerge out of pure calculus!",
+        math: (s) =>
+          `Architecture: 2 inputs → 6 tanh hidden → 1 sigmoid output  (25 live weights)\n` +
+          `Epoch: ${s.net.epoch}   |   Loss (BCE): ${s.lastLoss.toFixed(4)}   |   Accuracy: ${(s.lastAcc * 100).toFixed(1)}%\n` +
+          `Backprop: ∂L/∂W₁ = (p − y) · W₂ · (1 − h²) · x   (lr η = ${fmt(s.lr)})`,
+        world: () => "Image recognition, speech-to-text, autonomous perception, medical diagnostics, and the feed-forward layers inside every LLM."
+      }
+    },
+    graph: {
+      num: "09 · GRAPH CS",
+      shortTitle: "Dijkstra vs. A* Maze",
+      title: "Graph Theory & Search — Dijkstra Flood vs. A* Geometric Compass",
+      level: "Discrete Math · College Computer Science & Robotics",
+      hint: "CLICK & DRAG directly on the grid to paint Walls or Amber Swamp (cost 5), then race Dijkstra against A* to see how a compass heuristic slashes wasted search!",
+      questTitle: "Boss Quest 09 · Outsmart Blind Search",
+      questDesc: "Select U-Trap Wall or Labyrinth, run A* (Manhattan or Euclidean), and reach the exact shortest path while exploring FEWER nodes than Dijkstra!",
+      explain: {
+        plain: "Dijkstra spreads evenly like spilled water — guaranteed shortest path, but checks corridors going the wrong way. A* adds one smart clue: f(n) = distance so far g(n) + straight-line compass guess h(n). Same optimal gold path, way fewer cells checked!",
+        math: (s) =>
+          `Algorithm: ${s.algo.toUpperCase()}   |   f(n) = g(n) + h(n)\n` +
+          `Path Cost: ${Number.isFinite(s.sol.pathCost) ? s.sol.pathCost : "BLOCKED"}   |   Explored: ${s.sol.exploredCount} cells  (Dijkstra: ${s.dijBench.exploredCount})\n` +
+          `Savings vs Dijkstra: ${Math.max(0, Math.round((1 - s.sol.exploredCount / Math.max(1, s.dijBench.exploredCount)) * 100))}% fewer nodes explored`,
+        world: () => "Google Maps & Waze GPS routing, video-game NPC pathfinding, warehouse robots, and internet packet routing."
+      }
+    },
+    quantum: {
+      num: "10 · QUANTUM",
+      shortTitle: "Interference & Bloch",
+      title: "Quantum Mechanics — Double-Slit Interference & 3D Qubit Bloch Sphere",
+      level: "College Physics · Quantum Computing & Linear Algebra",
+      hint: "SLIDE Relative Phase φ toward π (180°) to cancel the center bright fringe into pure darkness, and click unitary gates (H, X, Y, Z, S, T) to rotate the qubit on the 3D Bloch sphere!",
+      questTitle: "Boss Quest 10 · Superposition & Dark Fringe",
+      questDesc: "Hit Hadamard (H) so Qubit is in 50/50 superposition (|z| < 0.05) AND dial Double-Slit Phase φ so center fringe cancels to I(0) < 0.05!",
+      explain: {
+        plain: "Classical chances only add up. Quantum amplitudes are spinning complex arrows: align two waves crest-to-crest for blazing emerald peaks, or flip one by 180° (π) so two bright beams cancel into total black! On the right, unitary quantum gates spin a qubit cleanly across the 3D Bloch sphere.",
+        math: (s, b, i0) =>
+          `Double-Slit Center Intensity I(0) = |1 + e^(iφ)|² / 4 = ${i0.toFixed(3)}   (φ = ${(s.phase * 180 / Math.PI).toFixed(0)}°)\n` +
+          `Qubit |ψ⟩:  P(|0⟩) = ${(b.p0 * 100).toFixed(1)}%,   P(|1⟩) = ${(b.p1 * 100).toFixed(1)}%\n` +
+          `Bloch Vector (x, y, z) = (${fmt(b.x)}, ${fmt(b.y)}, ${fmt(b.z)})   |   Last Gate: ${s.lastGate}`,
+        world: () => "Quantum computers (Shor's & Grover's algorithms), laser interferometers (LIGO gravitational waves), MRI spin resonance, and semiconductor tunneling."
+      }
     }
   };
 
@@ -214,8 +283,93 @@
       prevalence: 0.015,
       sensitivity: 0.96,
       fpr: 0.06
+    },
+    // Lab 7: Taylor Series
+    taylor: {
+      targetId: "sin",
+      degree: 5,
+      center: 0.0,
+      probeX: 2.0,
+      dragging: false
+    },
+    // Lab 8: Live Neural Network Backprop
+    neural: {
+      datasetId: "xor",
+      dataset: [],
+      net: null,
+      lr: 0.42,
+      training: true,
+      paintLabel: 1,
+      lastLoss: 0.69,
+      lastAcc: 0.5
+    },
+    // Lab 9: Graph Pathfinding (Dijkstra vs A*)
+    graph: {
+      presetId: "utrap",
+      algo: "astar_manhattan",
+      brush: "wall",
+      grid: [],
+      cols: 22,
+      rows: 14,
+      start: { c: 4, r: 7 },
+      goal: { c: 18, r: 7 },
+      sol: null,
+      dijBench: null,
+      animStep: 999,
+      painting: false
+    },
+    // Lab 10: Quantum Interference & Qubit Bloch Sphere
+    quantum: {
+      slitSep: 1.6,
+      wavelength: 0.65,
+      phase: 0.0,
+      qubit: null,
+      lastGate: "INIT |0⟩"
+    },
+    // Arcade 60s Boss Speedrun State
+    speedrun: {
+      active: false,
+      timeLeft: 60.0,
+      score: 0,
+      combo: 1,
+      missionIdx: 0,
+      best: (function () {
+        try { return parseInt(window.localStorage.getItem(SPEEDRUN_BEST_KEY) || "0", 10) || 0; } catch (_) { return 0; }
+      })()
     }
   };
+
+  function initNeuralLab(datasetId) {
+    state.neural.datasetId = datasetId;
+    state.neural.dataset = M.generateNeuralDataset(datasetId, 64);
+    state.neural.net = M.createNeuralNet(6, 20261220 + datasetId.length * 13);
+    const st = M.trainNeuralEpoch(state.neural.net, state.neural.dataset, state.neural.lr);
+    state.neural.lastLoss = st.loss;
+    state.neural.lastAcc = st.acc;
+    state.neural.training = true;
+  }
+
+  function recomputeGraph(animate) {
+    state.graph.sol = M.solveGraphPath(state.graph.grid, state.graph.start, state.graph.goal, state.graph.algo);
+    state.graph.dijBench = M.solveGraphPath(state.graph.grid, state.graph.start, state.graph.goal, "dijkstra");
+    state.graph.animStep = animate ? 1 : state.graph.sol.visitOrder.length;
+  }
+
+  function initGraphLab(presetId) {
+    state.graph.presetId = presetId;
+    const p = M.createGraphPreset(presetId, 22, 14);
+    state.graph.cols = p.cols;
+    state.graph.rows = p.rows;
+    state.graph.grid = p.grid;
+    state.graph.start = p.start;
+    state.graph.goal = p.goal;
+    recomputeGraph(true);
+  }
+
+  function initQuantumLab() {
+    state.quantum.qubit = M.qubitFromAngles(0, 0);
+    state.quantum.lastGate = "INIT |0⟩";
+  }
 
   // Initialize Fourier preset & ODE initial particles
   function initFourierPreset(presetId) {
@@ -327,7 +481,11 @@
   function updateMasteryUI() {
     const clearedCount = LAB_ORDER.filter((id) => state.mastery[id]).length;
     if (elMasteryBadge) {
-      elMasteryBadge.textContent = `Boss Quests: ${clearedCount} / 6 Cleared`;
+      elMasteryBadge.textContent = `Boss Quests: ${clearedCount} / ${LAB_ORDER.length} Cleared`;
+    }
+    const elBest = document.getElementById("speedrun-best-badge");
+    if (elBest) {
+      elBest.textContent = `Speedrun Best: ${state.speedrun.best} pts`;
     }
     document.querySelectorAll(".pm-tab").forEach((btn) => {
       const id = btn.getAttribute("data-lab");
@@ -559,6 +717,101 @@
       addSlider("Bayes: True Base Rate", 0.005, 0.35, 0.005, state.prob.prevalence, (v) => `${(v * 100).toFixed(1)}%`, (v) => { state.prob.prevalence = v; });
       addSlider("Bayes: Test Sensitivity", 0.60, 0.99, 0.01, state.prob.sensitivity, (v) => `${Math.round(v * 100)}%`, (v) => { state.prob.sensitivity = v; });
       addSlider("Bayes: False Alarm Rate", 0.01, 0.25, 0.01, state.prob.fpr, (v) => `${Math.round(v * 100)}%`, (v) => { state.prob.fpr = v; });
+    } else if (labId === "taylor") {
+      addButtons("Target Function f(x)", [
+        { id: "sin", label: "sin(x)" },
+        { id: "exp", label: "e^x" },
+        { id: "cos", label: "cos(x)" },
+        { id: "ln1p", label: "ln(1+x) [R=1+a]" },
+        { id: "geom", label: "1/(1−0.5x) [Pole]" }
+      ], state.taylor.targetId, (id) => {
+        state.taylor.targetId = id;
+        if (id === "ln1p") { state.taylor.center = 0.0; state.taylor.probeX = 0.7; }
+        else if (id === "geom") { state.taylor.center = 0.0; state.taylor.probeX = 1.2; }
+        else { state.taylor.probeX = 2.0; }
+      });
+      addSlider("Polynomial Degree N", 0, 15, 1, state.taylor.degree, (v) => `N = ${Math.round(v)}`, (v) => { state.taylor.degree = Math.round(v); });
+      addSlider("Anchor Center a", -1.8, 1.8, 0.1, state.taylor.center, fmt, (v) => { state.taylor.center = v; });
+      addSlider("Probe Point x", -3.0, 3.0, 0.05, state.taylor.probeX, fmt, (v) => { state.taylor.probeX = v; });
+    } else if (labId === "neural") {
+      addButtons("2D Classification Dataset", [
+        { id: "xor", label: "XOR (Non-Linear)" },
+        { id: "circle", label: "Concentric Circle" },
+        { id: "moons", label: "Two Moons" },
+        { id: "linear", label: "Linear Split" }
+      ], state.neural.datasetId, (id) => {
+        initNeuralLab(id);
+      });
+      addButtons("Training Engine", [
+        { id: "toggle", label: state.neural.training ? "Pause Training" : "Resume Training", extra: "pm-btn--gold" },
+        { id: "step50", label: "+50 Epochs", extra: "pm-btn--gold" },
+        { id: "reset", label: "Reset Weights", extra: "pm-btn--magenta" }
+      ], null, (id) => {
+        if (id === "toggle") state.neural.training = !state.neural.training;
+        else if (id === "step50") {
+          for (let i = 0; i < 50; i++) {
+            const st = M.trainNeuralEpoch(state.neural.net, state.neural.dataset, state.neural.lr);
+            state.neural.lastLoss = st.loss;
+            state.neural.lastAcc = st.acc;
+          }
+        } else if (id === "reset") {
+          initNeuralLab(state.neural.datasetId);
+        }
+      });
+      addButtons("Click-to-Add Point Class", [
+        { id: "c1", label: "Add Cyan (Class 1)" },
+        { id: "c0", label: "Add Magenta (Class 0)" }
+      ], state.neural.paintLabel === 1 ? "c1" : "c0", (id) => {
+        state.neural.paintLabel = id === "c1" ? 1 : 0;
+      });
+      addSlider("Learning Rate η", 0.05, 1.2, 0.05, state.neural.lr, fmt, (v) => { state.neural.lr = v; });
+    } else if (labId === "graph") {
+      addButtons("Search Algorithm", [
+        { id: "dijkstra", label: "Dijkstra (Blind Flood)" },
+        { id: "astar_manhattan", label: "A* (Manhattan)" },
+        { id: "astar_euclid", label: "A* (Euclidean)" },
+        { id: "greedy", label: "Greedy Best-First" }
+      ], state.graph.algo, (id) => {
+        state.graph.algo = id;
+        recomputeGraph(true);
+      });
+      addButtons("Maze Preset", [
+        { id: "utrap", label: "U-Trap Wall" },
+        { id: "swamp", label: "Swamp Shortcut" },
+        { id: "labyrinth", label: "Labyrinth" },
+        { id: "open", label: "Open Arena" }
+      ], state.graph.presetId, (id) => {
+        initGraphLab(id);
+      });
+      addButtons("Paint Brush (Drag Grid)", [
+        { id: "wall", label: "Wall (Blocked)" },
+        { id: "swamp", label: "Swamp (Cost 5)" },
+        { id: "erase", label: "Erase (Cost 1)" },
+        { id: "replay", label: "Replay Wave", extra: "pm-btn--gold" }
+      ], state.graph.brush, (id) => {
+        if (id === "replay") recomputeGraph(true);
+        else state.graph.brush = id;
+      });
+    } else if (labId === "quantum") {
+      addButtons("Apply Unitary Qubit Gates", [
+        { id: "H", label: "Hadamard (H)", extra: "pm-btn--gold" },
+        { id: "X", label: "Pauli-X (Flip)" },
+        { id: "Y", label: "Pauli-Y" },
+        { id: "Z", label: "Pauli-Z (Phase)" },
+        { id: "S", label: "S (90° Phase)" },
+        { id: "T", label: "T (45° Phase)" },
+        { id: "RESET", label: "Reset |0⟩", extra: "pm-btn--magenta" }
+      ], null, (id) => {
+        if (id === "RESET") {
+          initQuantumLab();
+        } else {
+          state.quantum.qubit = M.applyQuantumGate(state.quantum.qubit, id);
+          state.quantum.lastGate = `${id} Gate`;
+        }
+      });
+      addSlider("Double-Slit Phase φ (Cancel at 180°)", 0, Math.PI * 2, 0.05, state.quantum.phase, (v) => `${Math.round((v * 180) / Math.PI)}°`, (v) => { state.quantum.phase = v; });
+      addSlider("Slit Separation d", 0.6, 2.8, 0.1, state.quantum.slitSep, fmt, (v) => { state.quantum.slitSep = v; });
+      addSlider("Wavelength λ", 0.35, 1.2, 0.05, state.quantum.wavelength, fmt, (v) => { state.quantum.wavelength = v; });
     }
 
     elControls.appendChild(group);
@@ -681,6 +934,67 @@
       const paradoxOk = state.prob.sensitivity >= 0.95 && b.posteriorPositive < 0.25;
       questOk = cltOk && paradoxOk;
       questProgress = `Orbs: ${state.prob.totalDropped}/150  ·  Paradox (Sens≥95% & P(True|+)<25%): ${paradoxOk ? "PROVED!" : `now ${(b.posteriorPositive * 100).toFixed(1)}%`}`;
+    } else if (labId === "taylor") {
+      const tgt = M.TAYLOR_TARGETS[state.taylor.targetId];
+      const res = M.evalTaylor(state.taylor.targetId, state.taylor.center, state.taylor.degree, state.taylor.probeX);
+      setTelemetry([
+        { label: "Degree N", val: `N = ${state.taylor.degree}` },
+        { label: "Anchor a", val: fmt(res.center) },
+        { label: `P_N(${fmt(state.taylor.probeX)})`, val: fmt(res.approx) },
+        { label: "Residual Err", val: Number.isFinite(res.error) ? res.error.toFixed(4) : "∞" }
+      ]);
+      formulaText = meta.explain.math({ ...state.taylor, tgt }, res);
+      worldText = meta.explain.world({ tgt });
+      const targetOk = state.taylor.targetId === "sin" || state.taylor.targetId === "exp";
+      const probeOk = Math.abs(state.taylor.probeX - 2.0) <= 0.35;
+      const errOk = Number.isFinite(res.error) && res.error < 0.01;
+      questOk = targetOk && probeOk && errOk;
+      questProgress = `Target (sin/e^x): ${targetOk ? "OK" : state.taylor.targetId} · x≈2: ${probeOk ? "OK" : fmt(state.taylor.probeX)} · Err<0.01: ${errOk ? "LOCKED!" : (Number.isFinite(res.error) ? res.error.toFixed(4) : "∞")}`;
+    } else if (labId === "neural") {
+      setTelemetry([
+        { label: "Epoch", val: `${state.neural.net.epoch}` },
+        { label: "Accuracy", val: `${(state.neural.lastAcc * 100).toFixed(1)}%` },
+        { label: "BCE Loss", val: state.neural.lastLoss.toFixed(4) },
+        { label: "Dataset", val: state.neural.datasetId.toUpperCase() }
+      ]);
+      formulaText = meta.explain.math(state.neural);
+      worldText = meta.explain.world();
+      const nonlin = state.neural.datasetId === "xor" || state.neural.datasetId === "circle";
+      questOk = nonlin && state.neural.lastAcc >= 0.95 && state.neural.lastLoss < 0.15;
+      questProgress = `Dataset: ${state.neural.datasetId.toUpperCase()} · Acc: ${(state.neural.lastAcc * 100).toFixed(0)}%/95% · Loss: ${state.neural.lastLoss.toFixed(3)} (<0.15)`;
+    } else if (labId === "graph") {
+      const sol = state.graph.sol;
+      const dij = state.graph.dijBench;
+      const savings = Math.max(0, Math.round((1 - sol.exploredCount / Math.max(1, dij.exploredCount)) * 100));
+      setTelemetry([
+        { label: "Algorithm", val: state.graph.algo.replace("astar_", "A* ").toUpperCase() },
+        { label: "Path Cost", val: Number.isFinite(sol.pathCost) ? `${sol.pathCost}` : "BLOCKED" },
+        { label: "Nodes Checked", val: `${sol.exploredCount}` },
+        { label: "vs Dijkstra", val: `${savings}% saved` }
+      ]);
+      formulaText = meta.explain.math(state.graph);
+      worldText = meta.explain.world();
+      const isAstar = state.graph.algo.startsWith("astar");
+      const hardMaze = state.graph.presetId === "utrap" || state.graph.presetId === "labyrinth";
+      questOk = isAstar && hardMaze && sol.found && sol.pathCost === dij.pathCost && sol.exploredCount < dij.exploredCount;
+      questProgress = isAstar
+        ? `Optimal Cost ${sol.pathCost} · Explored ${sol.exploredCount} vs Dijkstra ${dij.exploredCount} (${savings}% saved!)`
+        : `Switch to A* (Manhattan or Euclidean) on U-Trap or Labyrinth to beat Dijkstra (${dij.exploredCount} nodes)!`;
+    } else if (labId === "quantum") {
+      const b = M.qubitToBloch(state.quantum.qubit);
+      const i0 = M.doubleSlitIntensity(0, state.quantum.slitSep, state.quantum.wavelength, state.quantum.phase, 6.0);
+      setTelemetry([
+        { label: "Center I(0)", val: i0.toFixed(3) },
+        { label: "Phase φ", val: `${Math.round((state.quantum.phase * 180) / Math.PI)}°` },
+        { label: "P(|0⟩) / P(|1⟩)", val: `${Math.round(b.p0 * 100)}% / ${Math.round(b.p1 * 100)}%` },
+        { label: "Last Gate", val: state.quantum.lastGate }
+      ]);
+      formulaText = meta.explain.math(state.quantum, b, i0);
+      worldText = meta.explain.world();
+      const superpos = Math.abs(b.z) < 0.05;
+      const darkFringe = i0 < 0.05;
+      questOk = superpos && darkFringe;
+      questProgress = `50/50 Superposition (Hit H): ${superpos ? "LOCKED" : `P(|0⟩)=${Math.round(b.p0 * 100)}%`} · Dark Fringe I(0)<0.05: ${darkFringe ? "CANCELLED!" : i0.toFixed(2)}`;
     }
 
     if (questOk) markCleared(labId);
@@ -1439,6 +1753,453 @@
     ctx.restore();
   }
 
+  // LAB 7: TAYLOR SERIES SCULPTOR RENDERER
+  function renderTaylor(w, h) {
+    const tgt = M.TAYLOR_TARGETS[state.taylor.targetId];
+    const [xMin, xMax] = tgt.domain;
+    const [yMin, yMax] = tgt.yRange;
+    const pad = 36;
+    const mapX = (x) => pad + ((x - xMin) / (xMax - xMin)) * (w - 2 * pad);
+    const mapY = (y) => h - pad - ((y - yMin) / (yMax - yMin)) * (h - 2 * pad);
+
+    drawGrid(w, h, mapX, mapY, xMin, xMax, yMin, yMax);
+
+    const probe = M.evalTaylor(state.taylor.targetId, state.taylor.center, state.taylor.degree, state.taylor.probeX);
+
+    // Highlight Radius of Convergence Band when finite
+    if (Number.isFinite(probe.radius)) {
+      const rLeft = Math.max(xMin, probe.center - probe.radius);
+      const rRight = Math.min(xMax, probe.center + probe.radius);
+      ctx.save();
+      ctx.fillStyle = "rgba(16, 245, 168, 0.10)";
+      ctx.fillRect(mapX(rLeft), pad, mapX(rRight) - mapX(rLeft), h - 2 * pad);
+      ctx.strokeStyle = "#FF3355";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      [probe.center - probe.radius, probe.center + probe.radius].forEach((bx) => {
+        if (bx > xMin && bx < xMax) {
+          ctx.beginPath(); ctx.moveTo(mapX(bx), pad); ctx.lineTo(mapX(bx), h - pad); ctx.stroke();
+        }
+      });
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#FF3355";
+      ctx.font = "800 11px monospace";
+      ctx.fillText(`CONVERGENCE RADIUS R = ${fmt(probe.radius)}`, mapX(rLeft) + 8, pad + 16);
+      ctx.restore();
+    }
+
+    // Target Function f(x) in Electric Cyan
+    ctx.save();
+    ctx.strokeStyle = "#00E5FF";
+    ctx.lineWidth = 3.2;
+    ctx.shadowColor = "#00E5FF";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= 240; i++) {
+      const x = xMin + (i / 240) * (xMax - xMin);
+      const y = tgt.f(x);
+      if (!Number.isFinite(y) || y < yMin - 2 || y > yMax + 2) { started = false; continue; }
+      const px = mapX(x), py = mapY(y);
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Taylor Polynomial P_N(x) in 24K Gold
+    ctx.strokeStyle = "#F5C542";
+    ctx.lineWidth = 3.0;
+    ctx.shadowColor = "#F5C542";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    started = false;
+    for (let i = 0; i <= 240; i++) {
+      const x = xMin + (i / 240) * (xMax - xMin);
+      const val = M.evalTaylor(state.taylor.targetId, probe.center, state.taylor.degree, x).approx;
+      if (!Number.isFinite(val) || val < yMin - 4 || val > yMax + 4) { started = false; continue; }
+      const px = mapX(x), py = mapY(Math.max(yMin - 1, Math.min(yMax + 1, val)));
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Anchor Point a Jewel
+    const ay = tgt.f(probe.center);
+    if (Number.isFinite(ay)) {
+      ctx.fillStyle = "#10F5A8";
+      ctx.beginPath(); ctx.arc(mapX(probe.center), mapY(ay), 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    // Residual Error Gap at Probe x
+    const px = mapX(Math.max(xMin, Math.min(xMax, state.taylor.probeX)));
+    if (Number.isFinite(probe.exact) && Number.isFinite(probe.approx)) {
+      const y1 = mapY(Math.max(yMin, Math.min(yMax, probe.exact)));
+      const y2 = mapY(Math.max(yMin, Math.min(yMax, probe.approx)));
+      ctx.strokeStyle = "#FF2A85";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(px, y1); ctx.lineTo(px, y2); ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath(); ctx.arc(px, y2, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FF2A85";
+      ctx.font = "800 12px monospace";
+      ctx.fillText(`err = ${probe.error.toFixed(4)}`, Math.min(w - 115, Math.max(14, px + 10)), Math.max(26, Math.min(h - 24, (y1 + y2) / 2)));
+    }
+
+    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
+    ctx.fillText(`— Exact ${tgt.name}`, 16, 20);
+    ctx.fillStyle = "#F5C542";
+    ctx.fillText(`— Taylor P_${state.taylor.degree}(x)`, 126, 20);
+    ctx.fillStyle = "#10F5A8";
+    ctx.fillText(`● Anchor a=${fmt(probe.center)}`, 252, 20);
+    ctx.restore();
+  }
+
+  // LAB 8: LIVE NEURAL NETWORK BACKPROP RENDERER
+  function renderNeural(w, h) {
+    // Advance 3 training epochs per animation frame when training is active
+    if (!state.paused && state.neural.training && state.neural.net) {
+      for (let k = 0; k < 3; k++) {
+        const st = M.trainNeuralEpoch(state.neural.net, state.neural.dataset, state.neural.lr);
+        state.neural.lastLoss = st.loss;
+        state.neural.lastAcc = st.acc;
+      }
+    }
+
+    const splitX = Math.floor(w * 0.56);
+    const pad = 22;
+    const mapSize = Math.min(splitX - 2 * pad, h - 54);
+    const mx0 = pad + Math.floor((splitX - 2 * pad - mapSize) / 2);
+    const my0 = 34;
+
+    ctx.save();
+    // LEFT: Live 2D Decision Boundary Heatmap
+    const cells = 28;
+    const cw = mapSize / cells;
+    for (let ix = 0; ix < cells; ix++) {
+      for (let iy = 0; iy < cells; iy++) {
+        const x = -1.1 + ((ix + 0.5) / cells) * 2.2;
+        const y = 1.1 - ((iy + 0.5) / cells) * 2.2;
+        const p = M.evalNeuralNet(state.neural.net, x, y).out;
+        // Magenta (0) <-> Deep Indigo (0.5) <-> Electric Cyan (1)
+        const r = Math.round(255 * (1 - p) * 0.72 + 12);
+        const g = Math.round(229 * p * 0.72 + 10);
+        const b = Math.round(135 + 115 * Math.abs(p - 0.5) * 2);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(mx0 + ix * cw, my0 + iy * cw, cw + 0.7, cw + 0.7);
+      }
+    }
+    ctx.strokeStyle = "#F5C542";
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(mx0, my0, mapSize, mapSize);
+
+    // Training Data Dots
+    state.neural.dataset.forEach((pt) => {
+      const sx = mx0 + ((pt.x + 1.1) / 2.2) * mapSize;
+      const sy = my0 + ((1.1 - pt.y) / 2.2) * mapSize;
+      ctx.fillStyle = pt.label === 1 ? "#00E5FF" : "#FF2A85";
+      ctx.strokeStyle = "#050508";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+
+    // Divider
+    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, h - 12); ctx.stroke();
+
+    // RIGHT TOP: Live 2 -> 6 -> 1 Weight Graph
+    const gx0 = splitX + 24;
+    const gw = w - gx0 - 20;
+    const gTop = 44;
+    const gH = Math.floor((h - 90) * 0.62);
+    const net = state.neural.net;
+
+    const inPos = [
+      { x: gx0 + 18, y: gTop + gH * 0.30, label: "x" },
+      { x: gx0 + 18, y: gTop + gH * 0.70, label: "y" }
+    ];
+    const hidPos = [];
+    for (let j = 0; j < net.H; j++) {
+      hidPos.push({ x: gx0 + gw * 0.52, y: gTop + ((j + 0.5) / net.H) * gH });
+    }
+    const outPos = { x: gx0 + gw - 18, y: gTop + gH * 0.5, label: "ŷ" };
+
+    // Edges In -> Hidden
+    for (let j = 0; j < net.H; j++) {
+      for (let i = 0; i < 2; i++) {
+        const wt = net.W1[j][i];
+        ctx.strokeStyle = wt >= 0 ? "rgba(0, 229, 255, 0.78)" : "rgba(255, 42, 133, 0.78)";
+        ctx.lineWidth = Math.min(4.5, 0.7 + Math.abs(wt) * 0.95);
+        ctx.beginPath(); ctx.moveTo(inPos[i].x, inPos[i].y); ctx.lineTo(hidPos[j].x, hidPos[j].y); ctx.stroke();
+      }
+      const w2 = net.W2[j];
+      ctx.strokeStyle = w2 >= 0 ? "rgba(16, 245, 168, 0.85)" : "rgba(255, 42, 133, 0.85)";
+      ctx.lineWidth = Math.min(4.8, 0.8 + Math.abs(w2) * 0.85);
+      ctx.beginPath(); ctx.moveTo(hidPos[j].x, hidPos[j].y); ctx.lineTo(outPos.x, outPos.y); ctx.stroke();
+    }
+
+    // Nodes
+    const drawNode = (pt, col, lbl) => {
+      ctx.fillStyle = "#050508"; ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (lbl) {
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 11px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(lbl, pt.x, pt.y + 1); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      }
+    };
+    inPos.forEach((n) => drawNode(n, "#00E5FF", n.label));
+    hidPos.forEach((n, j) => drawNode(n, "#F5C542", `h${j + 1}`));
+    drawNode(outPos, "#10F5A8", outPos.label);
+
+    // RIGHT BOTTOM: Live Loss Curve Oscilloscope
+    const lTop = gTop + gH + 26;
+    const lH = h - lTop - 18;
+    ctx.fillStyle = "#0A0618";
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(gx0, lTop, gw, lH);
+    ctx.strokeRect(gx0, lTop, gw, lH);
+
+    const hist = net.lossHistory;
+    if (hist.length > 1) {
+      ctx.strokeStyle = "#10F5A8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      hist.forEach((lv, idx) => {
+        const lx = gx0 + (idx / Math.max(1, hist.length - 1)) * gw;
+        const ly = lTop + lH - Math.min(1, lv / 0.85) * (lH - 10) - 4;
+        if (idx === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+      });
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
+    ctx.fillText("DECISION BOUNDARY (Click to Add Points)", mx0, 22);
+    ctx.fillStyle = "#F5C542";
+    ctx.fillText("LIVE SYNAPSE WEIGHTS (2 → 6 → 1)", gx0, 22);
+    ctx.fillStyle = "#10F5A8"; ctx.font = "800 11px monospace";
+    ctx.fillText(`LOSS CURVE: ${state.neural.lastLoss.toFixed(4)}  |  ACC: ${(state.neural.lastAcc * 100).toFixed(1)}%`, gx0 + 6, lTop - 6);
+    ctx.restore();
+  }
+
+  // LAB 9: GRAPH PATHFINDER (DIJKSTRA VS A*) RENDERER
+  function renderGraph(w, h) {
+    const g = state.graph;
+    if (!g.sol) return;
+    if (!state.paused && g.animStep < g.sol.visitOrder.length) {
+      g.animStep = Math.min(g.sol.visitOrder.length, g.animStep + 4);
+    }
+
+    const padX = 24, padTop = 36, padBot = 24;
+    const cellW = Math.floor((w - 2 * padX) / g.cols);
+    const cellH = Math.floor((h - padTop - padBot) / g.rows);
+    const cell = Math.max(10, Math.min(cellW, cellH));
+    const gridW = cell * g.cols;
+    const gridH = cell * g.rows;
+    const ox = Math.floor((w - gridW) / 2);
+    const oy = padTop + Math.floor((h - padTop - padBot - gridH) / 2);
+
+    const visitedSet = new Set();
+    for (let i = 0; i < g.animStep; i++) {
+      const v = g.sol.visitOrder[i];
+      visitedSet.add(`${v.c},${v.r}`);
+    }
+    const pathSet = new Set();
+    if (g.animStep >= g.sol.visitOrder.length) {
+      g.sol.path.forEach((p) => pathSet.add(`${p.c},${p.r}`));
+    }
+
+    ctx.save();
+    for (let r = 0; r < g.rows; r++) {
+      for (let c = 0; c < g.cols; c++) {
+        const x = ox + c * cell;
+        const y = oy + r * cell;
+        const k = `${c},${r}`;
+        const val = g.grid[r][c];
+        let fill = "#0B071A";
+        if (val === 1) fill = "#25144D";
+        else if (val === 2) fill = "#5C3508";
+        if (visitedSet.has(k) && val !== 1) {
+          fill = val === 2 ? "#7C4A12" : "#2D166B";
+        }
+        if (pathSet.has(k)) fill = "#F5C542";
+        if (c === g.start.c && r === g.start.r) fill = "#10F5A8";
+        if (c === g.goal.c && r === g.goal.r) fill = "#FF2A85";
+
+        ctx.fillStyle = fill;
+        ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+        ctx.strokeStyle = val === 1 ? "#9D4EDD" : "rgba(0, 229, 255, 0.22)";
+        ctx.lineWidth = val === 1 ? 1.5 : 0.8;
+        ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+      }
+    }
+
+    // Optimal Gold Laser Line over path centers
+    if (g.animStep >= g.sol.visitOrder.length && g.sol.path.length > 1) {
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#F5C542";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      g.sol.path.forEach((p, idx) => {
+        const px = ox + (p.c + 0.5) * cell;
+        const py = oy + (p.r + 0.5) * cell;
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Labels S and G
+    ctx.fillStyle = "#050508";
+    ctx.font = `900 ${Math.max(10, Math.floor(cell * 0.52))}px sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("S", ox + (g.start.c + 0.5) * cell, oy + (g.start.r + 0.5) * cell + 1);
+    ctx.fillText("G", ox + (g.goal.c + 0.5) * cell, oy + (g.goal.r + 0.5) * cell + 1);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = "#10F5A8"; ctx.font = "800 12px sans-serif";
+    ctx.fillText("■ Start (S)", ox, 22);
+    ctx.fillStyle = "#FF2A85"; ctx.fillText("■ Goal (G)", ox + 86, 22);
+    ctx.fillStyle = "#9D4EDD"; ctx.fillText("■ Explored Wave", ox + 172, 22);
+    ctx.fillStyle = "#F5C542"; ctx.fillText("■ Shortest Path", ox + 296, 22);
+    ctx.restore();
+  }
+
+  // LAB 10: QUANTUM DOUBLE-SLIT INTERFERENCE + 3D BLOCH SPHERE RENDERER
+  function renderQuantum(w, h) {
+    const q = state.quantum;
+    const splitX = Math.floor(w * 0.57);
+    const pad = 20;
+
+    ctx.save();
+    // LEFT: Animated Double-Slit Interference Pool + Detector Screen Intensity
+    const poolX = pad;
+    const poolY = 34;
+    const poolW = Math.floor((splitX - 2 * pad) * 0.72);
+    const poolH = h - 54;
+    const screenX = poolX + poolW + 10;
+    const screenW = splitX - screenX - 16;
+
+    const cols = 32, rows = 28;
+    const cw = poolW / cols, ch = poolH / rows;
+    const k = (2 * Math.PI) / Math.max(0.2, q.wavelength);
+    const omega = state.time * 4.2;
+
+    for (let ix = 0; ix < cols; ix++) {
+      for (let iy = 0; iy < rows; iy++) {
+        const x = 0.4 + (ix / cols) * 5.6;
+        const y = -2.8 + (iy / rows) * 5.6;
+        const r1 = Math.hypot(x, y - q.slitSep * 0.5);
+        const r2 = Math.hypot(x, y + q.slitSep * 0.5);
+        const amp = 0.5 * (Math.cos(k * r1 - omega) + Math.cos(k * r2 + q.phase - omega));
+        const pos = Math.max(0, amp);
+        const neg = Math.max(0, -amp);
+        const r = Math.round(10 + neg * 235);
+        const g = Math.round(10 + pos * 235);
+        const b = Math.round(28 + (pos + neg) * 210);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(poolX + ix * cw, poolY + iy * ch, cw + 0.8, ch + 0.8);
+      }
+    }
+    ctx.strokeStyle = "#00E5FF";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(poolX, poolY, poolW, poolH);
+
+    // Slit Barrier Marks on left wall
+    const slit1Y = poolY + ((2.8 - q.slitSep * 0.5) / 5.6) * poolH;
+    const slit2Y = poolY + ((2.8 + q.slitSep * 0.5) / 5.6) * poolH;
+    ctx.fillStyle = "#F5C542";
+    ctx.beginPath(); ctx.arc(poolX + 3, slit1Y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(poolX + 3, slit2Y, 5, 0, Math.PI * 2); ctx.fill();
+
+    // Detector Screen Intensity I(y) Curve
+    ctx.fillStyle = "#050508";
+    ctx.strokeStyle = "#F5C542";
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(screenX, poolY, screenW, poolH);
+    ctx.strokeRect(screenX, poolY, screenW, poolH);
+
+    ctx.fillStyle = "rgba(16, 245, 168, 0.36)";
+    ctx.strokeStyle = "#10F5A8";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(screenX, poolY);
+    for (let i = 0; i <= 90; i++) {
+      const y = -2.8 + (i / 90) * 5.6;
+      const inten = M.doubleSlitIntensity(y, q.slitSep, q.wavelength, q.phase, 6.0);
+      const sx = screenX + inten * (screenW - 6);
+      const sy = poolY + (i / 90) * poolH;
+      ctx.lineTo(sx, sy);
+    }
+    ctx.lineTo(screenX, poolY + poolH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Center Fringe Marker
+    const midY = poolY + poolH * 0.5;
+    ctx.strokeStyle = "#FF2A85";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(screenX, midY); ctx.lineTo(screenX + screenW, midY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Divider
+    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, h - 12); ctx.stroke();
+
+    // RIGHT: 3D Qubit Bloch Sphere
+    const bx = splitX + (w - splitX) * 0.5;
+    const by = h * 0.44;
+    const R = Math.min(w - splitX - 54, h * 0.62) * 0.48;
+    const bloch = M.qubitToBloch(q.qubit);
+
+    // Outer sphere + Equator + Meridian
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(bx, by, R, R * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bx, by, R * 0.36, R, 0, 0, Math.PI * 2); ctx.stroke();
+
+    // Axes |0> and |1>
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath(); ctx.moveTo(bx, by - R - 8); ctx.lineTo(bx, by + R + 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx - R - 8, by); ctx.lineTo(bx + R + 8, by); ctx.stroke();
+
+    // Project Bloch Vector (x, y, z)
+    const vx = bx + (bloch.y * 0.85 - bloch.x * 0.38) * R;
+    const vy = by - (bloch.z * 0.96 - bloch.x * 0.24) * R;
+    drawArrow({ x: bx, y: by }, { x: vx, y: vy }, "#10F5A8", 3.4);
+
+    ctx.fillStyle = "#FFFFFF"; ctx.font = "800 12px monospace";
+    ctx.fillText("|0⟩", bx - 10, by - R - 12);
+    ctx.fillText("|1⟩", bx - 10, by + R + 22);
+    ctx.fillStyle = "#F5C542";
+    ctx.fillText("|+⟩", bx - R * 0.55, by + R * 0.35);
+
+    // Probability Bar P(|0>) vs P(|1>) below sphere
+    const barX = splitX + 20;
+    const barW = w - barX - 20;
+    const barY = h - 54;
+    ctx.fillStyle = "#00E5FF";
+    ctx.fillRect(barX, barY, barW * bloch.p0, 22);
+    ctx.fillStyle = "#FF2A85";
+    ctx.fillRect(barX + barW * bloch.p0, barY, barW * bloch.p1, 22);
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.2;
+    ctx.strokeRect(barX, barY, barW, 22);
+    ctx.fillStyle = "#E8E0FF"; ctx.font = "800 11px monospace";
+    ctx.fillText(`P(|0⟩)=${Math.round(bloch.p0 * 100)}%   P(|1⟩)=${Math.round(bloch.p1 * 100)}%`, barX, barY + 38);
+
+    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
+    ctx.fillText("DOUBLE-SLIT QUANTUM WAVE + I(y)", poolX, 22);
+    ctx.fillStyle = "#F5C542";
+    ctx.fillText("3D QUBIT BLOCH SPHERE", splitX + 18, 22);
+    ctx.restore();
+  }
+
   // ---------------------------------------------------------------------------
   // POINTER INTERACTIONS ON CANVAS (DRAG, CLICK, DRAW, ROTATE)
   // ---------------------------------------------------------------------------
@@ -1482,6 +2243,14 @@
     } else if (lab === "probability") {
       dropGaltonOrbs(15);
       updateSideText();
+    } else if (lab === "taylor") {
+      state.taylor.dragging = true;
+      updateTaylorDrag(p);
+    } else if (lab === "neural") {
+      addNeuralPointAtPointer(p);
+    } else if (lab === "graph") {
+      state.graph.painting = true;
+      paintGraphAtPointer(p);
     }
   });
 
@@ -1500,6 +2269,10 @@
       state.multi.yaw += (p.x - state.multi.lastPtr.x) * 0.012;
       state.multi.pitch = Math.max(0.15, Math.min(1.25, state.multi.pitch + (p.y - state.multi.lastPtr.y) * 0.01));
       state.multi.lastPtr = p;
+    } else if (lab === "taylor" && state.taylor.dragging) {
+      updateTaylorDrag(p);
+    } else if (lab === "graph" && state.graph.painting) {
+      paintGraphAtPointer(p);
     }
   });
 
@@ -1508,6 +2281,8 @@
     state.lin.dragTarget = null;
     state.ode.dragging = false;
     state.multi.dragging3D = false;
+    state.taylor.dragging = false;
+    state.graph.painting = false;
     if (state.fourier.drawing) {
       state.fourier.drawing = false;
       if (state.fourier.rawDraw.length >= 12) {
@@ -1582,6 +2357,163 @@
     updateSideText();
   }
 
+  function updateTaylorDrag(p) {
+    const tgt = M.TAYLOR_TARGETS[state.taylor.targetId];
+    const [xMin, xMax] = tgt.domain;
+    const pad = 36;
+    const x = xMin + ((p.x - pad) / (p.w - 2 * pad)) * (xMax - xMin);
+    state.taylor.probeX = Math.max(xMin + 0.05, Math.min(xMax - 0.05, x));
+    updateSideText();
+  }
+
+  function addNeuralPointAtPointer(p) {
+    const splitX = Math.floor(p.w * 0.56);
+    const pad = 22;
+    const mapSize = Math.min(splitX - 2 * pad, p.h - 54);
+    const mx0 = pad + Math.floor((splitX - 2 * pad - mapSize) / 2);
+    const my0 = 34;
+    if (p.x >= mx0 && p.x <= mx0 + mapSize && p.y >= my0 && p.y <= my0 + mapSize) {
+      const x = -1.1 + ((p.x - mx0) / mapSize) * 2.2;
+      const y = 1.1 - ((p.y - my0) / mapSize) * 2.2;
+      state.neural.dataset.push({ x, y, label: state.neural.paintLabel });
+      if (state.neural.dataset.length > 140) state.neural.dataset.shift();
+      updateSideText();
+    }
+  }
+
+  function paintGraphAtPointer(p) {
+    const g = state.graph;
+    const padX = 24, padTop = 36, padBot = 24;
+    const cell = Math.max(10, Math.min(Math.floor((p.w - 2 * padX) / g.cols), Math.floor((p.h - padTop - padBot) / g.rows)));
+    const ox = Math.floor((p.w - cell * g.cols) / 2);
+    const oy = padTop + Math.floor((p.h - padTop - padBot - cell * g.rows) / 2);
+    const c = Math.floor((p.x - ox) / cell);
+    const r = Math.floor((p.y - oy) / cell);
+    if (c < 0 || c >= g.cols || r < 0 || r >= g.rows) return;
+    if ((c === g.start.c && r === g.start.r) || (c === g.goal.c && r === g.goal.r)) return;
+    const nv = g.brush === "wall" ? 1 : (g.brush === "swamp" ? 2 : 0);
+    if (g.grid[r][c] !== nv) {
+      g.grid[r][c] = nv;
+      recomputeGraph(false);
+      updateSideText();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // ARCADE 60-SECOND BOSS SPEEDRUN MODE
+  // ---------------------------------------------------------------------------
+  const SPEEDRUN_MISSIONS = [
+    {
+      lab: "linear",
+      text: "⚡ LINEAR: Squash 2D space flat so |det(A)| < 0.08!",
+      setup: () => { state.lin.a = 1.5; state.lin.b = 0.2; state.lin.c = 0.1; state.lin.d = 1.4; },
+      check: () => Math.abs(M.analyzeMatrix2x2(state.lin.a, state.lin.b, state.lin.c, state.lin.d).det) < 0.08
+    },
+    {
+      lab: "quantum",
+      text: "⚡ QUANTUM: Hit Hadamard (H) for exact 50/50 superposition!",
+      setup: () => { initQuantumLab(); },
+      check: () => Math.abs(M.qubitToBloch(state.quantum.qubit).z) < 0.05
+    },
+    {
+      lab: "taylor",
+      text: "⚡ TAYLOR: Lock sin(x) at x = 2.0 until residual error < 0.01!",
+      setup: () => { state.taylor.targetId = "sin"; state.taylor.center = 0; state.taylor.degree = 1; state.taylor.probeX = 2.0; },
+      check: () => {
+        const r = M.evalTaylor(state.taylor.targetId, state.taylor.center, state.taylor.degree, state.taylor.probeX);
+        return Number.isFinite(r.error) && r.error < 0.01 && state.taylor.degree >= 5;
+      }
+    },
+    {
+      lab: "graph",
+      text: "⚡ GRAPH: Beat Dijkstra's explored count using A* on U-Trap!",
+      setup: () => { state.graph.algo = "dijkstra"; initGraphLab("utrap"); },
+      check: () => state.graph.algo.startsWith("astar") && state.graph.sol.found && state.graph.sol.exploredCount < state.graph.dijBench.exploredCount
+    },
+    {
+      lab: "linear",
+      text: "⚡ LINEAR: Flip space inside-out so det(A) < -0.50!",
+      setup: () => { state.lin.a = 1.2; state.lin.b = 0; state.lin.c = 0; state.lin.d = 1.2; },
+      check: () => M.analyzeMatrix2x2(state.lin.a, state.lin.b, state.lin.c, state.lin.d).det < -0.50
+    },
+    {
+      lab: "quantum",
+      text: "⚡ QUANTUM: Cancel the center fringe to dark (I(0) < 0.05) with Phase φ!",
+      setup: () => { state.quantum.phase = 0; },
+      check: () => M.doubleSlitIntensity(0, state.quantum.slitSep, state.quantum.wavelength, state.quantum.phase, 6.0) < 0.05
+    },
+    {
+      lab: "calculus",
+      text: "⚡ CALCULUS: Surf to a flat peak/valley where |slope f'(x)| < 0.12!",
+      setup: () => { state.calc.curveId = "cubic"; state.calc.x = 0.0; },
+      check: () => Math.abs(M.CALC_CURVES[state.calc.curveId].df(state.calc.x)) < 0.12
+    },
+    {
+      lab: "neural",
+      text: "⚡ AI BACKPROP: Train XOR (click +50 Epochs or wait) to ≥ 92% accuracy!",
+      setup: () => { initNeuralLab("xor"); },
+      check: () => state.neural.lastAcc >= 0.92
+    }
+  ];
+
+  const elSpeedHud = document.getElementById("speedrun-hud");
+  const elSpeedMission = document.getElementById("speedrun-mission");
+  const elSpeedTimer = document.getElementById("speedrun-timer");
+  const elSpeedScore = document.getElementById("speedrun-score");
+  const elSpeedCombo = document.getElementById("speedrun-combo");
+  const elSpeedFill = document.getElementById("speedrun-fill");
+
+  function loadSpeedrunMission(idx) {
+    state.speedrun.missionIdx = idx % SPEEDRUN_MISSIONS.length;
+    const m = SPEEDRUN_MISSIONS[state.speedrun.missionIdx];
+    m.setup();
+    selectLab(m.lab);
+    if (elSpeedMission) elSpeedMission.textContent = m.text;
+  }
+
+  function startSpeedrun() {
+    state.speedrun.active = true;
+    state.speedrun.timeLeft = 60.0;
+    state.speedrun.score = 0;
+    state.speedrun.combo = 1;
+    if (elSpeedHud) elSpeedHud.classList.add("is-open");
+    loadSpeedrunMission(0);
+    updateSpeedrunHUD();
+  }
+
+  function endSpeedrun(finishedMsg) {
+    state.speedrun.active = false;
+    if (state.speedrun.score > state.speedrun.best) {
+      state.speedrun.best = state.speedrun.score;
+      try { window.localStorage.setItem(SPEEDRUN_BEST_KEY, String(state.speedrun.best)); } catch (_) {}
+      updateMasteryUI();
+    }
+    if (finishedMsg && elSpeedMission) {
+      elSpeedMission.textContent = finishedMsg;
+    } else if (elSpeedHud) {
+      elSpeedHud.classList.remove("is-open");
+    }
+  }
+
+  function updateSpeedrunHUD() {
+    if (elSpeedTimer) elSpeedTimer.textContent = `${Math.max(0, state.speedrun.timeLeft).toFixed(1)}s`;
+    if (elSpeedScore) elSpeedScore.textContent = `Score: ${state.speedrun.score}`;
+    if (elSpeedCombo) elSpeedCombo.textContent = `Combo: ${state.speedrun.combo}×`;
+    if (elSpeedFill) elSpeedFill.style.width = `${Math.max(0, Math.min(100, (state.speedrun.timeLeft / 60) * 100))}%`;
+  }
+
+  const btnStartSpeed = document.getElementById("start-speedrun-btn");
+  if (btnStartSpeed) btnStartSpeed.addEventListener("click", startSpeedrun);
+  const btnSkipSpeed = document.getElementById("speedrun-skip-btn");
+  if (btnSkipSpeed) btnSkipSpeed.addEventListener("click", () => {
+    if (!state.speedrun.active) return;
+    state.speedrun.combo = 1;
+    loadSpeedrunMission(state.speedrun.missionIdx + 1);
+    updateSpeedrunHUD();
+  });
+  const btnStopSpeed = document.getElementById("speedrun-stop-btn");
+  if (btnStopSpeed) btnStopSpeed.addEventListener("click", () => endSpeedrun(null));
+
   // ---------------------------------------------------------------------------
   // TAB SWITCHING & MAIN ANIMATION LOOP
   // ---------------------------------------------------------------------------
@@ -1622,6 +2554,9 @@
   seedOdeParticles("pendulum");
   dropMarble(1.35, 1.05);
   dropGaltonOrbs(45);
+  initNeuralLab("xor");
+  initGraphLab("utrap");
+  initQuantumLab();
   updateMasteryUI();
 
   const initialHash = (window.location.hash || "").replace("#", "");
@@ -1635,6 +2570,22 @@
     lastTs = ts;
     state.time += dt;
 
+    if (state.speedrun.active) {
+      state.speedrun.timeLeft -= dt;
+      const curM = SPEEDRUN_MISSIONS[state.speedrun.missionIdx];
+      if (state.activeLab === curM.lab && curM.check()) {
+        state.speedrun.score += 100 * state.speedrun.combo;
+        state.speedrun.combo = Math.min(6, state.speedrun.combo + 1);
+        state.speedrun.timeLeft = Math.min(60, state.speedrun.timeLeft + 4.0);
+        loadSpeedrunMission(state.speedrun.missionIdx + 1);
+      }
+      if (state.speedrun.timeLeft <= 0) {
+        state.speedrun.timeLeft = 0;
+        endSpeedrun(`🏆 TIME UP! Final Score: ${state.speedrun.score} pts (Best: ${Math.max(state.speedrun.score, state.speedrun.best)})`);
+      }
+      updateSpeedrunHUD();
+    }
+
     const { w, h } = resizeCanvas();
     ctx.fillStyle = "#050508";
     ctx.fillRect(0, 0, w, h);
@@ -1645,9 +2596,13 @@
     else if (state.activeLab === "diffeq") renderDiffEq(w, h);
     else if (state.activeLab === "multivariable") renderMultivariable(w, h);
     else if (state.activeLab === "probability") renderProbability(w, h, dt);
+    else if (state.activeLab === "taylor") renderTaylor(w, h);
+    else if (state.activeLab === "neural") renderNeural(w, h);
+    else if (state.activeLab === "graph") renderGraph(w, h);
+    else if (state.activeLab === "quantum") renderQuantum(w, h);
 
     telemetryCounter++;
-    if (telemetryCounter % 12 === 0 && (state.activeLab === "fourier" || state.activeLab === "multivariable" || state.activeLab === "probability" || state.activeLab === "diffeq")) {
+    if (telemetryCounter % 12 === 0 && (state.activeLab === "fourier" || state.activeLab === "multivariable" || state.activeLab === "probability" || state.activeLab === "diffeq" || state.activeLab === "neural" || state.activeLab === "graph" || state.activeLab === "quantum")) {
       updateSideText();
     }
     window.requestAnimationFrame(tick);

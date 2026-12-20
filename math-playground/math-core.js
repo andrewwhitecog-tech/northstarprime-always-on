@@ -561,6 +561,431 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // 7. AP CALC BC: TAYLOR SERIES SCULPTOR (Exact kth derivatives + Convergence R)
+  // ---------------------------------------------------------------------------
+  const TAYLOR_TARGETS = {
+    sin: {
+      id: "sin",
+      name: "sin(x)",
+      formula: "sin(x) = Σ [ sin(a + kπ/2) / k! ] (x − a)^k",
+      domain: [-5.5, 5.5],
+      yRange: [-2.6, 2.6],
+      f: (x) => Math.sin(x),
+      kthDeriv: (a, k) => Math.sin(a + (k * Math.PI) / 2),
+      radiusOfConv: () => Infinity,
+      intuition: "Infinite radius of convergence! Watch each extra odd term wrap further and further around the sine wave like a glowing golden ribbon.",
+      realWorld: "Calculator trig chips, physics small-angle approximations (sin θ ≈ θ), and spacecraft orbital navigation."
+    },
+    exp: {
+      id: "exp",
+      name: "e^x",
+      formula: "e^x = Σ [ e^a / k! ] (x − a)^k",
+      domain: [-3.5, 3.2],
+      yRange: [-1.0, 9.0],
+      f: (x) => Math.exp(x),
+      kthDeriv: (a) => Math.exp(a),
+      radiusOfConv: () => Infinity,
+      intuition: "Every single derivative of e^x is e^x itself — the cleanest Taylor series in all of mathematics.",
+      realWorld: "Compound interest, radioactive decay, matrix exponentials in robotics, and softmax in AI."
+    },
+    cos: {
+      id: "cos",
+      name: "cos(x)",
+      formula: "cos(x) = Σ [ cos(a + kπ/2) / k! ] (x − a)^k",
+      domain: [-5.5, 5.5],
+      yRange: [-2.6, 2.6],
+      f: (x) => Math.cos(x),
+      kthDeriv: (a, k) => Math.cos(a + (k * Math.PI) / 2),
+      radiusOfConv: () => Infinity,
+      intuition: "Even symmetry around x = 0: cos(x) ≈ 1 − x²/2! + x⁴/4! − ... Watch how just a parabola matches the peak!",
+      realWorld: "Pendulum potential energy, optics diffraction, and 3D rotation quaternions."
+    },
+    ln1p: {
+      id: "ln1p",
+      name: "ln(1 + x)",
+      formula: "ln(1+x) = ln(1+a) + Σ (-1)^(k-1) (x−a)^k / [k (1+a)^k]",
+      domain: [-0.92, 3.2],
+      yRange: [-2.6, 2.2],
+      f: (x) => (x > -0.999 ? Math.log(1 + x) : NaN),
+      kthDeriv: (a, k) => {
+        const u = Math.max(0.15, 1 + a);
+        if (k === 0) return Math.log(u);
+        let fact = 1;
+        for (let i = 2; i < k; i++) fact *= i;
+        return ((k - 1) % 2 === 0 ? 1 : -1) * fact / Math.pow(u, k);
+      },
+      radiusOfConv: (a) => Math.max(0.15, 1 + a),
+      intuition: "WATCH THE WALL AT |x − a| = 1 + a! Because ln(1+x) hits an asymptote at x = -1, NO matter how high degree N gets, the polynomial explodes outside its Radius of Convergence!",
+      realWorld: "Information entropy, financial log-returns, and understanding why numerical power series diverge."
+    },
+    geom: {
+      id: "geom",
+      name: "1 / (1 − 0.5x)",
+      formula: "1/(1−0.5x) = Σ 0.5^k (x−a)^k / (1−0.5a)^(k+1)",
+      domain: [-3.2, 1.85],
+      yRange: [-1.5, 6.5],
+      f: (x) => (Math.abs(1 - 0.5 * x) > 0.02 ? 1 / (1 - 0.5 * x) : NaN),
+      kthDeriv: (a, k) => {
+        const u = Math.max(0.25, 1 - 0.5 * a);
+        let fact = 1;
+        for (let i = 2; i <= k; i++) fact *= i;
+        return fact * Math.pow(0.5, k) / Math.pow(u, k + 1);
+      },
+      radiusOfConv: (a) => Math.abs(2 - a),
+      intuition: "A pole hides at x = 2! Notice how moving the center a closer to 2 shrinks the emerald convergence zone, while moving a left widens it!",
+      realWorld: "Digital signal IIR filters, control-system poles, and geometric series economics."
+    }
+  };
+
+  function evalTaylor(targetId, center, degree, x) {
+    const tgt = TAYLOR_TARGETS[targetId] || TAYLOR_TARGETS.sin;
+    const deg = Math.max(0, Math.min(18, Math.round(degree)));
+    const safeCenter = targetId === "ln1p" ? Math.max(-0.7, Math.min(1.8, center))
+      : (targetId === "geom" ? Math.max(-1.8, Math.min(1.4, center)) : center);
+    const dx = x - safeCenter;
+    let sum = 0;
+    let fact = 1;
+    let pow = 1;
+    for (let k = 0; k <= deg; k++) {
+      if (k > 0) {
+        fact *= k;
+        pow *= dx;
+      }
+      sum += (tgt.kthDeriv(safeCenter, k) / fact) * pow;
+    }
+    const exact = tgt.f(x);
+    return {
+      approx: sum,
+      exact,
+      error: Number.isFinite(exact) ? Math.abs(exact - sum) : NaN,
+      center: safeCenter,
+      radius: tgt.radiusOfConv(safeCenter)
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. COLLEGE AI / CALC III: LIVE 2->6->1 NEURAL NETWORK BACKPROP ENGINE
+  // ---------------------------------------------------------------------------
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function generateNeuralDataset(kind, count) {
+    const rng = mulberry32(20261220 + (kind.length * 97));
+    const n = count || 64;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      if (kind === "xor") {
+        const q = i % 4;
+        const sx = q === 0 || q === 2 ? 1 : -1;
+        const sy = q === 0 || q === 1 ? 1 : -1;
+        const x = sx * (0.25 + rng() * 0.65);
+        const y = sy * (0.25 + rng() * 0.65);
+        pts.push({ x, y, label: sx * sy > 0 ? 1 : 0 });
+      } else if (kind === "circle") {
+        const inside = i % 2 === 0;
+        const ang = rng() * Math.PI * 2;
+        const r = inside ? rng() * 0.44 : 0.66 + rng() * 0.28;
+        pts.push({ x: r * Math.cos(ang), y: r * Math.sin(ang), label: inside ? 1 : 0 });
+      } else if (kind === "moons") {
+        const top = i % 2 === 0;
+        const ang = rng() * Math.PI;
+        const noiseX = (rng() - 0.5) * 0.14;
+        const noiseY = (rng() - 0.5) * 0.14;
+        if (top) {
+          pts.push({ x: 0.62 * Math.cos(ang) - 0.22 + noiseX, y: 0.62 * Math.sin(ang) - 0.12 + noiseY, label: 1 });
+        } else {
+          pts.push({ x: 0.62 * Math.cos(ang) + 0.22 + noiseX, y: -0.62 * Math.sin(ang) + 0.18 + noiseY, label: 0 });
+        }
+      } else {
+        // linear diagonal
+        const x = (rng() - 0.5) * 1.85;
+        const y = (rng() - 0.5) * 1.85;
+        pts.push({ x, y, label: y > 0.7 * x - 0.1 ? 1 : 0 });
+      }
+    }
+    return pts;
+  }
+
+  function createNeuralNet(hiddenSize, seed) {
+    const H = hiddenSize || 6;
+    const rng = mulberry32(seed || 424242);
+    const W1 = [];
+    const b1 = [];
+    const W2 = [];
+    for (let j = 0; j < H; j++) {
+      W1.push([(rng() - 0.5) * 2.2, (rng() - 0.5) * 2.2]);
+      b1.push((rng() - 0.5) * 0.6);
+      W2.push((rng() - 0.5) * 1.8);
+    }
+    return { H, W1, b1, W2, b2: 0.0, epoch: 0, lossHistory: [] };
+  }
+
+  function sigmoid(z) {
+    if (z >= 0) {
+      const ez = Math.exp(-z);
+      return 1 / (1 + ez);
+    }
+    const ez = Math.exp(z);
+    return ez / (1 + ez);
+  }
+
+  function evalNeuralNet(net, x, y) {
+    const h = new Array(net.H);
+    let z2 = net.b2;
+    for (let j = 0; j < net.H; j++) {
+      const z1 = net.W1[j][0] * x + net.W1[j][1] * y + net.b1[j];
+      const act = Math.tanh(z1);
+      h[j] = act;
+      z2 += net.W2[j] * act;
+    }
+    return { out: sigmoid(z2), h };
+  }
+
+  function trainNeuralEpoch(net, dataset, lr) {
+    const N = dataset.length;
+    if (N === 0) return { loss: 0, acc: 1 };
+    const H = net.H;
+    const dW1 = Array.from({ length: H }, () => [0, 0]);
+    const db1 = new Array(H).fill(0);
+    const dW2 = new Array(H).fill(0);
+    let db2 = 0;
+    let totalLoss = 0;
+    let correct = 0;
+
+    for (let i = 0; i < N; i++) {
+      const pt = dataset[i];
+      const fwd = evalNeuralNet(net, pt.x, pt.y);
+      const p = Math.max(1e-7, Math.min(1 - 1e-7, fwd.out));
+      totalLoss += -(pt.label * Math.log(p) + (1 - pt.label) * Math.log(1 - p));
+      if ((p >= 0.5 ? 1 : 0) === pt.label) correct++;
+
+      // Binary cross-entropy + sigmoid simplifies cleanly to dz2 = p - y
+      const dz2 = fwd.out - pt.label;
+      db2 += dz2;
+      for (let j = 0; j < H; j++) {
+        dW2[j] += dz2 * fwd.h[j];
+        const dz1 = dz2 * net.W2[j] * (1 - fwd.h[j] * fwd.h[j]);
+        db1[j] += dz1;
+        dW1[j][0] += dz1 * pt.x;
+        dW1[j][1] += dz1 * pt.y;
+      }
+    }
+
+    const scale = lr / N;
+    net.b2 -= scale * db2;
+    for (let j = 0; j < H; j++) {
+      net.W2[j] -= scale * dW2[j];
+      net.b1[j] -= scale * db1[j];
+      net.W1[j][0] -= scale * dW1[j][0];
+      net.W1[j][1] -= scale * dW1[j][1];
+    }
+    net.epoch++;
+    const loss = totalLoss / N;
+    const acc = correct / N;
+    net.lossHistory.push(loss);
+    if (net.lossHistory.length > 140) net.lossHistory.shift();
+    return { loss, acc };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. DISCRETE MATH / CS: WEIGHTED GRAPH PATHFINDER (DIJKSTRA vs A* vs GREEDY)
+  // Grid values: 0 = open (cost 1), 1 = wall, 2 = swamp/mud (cost 5)
+  // ---------------------------------------------------------------------------
+  function createGraphPreset(presetId, cols, rows) {
+    const W = cols || 22;
+    const H = rows || 14;
+    const grid = Array.from({ length: H }, () => new Array(W).fill(0));
+    let start = { c: 2, r: Math.floor(H / 2) };
+    let goal = { c: W - 3, r: Math.floor(H / 2) };
+
+    if (presetId === "utrap") {
+      // Classic U-shaped obstacle demonstrating A* vs Dijkstra vs Greedy
+      for (let r = 2; r <= H - 3; r++) grid[r][12] = 1;
+      for (let c = 6; c <= 12; c++) { grid[2][c] = 1; grid[H - 3][c] = 1; }
+      start = { c: 4, r: 7 };
+      goal = { c: 18, r: 7 };
+    } else if (presetId === "swamp") {
+      // Direct path through high-cost mud vs clean detour
+      for (let r = 2; r <= H - 3; r++) {
+        for (let c = 8; c <= 13; c++) grid[r][c] = 2;
+      }
+      grid[1][10] = 1; grid[1][11] = 1;
+      start = { c: 2, r: 7 };
+      goal = { c: 19, r: 7 };
+    } else if (presetId === "labyrinth") {
+      for (let r = 1; r <= H - 2; r++) {
+        if (r !== 2) grid[r][6] = 1;
+        if (r !== H - 3) grid[r][11] = 1;
+        if (r !== 4) grid[r][16] = 1;
+      }
+      for (let c = 7; c <= 10; c++) grid[6][c] = 2;
+      start = { c: 2, r: 10 };
+      goal = { c: 19, r: 3 };
+    }
+    grid[start.r][start.c] = 0;
+    grid[goal.r][goal.c] = 0;
+    return { cols: W, rows: H, grid, start, goal };
+  }
+
+  function solveGraphPath(grid, start, goal, algo) {
+    const H = grid.length;
+    const W = grid[0].length;
+    const key = (c, r) => `${c},${r}`;
+    const hFn = (c, r) => {
+      if (algo === "dijkstra") return 0;
+      if (algo === "astar_manhattan" || algo === "greedy") {
+        return Math.abs(c - goal.c) + Math.abs(r - goal.r);
+      }
+      return Math.hypot(c - goal.c, r - goal.r);
+    };
+
+    const gScore = new Map();
+    const cameFrom = new Map();
+    const closed = new Set();
+    const visitOrder = [];
+
+    const sKey = key(start.c, start.r);
+    gScore.set(sKey, 0);
+    const open = [{ c: start.c, r: start.r, g: 0, f: hFn(start.c, start.r) }];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    let found = false;
+
+    while (open.length > 0) {
+      let bestIdx = 0;
+      for (let i = 1; i < open.length; i++) {
+        if (open[i].f < open[bestIdx].f) bestIdx = i;
+      }
+      const cur = open.splice(bestIdx, 1)[0];
+      const ck = key(cur.c, cur.r);
+      if (closed.has(ck)) continue;
+      closed.add(ck);
+      visitOrder.push({ c: cur.c, r: cur.r });
+
+      if (cur.c === goal.c && cur.r === goal.r) {
+        found = true;
+        break;
+      }
+
+      for (const [dc, dr] of dirs) {
+        const nc = cur.c + dc;
+        const nr = cur.r + dr;
+        if (nc < 0 || nc >= W || nr < 0 || nr >= H) continue;
+        if (grid[nr][nc] === 1) continue;
+        const nk = key(nc, nr);
+        if (closed.has(nk)) continue;
+        const stepCost = grid[nr][nc] === 2 ? 5 : 1;
+        const tentG = cur.g + stepCost;
+        if (tentG < (gScore.has(nk) ? gScore.get(nk) : Infinity)) {
+          gScore.set(nk, tentG);
+          cameFrom.set(nk, cur);
+          const fScore = algo === "greedy" ? hFn(nc, nr) : tentG + hFn(nc, nr);
+          open.push({ c: nc, r: nr, g: tentG, f: fScore });
+        }
+      }
+    }
+
+    const path = [];
+    let pathCost = Infinity;
+    if (found) {
+      let cur = { c: goal.c, r: goal.r };
+      pathCost = gScore.get(key(goal.c, goal.r));
+      while (cur) {
+        path.push({ c: cur.c, r: cur.r });
+        const prev = cameFrom.get(key(cur.c, cur.r));
+        cur = prev ? { c: prev.c, r: prev.r } : null;
+      }
+      path.reverse();
+    }
+
+    return {
+      found,
+      algo,
+      path,
+      pathCost,
+      visitOrder,
+      exploredCount: visitOrder.length
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. QUANTUM MECHANICS: DOUBLE-SLIT INTERFERENCE & QUBIT BLOCH SPHERE
+  // ---------------------------------------------------------------------------
+  function doubleSlitIntensity(yScreen, slitSep, wavelength, relPhase, screenDist) {
+    const L = screenDist || 6.0;
+    const r1 = Math.hypot(L, yScreen - slitSep * 0.5);
+    const r2 = Math.hypot(L, yScreen + slitSep * 0.5);
+    const k = (2 * Math.PI) / Math.max(0.15, wavelength);
+    const re = Math.cos(k * r1) + Math.cos(k * r2 + relPhase);
+    const im = Math.sin(k * r1) + Math.sin(k * r2 + relPhase);
+    return (re * re + im * im) / 4.0; // Normalized 0..1
+  }
+
+  function qubitFromAngles(theta, phi) {
+    return {
+      a: { re: Math.cos(theta / 2), im: 0 },
+      b: { re: Math.sin(theta / 2) * Math.cos(phi), im: Math.sin(theta / 2) * Math.sin(phi) }
+    };
+  }
+
+  function cMul(u, v) {
+    return { re: u.re * v.re - u.im * v.im, im: u.re * v.im + u.im * v.re };
+  }
+  function cAdd(u, v) {
+    return { re: u.re + v.re, im: u.im + v.im };
+  }
+
+  function applyQuantumGate(qubit, gateName) {
+    const s2 = Math.SQRT1_2;
+    const { a, b } = qubit;
+    let na, nb;
+    if (gateName === "X") {
+      na = b; nb = a;
+    } else if (gateName === "Y") {
+      na = cMul({ re: 0, im: -1 }, b);
+      nb = cMul({ re: 0, im: 1 }, a);
+    } else if (gateName === "Z") {
+      na = a; nb = { re: -b.re, im: -b.im };
+    } else if (gateName === "H") {
+      na = { re: (a.re + b.re) * s2, im: (a.im + b.im) * s2 };
+      nb = { re: (a.re - b.re) * s2, im: (a.im - b.im) * s2 };
+    } else if (gateName === "S") {
+      na = a; nb = cMul({ re: 0, im: 1 }, b);
+    } else if (gateName === "T") {
+      na = a; nb = cMul({ re: s2, im: s2 }, b);
+    } else {
+      na = { re: 1, im: 0 }; nb = { re: 0, im: 0 };
+    }
+    const norm = Math.hypot(na.re, na.im, nb.re, nb.im) || 1;
+    return {
+      a: { re: na.re / norm, im: na.im / norm },
+      b: { re: nb.re / norm, im: nb.im / norm }
+    };
+  }
+
+  function qubitToBloch(qubit) {
+    const { a, b } = qubit;
+    const p0 = a.re * a.re + a.im * a.im;
+    const p1 = b.re * b.re + b.im * b.im;
+    // a* * b = (a.re - i a.im)(b.re + i b.im)
+    const abRe = a.re * b.re + a.im * b.im;
+    const abIm = a.re * b.im - a.im * b.re;
+    return {
+      x: 2 * abRe,
+      y: 2 * abIm,
+      z: p0 - p1,
+      p0,
+      p1
+    };
+  }
+
   return {
     CALC_CURVES,
     integrateCurve,
@@ -577,6 +1002,18 @@
     gradientStep,
     binomialPmf,
     normalPdf,
-    bayesBreakdown
+    bayesBreakdown,
+    TAYLOR_TARGETS,
+    evalTaylor,
+    generateNeuralDataset,
+    createNeuralNet,
+    evalNeuralNet,
+    trainNeuralEpoch,
+    createGraphPreset,
+    solveGraphPath,
+    doubleSlitIntensity,
+    qubitFromAngles,
+    applyQuantumGate,
+    qubitToBloch
   };
 });

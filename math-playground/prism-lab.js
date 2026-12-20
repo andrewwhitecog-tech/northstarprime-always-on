@@ -1702,8 +1702,8 @@
     const bh = h - by0 - 58;
     const b = M.bayesBreakdown(state.prob.prevalence, state.prob.sensitivity, state.prob.fpr);
 
-    // Visual width exaggerates tiny prevalence slightly ONLY with clear scale label? No — let's keep true proportional bar + zoomed Positive-Test comparison bar right below so students see BOTH true area AND why FP dwarfs TP!
-    const prevW = Math.max(12, bw * b.prevalence);
+    // True proportional area so green (TP) vs magenta (FP) visually matches the exact posterior bar below
+    const prevW = Math.max(1.5, bw * b.prevalence);
     const nonPrevW = bw - prevW;
     const tpH = bh * 0.56 * b.sensitivity;
     const fnH = bh * 0.56 * (1 - b.sensitivity);
@@ -2321,9 +2321,10 @@
   }
 
   function pushFourierDrawPoint(p) {
-    const scale = Math.min(p.w, p.h) * 0.34;
+    // Exact inverse of renderFourier (cx = w * 0.5, cy = h * 0.44, scale = min(w, h) * 0.31)
+    const scale = Math.min(p.w, p.h) * 0.31;
     const nx = (p.x - p.w * 0.5) / scale;
-    const ny = (p.y - p.h * 0.5) / scale;
+    const ny = (p.y - p.h * 0.44) / scale;
     const last = state.fourier.rawDraw[state.fourier.rawDraw.length - 1];
     if (!last || Math.hypot(nx - last.x, ny - last.y) > 0.04) {
       state.fourier.rawDraw.push({ x: nx, y: ny });

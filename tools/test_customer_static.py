@@ -178,8 +178,12 @@ class CustomerStaticTests(unittest.TestCase):
                 "https://ko-fi.com/northstarprime",
             ):
                 self.assertIn(link, html, f"{rel} missing verified live offer {link}")
+            self.assertNotIn("arcade-1200x630.jpg", html, f"{rel} must not reuse the arcade OG cover")
+            self.assertIn("https://northstarprime.net/static/og/verified-store-1376x720.jpg", html, f"{rel} missing storefront OG cover")
+            self.assertTrue((repo_root / "static/og/verified-store-1376x720.jpg").is_file(), "missing static/og/verified-store-1376x720.jpg")
+            html_low = html.lower()
             for gone in ("gumroad", "printful", "redbubble", "ItemList", "Add to cart"):
-                self.assertNotIn(gone, html.lower(), f"{rel} still mentions parked/unlinked {gone!r}")
+                self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/unlinked {gone!r}")
             self.assertLess(len(html), 8000, f"{rel} must stay short")
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         for link in ('href="/arcade/"', "kickstarter.com/projects/vorathicprocession/", 'href="/music/"', 'href="/hire/"'):

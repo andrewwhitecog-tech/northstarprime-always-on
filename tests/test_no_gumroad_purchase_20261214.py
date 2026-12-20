@@ -25,6 +25,21 @@ CLOSED_PAGES = (
     "stickerforge/comedy-vault/", "stickerforge/i-love-mom/", "founders/",
 )
 VERIFIED_LIVE_SHELF_PAGES = frozenset({"store/index.html", "merch/index.html"})
+APPROVED_ZAZZLE_URLS = frozenset({
+    "https://www.zazzle.com/store/unclevorath420",
+    "https://www.zazzle.com/claymation_cast_candy_cane_portal_5x7_card-256286758941992609",
+    "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_vinyl_sticker-256561921290428937",
+})
+ZAZZLE_URL_RE = re.compile(r"https?://[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
+
+
+def _unapproved_zazzle_urls(text: str) -> list[str]:
+    bad: list[str] = []
+    for raw in ZAZZLE_URL_RE.findall(text):
+        norm = raw.split("?", 1)[0].split("#", 1)[0].rstrip("/").lower()
+        if norm not in APPROVED_ZAZZLE_URLS:
+            bad.append(raw)
+    return sorted(set(bad))
 POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|etsy\.com|buy\.stripe\.com", re.I)
 SHOP_LINK = re.compile(
     r'href="(?:https?://(?:www\.)?northstarprime\.net)?/(?:store|shop|chromatic|merch|3d-prints|stream-overlays)(?:/[^"#?]*)?(?:[?#][^"]*)?"'
@@ -113,11 +128,23 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
         if rel in VERIFIED_LIVE_SHELF_PAGES:
-            # Owner-approved live Zazzle Cosmic Yule shelf on /store/ & /merch/; Printful/Redbubble/Etsy/Stripe remain blocked.
-            hits = [h for h in hits if h != "zazzle.com"]
+            # Allow ONLY the exact 3 registered UncleVorath420 Zazzle destinations on /store/ & /merch/.
+            # Any unrelated Zazzle seller URL or any Printful/Redbubble/Etsy/Stripe link fails.
+            bad_zazzle = _unapproved_zazzle_urls(text)
+            hits = [h for h in hits if h != "zazzle.com"] + bad_zazzle
         if hits:
             offenders[rel] = hits
     assert not offenders, "Zazzle/Printful/Redbubble/Etsy/Stripe-link buy links on the site: " + json.dumps(offenders, indent=1)
+
+
+def test_unrelated_zazzle_seller_is_rejected_alongside_approved_links():
+    sample = (
+        '<a href="https://www.zazzle.com/store/unclevorath420">Shop</a>'
+        '<a href="https://www.zazzle.com/store/other_seller_shop">Bogus</a>'
+    )
+    assert _unapproved_zazzle_urls(sample) == ["https://www.zazzle.com/store/other_seller_shop"]
+    clean = " ".join(f'<a href="{u}">ok</a>' for u in sorted(APPROVED_ZAZZLE_URLS))
+    assert _unapproved_zazzle_urls(clean) == []
 
 
 def test_no_menu_or_button_leads_into_the_closed_shop():

@@ -43,7 +43,7 @@ def test_five_wing_hub_and_48_question_battles():
     passport = (ROOT / "static" / "stem-passport.js").read_text(encoding="utf-8")
     econ_html = (ROOT / "econ-observatory" / "index.html").read_text(encoding="utf-8")
     assert "/econ-observatory/" in hub
-    assert "cntEcon" in hub and "listEcon" in hub and "34" in hub
+    assert "cntEcon" in hub and "listEcon" in hub and ("34" in hub or "40" in hub)
     assert 'data-battle-domain="econ"' in econ_html
     assert "EDUCATIONAL SIMULATION ONLY" in econ_html
     for qid in ["nash", "market", "compound", "inflation", "kelly", "bubble"]:

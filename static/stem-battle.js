@@ -699,6 +699,170 @@
           rationale: "Dividing nominal wage growth (1.03) by price growth (1.05) gives 0.9810, a −1.90% real pay cut."
         }
       ]
+    },
+
+    stats: {
+      title: "Data Science, Statistics & Causal Inference Boss Battle",
+      subtitle: "AP Statistics, Experimental Design & Causal Literacy — Share one Seed URL for synchronous classroom rounds.",
+      accent: "#00E5FF",
+      questions: [
+        {
+          id: "st-01",
+          topic: "p-Value Definition",
+          prompt: "What is the exact scientific meaning of a p-value = 0.03 in a hypothesis test?",
+          choices: [
+            "There is a 3% probability that the null hypothesis H₀ is true",
+            "Assuming H₀ is true, there is a 3% probability of observing data at least this extreme by chance",
+            "There is a 97% chance the study will replicate",
+            "The effect size is guaranteed to be practically huge"
+          ],
+          answer: 1,
+          rationale: "A p-value is P(data at least this extreme | H₀ true) — never P(H₀ true | data)!"
+        },
+        {
+          id: "st-02",
+          topic: "p-Hacking FWER Explosion",
+          prompt: "A lab tests m = 20 independent pure-noise variables (zero real effect) at α = 0.05 without correction. What is the probability of getting at least ONE false 'significant' result?",
+          choices: [
+            "Still exactly 5.0%",
+            "10.0%",
+            "64.2% (1 − 0.95²⁰)",
+            "100%"
+          ],
+          answer: 2,
+          rationale: "Each null test avoids a false alarm with probability 0.95, so all 20 avoid false alarms with probability 0.95²⁰ = 0.3585, leaving FWER = 64.15%."
+        },
+        {
+          id: "st-03",
+          topic: "Bonferroni Correction",
+          prompt: "To hold overall Family-Wise Error Rate ≤ 5% across m = 25 simultaneous hypothesis tests using Bonferroni correction, each individual test must clear:",
+          choices: [
+            "p < 0.05",
+            "p < 0.002 (0.05 / 25)",
+            "p < 0.025",
+            "p < 0.25"
+          ],
+          answer: 1,
+          rationale: "Bonferroni divides family α by the number of tests m: α_adj = 0.05 / 25 = 0.002."
+        },
+        {
+          id: "st-04",
+          topic: "Statistical Power & MDE",
+          prompt: "Suppose an A/B test needs n = 2,000 users per arm to detect a +10% conversion lift at 80% power. Roughly how many users per arm are needed to detect a +5% lift (half as big) at the same 80% power?",
+          choices: [
+            "~2,000 users (unchanged)",
+            "~4,000 users (2×)",
+            "~8,000 users (4×, because n scales with 1/MDE²)",
+            "~1,000 users (half)"
+          ],
+          answer: 2,
+          rationale: "Standard error shrinks as 1/√n, so halving the target effect size requires roughly 2² = 4× as many samples per arm."
+        },
+        {
+          id: "st-05",
+          topic: "Simpson's Paradox",
+          prompt: "How can Treatment B achieve a higher recovery rate than Treatment A in BOTH mild patients AND severe patients, yet have a LOWER overall pooled recovery rate?",
+          choices: [
+            "Arithmetic rounding error only",
+            "Confounding allocation: Treatment B was assigned mostly to severe cases while Treatment A was assigned mostly to mild cases",
+            "Pooled averages always reverse subgroup winners",
+            "Because severe cases have higher recovery rates than mild cases"
+          ],
+          answer: 1,
+          rationale: "Severity confounds both treatment assignment and recovery rate; unequal case mixes distort the pooled average, which randomized 50/50 allocation fixes."
+        },
+        {
+          id: "st-06",
+          topic: "Mean vs Robust Median",
+          prompt: "Adding one $420,000 executive salary to a startup dataset of nineteen $50k–$110k salaries affects the Mean and Median by:",
+          choices: [
+            "Pulling both Mean and Median up equally",
+            "Pulling the Mean sharply higher and widening its Bootstrap CI, while leaving the Median nearly unchanged",
+            "Lowering the Mean and raising the Median",
+            "Eliminating skewness completely"
+          ],
+          answer: 1,
+          rationale: "The Mean is sensitive to extreme outlier magnitude, while the rank-based Median stays anchored near the 50th percentile."
+        },
+        {
+          id: "st-07",
+          topic: "Nonparametric Bootstrap",
+          prompt: "How does a single nonparametric Bootstrap replicate resample an observed dataset of size n?",
+          choices: [
+            "Drops half the observations at random",
+            "Draws n observations WITH replacement from the observed sample",
+            "Fits a strict Gaussian curve first and deletes outliers",
+            "Always sorts data without duplicates"
+          ],
+          answer: 1,
+          rationale: "Sampling size n WITH replacement mimics drawing repeated samples from the empirical distribution, mapping uncertainty for any statistic."
+        },
+        {
+          id: "st-08",
+          topic: "Hidden Confounder Fork",
+          prompt: "Ice cream sales (X) and swimming drownings (Y) correlate at r = +0.84 purely because Summer Heat (Z) drives both. What happens to the partial correlation r_(XY·Z) once you control for temperature Z?",
+          choices: [
+            "It rises to +1.00",
+            "It stays at +0.84",
+            "It collapses toward 0 because no direct X → Y causal link exists",
+            "It flips to −0.84"
+          ],
+          answer: 2,
+          rationale: "Partial correlation removes the linear variance explained by confounder Z from both X and Y, collapsing spurious fork correlation to ~0."
+        },
+        {
+          id: "st-09",
+          topic: "Beta-Binomial Bayesian Update",
+          prompt: "You start with a Beta(10, 10) prior (mean 50%) and observe 30 successes in 40 trials (10 failures). What is your exact conjugate posterior distribution?",
+          choices: [
+            "Beta(30, 10)",
+            "Beta(40, 20) — posterior mean 66.7%",
+            "Beta(20, 40)",
+            "Beta(10, 40)"
+          ],
+          answer: 1,
+          rationale: "Conjugate Beta-Binomial updating adds successes to α₀ (10+30=40) and failures to β₀ (10+10=20), yielding Beta(40, 20) with mean 40/60 = 66.7%."
+        },
+        {
+          id: "st-10",
+          topic: "Credible vs Confidence Interval",
+          prompt: "Which interval directly supports the statement 'Given our prior and observed data, there is a 95% probability that θ lies inside [L, U]'?",
+          choices: [
+            "A Frequentist 95% Confidence Interval",
+            "A Bayesian 95% Credible Interval (CrI)",
+            "A single sample p-value",
+            "A Bonferroni-adjusted alpha"
+          ],
+          answer: 1,
+          rationale: "A Bayesian 95% Credible Interval integrates 95% of posterior probability mass over θ directly; a Frequentist CI describes long-run coverage across repeated experiments."
+        },
+        {
+          id: "st-11",
+          topic: "Statistical vs Practical Significance",
+          prompt: "An online platform tests a button color on n = 1,000,000 users and finds a +0.04% lift with p = 0.002. What is the right data-science conclusion?",
+          choices: [
+            "Tiny p-value guarantees the effect is huge and transformative",
+            "The lift is statistically distinguishable from zero due to huge n, but may be practically negligible compared to engineering cost",
+            "The test was underpowered",
+            "p = 0.002 proves zero confounding"
+          ],
+          answer: 1,
+          rationale: "Huge sample sizes shrink standard errors so even tiny trivial differences become statistically significant — always inspect effect size and CI!"
+        },
+        {
+          id: "st-12",
+          topic: "Optional Stopping (Peeking)",
+          prompt: "If an analyst checks a fixed-horizon A/B test every morning for 30 days and immediately ships as soon as p < 0.05 appears, what happens to the true false-positive rate?",
+          choices: [
+            "It stays strictly at 5%",
+            "It drops below 1%",
+            "It inflates dramatically above 5% due to multiple comparisons across time",
+            "It guarantees 100% statistical power"
+          ],
+          answer: 2,
+          rationale: "Repeated peeking without sequential correction gives noise dozens of chances to cross the 0.05 boundary, inflating Type I error."
+        }
+      ]
     }
   };
 

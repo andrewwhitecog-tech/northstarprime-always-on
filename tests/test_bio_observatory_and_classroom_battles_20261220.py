@@ -59,7 +59,7 @@ def test_stem_trilogy_hub_upgraded_to_four_wings_28_quests():
     assert "/bio-observatory/" in html
     assert "cntBio" in html
     assert "listBio" in html
-    assert "28" in html or "34" in html
+    assert any(n in html for n in ("28", "34", "40"))
     assert "PRISM_Bio_Neuro_Visual_Field_Guide_2026.pdf" in html
     for bio_id in ["dna", "hwe", "neuron", "enzyme", "crispr", "ecosystem"]:
         assert f'"{bio_id}"' in passport

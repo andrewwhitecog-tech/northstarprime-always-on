@@ -363,7 +363,7 @@ export class CompendiumAIEngine {
       .slice(0, 5)
       .map(([motif, count]) => ({ motif, label: motif.replace(/_/g, " "), count }));
 
-    const findings = citations.slice(0, 6).map((c) => {
+    const findings = citations.slice(0, 8).map((c) => {
       // Gather 1-3 complete sentences up to ~285 chars so short dramatic intros still show rich context
       const clean = c.excerpt.replace(/\s+/g, " ").replace(/\bThe\s+,/g, "This entry,").trim();
       const sents = clean.split(/(?<=[.!?])\s+/);
@@ -500,7 +500,7 @@ export class CompendiumAIEngine {
    */
   buildRagPrompt(query, citations) {
     const contextBlocks = citations
-      .slice(0, 6)
+      .slice(0, 8)
       .map(
         (c, idx) =>
           `[${idx + 1}] ${c.title} (${c.source} · ${c.franchise} · ${c.license})\nURL: ${c.url}\nExcerpt: ${c.excerpt}`
@@ -516,6 +516,30 @@ export class CompendiumAIEngine {
       `GROUNDED COMPENDIUM SOURCES:\n${contextBlocks}\n\n` +
       `CONCISE CITED SYNTHESIS:`
     );
+  }
+
+  /**
+   * Safely escape neural answer text and turn every valid inline citation [1]..[N]
+   * into a clickable anchor resolving to its displayed source row (#cite-N).
+   * Invalid or out-of-range bracketed numbers remain plain escaped text.
+   */
+  linkifyInlineCitations(rawText, citations = []) {
+    const escHtml = (s) =>
+      String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    const escaped = escHtml(rawText);
+    const maxNum = citations.length;
+    if (!maxNum) return escaped;
+    return escaped.replace(/\[(\d{1,2})\]/g, (match, numStr) => {
+      const n = Number(numStr);
+      if (!Number.isInteger(n) || n < 1 || n > maxNum) return match;
+      const c = citations[n - 1];
+      const label = escHtml(`${c.title} (${c.source})`);
+      return `<a class="inline-cite" href="#cite-${n}" data-cite-num="${n}" title="${label}">[${n}]</a>`;
+    });
   }
 
   /**
@@ -542,4 +566,101 @@ export class CompendiumAIEngine {
     }
     return lines.join("\n") + "\n";
   }
+}
+
+/**
+ * Monotonic request-generation coordinator used by compendium-app.js and unit tests.
+ * Prevents stale out-of-order async neural completions from overwriting newer queries,
+ * filters, or mode switches.
+ */
+export function createQueryCoordinator({ engine, runNeural, onRenderSynthesis, onRenderCompare, onRenderIndex }) {
+  let requestGen = 0;
+  let activeAbort = null;
+
+  async function execute(snapshot) {
+    const myGen = ++requestGen;
+    if (activeAbort) {
+      try { activeAbort.abort(); } catch {}
+    }
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    activeAbort = ctrl;
+
+    const opts = {
+      pillar: snapshot.pillar || "all",
+      wikiId: snapshot.wikiId || "all",
+      motif: snapshot.motif || "all",
+    };
+
+    if (snapshot.mode === "synthesize") {
+      const syn = engine.synthesize(snapshot.query, opts);
+      onRenderSynthesis(syn, null, myGen);
+      if (snapshot.backend && snapshot.backend !== "browser_rag" && syn.citations.length && typeof runNeural === "function") {
+        const neural = await runNeural(snapshot.query, syn, ctrl ? ctrl.signal : undefined);
+        // Strict generation guard: discard stale completion if any newer query/mode/filter ran
+        if (myGen !== requestGen) {
+          return { stale: true, generation: myGen, mode: "synthesize" };
+        }
+        if (neural) {
+          // If the backend returned its own grounded citations (e.g. local full-corpus FTS5 bridge),
+          // align displayed findings & inline citations to those exact sources so every [1]..[N] resolves.
+          const resolvedSyn =
+            Array.isArray(neural.citations) && neural.citations.length
+              ? {
+                  ...syn,
+                  citations: neural.citations.slice(0, 8).map((c, idx) => ({
+                    num: idx + 1,
+                    id: c.id || `LOCAL-${idx + 1}`,
+                    title: c.title || "Source",
+                    source: c.source || c.source_db || "Local FTS5",
+                    franchise: c.pillar || "Local Archive",
+                    pillar: c.pillar || "local",
+                    kind: c.source_db || "local",
+                    url: c.url || "https://northstarprime.net/compendium/",
+                    license: c.license || "Local FTS5 / Attributed",
+                    tier: "T1_LOCAL_FTS5",
+                    score: c.score || 0,
+                    motifs: [],
+                    excerpt: c.excerpt || "",
+                  })),
+                  findings: neural.citations.slice(0, 8).map((c, idx) => ({
+                    citeNum: idx + 1,
+                    id: c.id || `LOCAL-${idx + 1}`,
+                    title: c.title || "Source",
+                    source: c.source || c.source_db || "Local FTS5",
+                    franchise: c.pillar || "Local Archive",
+                    statement: (c.excerpt || "").slice(0, 290),
+                    url: c.url || "https://northstarprime.net/compendium/",
+                    license: c.license || "Local FTS5 / Attributed",
+                  })),
+                }
+              : syn;
+          onRenderSynthesis(resolvedSyn, neural, myGen);
+        }
+      }
+      return { stale: false, generation: myGen, mode: "synthesize" };
+    }
+
+    if (snapshot.mode === "compare") {
+      const cmp = engine.compare(snapshot.query, opts);
+      onRenderCompare(cmp, myGen);
+      return { stale: false, generation: myGen, mode: "compare" };
+    }
+
+    const res = engine.search(snapshot.query, { ...opts, limit: snapshot.indexLimit || 24 });
+    onRenderIndex(res, myGen);
+    return { stale: false, generation: myGen, mode: "index" };
+  }
+
+  return {
+    execute,
+    currentGeneration: () => requestGen,
+    cancelInFlight: () => {
+      requestGen += 1;
+      if (activeAbort) {
+        try { activeAbort.abort(); } catch {}
+        activeAbort = null;
+      }
+      return requestGen;
+    },
+  };
 }

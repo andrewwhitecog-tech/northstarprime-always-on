@@ -1,19 +1,22 @@
 /**
  * NorthStar Prime — Master Knowledge Compendium Interactive UI Controller
  * Wires the browser AI engine, optional Local Ollama / Browser On-Device AI,
- * HTML5 Canvas Cross-Wiki Constellation, and 50-Wiki Pillar Switchboard.
+ * monotonic request-generation guard (preventing out-of-order async overwrites),
+ * resolved inline citations [1]..[8], deep-link URL sync, HTML5 Canvas
+ * Cross-Wiki Constellation, and 50-Wiki Pillar Switchboard.
  */
 
-import { CompendiumAIEngine } from "./compendium-ai.js";
+import { CompendiumAIEngine, createQueryCoordinator } from "./compendium-ai.js";
 
 const state = {
   engine: null,
+  coordinator: null,
   meta: null,
   wikis: [],
   docs: [],
   mode: "synthesize", // "synthesize" | "compare" | "index"
   backend: "browser_rag", // "browser_rag" | "browser_llm" | "local_bridge" | "local_ollama"
-  ollamaModel: "gemma4:latest",
+  ollamaModel: "qwen2.5:1.5b",
   localBridgeUrl: "http://127.0.0.1:8791",
   ollamaUrl: "http://127.0.0.1:11434",
   pillar: "all",
@@ -49,8 +52,41 @@ function setBeacon(text, tone = "emerald") {
   }
 }
 
+function syncUrlParams() {
+  try {
+    const params = new URLSearchParams();
+    if (state.query) params.set("q", state.query);
+    if (state.mode && state.mode !== "synthesize") params.set("mode", state.mode);
+    if (state.pillar && state.pillar !== "all") params.set("pillar", state.pillar);
+    if (state.wikiId && state.wikiId !== "all") params.set("wiki", state.wikiId);
+    if (state.motif && state.motif !== "all") params.set("motif", state.motif);
+    const qs = params.toString();
+    const next = qs ? `${location.pathname}?${qs}` : location.pathname;
+    history.replaceState(null, "", next);
+  } catch {
+    // Non-fatal in sandboxed contexts
+  }
+}
+
+function applyUrlParamsOnBoot() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const q = params.get("q");
+    const mode = params.get("mode");
+    const pillar = params.get("pillar");
+    const wiki = params.get("wiki");
+    const motif = params.get("motif");
+    if (q !== null) state.query = q.trim();
+    if (mode && ["synthesize", "compare", "index"].includes(mode)) state.mode = mode;
+    if (pillar) state.pillar = pillar;
+    if (wiki) state.wikiId = wiki;
+    if (motif) state.motif = motif;
+  } catch {
+    // Keep defaults
+  }
+}
+
 async function probeNeuralBackends(silent = true) {
-  // 1. Check Browser On-Device AI (Chrome Prompt API)
   const hasBrowserAi =
     typeof window !== "undefined" &&
     (typeof window.LanguageModel !== "undefined" || (window.ai && window.ai.languageModel));
@@ -59,7 +95,6 @@ async function probeNeuralBackends(silent = true) {
     ensureBackendOption("browser_llm", "Browser On-Device AI (Zero-Key)");
   }
 
-  // 2. Probe NorthStar Local Full-Corpus Ollama Bridge (127.0.0.1:8765)
   let bridgeOk = false;
   try {
     const ctrl = new AbortController();
@@ -87,7 +122,6 @@ async function probeNeuralBackends(silent = true) {
   }
 
   if (!bridgeOk && !silent) {
-    // Try direct Ollama 11434 as fallback
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 1500);
@@ -123,7 +157,7 @@ function ensureBackendOption(val, label) {
   opt.textContent = label;
 }
 
-async function runNeuralAugmentation(query, synthesis) {
+async function runNeuralAugmentation(query, synthesis, signal) {
   if (state.backend === "browser_rag") return null;
 
   if (state.backend === "local_bridge") {
@@ -133,6 +167,7 @@ async function runNeuralAugmentation(query, synthesis) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, model: state.ollamaModel }),
+        signal,
       });
       if (res.ok) {
         const data = await res.json();
@@ -141,10 +176,12 @@ async function runNeuralAugmentation(query, synthesis) {
           return {
             engine: `Local Full-Corpus Ollama (${data.model})`,
             answer: data.answer,
+            citations: Array.isArray(data.citations) ? data.citations : null,
           };
         }
       }
-    } catch {
+    } catch (err) {
+      if (err && err.name === "AbortError") return null;
       setBeacon("Local Bridge unreachable — Instant Browser RAG Active", "gold");
     }
     return null;
@@ -161,20 +198,25 @@ async function runNeuralAugmentation(query, synthesis) {
           model: state.ollamaModel,
           prompt,
           stream: false,
-          options: { temperature: 0.25, num_predict: 380 },
+          think: false,
+          options: { temperature: 0.25, num_predict: 420 },
         }),
+        signal,
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.response) {
+        const text = (data.response || data.thinking || "").trim();
+        if (text) {
           setBeacon(`Direct Ollama Ready · ${state.ollamaModel}`, "emerald");
           return {
             engine: `Direct Local Ollama (${state.ollamaModel})`,
-            answer: data.response.trim(),
+            answer: text,
+            citations: null,
           };
         }
       }
-    } catch {
+    } catch (err) {
+      if (err && err.name === "AbortError") return null;
       setBeacon("Direct Ollama unreachable — Instant Browser RAG Active", "gold");
     }
     return null;
@@ -189,7 +231,11 @@ async function runNeuralAugmentation(query, synthesis) {
         const prompt = state.engine.buildRagPrompt(query, synthesis.citations || []);
         const answer = await session.prompt(prompt);
         setBeacon("Browser On-Device AI Ready", "emerald");
-        return { engine: "Browser On-Device AI (Zero-Key)", answer: String(answer || "").trim() };
+        return {
+          engine: "Browser On-Device AI (Zero-Key)",
+          answer: String(answer || "").trim(),
+          citations: null,
+        };
       }
     } catch {
       setBeacon("Browser On-Device AI unavailable — Instant Browser RAG Active", "gold");
@@ -239,32 +285,22 @@ function syncModeTabs() {
 }
 
 async function executeQuery() {
-  if (!state.engine) return;
+  if (!state.coordinator) return;
   updateFilterIndicator();
-  const opts = {
+  syncUrlParams();
+  return state.coordinator.execute({
+    query: state.query,
+    mode: state.mode,
+    backend: state.backend,
     pillar: state.pillar,
     wikiId: state.wikiId,
     motif: state.motif,
-  };
-
-  if (state.mode === "synthesize") {
-    const syn = state.engine.synthesize(state.query, opts);
-    state.lastSynthesis = syn;
-    renderSynthesis(syn, null);
-    if (state.backend !== "browser_rag" && syn.citations.length) {
-      const neural = await runNeuralAugmentation(state.query, syn);
-      if (neural) renderSynthesis(syn, neural);
-    }
-  } else if (state.mode === "compare") {
-    const cmp = state.engine.compare(state.query, opts);
-    renderCompare(cmp);
-  } else {
-    const res = state.engine.search(state.query, { ...opts, limit: state.indexLimit });
-    renderIndex(res);
-  }
+    indexLimit: state.indexLimit,
+  });
 }
 
 function renderSynthesis(syn, neural) {
+  state.lastSynthesis = syn;
   const bridgesHtml = (syn.bridges || [])
     .map((b) => `<span class="bridge-pill">${esc(b.label)}: ${b.count}</span>`)
     .join("");
@@ -275,16 +311,20 @@ function renderSynthesis(syn, neural) {
     )
     .join("");
 
+  const linkedNeuralBody = neural
+    ? state.engine.linkifyInlineCitations(neural.answer, syn.citations || [])
+    : "";
+
   const neuralHtml = neural
     ? `<div class="neural-synthesis-box">
          <h3>Live Neural RAG Synthesis · ${esc(neural.engine)}</h3>
-         <div class="neural-body">${esc(neural.answer)}</div>
+         <div class="neural-body">${linkedNeuralBody}</div>
        </div>`
     : "";
 
   const findingsHtml = (syn.findings || [])
     .map(
-      (f) => `<li class="finding-row">
+      (f) => `<li class="finding-row" id="cite-${f.citeNum}">
         <div class="cite-num">[${f.citeNum}]</div>
         <div>
           <div class="finding-title-line">
@@ -310,6 +350,7 @@ function renderSynthesis(syn, neural) {
         <p class="dossier-overview">${esc(syn.overview)}</p>
       </div>
       <div class="dossier-actions">
+        <button type="button" class="export-btn" id="copy-share-btn">Copy Share Link</button>
         <button type="button" class="export-btn" id="export-md-btn">Export .MD Dossier</button>
       </div>
     </div>
@@ -318,6 +359,20 @@ function renderSynthesis(syn, neural) {
     ${neuralHtml}
     <ol class="findings-ledger">${findingsHtml || '<li class="finding-row"><div class="cite-num">0</div><div><p class="finding-text">No records match the current filter.</p></div></li>'}</ol>
   `;
+
+  const copyBtn = document.getElementById("copy-share-btn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      syncUrlParams();
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copyBtn.textContent = "Link Copied ✓";
+        setTimeout(() => { copyBtn.textContent = "Copy Share Link"; }, 1800);
+      } catch {
+        copyBtn.textContent = "URL Updated in Bar";
+      }
+    });
+  }
 
   const expBtn = document.getElementById("export-md-btn");
   if (expBtn) {
@@ -332,6 +387,19 @@ function renderSynthesis(syn, neural) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   }
+
+  els.dossierStage.querySelectorAll(".inline-cite").forEach((a) => {
+    a.addEventListener("click", (ev) => {
+      const n = a.dataset.citeNum;
+      const target = document.getElementById(`cite-${n}`);
+      if (target) {
+        ev.preventDefault();
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.add("cite-flash");
+        setTimeout(() => target.classList.remove("cite-flash"), 1600);
+      }
+    });
+  });
 
   els.dossierStage.querySelectorAll(".motif-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -420,11 +488,10 @@ function renderIndex(res) {
 }
 
 function buildSwitchboard() {
-  // Pillar buttons
   const pills = state.meta.pillars || [];
   els.pillarFilters.innerHTML = pills
     .map(
-      (p) => `<button type="button" class="pillar-btn" data-pillar="${esc(p.id)}" aria-pressed="${p.id === "all" ? "true" : "false"}">${esc(p.label)} (${fmtNum(p.count)})</button>`
+      (p) => `<button type="button" class="pillar-btn" data-pillar="${esc(p.id)}" aria-pressed="${p.id === state.pillar ? "true" : "false"}">${esc(p.label)} (${fmtNum(p.count)})</button>`
     )
     .join("");
 
@@ -439,7 +506,6 @@ function buildSwitchboard() {
     });
   });
 
-  // Group all 50 harvested public wikis by pillar
   const pillarNames = {
     animation_comedy: "Animation & Satire (10 Wikis)",
     video_games: "Video Games & Virtual Worlds (10 Wikis)",
@@ -541,8 +607,6 @@ function initConstellationCanvas() {
     ctx.clearRect(0, 0, width, height);
 
     const byId = new Map(positioned.map((n) => [n.id, n]));
-
-    // Orbital brass rings
     const cx = width / 2;
     const cy = height / 2;
     ctx.strokeStyle = "rgba(245, 197, 66, 0.24)";
@@ -553,7 +617,6 @@ function initConstellationCanvas() {
       ctx.stroke();
     }
 
-    // Synaptic edges
     for (const e of edges) {
       const a = byId.get(e.source);
       const b = byId.get(e.target);
@@ -567,7 +630,18 @@ function initConstellationCanvas() {
       ctx.stroke();
     }
 
-    // Nodes
+    const shortMap = {
+      core: "COMPENDIUM AI",
+      animation_comedy: "Animation",
+      video_games: "Video Games",
+      anime_comics: "Anime & Comics",
+      scifi_fantasy_arg: "Sci-Fi & ARGs",
+      internet_tropes_music: "Internet & Music",
+      enwiki: "Wikipedia Core",
+      nsp_research: "NSP Research",
+      public_domain: "PD & Quotes",
+    };
+
     for (const n of positioned) {
       const pulse = n.group === "core" ? Math.sin(phase * 2) * 2.2 : 0;
       const isHot = hovered && hovered.id === n.id;
@@ -586,19 +660,7 @@ function initConstellationCanvas() {
       ctx.strokeStyle = "#ffffff";
       ctx.stroke();
 
-      // Label ring nodes & hovered nodes with crisp dark obsidian halo (Rule 62 — zero collision)
       if (n.group !== "motif" || isHot) {
-        const shortMap = {
-          core: "COMPENDIUM AI",
-          animation_comedy: "Animation",
-          video_games: "Video Games",
-          anime_comics: "Anime & Comics",
-          scifi_fantasy_arg: "Sci-Fi & ARGs",
-          internet_tropes_music: "Internet & Music",
-          enwiki: "Wikipedia Core",
-          nsp_research: "NSP Research",
-          public_domain: "PD & Quotes",
-        };
         const shortLbl = shortMap[n.id] || n.label.split("(")[0].trim();
         ctx.font = isHot ? "700 10.5px 'Cascadia Code', monospace" : "700 9.5px 'Cascadia Code', monospace";
         const tw = ctx.measureText(shortLbl).width;
@@ -683,6 +745,8 @@ async function boot() {
   els.backendSelect = document.getElementById("ai-backend-select");
   els.probeBtn = document.getElementById("probe-ai-btn");
 
+  applyUrlParamsOnBoot();
+
   try {
     setBeacon("Loading 2,179 Knowledge Records & 50 Public Wikis…", "gold");
     const [metaRes, wikisRes, docsRes] = await Promise.all([
@@ -694,8 +758,14 @@ async function boot() {
     state.wikis = await wikisRes.json();
     state.docs = await docsRes.json();
     state.engine = new CompendiumAIEngine(state.docs, state.wikis, state.meta);
+    state.coordinator = createQueryCoordinator({
+      engine: state.engine,
+      runNeural: runNeuralAugmentation,
+      onRenderSynthesis: renderSynthesis,
+      onRenderCompare: renderCompare,
+      onRenderIndex: renderIndex,
+    });
 
-    // Populate live telemetry dials
     const t = state.meta.totals;
     const setVal = (id, val) => {
       const el = document.getElementById(id);
@@ -708,7 +778,6 @@ async function boot() {
     setVal("dial-words", `${Math.round(t.pop_culture_wiki_words / 1000)}k`);
     setVal("dial-research", fmtNum(t.nsp_open_research_entries));
 
-    // Populate prompt chips
     els.promptStrip.innerHTML = (state.meta.featured_prompts || [])
       .map(
         (p) =>
@@ -729,7 +798,6 @@ async function boot() {
       });
     });
 
-    // Wire mode tabs
     document.querySelectorAll(".mode-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
         state.mode = tab.dataset.mode;
@@ -739,7 +807,6 @@ async function boot() {
       });
     });
 
-    // Wire query form
     els.queryForm.addEventListener("submit", (ev) => {
       ev.preventDefault();
       state.query = els.queryInput.value.trim();
@@ -747,7 +814,6 @@ async function boot() {
       executeQuery();
     });
 
-    // Wire backend selector & probe
     els.backendSelect.addEventListener("change", () => {
       state.backend = els.backendSelect.value;
       executeQuery();
@@ -756,6 +822,7 @@ async function boot() {
 
     buildSwitchboard();
     initConstellationCanvas();
+    syncModeTabs();
 
     setBeacon("Instant Browser RAG AI Active · Zero Trackers · $0", "emerald");
     if (els.queryInput) els.queryInput.value = state.query;

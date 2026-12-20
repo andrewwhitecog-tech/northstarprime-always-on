@@ -63,6 +63,7 @@
       const btn = tabBtns.find((b) => b.dataset.lab === labKey);
       if (btn) btn.classList.add("solved");
       questBadgeEl.textContent = `BOSS QUESTS CLEARED: ${clearedQuests.size} / 6`;
+      if (window.NspStemPassport) window.NspStemPassport.recordCleared("science", labKey);
     }
   }
 

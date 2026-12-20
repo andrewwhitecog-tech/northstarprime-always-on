@@ -1,0 +1,99 @@
+/**
+ * NorthStar STEM Trilogy Shared Student Progress Passport (localStorage, zero server tracking)
+ * Tracks cleared Boss Quests across all 3 Observatories:
+ *   - Math (/math-playground/): 10 labs
+ *   - Physics & Chemistry (/science-observatory/): 6 labs
+ *   - CS, Algorithms & AI (/cs-observatory/): 6 engines
+ * Total: 22 hands-on AP & College STEM Boss Quests.
+ */
+(function (root) {
+  "use strict";
+
+  const KEY = "nsp_stem_trilogy_passport_v1";
+
+  const CATALOG = {
+    math: [
+      { id: "calculus", name: "Calculus: Tangent & Riemann" },
+      { id: "linear", name: "Linear Algebra: Near-Rank-1" },
+      { id: "fourier", name: "Fourier Epicycles" },
+      { id: "diffeq", name: "Differential Equations & Chaos" },
+      { id: "multivariable", name: "Multivariable Gradient Descent" },
+      { id: "probability", name: "Galton CLT & Bayes Paradox" },
+      { id: "taylor", name: "Taylor Series Approximator" },
+      { id: "neural", name: "Math Neural Classifier" },
+      { id: "graph", name: "Graph Shortest-Path Studio" },
+      { id: "quantum", name: "Quantum Bloch Qubit" },
+    ],
+    science: [
+      { id: "orbit", name: "EXP 01 · Orbital Slingshot" },
+      { id: "emfield", name: "EXP 02 · Electric Field Sculptor" },
+      { id: "optics", name: "EXP 03 · Snell Optics & TIR" },
+      { id: "gas", name: "EXP 04 · Ideal Gas & Maxwell" },
+      { id: "chem", name: "EXP 05 · Le Chatelier Reactor" },
+      { id: "decay", name: "EXP 06 · Carbon-14 Decay Vault" },
+    ],
+    cs: [
+      { id: "path", name: "BUS 01 · A* & Dijkstra Maze" },
+      { id: "sort", name: "BUS 02 · Sorting Symphony" },
+      { id: "nn", name: "BUS 03 · 2-6-1 Neural Backprop" },
+      { id: "crypto", name: "BUS 04 · RSA & Hash Vault" },
+      { id: "bigo", name: "BUS 05 · Big-O Race Track" },
+      { id: "logic", name: "BUS 06 · CPU Full-Adder" },
+    ],
+  };
+
+  function load() {
+    try {
+      const raw = root.localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return {
+            math: Array.isArray(parsed.math) ? parsed.math : [],
+            science: Array.isArray(parsed.science) ? parsed.science : [],
+            cs: Array.isArray(parsed.cs) ? parsed.cs : [],
+          };
+        }
+      }
+    } catch (_) {}
+    return { math: [], science: [], cs: [] };
+  }
+
+  function save(data) {
+    try {
+      root.localStorage.setItem(KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function recordCleared(domain, questId) {
+    if (!CATALOG[domain]) return load();
+    const data = load();
+    if (!data[domain].includes(questId)) {
+      data[domain].push(questId);
+      save(data);
+    }
+    return data;
+  }
+
+  function resetAll() {
+    const empty = { math: [], science: [], cs: [] };
+    save(empty);
+    return empty;
+  }
+
+  function summary() {
+    const data = load();
+    const m = data.math.length;
+    const s = data.science.length;
+    const c = data.cs.length;
+    const total = m + s + c;
+    const maxTotal = CATALOG.math.length + CATALOG.science.length + CATALOG.cs.length;
+    let rank = "Observatory Apprentice";
+    if (total >= 22) rank = "Grand STEM Trilogy Polymath";
+    else if (total >= 14) rank = "Senior Research Fellow";
+    else if (total >= 6) rank = "Field Navigator";
+    return { data, counts: { math: m, science: s, cs: c, total, maxTotal }, rank };
+  }
+
+  root.NspStemPassport = { CATALOG, load, save, recordCleared, resetAll, summary };
+})(typeof window !== "undefined" ? window : globalThis);

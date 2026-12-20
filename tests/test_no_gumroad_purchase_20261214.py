@@ -21,7 +21,8 @@ GUMROAD_PRODUCT = re.compile(r"gumroad\.com/l/([A-Za-z0-9_-]+)", re.I)
 STILL_TO_CLEAN: set[str] = set()
 
 # Shop windows that stay short closed pages (noindex), at their old address.
-# /store/ and /merch/ reopened 2026-12-20T03:48Z (Andrew: make-sell-promo-4waves-dec19) ONLY for verified live third-party offers (Zazzle, Amazon KDP, Ko-fi, Kickstarter, Hire).
+# /store/ and /merch/ reopened 2026-12-20T03:48Z (Andrew: make-sell-promo-4waves-dec19) ONLY for verified live third-party offers (Zazzle, Amazon KDP, Ko-fi, Kickstarter, Hire)
+# plus 2026-12-20T08:05Z (Andrew: printful-quick-store-terms-and-slug-dec20) the 5 Rule-65-PASSED garments on https://northstarprime.printful.me/.
 CLOSED_PAGES = (
     "3d-prints/", "chromatic/", "merch/wave2-drop/", "stream-overlays/",
     "stickerforge/comedy-vault/", "stickerforge/i-love-mom/", "founders/",
@@ -31,6 +32,18 @@ VERIFIED_LIVE_SHELF_PAGES = frozenset({
     "merch/index.html",
     "cosmic-yule/index.html",
     "cosmic-yule/catalog.json",
+})
+PRINTFUL_QUICK_STORE_PAGES = frozenset({
+    "store/index.html",
+    "merch/index.html",
+})
+APPROVED_PRINTFUL_QUICK_STORE_URLS = frozenset({
+    "https://northstarprime.printful.me",
+    "https://northstarprime.printful.me/product/vorath-rainbow-chrome-dragon-prism-heavy-hoodie",
+    "https://northstarprime.printful.me/product/rich-yn-club-99-chromatic-prism-mesh-jersey",
+    "https://northstarprime.printful.me/product/vorath-uv-blacklight-cyber-eye-moth-boxy-tee",
+    "https://northstarprime.printful.me/product/vorath-gothic-rainbow-prism-eye-portal-heavy-hoodie",
+    "https://northstarprime.printful.me/product/vorath-uv-blacklight-cyber-eye-moth-heavy-hoodie",
 })
 APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/abducted_snowman_ufo_tractor_beam_ceramic_ornament-256011916215323655",
@@ -90,6 +103,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_ceramic_ornament-256435720868908224",
 })
 ZAZZLE_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
+PRINTFUL_ME_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*printful\.me[^\s\"'<>)]*", re.I)
 _URL_ATTRS = frozenset({"href", "src", "action", "data-href", "data-url"})
 
 
@@ -104,7 +118,8 @@ class _LinkAttrParser(HTMLParser):
             if not v:
                 continue
             kl = k.lower()
-            if kl in _URL_ATTRS or (t == "meta" and kl == "content" and "zazzle.com" in v.lower()):
+            vlow = v.lower()
+            if kl in _URL_ATTRS or (t == "meta" and kl == "content" and ("zazzle.com" in vlow or "printful.me" in vlow)):
                 self.values.append(v.strip())
 
 
@@ -123,6 +138,21 @@ def _normalize_zazzle_url(raw: str, page_url: str) -> str | None:
     return f"{scheme}://{netloc}{path}"
 
 
+def _normalize_printful_me_url(raw: str, page_url: str) -> str | None:
+    resolved = urllib.parse.urljoin(page_url, raw.strip())
+    sp = urllib.parse.urlsplit(resolved)
+    scheme = sp.scheme.lower()
+    netloc = sp.netloc.lower()
+    if scheme == "https" and netloc.endswith(":443"):
+        netloc = netloc[:-4]
+    elif scheme == "http" and netloc.endswith(":80"):
+        netloc = netloc[:-3]
+    if scheme not in ("http", "https") or not (netloc == "printful.me" or netloc.endswith(".printful.me")):
+        return None
+    path = sp.path.rstrip("/").lower()
+    return f"{scheme}://{netloc}{path}"
+
+
 def _unapproved_zazzle_urls(text: str, *, page_url: str = "https://northstarprime.net/store/") -> list[str]:
     candidates: list[str] = []
     parser = _LinkAttrParser()
@@ -136,7 +166,24 @@ def _unapproved_zazzle_urls(text: str, *, page_url: str = "https://northstarprim
         if norm is not None and norm not in APPROVED_ZAZZLE_URLS:
             bad.append(norm)
     return sorted(set(bad))
-POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|etsy\.com|buy\.stripe\.com", re.I)
+
+
+def _unapproved_printful_me_urls(text: str, *, page_url: str = "https://northstarprime.net/merch/") -> list[str]:
+    candidates: list[str] = []
+    parser = _LinkAttrParser()
+    parser.feed(text)
+    parser.close()
+    candidates.extend(parser.values)
+    candidates.extend(PRINTFUL_ME_RAW_URL_RE.findall(text))
+    bad: list[str] = []
+    for raw in candidates:
+        norm = _normalize_printful_me_url(raw, page_url)
+        if norm is not None and norm not in APPROVED_PRINTFUL_QUICK_STORE_URLS:
+            bad.append(norm)
+    return sorted(set(bad))
+
+
+POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|printful\.me|etsy\.com|buy\.stripe\.com", re.I)
 SHOP_LINK = re.compile(
     r'href="(?:https?://(?:www\.)?northstarprime\.net)?/(?:store|shop|chromatic|merch|3d-prints|stream-overlays)(?:/[^"#?]*)?(?:[?#][^"]*)?"'
     r'|href="(?:https?://(?:www\.)?northstarprime\.net)?/stickerforge/(?:comedy-vault|i-love-mom)/?[^"]*"',
@@ -184,13 +231,14 @@ def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists(
 
 
 def test_store_is_one_short_closed_page():
-    # Updated 2026-12-20T03:48Z per Andrew decision (NEEDS_ANDREW_DECIDED make-sell-promo-4waves-dec19):
-    # /store/ and /merch/ carry ONLY verified live third-party offers (Zazzle 38, Amazon KDP 2, Ko-fi, Kickstarter, Hire).
+    # Updated 2026-12-20T03:48Z (make-sell-promo-4waves-dec19) & 2026-12-20T08:05Z (printful-quick-store-terms-and-slug-dec20):
+    # /store/ and /merch/ carry ONLY verified live third-party offers (Printful Quick Store 5 SKUs, Zazzle 54, Amazon KDP 2, Ko-fi, Kickstarter, Hire).
     html = (ROOT / "store/index.html").read_text(encoding="utf-8")
     assert "The shop is closed." not in html
-    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product", "printful", "redbubble"):
+    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product", "printful.com", "redbubble"):
         assert gone not in html, f"/store/ still carries {gone!r}"
     for link in (
+        "https://northstarprime.printful.me/",
         "https://www.zazzle.com/store/unclevorath420",
         "https://www.amazon.com/dp/B0HV6Z8Y1C",
         "https://www.amazon.com/dp/B0HV4Y1M7P",
@@ -224,13 +272,36 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
         if rel in VERIFIED_LIVE_SHELF_PAGES:
-            # Allow ONLY the exact 3 registered UncleVorath420 Zazzle destinations on /store/ & /merch/.
+            # Allow ONLY registered UncleVorath420 Zazzle destinations on verified live shelf pages.
             # Any unrelated Zazzle seller URL (including protocol-relative //www.zazzle.com/...) fails.
             bad_zazzle = _unapproved_zazzle_urls(text, page_url=f"https://northstarprime.net/{rel}")
             hits = [h for h in hits if h != "zazzle.com"] + bad_zazzle
+        if rel in PRINTFUL_QUICK_STORE_PAGES:
+            # Allow ONLY the exact 6 verified https://northstarprime.printful.me URLs (root + 5 Rule-65-PASSED SKUs).
+            # printful.com and any unrelated *.printful.me URL (including protocol-relative or http://) fail.
+            bad_pf_me = _unapproved_printful_me_urls(text, page_url=f"https://northstarprime.net/{rel}")
+            hits = [h for h in hits if h != "printful.me"] + bad_pf_me
         if hits:
             offenders[rel] = hits
     assert not offenders, "Zazzle/Printful/Redbubble/Etsy/Stripe-link buy links on the site: " + json.dumps(offenders, indent=1)
+
+
+def test_unrelated_printful_quick_store_is_rejected_alongside_approved_links():
+    sample = (
+        '<a href="https://northstarprime.printful.me/">Store</a>'
+        '<a href="https://other-seller.printful.me/product/bogus">Bogus</a>'
+        '<a href="//other-seller.printful.me/product/proto-rel">ProtoRelBogus</a>'
+        '<a href="http://northstarprime.printful.me/">InsecureScheme</a>'
+        '<a href="https://northstarprime.printful.me/product/unverified-beanie">UnverifiedSku</a>'
+    )
+    assert _unapproved_printful_me_urls(sample) == [
+        "http://northstarprime.printful.me",
+        "https://northstarprime.printful.me/product/unverified-beanie",
+        "https://other-seller.printful.me/product/bogus",
+        "https://other-seller.printful.me/product/proto-rel",
+    ]
+    clean = " ".join(f'<a href="{u}">ok</a>' for u in sorted(APPROVED_PRINTFUL_QUICK_STORE_URLS))
+    assert _unapproved_printful_me_urls(clean) == []
 
 
 def test_unrelated_zazzle_seller_is_rejected_alongside_approved_links():

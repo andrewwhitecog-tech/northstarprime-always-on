@@ -155,9 +155,9 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn("<loc>https://northstarprime.net/oracle/</loc>", sitemap_xml)
 
     def test_store_and_merch_show_only_verified_live_offers(self):
-        # Owner approved 2026-12-20T03:48Z (NEEDS_ANDREW_DECIDED make-sell-promo-4waves-dec19):
-        # Wire verified live third-party offers (38 Zazzle + 2 Amazon KDP books + Ko-fi) onto /store/ & /merch/
-        # while keeping parked Gumroad, unlinked Printful, and Redbubble strictly off.
+        # Owner approved 2026-12-20T03:48Z (make-sell-promo-4waves-dec19) & 2026-12-20T08:05Z (printful-quick-store-terms-and-slug-dec20):
+        # Wire verified live third-party offers (5 Printful Quick Store garments + 54 Zazzle + 2 Amazon KDP books + Ko-fi) onto /store/ & /merch/
+        # while keeping parked Gumroad, private printful.com drafts, and Redbubble strictly off.
         repo_root = Path(__file__).resolve().parents[1]
         for rel, title, canonical in (
             ("store/index.html", "Verified Live Store — NorthStar Prime", "https://northstarprime.net/store/"),
@@ -172,6 +172,7 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn('id="store-gift-shelf"', html, rel)
             self.assertIn('/static/front/nsp-src-attribution.js', html, rel)
             for link in (
+                "https://northstarprime.printful.me/",
                 "https://www.zazzle.com/store/unclevorath420",
                 "https://www.amazon.com/dp/B0HV6Z8Y1C",
                 "https://www.amazon.com/dp/B0HV4Y1M7P",
@@ -182,9 +183,18 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn("https://northstarprime.net/static/og/verified-store-1376x720.jpg", html, f"{rel} missing storefront OG cover")
             self.assertTrue((repo_root / "static/og/verified-store-1376x720.jpg").is_file(), "missing static/og/verified-store-1376x720.jpg")
             html_low = html.lower()
-            for gone in ("gumroad", "printful", "redbubble", "ItemList", "Add to cart"):
+            for gone in ("gumroad", "printful.com", "redbubble", "ItemList", "Add to cart"):
                 self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/unlinked {gone!r}")
             self.assertLess(len(html), 8000, f"{rel} must stay short")
+        merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
+        for sku_url in (
+            "https://northstarprime.printful.me/product/vorath-rainbow-chrome-dragon-prism-heavy-hoodie",
+            "https://northstarprime.printful.me/product/rich-yn-club-99-chromatic-prism-mesh-jersey",
+            "https://northstarprime.printful.me/product/vorath-uv-blacklight-cyber-eye-moth-boxy-tee",
+            "https://northstarprime.printful.me/product/vorath-gothic-rainbow-prism-eye-portal-heavy-hoodie",
+            "https://northstarprime.printful.me/product/vorath-uv-blacklight-cyber-eye-moth-heavy-hoodie",
+        ):
+            self.assertIn(sku_url, merch_html, f"merch/index.html missing Rule-65-PASSED garment {sku_url}")
         store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         for link in ('href="/arcade/"', "kickstarter.com/projects/vorathicprocession/", 'href="/music/"', 'href="/hire/"'):
             self.assertIn(link, store_html)

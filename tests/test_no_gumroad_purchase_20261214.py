@@ -18,11 +18,13 @@ GUMROAD_PRODUCT = re.compile(r"gumroad\.com/l/([A-Za-z0-9_-]+)", re.I)
 # The second shop-wipe PR emptied the list of pages that were still to be cleaned. It must stay empty.
 STILL_TO_CLEAN: set[str] = set()
 
-# Shop windows that now show the same short closed page (noindex), at their old address.
+# Shop windows that stay short closed pages (noindex), at their old address.
+# /store/ and /merch/ reopened 2026-12-20T03:48Z (Andrew: make-sell-promo-4waves-dec19) ONLY for verified live third-party offers (Zazzle, Amazon KDP, Ko-fi, Kickstarter, Hire).
 CLOSED_PAGES = (
-    "3d-prints/", "chromatic/", "merch/", "merch/wave2-drop/", "stream-overlays/",
+    "3d-prints/", "chromatic/", "merch/wave2-drop/", "stream-overlays/",
     "stickerforge/comedy-vault/", "stickerforge/i-love-mom/", "founders/",
 )
+VERIFIED_LIVE_SHELF_PAGES = frozenset({"store/index.html", "merch/index.html"})
 POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|etsy\.com|buy\.stripe\.com", re.I)
 SHOP_LINK = re.compile(
     r'href="(?:https?://(?:www\.)?northstarprime\.net)?/(?:store|shop|chromatic|merch|3d-prints|stream-overlays)(?:/[^"#?]*)?(?:[?#][^"]*)?"'
@@ -71,12 +73,23 @@ def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists(
 
 
 def test_store_is_one_short_closed_page():
+    # Updated 2026-12-20T03:48Z per Andrew decision (NEEDS_ANDREW_DECIDED make-sell-promo-4waves-dec19):
+    # /store/ and /merch/ carry ONLY verified live third-party offers (Zazzle 38, Amazon KDP 2, Ko-fi, Kickstarter, Hire).
     html = (ROOT / "store/index.html").read_text(encoding="utf-8")
-    assert "The shop is closed." in html
-    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product"):
+    assert "The shop is closed." not in html
+    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product", "printful", "redbubble"):
         assert gone not in html, f"/store/ still carries {gone!r}"
-    for link in ('href="/arcade/"', "kickstarter.com/projects/vorathicprocession/", 'href="/music/"', 'href="/hire/"'):
-        assert link in html, f"/store/ lost its open link {link}"
+    for link in (
+        "https://www.zazzle.com/store/unclevorath420",
+        "https://www.amazon.com/dp/B0HV6Z8Y1C",
+        "https://www.amazon.com/dp/B0HV4Y1M7P",
+        "https://ko-fi.com/northstarprime",
+        'href="/arcade/"',
+        "kickstarter.com/projects/vorathicprocession/",
+        'href="/music/"',
+        'href="/hire/"',
+    ):
+        assert link in html, f"/store/ lost its verified live link {link}"
     assert html.count("<h1") == 1
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert json.loads(m.group(1))["@type"] == "WebPage"
@@ -84,7 +97,7 @@ def test_store_is_one_short_closed_page():
 
 
 def _closed_or_stub(rel: str, text: str) -> bool:
-    if rel == "store/index.html" or rel.startswith(CLOSED_PAGES):
+    if rel in VERIFIED_LIVE_SHELF_PAGES or rel.startswith(CLOSED_PAGES):
         return True
     return 'http-equiv="refresh"' in text[:3000]
 
@@ -99,6 +112,9 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         rel = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
+        if rel in VERIFIED_LIVE_SHELF_PAGES:
+            # Owner-approved live Zazzle Cosmic Yule shelf on /store/ & /merch/; Printful/Redbubble/Etsy/Stripe remain blocked.
+            hits = [h for h in hits if h != "zazzle.com"]
         if hits:
             offenders[rel] = hits
     assert not offenders, "Zazzle/Printful/Redbubble/Etsy/Stripe-link buy links on the site: " + json.dumps(offenders, indent=1)

@@ -64,6 +64,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_candy_cane_eye_portal_wreath_sticker-256914540351479196",
     "https://www.zazzle.com/claymation_cast_candy_cane_portal_5x7_card-256286758941992609",
     "https://www.zazzle.com/claymation_cosmic_eye_village_ceramic_ornament-256822371315893943",
+    "https://www.zazzle.com/claymation_cosmic_eye_village_jigsaw_puzzle-256837655275373040",
     "https://www.zazzle.com/claymation_cosmic_eye_village_tote_bag-256719494371518505",
     "https://www.zazzle.com/claymation_cozy_cocoa_baby_alien_vinyl_sticker-256433883554122307",
     "https://www.zazzle.com/claymation_festival_of_lights_hero_sticker-256968607455116173",
@@ -75,6 +76,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_wizard_solstice_alien_5x7_card-256637797665970887",
     "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_ceramic_ornament-256020739650304535",
     "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_sticker-256695511004423434",
+    "https://www.zazzle.com/cosmic_candy_cane_eye_wreath_jigsaw_puzzle-256923007744771613",
     "https://www.zazzle.com/cosmic_candy_cane_eye_wreath_tote_bag-256913712185430257",
     "https://www.zazzle.com/cosmic_reindeer_tree_alien_vinyl_holiday_sticker-256172714783751000",
     "https://www.zazzle.com/cosmic_solstice_light_keeper_alien_yule_mug-256764885628843587",
@@ -109,6 +111,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_5x7_card-256040200295703772",
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_ceramic_ornament-256435720868908224",
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_tote_bag-256027070536496590",
+    "https://www.zazzle.com/vintage_claymation_wizard_workshop_jigsaw_puzzle-256259114713633723",
 })
 ZAZZLE_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
 PRINTFUL_ME_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*printful\.me[^\s\"'<>)]*", re.I)

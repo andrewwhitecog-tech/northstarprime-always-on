@@ -2608,5 +2608,189 @@
     window.requestAnimationFrame(tick);
   }
 
+  // ---------------------------------------------------------------------------
+  // MATH BOSS BATTLE & SHAREABLE CLASSROOM QUIZ CONTROLLER
+  // ---------------------------------------------------------------------------
+  const battle = {
+    deck: null,
+    idx: 0,
+    score: 0,
+    streak: 0,
+    correctCount: 0,
+    answered: false
+  };
+
+  const elBTopics = document.getElementById("battle-topics");
+  const elBDiff = document.getElementById("battle-diff");
+  const elBCount = document.getElementById("battle-count");
+  const elBSeed = document.getElementById("battle-seed");
+  const elBBossName = document.getElementById("battle-boss-name");
+  const elBMeta = document.getElementById("battle-meta");
+  const elBHpFill = document.getElementById("battle-hp-fill");
+  const elBTag = document.getElementById("battle-tag");
+  const elBQ = document.getElementById("battle-question");
+  const elBChoices = document.getElementById("battle-choices");
+  const elBFeedback = document.getElementById("battle-feedback");
+  const elBFeedbackTitle = document.getElementById("battle-feedback-title");
+  const elBFeedbackExp = document.getElementById("battle-feedback-exp");
+  const elBNextBtn = document.getElementById("battle-next-btn");
+  const elBOpenLabBtn = document.getElementById("battle-open-lab-btn");
+  const elBShareStatus = document.getElementById("battle-share-status");
+
+  function buildBattleShareUrl() {
+    const seed = (elBSeed && elBSeed.value.trim()) || "202612";
+    const topics = (elBTopics && elBTopics.value) || "all";
+    const diff = (elBDiff && elBDiff.value) || "college";
+    const count = (elBCount && elBCount.value) || "5";
+    const base = window.location.origin && window.location.origin !== "null"
+      ? `${window.location.origin}${window.location.pathname}`
+      : "https://northstarprime.net/math-playground/";
+    return `${base}?battle=${encodeURIComponent(seed)}&topics=${encodeURIComponent(topics)}&diff=${encodeURIComponent(diff)}&n=${encodeURIComponent(count)}#boss-battle`;
+  }
+
+  function startBossBattle() {
+    if (!elBQ || !elBChoices) return;
+    const seed = parseInt((elBSeed && elBSeed.value) || "202612", 10) || 202612;
+    const topics = (elBTopics && elBTopics.value) || "all";
+    const difficulty = (elBDiff && elBDiff.value) || "college";
+    const count = parseInt((elBCount && elBCount.value) || "5", 10) || 5;
+    battle.deck = M.generateBattleDeck({ seed, topics, difficulty, count });
+    battle.idx = 0;
+    battle.score = 0;
+    battle.streak = 0;
+    battle.correctCount = 0;
+    battle.answered = false;
+    renderBattleQuestion();
+  }
+
+  function renderBattleQuestion() {
+    if (!battle.deck) return;
+    const total = battle.deck.questions.length;
+    const hpPct = Math.max(0, Math.round((1 - battle.correctCount / total) * 100));
+    if (elBHpFill) elBHpFill.style.width = `${hpPct}%`;
+    if (elBBossName) {
+      elBBossName.textContent = hpPct === 0
+        ? `🏆 OBSIDIAN MATH BOSS DEFEATED! (Seed #${battle.deck.seed})`
+        : `OBSIDIAN MATH BOSS · HP ${hpPct}% · Seed #${battle.deck.seed}`;
+    }
+
+    if (battle.idx >= total) {
+      if (elBMeta) elBMeta.textContent = `COMPLETE · ${battle.correctCount}/${total} Correct · Score: ${battle.score}`;
+      if (elBTag) elBTag.textContent = "BATTLE REPORT CARD";
+      if (elBQ) {
+        const pct = Math.round((battle.correctCount / total) * 100);
+        elBQ.textContent = pct >= 80
+          ? `VICTORY! You scored ${battle.score} pts (${battle.correctCount}/${total} · ${pct}%) on Seed #${battle.deck.seed}! Share this seed to challenge classmates.`
+          : `Battle Complete: ${battle.score} pts (${battle.correctCount}/${total} · ${pct}%) on Seed #${battle.deck.seed}. Replay or jump into any visual lab to level up!`;
+      }
+      elBChoices.innerHTML = "";
+      if (elBFeedback) elBFeedback.classList.remove("is-shown");
+      return;
+    }
+
+    const q = battle.deck.questions[battle.idx];
+    battle.answered = false;
+    if (elBMeta) elBMeta.textContent = `Q ${battle.idx + 1} / ${total} · Score: ${battle.score} · Streak: ${battle.streak}`;
+    if (elBTag) elBTag.textContent = q.tag;
+    if (elBQ) elBQ.textContent = q.prompt;
+    if (elBFeedback) elBFeedback.classList.remove("is-shown");
+
+    const letters = ["A", "B", "C", "D"];
+    elBChoices.innerHTML = "";
+    q.choices.forEach((choiceText, ci) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pm-choice-btn";
+      btn.setAttribute("data-choice-idx", String(ci));
+      btn.textContent = `${letters[ci]})  ${choiceText}`;
+      btn.addEventListener("click", () => handleBattleChoice(ci));
+      elBChoices.appendChild(btn);
+    });
+  }
+
+  function handleBattleChoice(chosenIdx) {
+    if (battle.answered || !battle.deck) return;
+    battle.answered = true;
+    const q = battle.deck.questions[battle.idx];
+    const ok = chosenIdx === q.correctIdx;
+
+    if (ok) {
+      battle.correctCount++;
+      battle.streak++;
+      battle.score += 100 * battle.streak;
+    } else {
+      battle.streak = 0;
+    }
+
+    elBChoices.querySelectorAll(".pm-choice-btn").forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.correctIdx) btn.classList.add("is-correct");
+      else if (idx === chosenIdx && !ok) btn.classList.add("is-wrong");
+    });
+
+    const total = battle.deck.questions.length;
+    const hpPct = Math.max(0, Math.round((1 - battle.correctCount / total) * 100));
+    if (elBHpFill) elBHpFill.style.width = `${hpPct}%`;
+    if (elBBossName) elBBossName.textContent = `OBSIDIAN MATH BOSS · HP ${hpPct}% · Seed #${battle.deck.seed}`;
+    if (elBMeta) elBMeta.textContent = `Q ${battle.idx + 1} / ${total} · Score: ${battle.score} · Streak: ${battle.streak}`;
+
+    if (elBFeedbackTitle) {
+      elBFeedbackTitle.style.color = ok ? "#10F5A8" : "#FF2A85";
+      elBFeedbackTitle.textContent = ok
+        ? `✓ CRITICAL HIT! (+${100 * battle.streak} pts · Boss HP ${hpPct}%)`
+        : `✗ SHIELD BLOCKED! Correct Answer: ${q.choices[q.correctIdx]}`;
+    }
+    if (elBFeedbackExp) elBFeedbackExp.textContent = q.explanation;
+    if (elBNextBtn) elBNextBtn.textContent = battle.idx + 1 >= total ? "View Final Report →" : "Next Question →";
+    if (elBOpenLabBtn) {
+      elBOpenLabBtn.onclick = () => {
+        selectLab(q.topic);
+        const stg = document.getElementById("playground-stage");
+        if (stg) stg.scrollIntoView({ behavior: "smooth" });
+      };
+    }
+    if (elBFeedback) elBFeedback.classList.add("is-shown");
+  }
+
+  const btnBattleStart = document.getElementById("battle-start-btn");
+  if (btnBattleStart) btnBattleStart.addEventListener("click", startBossBattle);
+  const btnBattleRand = document.getElementById("battle-random-btn");
+  if (btnBattleRand) btnBattleRand.addEventListener("click", () => {
+    if (elBSeed) elBSeed.value = String(100000 + Math.floor(Math.random() * 899999));
+    startBossBattle();
+  });
+  if (elBNextBtn) elBNextBtn.addEventListener("click", () => {
+    battle.idx++;
+    renderBattleQuestion();
+  });
+  const btnBattleShare = document.getElementById("battle-share-btn");
+  if (btnBattleShare) btnBattleShare.addEventListener("click", () => {
+    const shareUrl = buildBattleShareUrl();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl);
+      }
+    } catch (_) {}
+    if (elBShareStatus) {
+      elBShareStatus.style.display = "inline-flex";
+      elBShareStatus.textContent = `Copied Seed #${(elBSeed && elBSeed.value) || "202612"} Link!`;
+      setTimeout(() => { elBShareStatus.style.display = "none"; }, 3500);
+    }
+  });
+
+  // Auto-load classroom seed if ?battle=... is present in URL
+  (function initBattleFromUrl() {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.has("battle")) {
+        if (elBSeed) elBSeed.value = qs.get("battle") || "202612";
+        if (elBTopics && qs.get("topics")) elBTopics.value = qs.get("topics");
+        if (elBDiff && qs.get("diff")) elBDiff.value = qs.get("diff");
+        if (elBCount && qs.get("n")) elBCount.value = qs.get("n");
+      }
+    } catch (_) {}
+    startBossBattle();
+  })();
+
   window.requestAnimationFrame(tick);
 })();

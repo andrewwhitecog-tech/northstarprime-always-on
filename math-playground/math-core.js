@@ -986,6 +986,212 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // 11. PROCEDURAL CLASSROOM BOSS BATTLE & SHAREABLE QUIZ ENGINE (Seeded PRNG)
+  // ---------------------------------------------------------------------------
+  const BATTLE_TOPIC_PRESETS = {
+    all: ["calculus", "linear", "fourier", "diffeq", "multivariable", "probability", "taylor", "neural", "graph", "quantum"],
+    calc: ["calculus", "taylor", "diffeq", "multivariable"],
+    linai: ["linear", "multivariable", "neural", "quantum"],
+    statsgraph: ["probability", "graph", "fourier", "linear"]
+  };
+
+  function makeChoices(rng, correctStr, distractors) {
+    const uniq = [correctStr];
+    for (const d of distractors) {
+      if (d !== correctStr && !uniq.includes(d)) uniq.push(d);
+      if (uniq.length === 4) break;
+    }
+    let bump = 1;
+    while (uniq.length < 4) {
+      const fallback = `${correctStr} (${bump++})`;
+      if (!uniq.includes(fallback)) uniq.push(fallback);
+    }
+    // Fisher-Yates deterministic shuffle
+    for (let i = uniq.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = uniq[i]; uniq[i] = uniq[j]; uniq[j] = tmp;
+    }
+    return { choices: uniq, correctIdx: uniq.indexOf(correctStr) };
+  }
+
+  function genSingleQuestion(rng, topic, diff) {
+    const ri = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+    const scale = diff === "boss" ? 2 : (diff === "college" ? 1 : 0);
+
+    if (topic === "calculus") {
+      if (scale === 0) {
+        const a = ri(2, 5), b = ri(1, 6), x = ri(1, 4);
+        const ans = 2 * a * x + b;
+        const pack = makeChoices(rng, `${ans}`, [`${a * x * x + b * x}`, `${2 * a * x}`, `${a * x + b}`, `${ans + 2}`]);
+        return {
+          topic, tag: "01 · AP CALCULUS",
+          prompt: `For f(x) = ${a}x² + ${b}x, what is the exact instantaneous slope f'(${x})?`,
+          ...pack,
+          explanation: `Power Rule: f'(x) = ${2 * a}x + ${b}. Plugging in x = ${x} gives ${2 * a}(${x}) + ${b} = ${ans}.`
+        };
+      }
+      const k = ri(1, 3 + scale), upper = ri(2, 4);
+      // Integral from 0 to upper of 3*k*x^2 dx = k * upper^3
+      const ans = k * upper * upper * upper;
+      const pack = makeChoices(rng, `${ans}`, [`${3 * k * upper * upper}`, `${k * upper * upper}`, `${ans + k * upper}`, `${Math.max(1, ans - k)}`]);
+      return {
+        topic, tag: "01 · AP CALCULUS",
+        prompt: `Evaluate the exact definite integral: ∫[0 to ${upper}] ${3 * k}x² dx.`,
+        ...pack,
+        explanation: `Antiderivative of ${3 * k}x² is ${k}x³. By the Fundamental Theorem: ${k}(${upper})³ − 0 = ${ans}.`
+      };
+    }
+
+    if (topic === "linear") {
+      const a = ri(1, 4 + scale), d = ri(1, 4 + scale), b = ri(-3, 4), c = ri(-2, 3);
+      const det = a * d - b * c;
+      const pack = makeChoices(rng, `${det}`, [`${a * d + b * c}`, `${a * c - b * d}`, `${a + d}`, `${det + 2}`]);
+      return {
+        topic, tag: "02 · LINEAR ALGEBRA",
+        prompt: `What is the area scale factor det(A) of matrix A = [[${a}, ${b}], [${c}, ${d}]]?`,
+        ...pack,
+        explanation: `det(A) = ad − bc = (${a})(${d}) − (${b})(${c}) = ${a * d} − (${b * c}) = ${det}.`
+      };
+    }
+
+    if (topic === "fourier") {
+      const a = ri(1, 4), b = ri(1, 4);
+      // Multiply (a + bi) by i -> -b + ai
+      const ans = `${-b} + ${a}i`;
+      const pack = makeChoices(rng, ans, [`${b} + ${a}i`, `${-a} + ${b}i`, `${a} - ${b}i`]);
+      return {
+        topic, tag: "03 · COMPLEX & FOURIER",
+        prompt: `Rotating z = ${a} + ${b}i by +90° (multiplying by i) lands on which complex number?`,
+        ...pack,
+        explanation: `i(${a} + ${b}i) = ${a}i + ${b}i² = ${-b} + ${a}i (since i² = −1).`
+      };
+    }
+
+    if (topic === "diffeq") {
+      const tau = rng() < 0.5 ? -ri(1, 4) : ri(1, 4);
+      const ans = tau < 0 ? "Stable Sink (spirals IN to 0)" : "Unstable Source (spirals OUT)";
+      const pack = makeChoices(rng, ans, [
+        tau < 0 ? "Unstable Source (spirals OUT)" : "Stable Sink (spirals IN to 0)",
+        "Neutral Center (closed circles)",
+        "Saddle Point (1 stable, 1 unstable axis)"
+      ]);
+      return {
+        topic, tag: "04 · DIFF EQUATIONS",
+        prompt: `A linear phase portrait has eigenvalues λ = ${tau} ± 2i. How do orbits behave?`,
+        ...pack,
+        explanation: `Real part Re(λ) = ${tau} controls radius growth e^(${tau}t): negative spirals IN (sink), positive explodes OUT (source).`
+      };
+    }
+
+    if (topic === "multivariable") {
+      const cx = ri(1, 4), cy = ri(1, 4), x = ri(1, 3), y = ri(1, 3);
+      const gx = 2 * cx * x, gy = 2 * cy * y;
+      const ans = `(${gx}, ${gy})`;
+      const pack = makeChoices(rng, ans, [`(${cx * x}, ${cy * y})`, `(${gy}, ${gx})`, `(${-gx}, ${-gy})`]);
+      return {
+        topic, tag: "05 · CALC III / GRADIENTS",
+        prompt: `For surface f(x, y) = ${cx}x² + ${cy}y², what is the steepest-uphill gradient ∇f(${x}, ${y})?`,
+        ...pack,
+        explanation: `∂f/∂x = ${2 * cx}x = ${gx} and ∂f/∂y = ${2 * cy}y = ${gy}, so ∇f = (${gx}, ${gy}).`
+      };
+    }
+
+    if (topic === "probability") {
+      const n = ri(4, 8) * 10;
+      const pNum = [2, 5, 8][ri(0, 2)]; // 0.2, 0.5, 0.8
+      const p = pNum / 10;
+      const mu = Math.round(n * p);
+      const pack = makeChoices(rng, `${mu}`, [`${n - mu}`, `${Math.round(mu / 2)}`, `${mu + 5}`]);
+      return {
+        topic, tag: "06 · STATS & PROBABILITY",
+        prompt: `A Galton board drops an orb through n = ${n} peg rows with right-turn probability p = ${p.toFixed(1)}. What is the theoretical Bell Curve mean μ = np?`,
+        ...pack,
+        explanation: `For Binomial(n, p), expected value μ = n·p = ${n} × ${p.toFixed(1)} = ${mu}.`
+      };
+    }
+
+    if (topic === "taylor") {
+      const shift = ri(1, 4);
+      const ans = `R = ${shift}`;
+      const pack = makeChoices(rng, ans, [`R = ${shift * 2}`, "R = ∞ (converges everywhere)", `R = ${(shift / 2).toFixed(1)}`]);
+      return {
+        topic, tag: "07 · TAYLOR SERIES",
+        prompt: `What is the Radius of Convergence R of the Taylor series for f(x) = 1 / (${shift} − x) centered at a = 0?`,
+        ...pack,
+        explanation: `The nearest singularity (pole) sits at x = ${shift}, distance ${shift} from center a = 0, so R = ${shift}.`
+      };
+    }
+
+    if (topic === "neural") {
+      const p = 0.8, y = 1.0, lr = 0.5;
+      const w0 = ri(1, 4);
+      // dz = p - y = -0.2, w_new = w0 - lr * dz * 1 = w0 + 0.1
+      const wNew = (w0 + 0.1).toFixed(1);
+      const pack = makeChoices(rng, `${wNew}`, [`${(w0 - 0.1).toFixed(1)}`, `${(w0 + 0.4).toFixed(1)}`, `${(w0 - 0.5).toFixed(1)}`]);
+      return {
+        topic, tag: "08 · AI BACKPROP",
+        prompt: `A sigmoid neuron with weight w = ${w0}.0 predicts p = 0.8 when true label y = 1.0 (input h = 1.0, lr η = 0.5). After 1 BCE gradient step w ← w − η(p − y)h, what is the new weight?`,
+        ...pack,
+        explanation: `Gradient dL/dw = (p − y)h = (0.8 − 1.0)(1) = −0.2. Updating w = ${w0}.0 − 0.5(−0.2) = ${wNew}.`
+      };
+    }
+
+    if (topic === "graph") {
+      const gCost = ri(4, 12), dx = ri(2, 6), dy = ri(1, 5);
+      const h = dx + dy;
+      const f = gCost + h;
+      const pack = makeChoices(rng, `f = ${f}`, [`f = ${gCost}`, `f = ${h}`, `f = ${gCost + Math.max(dx, dy)}`]);
+      return {
+        topic, tag: "09 · GRAPH A* SEARCH",
+        prompt: `A* (Manhattan) reaches node N with path cost g(N) = ${gCost}, sitting ${dx} columns and ${dy} rows from the goal. What is its priority score f(N) = g(N) + h(N)?`,
+        ...pack,
+        explanation: `Manhattan heuristic h(N) = |Δx| + |Δy| = ${dx} + ${dy} = ${h}. Total A* priority f(N) = ${gCost} + ${h} = ${f}.`
+      };
+    }
+
+    // quantum
+    const ops = [
+      {
+        prompt: "A qubit starts in |0⟩ (100% chance of 0). You apply the Hadamard gate H once. What is P(|1⟩)?",
+        ans: "50% (0.50)",
+        dist: ["100% (1.00)", "0% (0.00)", "25% (0.25)"],
+        exp: "H|0⟩ = (|0⟩ + |1⟩)/√2 puts the qubit on the Bloch equator: |1/√2|² = 0.50 (50% each)."
+      },
+      {
+        prompt: "You apply the Hadamard gate H TWICE to |0⟩: H(H|0⟩). What state do you measure?",
+        ans: "100% |0⟩ (H² = I)",
+        dist: ["100% |1⟩", "50% |0⟩ / 50% |1⟩", "25% |0⟩ / 75% |1⟩"],
+        exp: "Hadamard is its own inverse (H² = I): the |1⟩ amplitudes destructively cancel back to 0, leaving 100% |0⟩!"
+      }
+    ];
+    const pick = ops[ri(0, ops.length - 1)];
+    const pack = makeChoices(rng, pick.ans, pick.dist);
+    return {
+      topic: "quantum", tag: "10 · QUANTUM BLOCH",
+      prompt: pick.prompt,
+      ...pack,
+      explanation: pick.exp
+    };
+  }
+
+  function generateBattleDeck(opts) {
+    const o = opts || {};
+    const seed = Math.abs(parseInt(o.seed, 10) || 202612) % 999999 || 202612;
+    const presetKey = BATTLE_TOPIC_PRESETS[o.topics] ? o.topics : "all";
+    const pool = BATTLE_TOPIC_PRESETS[presetKey];
+    const diff = ["ap", "college", "boss"].includes(o.difficulty) ? o.difficulty : "college";
+    const count = Math.max(3, Math.min(15, parseInt(o.count, 10) || 5));
+    const rng = mulberry32(seed * 31 + count * 7 + diff.length * 13);
+
+    const questions = [];
+    for (let i = 0; i < count; i++) {
+      const topic = pool[(i + Math.floor(rng() * pool.length)) % pool.length];
+      questions.push(genSingleQuestion(rng, topic, diff));
+    }
+    return { seed, topics: presetKey, difficulty: diff, count, questions };
+  }
+
   return {
     CALC_CURVES,
     integrateCurve,
@@ -1014,6 +1220,8 @@
     doubleSlitIntensity,
     qubitFromAngles,
     applyQuantumGate,
-    qubitToBloch
+    qubitToBloch,
+    BATTLE_TOPIC_PRESETS,
+    generateBattleDeck
   };
 });

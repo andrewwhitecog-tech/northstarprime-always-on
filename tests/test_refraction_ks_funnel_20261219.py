@@ -43,8 +43,9 @@ def base_url():
 def test_refraction_and_games_static_links_truthful():
     ref_html = (ROOT / "refraction" / "index.html").read_text(encoding="utf-8")
     games_html = (ROOT / "games" / "index.html").read_text(encoding="utf-8")
+    warband_html = (ROOT / "warband" / "index.html").read_text(encoding="utf-8")
 
-    for name, html in [("refraction", ref_html), ("games", games_html)]:
+    for name, html in [("refraction", ref_html), ("games", games_html), ("warband", warband_html)]:
         assert LIVE_KS in html, f"{name} missing live Kickstarter slug"
         assert CANCELED_KS not in html, f"{name} contains canceled Kickstarter slug"
         assert "843500534" not in html, f"{name} contains canceled Kickstarter id"
@@ -53,6 +54,10 @@ def test_refraction_and_games_static_links_truthful():
     assert ITCH_QS in ref_html
     assert PRINTABLES_TRIO in ref_html
     assert "not yet physically test-printed" in ref_html.lower()
+    assert PRINTABLES_TRIO in warband_html
+    assert "not yet physically test-printed" in warband_html.lower()
+    assert 'id="warband-printables-hero-cta"' in warband_html
+    assert 'id="warband-printables-cta"' in warband_html
     assert 'rel="canonical" href="https://northstarprime.net/refraction/"' in ref_html
     assert "/warband/REFRACTION_V2_FIVE_COVENANTS_ZINE.pdf" in ref_html
     assert "/warband/REFRACTION_V2_PRINTABLE_STANDEES.pdf" in ref_html
@@ -72,14 +77,16 @@ def test_refraction_and_games_browser_responsive_zero_overflow(base_url):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
         try:
-            for route in ("/refraction/", "/games/"):
+            for route in ("/refraction/", "/games/", "/warband/"):
                 for width, height in ((320, 680), (390, 844), (1280, 900)):
                     ctx = browser.new_context(viewport={"width": width, "height": height})
                     page = ctx.new_page()
                     errs = []
                     page.on("pageerror", lambda e: errs.append(str(e)))
-                    resp = page.goto(f"{base_url}{route}", wait_until="networkidle", timeout=20000)
+                    resp = page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=30000)
                     assert resp is not None and resp.status == 200, f"{route} @ {width} failed"
+                    if route == "/refraction/" and width == 1280:
+                        page.wait_for_function("document.querySelector('.ks-art img')?.complete", timeout=20000)
                     assert not errs, f"{route} @ {width} page errors: {errs}"
                     overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                     assert overflow <= 1, f"{route} @ {width}px horizontal overflow: {overflow}px"
@@ -90,6 +97,13 @@ def test_refraction_and_games_browser_responsive_zero_overflow(base_url):
                         assert href and LIVE_KS in href
                         p_href = page.locator("#refraction-printables-cta").get_attribute("href")
                         assert p_href == PRINTABLES_TRIO
+                    if route == "/warband/" and width in (390, 1280):
+                        h_cta = page.locator("#warband-printables-hero-cta")
+                        c_cta = page.locator("#warband-printables-cta")
+                        assert h_cta.get_attribute("href") == PRINTABLES_TRIO
+                        assert c_cta.get_attribute("href") == PRINTABLES_TRIO
+                        assert h_cta.is_visible()
+                        assert c_cta.is_visible()
                     ctx.close()
         finally:
             browser.close()

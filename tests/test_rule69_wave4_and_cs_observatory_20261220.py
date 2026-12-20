@@ -52,3 +52,19 @@ def test_cs_observatory_static_integrity_no_oscillator_and_study_vault():
     with (dl_dir / "PRISM_CS_Anki_Deck_36_Cards.csv").open("r", encoding="utf-8") as fh:
         rows = list(csv.reader(fh))
     assert len(rows) == 37, f"Expected header + 36 Anki cards, got {len(rows)}"
+
+
+def test_cs_core_quicksort_sorted_worst_case_regression():
+    import subprocess
+
+    script = (
+        "const C = require('./cs-observatory/cs-core.js');"
+        "const sorted24 = Array.from({length: 24}, (_, i) => i + 1);"
+        "const qs = C.generateSortTrace(sorted24, 'quick');"
+        "const ms = C.generateSortTrace(sorted24, 'merge');"
+        "if (qs.comparisons !== 276) throw new Error('Expected 276, got ' + qs.comparisons);"
+        "if (ms.comparisons >= 100) throw new Error('Expected MergeSort < 100, got ' + ms.comparisons);"
+        "console.log('SORTED_WORST_CASE_OK', qs.comparisons, ms.comparisons);"
+    )
+    res = subprocess.run(["node", "-e", script], cwd=str(REPO_ROOT), capture_output=True, text=True, check=True)
+    assert "SORTED_WORST_CASE_OK 276" in res.stdout

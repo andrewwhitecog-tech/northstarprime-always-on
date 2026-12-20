@@ -211,10 +211,10 @@
 
     sort: {
       title: "BUS 02 · Sorting Algorithm Symphony",
-      sub: "Compare O(n log n) Divide-and-Conquer (QuickSort & MergeSort) against O(n²) InsertionSort step-by-step on identical arrays.",
+      sub: "Compare Divide-and-Conquer (QuickSort & MergeSort) against InsertionSort step-by-step — including how last-pivot QuickSort degrades to quadratic n(n-1)/2 comparisons on sorted input while MergeSort stays O(n log n).",
       badge: "QuickSort · MergeSort · Insertion",
-      tip: "Switch algorithms or press Shuffle to compare exact comparison & swap counts",
-      questDesc: "Complete a full QuickSort or MergeSort pass on an array of n >= 24 elements and observe its exact O(n log n) comparison count.",
+      tip: "Switch algorithms, shuffle, or load 'Sorted (Worst-Case)' to compare actual counts vs typical & worst-case growth",
+      questDesc: "Complete a full QuickSort or MergeSort pass on n >= 24 items, record the actual comparison count, and compare typical O(n log n) growth against worst-case O(n²) behavior (try 'Sorted (Worst-Case)' to watch last-pivot QuickSort hit n(n-1)/2 comparisons!).",
       sliders: [
         { key: "size", label: "Array Size (n)", min: 14, max: 44, step: 2, val: 28, unit: " items" },
         { key: "speed", label: "Playback Speed", min: 1, max: 12, step: 1, val: 4, unit: "×" },
@@ -240,13 +240,19 @@
         s.trace = C.generateSortTrace(s.base, algo);
         s.frame = 0;
       },
+      loadSorted() {
+        const s = state.sort;
+        s.base = Array.from({ length: s.size }, (_, i) => Math.round(12 + ((i + 1) / s.size) * 84));
+        this.runAlgo(s.algo);
+      },
       onSlider(key) {
         if (key === "size") this.shuffle();
       },
       buttons: [
-        { label: "QuickSort O(n log n)", run() { LABS.sort.runAlgo("quick"); } },
+        { label: "QuickSort (Last-Pivot)", run() { LABS.sort.runAlgo("quick"); } },
         { label: "MergeSort O(n log n)", run() { LABS.sort.runAlgo("merge"); } },
         { label: "InsertionSort O(n²)", run() { LABS.sort.runAlgo("insertion"); } },
+        { label: "Sorted (Worst-Case)", run() { LABS.sort.loadSorted(); } },
         { label: "Shuffle Array", run() { LABS.sort.shuffle(); } },
       ],
       step() {

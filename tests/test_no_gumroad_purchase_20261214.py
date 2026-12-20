@@ -6,9 +6,11 @@ and only on the health pages. /store/ is a short "the shop is closed" page.
 """
 from __future__ import annotations
 
+from html.parser import HTMLParser
 import json
 import pathlib
 import re
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FREE_HEALTH_ID = "hfpzxt"
@@ -18,11 +20,65 @@ GUMROAD_PRODUCT = re.compile(r"gumroad\.com/l/([A-Za-z0-9_-]+)", re.I)
 # The second shop-wipe PR emptied the list of pages that were still to be cleaned. It must stay empty.
 STILL_TO_CLEAN: set[str] = set()
 
-# Shop windows that now show the same short closed page (noindex), at their old address.
+# Shop windows that stay short closed pages (noindex), at their old address.
+# /store/ and /merch/ reopened 2026-12-20T03:48Z (Andrew: make-sell-promo-4waves-dec19) ONLY for verified live third-party offers (Zazzle, Amazon KDP, Ko-fi, Kickstarter, Hire).
 CLOSED_PAGES = (
-    "3d-prints/", "chromatic/", "merch/", "merch/wave2-drop/", "stream-overlays/",
+    "3d-prints/", "chromatic/", "merch/wave2-drop/", "stream-overlays/",
     "stickerforge/comedy-vault/", "stickerforge/i-love-mom/", "founders/",
 )
+VERIFIED_LIVE_SHELF_PAGES = frozenset({"store/index.html", "merch/index.html"})
+APPROVED_ZAZZLE_URLS = frozenset({
+    "https://www.zazzle.com/store/unclevorath420",
+    "https://www.zazzle.com/claymation_cast_candy_cane_portal_5x7_card-256286758941992609",
+    "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_vinyl_sticker-256561921290428937",
+})
+ZAZZLE_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
+_URL_ATTRS = frozenset({"href", "src", "action", "data-href", "data-url"})
+
+
+class _LinkAttrParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.values: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        for k, v in attrs:
+            if not v:
+                continue
+            kl = k.lower()
+            if kl in _URL_ATTRS or (t == "meta" and kl == "content" and "zazzle.com" in v.lower()):
+                self.values.append(v.strip())
+
+
+def _normalize_zazzle_url(raw: str, page_url: str) -> str | None:
+    resolved = urllib.parse.urljoin(page_url, raw.strip())
+    sp = urllib.parse.urlsplit(resolved)
+    scheme = sp.scheme.lower()
+    netloc = sp.netloc.lower()
+    if scheme == "https" and netloc.endswith(":443"):
+        netloc = netloc[:-4]
+    elif scheme == "http" and netloc.endswith(":80"):
+        netloc = netloc[:-3]
+    if scheme not in ("http", "https") or not (netloc == "zazzle.com" or netloc.endswith(".zazzle.com")):
+        return None
+    path = sp.path.rstrip("/").lower()
+    return f"{scheme}://{netloc}{path}"
+
+
+def _unapproved_zazzle_urls(text: str, *, page_url: str = "https://northstarprime.net/store/") -> list[str]:
+    candidates: list[str] = []
+    parser = _LinkAttrParser()
+    parser.feed(text)
+    parser.close()
+    candidates.extend(parser.values)
+    candidates.extend(ZAZZLE_RAW_URL_RE.findall(text))
+    bad: list[str] = []
+    for raw in candidates:
+        norm = _normalize_zazzle_url(raw, page_url)
+        if norm is not None and norm not in APPROVED_ZAZZLE_URLS:
+            bad.append(norm)
+    return sorted(set(bad))
 POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|etsy\.com|buy\.stripe\.com", re.I)
 SHOP_LINK = re.compile(
     r'href="(?:https?://(?:www\.)?northstarprime\.net)?/(?:store|shop|chromatic|merch|3d-prints|stream-overlays)(?:/[^"#?]*)?(?:[?#][^"]*)?"'
@@ -71,12 +127,23 @@ def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists(
 
 
 def test_store_is_one_short_closed_page():
+    # Updated 2026-12-20T03:48Z per Andrew decision (NEEDS_ANDREW_DECIDED make-sell-promo-4waves-dec19):
+    # /store/ and /merch/ carry ONLY verified live third-party offers (Zazzle 38, Amazon KDP 2, Ko-fi, Kickstarter, Hire).
     html = (ROOT / "store/index.html").read_text(encoding="utf-8")
-    assert "The shop is closed." in html
-    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product"):
+    assert "The shop is closed." not in html
+    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product", "printful", "redbubble"):
         assert gone not in html, f"/store/ still carries {gone!r}"
-    for link in ('href="/arcade/"', "kickstarter.com/projects/vorathicprocession/", 'href="/music/"', 'href="/hire/"'):
-        assert link in html, f"/store/ lost its open link {link}"
+    for link in (
+        "https://www.zazzle.com/store/unclevorath420",
+        "https://www.amazon.com/dp/B0HV6Z8Y1C",
+        "https://www.amazon.com/dp/B0HV4Y1M7P",
+        "https://ko-fi.com/northstarprime",
+        'href="/arcade/"',
+        "kickstarter.com/projects/vorathicprocession/",
+        'href="/music/"',
+        'href="/hire/"',
+    ):
+        assert link in html, f"/store/ lost its verified live link {link}"
     assert html.count("<h1") == 1
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert json.loads(m.group(1))["@type"] == "WebPage"
@@ -84,7 +151,7 @@ def test_store_is_one_short_closed_page():
 
 
 def _closed_or_stub(rel: str, text: str) -> bool:
-    if rel == "store/index.html" or rel.startswith(CLOSED_PAGES):
+    if rel in VERIFIED_LIVE_SHELF_PAGES or rel.startswith(CLOSED_PAGES):
         return True
     return 'http-equiv="refresh"' in text[:3000]
 
@@ -99,9 +166,35 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         rel = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
+        if rel in VERIFIED_LIVE_SHELF_PAGES:
+            # Allow ONLY the exact 3 registered UncleVorath420 Zazzle destinations on /store/ & /merch/.
+            # Any unrelated Zazzle seller URL (including protocol-relative //www.zazzle.com/...) fails.
+            bad_zazzle = _unapproved_zazzle_urls(text, page_url=f"https://northstarprime.net/{rel}")
+            hits = [h for h in hits if h != "zazzle.com"] + bad_zazzle
         if hits:
             offenders[rel] = hits
     assert not offenders, "Zazzle/Printful/Redbubble/Etsy/Stripe-link buy links on the site: " + json.dumps(offenders, indent=1)
+
+
+def test_unrelated_zazzle_seller_is_rejected_alongside_approved_links():
+    sample = (
+        '<a href="https://www.zazzle.com/store/unclevorath420">Shop</a>'
+        '<a href="https://www.zazzle.com/store/other_seller_shop">Bogus</a>'
+    )
+    assert _unapproved_zazzle_urls(sample) == ["https://www.zazzle.com/store/other_seller_shop"]
+
+    proto_rel = (
+        '<a href="https://www.zazzle.com/store/unclevorath420">Shop</a>'
+        '<a href="//www.zazzle.com/store/other_seller_shop">ProtoRelBogus</a>'
+        '<a href="http://www.zazzle.com/store/unclevorath420">InsecureScheme</a>'
+    )
+    assert _unapproved_zazzle_urls(proto_rel) == [
+        "http://www.zazzle.com/store/unclevorath420",
+        "https://www.zazzle.com/store/other_seller_shop",
+    ]
+
+    clean = " ".join(f'<a href="{u}">ok</a>' for u in sorted(APPROVED_ZAZZLE_URLS))
+    assert _unapproved_zazzle_urls(clean) == []
 
 
 def test_no_menu_or_button_leads_into_the_closed_shop():

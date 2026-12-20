@@ -154,22 +154,40 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn('href="/oracle/"', links_html)
         self.assertIn("<loc>https://northstarprime.net/oracle/</loc>", sitemap_xml)
 
-    def test_the_shop_is_one_short_closed_page(self):
+    def test_store_and_merch_show_only_verified_live_offers(self):
+        # Owner approved 2026-12-20T03:48Z (NEEDS_ANDREW_DECIDED make-sell-promo-4waves-dec19):
+        # Wire verified live third-party offers (38 Zazzle + 2 Amazon KDP books + Ko-fi) onto /store/ & /merch/
+        # while keeping parked Gumroad, unlinked Printful, and Redbubble strictly off.
         repo_root = Path(__file__).resolve().parents[1]
-        store_path = repo_root / "store" / "index.html"
-        page = home.read_page(store_path)
-        home.check_identity(page, "The shop is closed — NorthStar Prime", "https://northstarprime.net/store/")
-        home.check_local_links(repo_root, store_path, page)
-        html = store_path.read_text(encoding="utf-8")
-        self.assertIn("The shop is closed.", html)
-        # The home page still links to /store/#store-gift-shelf, so the anchor has to exist.
-        self.assertIn('id="store-gift-shelf"', html)
-        self.assertIn('/static/front/nsp-src-attribution.js', html)
+        for rel, title, canonical in (
+            ("store/index.html", "Verified Live Store — NorthStar Prime", "https://northstarprime.net/store/"),
+            ("merch/index.html", "Live Merch & Print-on-Demand — NorthStar Prime", "https://northstarprime.net/merch/"),
+        ):
+            page_path = repo_root / rel
+            page = home.read_page(page_path)
+            home.check_identity(page, title, canonical)
+            home.check_local_links(repo_root, page_path, page)
+            html = page_path.read_text(encoding="utf-8")
+            self.assertNotIn("The shop is closed", html, rel)
+            self.assertIn('id="store-gift-shelf"', html, rel)
+            self.assertIn('/static/front/nsp-src-attribution.js', html, rel)
+            for link in (
+                "https://www.zazzle.com/store/unclevorath420",
+                "https://www.amazon.com/dp/B0HV6Z8Y1C",
+                "https://www.amazon.com/dp/B0HV4Y1M7P",
+                "https://ko-fi.com/northstarprime",
+            ):
+                self.assertIn(link, html, f"{rel} missing verified live offer {link}")
+            self.assertNotIn("arcade-1200x630.jpg", html, f"{rel} must not reuse the arcade OG cover")
+            self.assertIn("https://northstarprime.net/static/og/verified-store-1376x720.jpg", html, f"{rel} missing storefront OG cover")
+            self.assertTrue((repo_root / "static/og/verified-store-1376x720.jpg").is_file(), "missing static/og/verified-store-1376x720.jpg")
+            html_low = html.lower()
+            for gone in ("gumroad", "printful", "redbubble", "ItemList", "Add to cart"):
+                self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/unlinked {gone!r}")
+            self.assertLess(len(html), 8000, f"{rel} must stay short")
+        store_html = (repo_root / "store" / "index.html").read_text(encoding="utf-8")
         for link in ('href="/arcade/"', "kickstarter.com/projects/vorathicprocession/", 'href="/music/"', 'href="/hire/"'):
-            self.assertIn(link, html)
-        for gone in ("gumroad", "zazzle", "printful", "redbubble", "ItemList", "Add to cart", "Buy "):
-            self.assertNotIn(gone, html, f"/store/ still mentions {gone!r}")
-        self.assertLess(len(html), 8000, "/store/ must stay short")
+            self.assertIn(link, store_html)
 
     def test_ue58_off_sale_covers_stay_in_repo_but_not_on_pages(self):
         # Off sale 2026-12-14 (Andrew): games are not on the paid list. Cover files stay so the editions can return.
@@ -232,11 +250,10 @@ class CustomerStaticTests(unittest.TestCase):
 
     def test_closed_shop_pages_are_noindex_and_short(self):
         repo_root = Path(__file__).resolve().parents[1]
-        for route in ("store", "merch", "chromatic", "3d-prints", "stream-overlays"):
+        for route in ("chromatic", "3d-prints", "stream-overlays"):
             html = (repo_root / route / "index.html").read_text(encoding="utf-8")
             self.assertIn("The shop is closed", html, route)
-            if route != "store":
-                self.assertIn('<meta name="robots" content="noindex,follow">', html, route)
+            self.assertIn('<meta name="robots" content="noindex,follow">', html, route)
             self.assertLess(len(html), 8000, route)
 
     def test_game_counts_and_the_arcade_sitemap_follow_the_catalog(self):

@@ -535,6 +535,170 @@
           rationale: "Predator growth dy/dt = y(δx − γ) remains positive whenever prey x > x* = γ/δ, so predator numbers keep rising past the prey peak until prey drop below x*."
         }
       ]
+    },
+
+    econ: {
+      title: "Economics, Game Theory & Finance Boss Battle",
+      subtitle: "AP Micro/Macro, Game Theory & Quantitative Literacy — Share one Seed URL for synchronous class rounds (Educational Sim Only).",
+      accent: "#F5C542",
+      questions: [
+        {
+          id: "ec-01",
+          topic: "Nash Equilibrium Definition",
+          prompt: "Which statement accurately defines a Pure-Strategy Nash Equilibrium in a 2-player game?",
+          choices: [
+            "The outcome that maximizes the sum of both players' payoffs",
+            "A strategy profile where NO single player can improve their payoff by unilaterally changing only their own move",
+            "Any outcome where both players choose identical actions",
+            "An outcome that only exists in zero-sum games"
+          ],
+          answer: 1,
+          rationale: "Nash Equilibrium is a unilateral no-regret condition: holding the opponent's move fixed, neither player can gain by switching — even when mutual cooperation would have paid more (as in Prisoner's Dilemma)."
+        },
+        {
+          id: "ec-02",
+          topic: "Mixed-Strategy Nash",
+          prompt: "In Matching Pennies (or soccer penalty kicks), how does Player A determine their optimal mixed probability p*?",
+          choices: [
+            "By choosing the move with the highest single cell payoff",
+            "By picking p* to make Player B completely indifferent between B's pure strategies",
+            "By always playing 75% / 25%",
+            "By copying whatever Player B played last round"
+          ],
+          answer: 1,
+          rationale: "Under the indifference principle, Player A mixes with probability p* precisely so Player B gains zero advantage from exploiting either side."
+        },
+        {
+          id: "ec-03",
+          topic: "Economic Tax Incidence",
+          prompt: "A $2 per-gallon gasoline tax is collected legally from gas station owners. Because short-run gasoline demand is much steeper (more inelastic) than supply, who bears most of the economic burden?",
+          choices: [
+            "Sellers bear 100% because they send the tax check to the government",
+            "Buyers bear the majority of the economic burden (Buyer Share = b_d / (b_d + b_s))",
+            "Burden is always split strictly 50/50 by law",
+            "Neither side pays because supply shifts disappear"
+          ],
+          answer: 1,
+          rationale: "Statutory collection does not decide economic incidence: the less elastic (less flexible) side of the market absorbs the greater share of the tax wedge."
+        },
+        {
+          id: "ec-04",
+          topic: "Deadweight Loss Scaling",
+          prompt: "In a linear supply-and-demand market, doubling a per-unit excise tax T causes Deadweight Loss (DWL = ½·T·(Q* − Q_t)) to:",
+          choices: [
+            "Stay unchanged",
+            "Double (2×)",
+            "Quadruple (4×) because DWL scales quadratically with T²",
+            "Cut in half"
+          ],
+          answer: 2,
+          rationale: "Both the tax wedge height T and the lost quantity (Q* − Q_t) double, multiplying the triangular DWL area by 2 × 2 = 4×."
+        },
+        {
+          id: "ec-05",
+          topic: "Welfare Accounting Identity",
+          prompt: "When a per-unit excise tax T is imposed on a competitive market (with Q_t > 0), what equals the original free-market total surplus (CS_free + PS_free)?",
+          choices: [
+            "CS_tax + PS_tax alone",
+            "CS_tax + PS_tax + Tax Revenue + Deadweight Loss",
+            "Tax Revenue minus Deadweight Loss",
+            "Only Consumer Surplus"
+          ],
+          answer: 1,
+          rationale: "Total free-market surplus partitions cleanly into post-tax Consumer Surplus, post-tax Producer Surplus, Government Tax Revenue, and Deadweight Loss."
+        },
+        {
+          id: "ec-06",
+          topic: "Expense Ratio Fee Drag",
+          prompt: "Why can a 1.25% annual fund fee reduce a 35-year retirement portfolio by roughly 25% compared to a 0.03% low-cost index fund?",
+          choices: [
+            "Funds charge 25% up front on day one",
+            "Annual fees compound negatively every year, removing both the fee AND decades of future compounding on those lost dollars",
+            "Index funds ignore inflation",
+            "Monthly contributions stop after year 10"
+          ],
+          answer: 1,
+          rationale: "Reducing net annual return from 7.97% to 6.75% over 35 years compounds exponentially into a ~24–25% reduction in final wealth."
+        },
+        {
+          id: "ec-07",
+          topic: "Exact Fisher Equation",
+          prompt: "If a savings bond pays i = 5% nominal interest during a year of π = 10% inflation, what is its exact real interest rate r_real = (1 + i)/(1 + π) − 1?",
+          choices: [
+            "+5.00%",
+            "−4.55% (a loss in real purchasing power)",
+            "−15.00%",
+            "0.00%"
+          ],
+          answer: 1,
+          rationale: "(1.05 / 1.10) − 1 = −0.04545 (−4.55%); whenever inflation exceeds nominal yield, real purchasing power shrinks."
+        },
+        {
+          id: "ec-08",
+          topic: "Purchasing Power Halving",
+          prompt: "Using the Rule of 72 (and exact ln(2)/ln(1+π)), roughly how long does 6% annual inflation take to cut the purchasing power of idle cash in HALF?",
+          choices: [
+            "~6 years",
+            "~12 years (exact 11.9 years)",
+            "~36 years",
+            "~72 years"
+          ],
+          answer: 1,
+          rationale: "Rule of 72 gives 72 / 6 = 12 years; exact formula ln(2)/ln(1.06) = 11.90 years."
+        },
+        {
+          id: "ec-09",
+          topic: "Kelly Criterion Sizing",
+          prompt: "For an even-money (b = 1.0) repeated wager with a 60% win probability (p = 0.60, q = 0.40), what is the exact Full Kelly fraction f* = (bp − q)/b?",
+          choices: [
+            "10% of bankroll",
+            "20% of bankroll",
+            "60% of bankroll",
+            "100% of bankroll"
+          ],
+          answer: 1,
+          rationale: "f* = (1.0 × 0.60 − 0.40) / 1.0 = 0.20 (20% of bankroll maximizes expected logarithmic growth)."
+        },
+        {
+          id: "ec-10",
+          topic: "Over-Betting Ruin Cliff",
+          prompt: "In repeated multiplicative betting on a POSITIVE-EV edge, what happens when a player consistently bets far above 2 × f* (double Full Kelly)?",
+          choices: [
+            "Median bankroll grows twice as fast as Full Kelly",
+            "Expected logarithmic growth g(f) turns NEGATIVE, driving long-run median wealth toward zero despite positive EV",
+            "Variance drops to zero",
+            "Losses can never exceed 50%"
+          ],
+          answer: 1,
+          rationale: "Because geometric drawdowns compound asymmetrically (a −50% drop needs +100% to recover), betting past the zero-crossing of g(f) turns a winning edge into exponential decay."
+        },
+        {
+          id: "ec-11",
+          topic: "Leverage Wipeout Threshold",
+          prompt: "Ignoring borrowing fees, what exact percentage price decline wipes out 100% of equity in a 5× leveraged margin position (r_liq = −1/L)?",
+          choices: [
+            "−5%",
+            "−20%",
+            "−50%",
+            "−80%"
+          ],
+          answer: 1,
+          rationale: "Equity E_t = E_0(1 + 5·r_t) hits $0 at r_t = −1/5 = −20% — triggering forced liquidation before any later recovery."
+        },
+        {
+          id: "ec-12",
+          topic: "Real Wage Illusion",
+          prompt: "You receive a 3% nominal salary raise during a year when consumer prices (CPI) rise 5%. How did your real purchasing power change?",
+          choices: [
+            "Increased by +3.0%",
+            "Increased by +8.0%",
+            "Decreased by −1.90% ((1.03/1.05) − 1)",
+            "Stayed strictly unchanged"
+          ],
+          answer: 2,
+          rationale: "Dividing nominal wage growth (1.03) by price growth (1.05) gives 0.9810, a −1.90% real pay cut."
+        }
+      ]
     }
   };
 

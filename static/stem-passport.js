@@ -1,11 +1,12 @@
 /**
- * NorthStar 4-Wing STEM Observatory Shared Student Progress Passport (localStorage, zero server tracking)
- * Tracks cleared Boss Quests across all 4 Observatories:
+ * NorthStar 5-Wing STEM Observatory Shared Student Progress Passport (localStorage, zero server tracking)
+ * Tracks cleared Boss Quests across all 5 Observatories:
  *   - Wing I:   Math (/math-playground/): 10 labs
  *   - Wing II:  Physics & Chemistry (/science-observatory/): 6 labs
  *   - Wing III: CS, Algorithms & AI (/cs-observatory/): 6 engines
  *   - Wing IV:  Biology, Genetics & Neuroscience (/bio-observatory/): 6 labs
- * Total: 28 hands-on AP & College STEM Boss Quests.
+ *   - Wing V:   Economics, Game Theory & Personal Finance (/econ-observatory/): 6 labs
+ * Total: 34 hands-on AP & College STEM Boss Quests.
  */
 (function (root) {
   "use strict";
@@ -49,6 +50,14 @@
       { id: "crispr", name: "BIO 05 · CRISPR SpCas9 Scanner" },
       { id: "ecosystem", name: "BIO 06 · Lotka-Volterra Food Web" },
     ],
+    econ: [
+      { id: "nash", name: "ECON 01 · Nash Game Matrix" },
+      { id: "market", name: "ECON 02 · Tax & Deadweight Loss" },
+      { id: "compound", name: "ECON 03 · Compound & Fee Drag" },
+      { id: "inflation", name: "ECON 04 · Inflation & Fisher Law" },
+      { id: "kelly", name: "ECON 05 · Kelly Criterion Risk" },
+      { id: "bubble", name: "ECON 06 · Bubbles & Leverage" },
+    ],
   };
 
   function load() {
@@ -62,11 +71,12 @@
             science: Array.isArray(parsed.science) ? parsed.science : [],
             cs: Array.isArray(parsed.cs) ? parsed.cs : [],
             bio: Array.isArray(parsed.bio) ? parsed.bio : [],
+            econ: Array.isArray(parsed.econ) ? parsed.econ : [],
           };
         }
       }
     } catch (_) {}
-    return { math: [], science: [], cs: [], bio: [] };
+    return { math: [], science: [], cs: [], bio: [], econ: [] };
   }
 
   function save(data) {
@@ -86,7 +96,7 @@
   }
 
   function resetAll() {
-    const empty = { math: [], science: [], cs: [], bio: [] };
+    const empty = { math: [], science: [], cs: [], bio: [], econ: [] };
     save(empty);
     return empty;
   }
@@ -97,17 +107,19 @@
     const s = data.science.length;
     const c = data.cs.length;
     const b = data.bio.length;
-    const total = m + s + c + b;
+    const e = data.econ.length;
+    const total = m + s + c + b + e;
     const maxTotal =
       CATALOG.math.length +
       CATALOG.science.length +
       CATALOG.cs.length +
-      CATALOG.bio.length;
+      CATALOG.bio.length +
+      CATALOG.econ.length;
     let rank = "Observatory Apprentice";
-    if (total >= 28) rank = "Grand 4-Wing STEM Polymath";
-    else if (total >= 18) rank = "Senior Research Fellow";
-    else if (total >= 8) rank = "Field Navigator";
-    return { data, counts: { math: m, science: s, cs: c, bio: b, total, maxTotal }, rank };
+    if (total >= 34) rank = "Grand 5-Wing STEM Polymath";
+    else if (total >= 22) rank = "Senior Research Fellow";
+    else if (total >= 10) rank = "Field Navigator";
+    return { data, counts: { math: m, science: s, cs: c, bio: b, econ: e, total, maxTotal }, rank };
   }
 
   root.NspStemPassport = { CATALOG, load, save, recordCleared, resetAll, summary };

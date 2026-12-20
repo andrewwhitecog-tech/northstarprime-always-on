@@ -47,6 +47,7 @@ APPROVED_PRINTFUL_QUICK_STORE_URLS = frozenset({
 })
 APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/abducted_snowman_ufo_tractor_beam_ceramic_ornament-256011916215323655",
+    "https://www.zazzle.com/abducted_snowman_ufo_tractor_beam_lumbar_pillow-256356119147274670",
     "https://www.zazzle.com/abducted_snowman_ufo_tractor_beam_vinyl_sticker-256573181220152601",
     "https://www.zazzle.com/abducting_holiday_cheer_alien_ufo_coffee_mug-256123578209485440",
     "https://www.zazzle.com/abducting_holiday_cheer_alien_ufo_cosmic_t_shirt-256728244618385561",
@@ -54,13 +55,16 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/beaming_you_joy_santa_alien_ufo_5x7_holiday_card-256302150053877691",
     "https://www.zazzle.com/claymation_abducted_snowman_ufo_5x7_holiday_card-256448818849383240",
     "https://www.zazzle.com/claymation_abducted_snowman_ufo_ceramic_ornament-256147917953975248",
+    "https://www.zazzle.com/claymation_abducted_snowman_ufo_lumbar_pillow-256754571532735387",
     "https://www.zazzle.com/claymation_alien_dj_snowbank_party_5x7_card-256336017394050316",
     "https://www.zazzle.com/claymation_alien_krampus_skeletons_5x7_card-256889005287715095",
     "https://www.zazzle.com/claymation_alien_krampus_skeletons_ceramic_ornament-256421637307929155",
+    "https://www.zazzle.com/claymation_alien_krampus_skeletons_lumbar_pillow-256797513021777936",
     "https://www.zazzle.com/claymation_beaver_menorah_alien_5x7_card-256295165997500311",
     "https://www.zazzle.com/claymation_candy_cane_eye_portal_wreath_sticker-256914540351479196",
     "https://www.zazzle.com/claymation_cast_candy_cane_portal_5x7_card-256286758941992609",
     "https://www.zazzle.com/claymation_cosmic_eye_village_ceramic_ornament-256822371315893943",
+    "https://www.zazzle.com/claymation_cosmic_eye_village_tote_bag-256719494371518505",
     "https://www.zazzle.com/claymation_cozy_cocoa_baby_alien_vinyl_sticker-256433883554122307",
     "https://www.zazzle.com/claymation_festival_of_lights_hero_sticker-256968607455116173",
     "https://www.zazzle.com/claymation_oil_slick_skeleton_nutcracker_sticker-256025099000749642",
@@ -71,6 +75,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_wizard_solstice_alien_5x7_card-256637797665970887",
     "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_ceramic_ornament-256020739650304535",
     "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_sticker-256695511004423434",
+    "https://www.zazzle.com/cosmic_candy_cane_eye_wreath_tote_bag-256913712185430257",
     "https://www.zazzle.com/cosmic_reindeer_tree_alien_vinyl_holiday_sticker-256172714783751000",
     "https://www.zazzle.com/cosmic_solstice_light_keeper_alien_yule_mug-256764885628843587",
     "https://www.zazzle.com/cosmic_solstice_light_keeper_alien_yule_t_shirt-256000838476825568",
@@ -88,6 +93,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/peppermint_hoverboard_alien_cosmic_yule_sticker-256937470830988934",
     "https://www.zazzle.com/psychedelic_gingerbread_alien_holiday_sticker-256468215515641036",
     "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_ceramic_ornament-256505728113141943",
+    "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_tote_bag-256945779465941004",
     "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_vinyl_sticker-256561921290428937",
     "https://www.zazzle.com/season_of_wonder_ufo_snowglobe_5x7_holiday_card-256491462971227335",
     "https://www.zazzle.com/solstice_light_keeper_alien_yule_vinyl_sticker-256935250694059575",
@@ -97,10 +103,12 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/ufo_snowglobe_cosmic_eye_portal_vinyl_sticker-256073490790377467",
     "https://www.zazzle.com/ugly_sweater_alien_dj_holiday_vinyl_sticker-256672091282469650",
     "https://www.zazzle.com/uncle_vorath_wizard_alien_yule_ceramic_ornament-256969082331833659",
+    "https://www.zazzle.com/uncle_vorath_wizard_alien_yule_lumbar_pillow-256654889809900735",
     "https://www.zazzle.com/uncle_vorath_wizard_alien_yule_vinyl_sticker-256261396867337792",
     "https://www.zazzle.com/vintage_claymation_uncle_vorath_wizard_sticker-256546182166538960",
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_5x7_card-256040200295703772",
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_ceramic_ornament-256435720868908224",
+    "https://www.zazzle.com/vintage_claymation_wizard_aliens_tote_bag-256027070536496590",
 })
 ZAZZLE_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
 PRINTFUL_ME_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*printful\.me[^\s\"'<>)]*", re.I)

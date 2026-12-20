@@ -37,7 +37,7 @@
       level: "College Linear Algebra · 3D Graphics & AI",
       hint: "DRAG the glowing cyan î and magenta ĵ arrow tips directly on the grid! Watch space warp, area scale by det(A), and golden eigenvectors lock in.",
       questTitle: "Boss Quest 02 · Dimension Crusher",
-      questDesc: "Drag î and ĵ (or use a preset) to collapse the entire 2D plane onto a 1D line so |det(A)| < 0.08 (Rank 1 Singularity)!",
+      questDesc: "Drag î and ĵ onto a single nonzero 1D line (near-Rank-1 collinearity: |det(A)| / (‖î‖·‖ĵ‖) < 0.06 with a nonzero column — zero matrix & small full-rank matrices do not count)!",
       explain: {
         plain: "Stop thinking of a matrix as a boring box of numbers. Column 1 is simply where the x-arrow î lands; Column 2 is where the y-arrow ĵ lands. Every point in space rides along smoothly. The Determinant is just how much the golden unit square stretches (or flips inside-out if negative!). Eigenvectors are the rare golden arrows that stay on their exact original line.",
         math: (s, info) => {
@@ -866,10 +866,15 @@
       ]);
       formulaText = meta.explain.math(state.lin, info);
       worldText = meta.explain.world();
-      questOk = Math.abs(info.det) < 0.08;
+      const n1 = Math.hypot(state.lin.a, state.lin.c);
+      const n2 = Math.hypot(state.lin.b, state.lin.d);
+      const maxNorm = Math.max(n1, n2);
+      const minNorm = Math.min(n1, n2);
+      const normArea = Math.abs(info.det) / (n1 * n2 + 1e-6);
+      questOk = maxNorm >= 0.5 && (minNorm < 0.05 || normArea < 0.06);
       questProgress = questOk
-        ? "SINGULARITY LOCKED! 2D plane squashed onto 1D line!"
-        : `Current |det(A)| = ${Math.abs(info.det).toFixed(2)} — drag î & ĵ onto the same line until < 0.08!`;
+        ? `NEAR-RANK-1 COLLAPSE LOCKED! (‖col‖ max=${maxNorm.toFixed(2)}, norm area=${normArea.toFixed(3)}; exact det=0 with nonzero column is Rank 1)`
+        : `max‖col‖=${maxNorm.toFixed(2)} (≥0.50) · |det|/(‖î‖‖ĵ‖)=${normArea.toFixed(2)} (target <0.06) — align î & ĵ on one nonzero line!`;
     } else if (labId === "fourier") {
       const top = state.fourier.terms[0];
       setTelemetry([
@@ -931,9 +936,10 @@
       formulaText = meta.explain.math(state.prob, b);
       worldText = meta.explain.world();
       const cltOk = state.prob.totalDropped >= 150;
-      const paradoxOk = state.prob.sensitivity >= 0.95 && b.posteriorPositive < 0.25;
+      const overallAcc = b.tp + b.tn;
+      const paradoxOk = overallAcc >= 0.95 && state.prob.sensitivity >= 0.95 && b.posteriorPositive < 0.25;
       questOk = cltOk && paradoxOk;
-      questProgress = `Orbs: ${state.prob.totalDropped}/150  ·  Paradox (Sens≥95% & P(True|+)<25%): ${paradoxOk ? "PROVED!" : `now ${(b.posteriorPositive * 100).toFixed(1)}%`}`;
+      questProgress = `Orbs: ${state.prob.totalDropped}/150  ·  Overall Acc: ${(overallAcc * 100).toFixed(1)}% (≥95%) · P(True|+): ${(b.posteriorPositive * 100).toFixed(1)}% (<25%): ${paradoxOk ? "PROVED!" : "Keep tuning"}`;
     } else if (labId === "taylor") {
       const tgt = M.TAYLOR_TARGETS[state.taylor.targetId];
       const res = M.evalTaylor(state.taylor.targetId, state.taylor.center, state.taylor.degree, state.taylor.probeX);
@@ -2406,9 +2412,14 @@
   const SPEEDRUN_MISSIONS = [
     {
       lab: "linear",
-      text: "⚡ LINEAR: Squash 2D space flat so |det(A)| < 0.08!",
+      text: "⚡ LINEAR: Align î & ĵ onto one nonzero 1D line (near-Rank-1)!",
       setup: () => { state.lin.a = 1.5; state.lin.b = 0.2; state.lin.c = 0.1; state.lin.d = 1.4; },
-      check: () => Math.abs(M.analyzeMatrix2x2(state.lin.a, state.lin.b, state.lin.c, state.lin.d).det) < 0.08
+      check: () => {
+        const n1 = Math.hypot(state.lin.a, state.lin.c);
+        const n2 = Math.hypot(state.lin.b, state.lin.d);
+        const det = Math.abs(M.analyzeMatrix2x2(state.lin.a, state.lin.b, state.lin.c, state.lin.d).det);
+        return Math.max(n1, n2) >= 0.5 && (Math.min(n1, n2) < 0.05 || det / (n1 * n2 + 1e-6) < 0.06);
+      }
     },
     {
       lab: "quantum",

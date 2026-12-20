@@ -50,7 +50,7 @@ def test_refraction_and_games_static_links_truthful():
         assert "REFRACTION_FREE_BETA_PRINTER_SAMPLE_STL_20261209.zip" not in html
 
     assert ITCH_QS in ref_html
-    assert 'rel="canonical" href="https://northstarprime.net/warband/"' in ref_html
+    assert 'rel="canonical" href="https://northstarprime.net/refraction/"' in ref_html
     assert "/warband/REFRACTION_V2_FIVE_COVENANTS_ZINE.pdf" in ref_html
     assert "/warband/REFRACTION_V2_PRINTABLE_STANDEES.pdf" in ref_html
     assert "/warband/REFRACTION_FREE_SAMPLE_P03_CLOCKWORK_PORTAL_ALTAR_20261214.zip" in ref_html

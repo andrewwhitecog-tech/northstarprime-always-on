@@ -2793,46 +2793,157 @@
   })();
 
   // ---------------------------------------------------------------------------
-  // REAL-WORLD EVERYDAY APPS FILTER & SURPRISE SPOTLIGHT CONTROLLER
+  // REAL-WORLD EVERYDAY APPS SPLIT-STAGE SWITCHBOARD & SPOTLIGHT CONTROLLER
   // ---------------------------------------------------------------------------
+  const REAL_WORLD_APPS = [
+    {
+      num: "01", cat: "Music · Audio · Headphones", pill: "LAB 03 · FOURIER EPICYCLES", lab: "fourier",
+      btn: "Launch Live Fourier Lab →",
+      title: "Spotify, Shazam & Noise-Canceling Headphones",
+      plain: "Your headphones listen to engine roar, break that messy noise into pure spinning frequency circles (Fourier), flip those circles upside-down, and play the opposite wave so the roar cancels into silence. Spotify uses the exact same frequency trick to shrink songs 10× smaller by dropping tones your ears barely hear.",
+      secret: "In One Line: Messy sound wave → pure spinning circles → delete what you don't want."
+    },
+    {
+      num: "02", cat: "AI · Feeds · Face Filters", pill: "LAB 08 · NEURAL BACKPROP", lab: "neural",
+      btn: "Train a Live Neural Net →",
+      title: "ChatGPT, TikTok Feeds & Snapchat Filters",
+      plain: "AI doesn't magically think — it stacks tiny matrix warps with smooth bends and guesses what comes next. Every time it guesses wrong during training, Backpropagation uses the Calculus Chain Rule to nudge millions of weights slightly toward the right answer until patterns lock in.",
+      secret: "In One Line: Stack bendy warps + nudge every wrong guess downhill = machine learning."
+    },
+    {
+      num: "03", cat: "3D Games · VR · CGI Movies", pill: "LAB 02 · LINEAR ALGEBRA", lab: "linear",
+      btn: "Warp 2D Matrix Space Live →",
+      title: "3D Video Games (Fortnite, Minecraft, Unreal Engine)",
+      plain: "Every time you move your mouse or thumbstick to rotate a 3D game camera, your graphics card multiplies millions of character and building corners by a single rotation + perspective matrix 120 times a second. Eigenvectors even tell physics engines which axis a spinning object balances around!",
+      secret: "In One Line: One 4×4 grid of numbers rotates an entire 3D world in a single frame."
+    },
+    {
+      num: "04", cat: "GPS · Delivery · Rideshare", pill: "LAB 09 · GRAPH A* SEARCH", lab: "graph",
+      btn: "Race Dijkstra vs. A* Live →",
+      title: "Google Maps, Waze & DoorDash Fast Routing",
+      plain: "Intersections are graph nodes, and traffic jams are expensive swamp tiles. Instead of blindly searching every road in the state (Dijkstra), GPS apps run A* Search — combining your real drive time so far with a straight-line compass estimate toward your destination to find the fastest route in milliseconds.",
+      secret: "In One Line: Exact cost so far + smart compass guess = fastest route without wasted checks."
+    },
+    {
+      num: "05", cat: "Cars · EVs · Fitness Watches", pill: "LAB 01 · AP CALCULUS", lab: "calculus",
+      btn: "Surf Derivatives & Integrals →",
+      title: "Car Speedometers, EV Battery Range & Apple Watch",
+      plain: "Your speedometer calculates how fast your position is changing right now (derivative), while your EV range meter and calorie tracker add up thousands of tiny millisecond slices of power burn (integral) to predict whether you will reach the charger before hitting 0%.",
+      secret: "In One Line: Instant speed = derivative; total distance or battery burned = integral."
+    },
+    {
+      num: "06", cat: "Banking · Health · Spam", pill: "LAB 06 · BAYES & CLT", lab: "probability",
+      btn: "Test the Bayes Paradox Live →",
+      title: "Bank Fraud Alerts, Medical Tests & Insurance Pricing",
+      plain: "Why does your card sometimes decline a totally normal coffee, or why can a 99%-accurate rare-disease test still be a false alarm? Bayes' Theorem weighs how rare fraud or disease is BEFORE overreacting to one alert — while the Bell Curve (CLT) lets insurers price risk across millions of drivers.",
+      secret: "In One Line: Rare events create lots of false alarms — always check the base rate first."
+    },
+    {
+      num: "07", cat: "AI Training · Robotics · Finance", pill: "LAB 05 · CALC III GRADIENTS", lab: "multivariable",
+      btn: "Drop a 3D Gradient Marble →",
+      title: "Self-Driving Vision & Auto-Tuning AI Models",
+      plain: "Training a self-driving car's vision model means finding the lowest possible mistake rate across millions of road photos. Multivariable Calculus gives the model a 3D downhill compass (−∇f) so it rolls off the mountain of errors straight into the lowest-error valley.",
+      secret: "In One Line: Feel the steepest downhill slope right under your boots and step carefully."
+    },
+    {
+      num: "08", cat: "Weather · Medicine · Markets", pill: "LAB 04 · DIFF EQUATIONS", lab: "diffeq",
+      btn: "Drop RK4 Phase Probes →",
+      title: "10-Day Weather Forecasts, Caffeine Decay & Viral Growth",
+      plain: "How fast espresso leaves your bloodstream, how a video goes viral, and how storms spin across oceans all follow Differential Equations (rules where current level drives future speed). Because tiny air-pressure nudges double every few days (chaos), 3-day forecasts stay sharp while 20-day ones split worlds!",
+      secret: "In One Line: Today's level sets tomorrow's push — follow the arrows to see the future."
+    },
+    {
+      num: "09", cat: "Phones · Rockets · UI Physics", pill: "LAB 07 · TAYLOR SERIES", lab: "taylor",
+      btn: "Sculpt a Taylor Curve Live →",
+      title: "Smartphone Chips, SpaceX Guidance & Smooth Scrolling",
+      plain: "Computer chips inside phones and rockets don't have a built-in dictionary of sin(x) or e^x — they only add and multiply blazingly fast. Taylor Series replaces complex curves with quick 5-term polynomials accurate to 10+ decimals in billionths of a second!",
+      secret: "In One Line: Turn hard curves into tiny add-and-multiply recipes chips run in nanoseconds."
+    },
+    {
+      num: "10", cat: "Cameras · Lasers · Quantum", pill: "LAB 10 · QUANTUM WAVES", lab: "quantum",
+      btn: "Flip Quantum Fringes Live →",
+      title: "Anti-Glare Phone Lenses, MRI Scans & Quantum Chips",
+      plain: "The thin purple sheen on eyeglasses and iPhone camera lenses uses exact wave cancellation (180° phase flip) so reflected glare waves erase each other into pure clarity! Quantum computers scale that same wave interference on 3D Bloch spheres so wrong answers cancel out and right answers amplify.",
+      secret: "In One Line: Flip a wave half a cycle and two bright glares cancel into pure clarity."
+    }
+  ];
+
   (function initRealWorldApps() {
     const filterBtns = document.querySelectorAll("[data-app-filter]");
     const cards = Array.from(document.querySelectorAll("#real-world-apps-grid .pm-app-card"));
     const surpriseBtn = document.getElementById("apps-surprise-btn");
+    const elNum = document.getElementById("app-stage-num");
+    const elPill = document.getElementById("app-stage-pill");
+    const elCat = document.getElementById("app-stage-cat");
+    const elTitle = document.getElementById("app-stage-title");
+    const elPlain = document.getElementById("app-stage-plain");
+    const elSecret = document.getElementById("app-stage-secret");
+    const elJump = document.getElementById("app-stage-jump");
+
+    let activeIdx = 0;
+
+    function selectApp(idx) {
+      const item = REAL_WORLD_APPS[idx];
+      if (!item) return;
+      activeIdx = idx;
+      if (elNum) elNum.textContent = item.num;
+      if (elPill) elPill.textContent = item.pill;
+      if (elCat) elCat.textContent = item.cat;
+      if (elTitle) elTitle.textContent = item.title;
+      if (elPlain) elPlain.textContent = item.plain;
+      if (elSecret) elSecret.textContent = item.secret;
+      if (elJump) {
+        elJump.textContent = item.btn;
+        elJump.setAttribute("data-jump-lab", item.lab);
+      }
+      cards.forEach((c, i) => {
+        const isOn = i === idx;
+        c.classList.toggle("is-spotlight", isOn);
+        c.setAttribute("aria-current", isOn ? "true" : "false");
+      });
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener("click", () => {
+        const idx = parseInt(card.getAttribute("data-app-idx") || "0", 10);
+        selectApp(idx);
+      });
+    });
 
     filterBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const cat = btn.getAttribute("data-app-filter");
         filterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
-        cards.forEach((card) => {
-          card.classList.remove("is-spotlight");
+        let firstVisible = -1;
+        cards.forEach((card, i) => {
           const match = cat === "all" || card.getAttribute("data-app-cat") === cat;
           card.classList.toggle("is-hidden", !match);
+          if (match && firstVisible === -1) firstVisible = i;
         });
+        if (firstVisible !== -1) selectApp(firstVisible);
       });
     });
 
-    document.querySelectorAll("[data-jump-lab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const targetLab = btn.getAttribute("data-jump-lab");
+    if (elJump) {
+      elJump.addEventListener("click", () => {
+        const targetLab = elJump.getAttribute("data-jump-lab") || "fourier";
         selectLab(targetLab);
         const stg = document.getElementById("playground-stage");
         if (stg) stg.scrollIntoView({ behavior: "smooth" });
       });
-    });
+    }
 
     if (surpriseBtn && cards.length > 0) {
-      let lastPick = -1;
       surpriseBtn.addEventListener("click", () => {
         filterBtns.forEach((b) => b.classList.toggle("is-active", b.getAttribute("data-app-filter") === "all"));
-        cards.forEach((c) => { c.classList.remove("is-hidden"); c.classList.remove("is-spotlight"); });
+        cards.forEach((c) => c.classList.remove("is-hidden"));
         let idx = Math.floor(Math.random() * cards.length);
-        if (idx === lastPick) idx = (idx + 1) % cards.length;
-        lastPick = idx;
-        cards[idx].classList.add("is-spotlight");
-        cards[idx].scrollIntoView({ behavior: "smooth", block: "center" });
+        if (idx === activeIdx) idx = (idx + 1) % cards.length;
+        selectApp(idx);
       });
     }
+
+    selectApp(0);
   })();
 
   window.requestAnimationFrame(tick);

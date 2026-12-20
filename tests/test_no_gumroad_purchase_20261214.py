@@ -6,9 +6,11 @@ and only on the health pages. /store/ is a short "the shop is closed" page.
 """
 from __future__ import annotations
 
+from html.parser import HTMLParser
 import json
 import pathlib
 import re
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FREE_HEALTH_ID = "hfpzxt"
@@ -30,15 +32,52 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_cast_candy_cane_portal_5x7_card-256286758941992609",
     "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_vinyl_sticker-256561921290428937",
 })
-ZAZZLE_URL_RE = re.compile(r"https?://[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
+ZAZZLE_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
+_URL_ATTRS = frozenset({"href", "src", "action", "data-href", "data-url"})
 
 
-def _unapproved_zazzle_urls(text: str) -> list[str]:
+class _LinkAttrParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.values: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        for k, v in attrs:
+            if not v:
+                continue
+            kl = k.lower()
+            if kl in _URL_ATTRS or (t == "meta" and kl == "content" and "zazzle.com" in v.lower()):
+                self.values.append(v.strip())
+
+
+def _normalize_zazzle_url(raw: str, page_url: str) -> str | None:
+    resolved = urllib.parse.urljoin(page_url, raw.strip())
+    sp = urllib.parse.urlsplit(resolved)
+    scheme = sp.scheme.lower()
+    netloc = sp.netloc.lower()
+    if scheme == "https" and netloc.endswith(":443"):
+        netloc = netloc[:-4]
+    elif scheme == "http" and netloc.endswith(":80"):
+        netloc = netloc[:-3]
+    if scheme not in ("http", "https") or not (netloc == "zazzle.com" or netloc.endswith(".zazzle.com")):
+        return None
+    path = sp.path.rstrip("/").lower()
+    return f"{scheme}://{netloc}{path}"
+
+
+def _unapproved_zazzle_urls(text: str, *, page_url: str = "https://northstarprime.net/store/") -> list[str]:
+    candidates: list[str] = []
+    parser = _LinkAttrParser()
+    parser.feed(text)
+    parser.close()
+    candidates.extend(parser.values)
+    candidates.extend(ZAZZLE_RAW_URL_RE.findall(text))
     bad: list[str] = []
-    for raw in ZAZZLE_URL_RE.findall(text):
-        norm = raw.split("?", 1)[0].split("#", 1)[0].rstrip("/").lower()
-        if norm not in APPROVED_ZAZZLE_URLS:
-            bad.append(raw)
+    for raw in candidates:
+        norm = _normalize_zazzle_url(raw, page_url)
+        if norm is not None and norm not in APPROVED_ZAZZLE_URLS:
+            bad.append(norm)
     return sorted(set(bad))
 POD_HOSTS = re.compile(r"(?:zazzle|printful|redbubble)\.com|etsy\.com|buy\.stripe\.com", re.I)
 SHOP_LINK = re.compile(
@@ -129,8 +168,8 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
         if rel in VERIFIED_LIVE_SHELF_PAGES:
             # Allow ONLY the exact 3 registered UncleVorath420 Zazzle destinations on /store/ & /merch/.
-            # Any unrelated Zazzle seller URL or any Printful/Redbubble/Etsy/Stripe link fails.
-            bad_zazzle = _unapproved_zazzle_urls(text)
+            # Any unrelated Zazzle seller URL (including protocol-relative //www.zazzle.com/...) fails.
+            bad_zazzle = _unapproved_zazzle_urls(text, page_url=f"https://northstarprime.net/{rel}")
             hits = [h for h in hits if h != "zazzle.com"] + bad_zazzle
         if hits:
             offenders[rel] = hits
@@ -143,6 +182,17 @@ def test_unrelated_zazzle_seller_is_rejected_alongside_approved_links():
         '<a href="https://www.zazzle.com/store/other_seller_shop">Bogus</a>'
     )
     assert _unapproved_zazzle_urls(sample) == ["https://www.zazzle.com/store/other_seller_shop"]
+
+    proto_rel = (
+        '<a href="https://www.zazzle.com/store/unclevorath420">Shop</a>'
+        '<a href="//www.zazzle.com/store/other_seller_shop">ProtoRelBogus</a>'
+        '<a href="http://www.zazzle.com/store/unclevorath420">InsecureScheme</a>'
+    )
+    assert _unapproved_zazzle_urls(proto_rel) == [
+        "http://www.zazzle.com/store/unclevorath420",
+        "https://www.zazzle.com/store/other_seller_shop",
+    ]
+
     clean = " ".join(f'<a href="{u}">ok</a>' for u in sorted(APPROVED_ZAZZLE_URLS))
     assert _unapproved_zazzle_urls(clean) == []
 

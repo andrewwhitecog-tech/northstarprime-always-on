@@ -14,8 +14,9 @@ def test_nocturne_sanctum_route_and_assets_exist() -> None:
     assert HTML_PATH.exists(), "nocturne-sanctum/index.html missing"
     html = HTML_PATH.read_text(encoding="utf-8")
 
-    # Rule 63: zero native browser audio controls, painted UI plates present
+    # Rule 63: zero native browser audio controls, painted UI plates present, accessible keyboard slider
     assert "<audio controls" not in html.lower()
+    assert 'id="scrub-track"' in html and 'tabindex="0"' in html and 'aria-valuenow=' in html
     assert "painted_cosmic_oil_backdrop.webp" in html
     assert "painted_hardware_instrument_panel.webp" in html
     assert "painted_spectrum_oscilloscope_frame.webp" in html

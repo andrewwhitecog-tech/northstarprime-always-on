@@ -206,10 +206,37 @@
       return {};
     }
   }
+  const PASSPORT_KEY = "nsp_stem_trilogy_passport_v1";
+
+  function syncStemPassport(labId) {
+    if (!labId || LAB_ORDER.indexOf(labId) === -1) return;
+    try {
+      if (window.NspStemPassport && typeof window.NspStemPassport.recordCleared === "function") {
+        window.NspStemPassport.recordCleared("math", labId);
+        return;
+      }
+      const raw = window.localStorage.getItem(PASSPORT_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      const data = parsed && typeof parsed === "object" ? parsed : {};
+      const mathList = Array.isArray(data.math) ? data.math : [];
+      if (mathList.indexOf(labId) === -1) {
+        mathList.push(labId);
+        data.math = mathList;
+        if (!Array.isArray(data.science)) data.science = [];
+        if (!Array.isArray(data.cs)) data.cs = [];
+        if (!Array.isArray(data.bio)) data.bio = [];
+        window.localStorage.setItem(PASSPORT_KEY, JSON.stringify(data));
+      }
+    } catch (_) {}
+  }
+
   function saveMastery(obj) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
     } catch (_) {}
+    LAB_ORDER.forEach((id) => {
+      if (obj && obj[id]) syncStemPassport(id);
+    });
   }
 
   // Global App State
@@ -471,12 +498,18 @@
   }
 
   function markCleared(labId) {
+    syncStemPassport(labId);
     if (!state.mastery[labId]) {
       state.mastery[labId] = true;
       saveMastery(state.mastery);
       updateMasteryUI();
     }
   }
+
+  // Hydrate shared STEM Passport from any already-cleared local math quests
+  LAB_ORDER.forEach((id) => {
+    if (state.mastery[id]) syncStemPassport(id);
+  });
 
   function updateMasteryUI() {
     const clearedCount = LAB_ORDER.filter((id) => state.mastery[id]).length;

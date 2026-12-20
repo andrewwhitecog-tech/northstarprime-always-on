@@ -49,7 +49,9 @@ def test_cosmic_yule_static_integrity_and_rule28():
     for rel in ("cosmic-yule/index.html", "store/index.html", "merch/index.html"):
         page_txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert not re.search(r"\b(?:38|46|54|62)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
-        assert "65" in page_txt, f"Missing live 62 count in {rel}"
+        assert "65" in page_txt, f"Missing live 65 count in {rel}"
+    if data["counts"].get("blankets", 0) == 0:
+        assert "fleece blankets" not in html.lower(), "Hero must not advertise fleece blankets when count == 0"
 
     # Rule 28 forbidden legacy strings
     for bad in ("app.northstarprime.net", "Digital_MasterCook", "/support/", "astrology"):

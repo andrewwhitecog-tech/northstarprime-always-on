@@ -377,7 +377,7 @@ function renderSynthesis(syn, neural) {
   const expBtn = document.getElementById("export-md-btn");
   if (expBtn) {
     expBtn.addEventListener("click", () => {
-      const md = state.engine.exportMarkdownDossier(syn);
+      const md = state.engine.exportMarkdownDossier(syn, neural);
       const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

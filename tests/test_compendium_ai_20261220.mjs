@@ -114,4 +114,55 @@ await test("4. Out-of-order delayed neural completion across same-mode query cha
   assert.ok(lastView.startsWith("neural:Marcus Aurelius:"));
 });
 
-console.log(`\nALL ${passed}/4 IN-REPO COMPENDIUM AI GUARD TESTS PASSED`);
+await test("5. Neural dossier Markdown export includes displayed neural answer, backend label, and aligned references", async () => {
+  const fixtureBackend = "Local Full-Corpus Ollama (qwen2.5:3b-fixture)";
+  const fixtureAnswer = "Quantum optics and thermodynamics bridge [1] with open-science methodology [2].";
+  const fixtureCitations = [
+    {
+      id: "LOCAL-SCI-1",
+      title: "Fixture Quantum Optics Dossier",
+      source: "Local EnWiki FTS5",
+      pillar: "enwiki_general",
+      url: "https://en.wikipedia.org/wiki/Quantum_optics",
+      license: "CC-BY-SA 4.0",
+      excerpt: "Quantum optics studies quantized light-matter interactions.",
+    },
+    {
+      id: "LOCAL-SCI-2",
+      title: "Fixture Thermodynamics Monograph",
+      source: "NorthStar Open Research",
+      pillar: "nsp_research",
+      url: "https://northstarprime.net/research/",
+      license: "NorthStar Open Research",
+      excerpt: "Entropy bounds and empirical fact-check receipts.",
+    },
+  ];
+
+  let renderedSyn = null;
+  let renderedNeural = null;
+  const coord = createQueryCoordinator({
+    engine,
+    runNeural: async () => ({
+      engine: fixtureBackend,
+      answer: fixtureAnswer,
+      citations: fixtureCitations,
+    }),
+    onRenderSynthesis: (syn, neural) => {
+      renderedSyn = syn;
+      renderedNeural = neural;
+    },
+    onRenderCompare: () => {},
+    onRenderIndex: () => {},
+  });
+
+  await coord.execute({ query: "science", mode: "synthesize", backend: "local_bridge" });
+  assert.ok(renderedSyn && renderedNeural);
+  const md = engine.exportMarkdownDossier(renderedSyn, renderedNeural);
+  assert.ok(md.includes(fixtureAnswer), "Exported Markdown must include the displayed neural answer");
+  assert.ok(md.includes(fixtureBackend), "Exported Markdown must include the active neural backend label");
+  assert.ok(md.includes("Fixture Quantum Optics Dossier"), "Exported Markdown must include aligned citation #1");
+  assert.ok(md.includes("https://en.wikipedia.org/wiki/Quantum_optics"), "Exported Markdown must include aligned URL #1");
+  assert.ok(md.includes("Fixture Thermodynamics Monograph"), "Exported Markdown must include aligned citation #2");
+});
+
+console.log(`\nALL ${passed}/5 IN-REPO COMPENDIUM AI GUARD TESTS PASSED`);

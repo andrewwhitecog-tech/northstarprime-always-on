@@ -43,6 +43,12 @@ def test_cosmic_yule_static_integrity_and_rule28():
     assert data["counts"]["totes"] == 4
     assert data["counts"]["pillows"] == 4
 
+    # Count consistency across /cosmic-yule/, /store/, and /merch/ (zero stale 38/46/54 Cosmic Yule counts)
+    for rel in ("cosmic-yule/index.html", "store/index.html", "merch/index.html"):
+        page_txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert not re.search(r"\b(?:38|46|54)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
+        assert "62" in page_txt, f"Missing live 62 count in {rel}"
+
     # Rule 28 forbidden legacy strings
     for bad in ("app.northstarprime.net", "Digital_MasterCook", "/support/", "astrology"):
         assert bad.lower() not in html.lower(), f"Forbidden legacy string found: {bad}"

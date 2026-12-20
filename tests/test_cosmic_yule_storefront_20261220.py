@@ -38,16 +38,20 @@ def test_cosmic_yule_static_integrity_and_rule28():
     html = INDEX_HTML.read_text(encoding="utf-8")
     data = json.loads(CATALOG_JSON.read_text(encoding="utf-8"))
     items = data["items"]
-    assert len(items) == 62, f"Expected 62 live Zazzle items (incl. 8 ornaments + 4 totes + 4 pillows), got {len(items)}"
+    assert len(items) == 65, f"Expected 65 live Zazzle items, got {len(items)}"
     assert data["counts"]["ornaments"] == 8
     assert data["counts"]["totes"] == 4
     assert data["counts"]["pillows"] == 4
+    assert data["counts"]["blankets"] == 0
+    assert data["counts"]["puzzles"] == 3
 
     # Count consistency across /cosmic-yule/, /store/, and /merch/ (zero stale 38/46/54 Cosmic Yule counts)
     for rel in ("cosmic-yule/index.html", "store/index.html", "merch/index.html"):
         page_txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert not re.search(r"\b(?:38|46|54)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
-        assert "62" in page_txt, f"Missing live 62 count in {rel}"
+        assert not re.search(r"\b(?:38|46|54|62)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
+        assert "65" in page_txt, f"Missing live 65 count in {rel}"
+    if data["counts"].get("blankets", 0) == 0:
+        assert "fleece blankets" not in html.lower(), "Hero must not advertise fleece blankets when count == 0"
 
     # Rule 28 forbidden legacy strings
     for bad in ("app.northstarprime.net", "Digital_MasterCook", "/support/", "astrology"):

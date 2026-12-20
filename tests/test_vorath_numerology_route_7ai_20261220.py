@@ -51,11 +51,21 @@ def test_numerology_epistemological_and_brand_firewalls() -> None:
         assert banned not in txt, f"Disallowed term leaked into public /numerology/: {banned}"
 
 
-def test_numerology_in_sitemap_and_internal_links_resolve() -> None:
+def test_numerology_in_sitemap_hubs_and_svg_export() -> None:
     sm = (REPO / "sitemap.xml").read_text(encoding="utf-8")
     assert "https://northstarprime.net/numerology/" in sm
 
+    ms = (REPO / "mystery-school" / "index.html").read_text(encoding="utf-8")
+    assert 'href="/numerology/"' in ms
+    ln = (REPO / "links" / "index.html").read_text(encoding="utf-8")
+    assert 'href="/numerology/"' in ln
+
     txt = HTML.read_text(encoding="utf-8")
+    assert "Export Sigil SVG" in txt
+    assert "image/svg+xml" in txt
+    assert ".svg`" in txt
+    assert "toDataURL('image/png')" not in txt
+
     for href in re.findall(r'href="(/[^"]*)"', txt):
         if href == "/":
             assert (REPO / "index.html").exists()

@@ -194,7 +194,7 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
     cp = json.loads(parser.jsonld_blocks[0])
     il = json.loads(parser.jsonld_blocks[1])
     assert cp["@type"] == "CollectionPage" and cp["mainEntity"]["softwareVersion"] == "1.0.0"
-    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 9
+    assert il["@type"] == "ItemList" and il["numberOfItems"] == len(il["itemListElement"]) == 13
     jsonld_prices = {e["item"]["url"]: float(e["item"]["offers"]["price"]) for e in il["itemListElement"]}
     # The shop is closed (2026-12-14): nothing on /software/ is for sale, so no Gumroad offer may be listed.
     assert not [u for u in jsonld_prices if "gumroad.com" in u], "Gumroad offer still listed in /software/ JSON-LD"
@@ -205,6 +205,10 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
         "https://github.com/andrewwhitecog-tech/nsp-quietrun",
         "https://github.com/andrewwhitecog-tech/nsp-drop-sorter",
         "https://github.com/andrewwhitecog-tech/nsp-dir-fts",
+        "https://github.com/andrewwhitecog-tech/nsp-privacy-scrub",
+        "https://github.com/andrewwhitecog-tech/nsp-media-check",
+        "https://github.com/andrewwhitecog-tech/nsp-safe-archive",
+        "https://github.com/andrewwhitecog-tech/nsp-gpu-guard",
     ):
         assert jsonld_prices[free_url] == 0.0, f"Expected $0 JSON-LD offer for {free_url}"
 
@@ -272,6 +276,34 @@ def validate_software_hub_html(text: str, *, root_dir: pathlib.Path | None = ROO
                 "https://github.com/andrewwhitecog-tech/nsp-dir-fts/releases/tag/v1.1.0",
             ],
             ("mit", "sqlite fts5", "ai-assisted"),
+        ),
+        "nsp-privacy-scrub": (
+            [
+                "https://github.com/andrewwhitecog-tech/nsp-privacy-scrub",
+                "https://github.com/andrewwhitecog-tech/nsp-privacy-scrub/releases/tag/v1.0.0",
+            ],
+            ("mit", "exif", "ai-assisted"),
+        ),
+        "nsp-media-check": (
+            [
+                "https://github.com/andrewwhitecog-tech/nsp-media-check",
+                "https://github.com/andrewwhitecog-tech/nsp-media-check/releases/tag/v1.0.0",
+            ],
+            ("mit", "ebu r128", "ai-assisted"),
+        ),
+        "nsp-safe-archive": (
+            [
+                "https://github.com/andrewwhitecog-tech/nsp-safe-archive",
+                "https://github.com/andrewwhitecog-tech/nsp-safe-archive/releases/tag/v1.0.0",
+            ],
+            ("mit", "sha-256", "ai-assisted"),
+        ),
+        "nsp-gpu-guard": (
+            [
+                "https://github.com/andrewwhitecog-tech/nsp-gpu-guard",
+                "https://github.com/andrewwhitecog-tech/nsp-gpu-guard/releases/tag/v1.0.0",
+            ],
+            ("mit", "lease", "ai-assisted"),
         ),
         "creator-web-forges": (
             ["/sigil-forge/", "/stickerforge/", "/memeforge/", "/bullion/"],
@@ -392,11 +424,11 @@ def test_software_hub_render_filters_and_tap_targets() -> None:
                         assert not bad_local, f"Broken local responses at {vw}x{vh}: {bad_local}"
                         assert not metrics["broken"], f"Broken images at {vw}x{vh}: {metrics['broken']}"
                         assert metrics["sw"] <= metrics["iw"], f"Overflow at {vw}x{vh}: {metrics['sw']} > {metrics['iw']}"
-                        assert metrics["totalItems"] == 13
+                        assert metrics["totalItems"] == 17
                         assert not metrics["smallLinks"], f"Tap targets under 24px at {vw}x{vh}: {metrics['smallLinks']}"
                         assert all(1.65 <= r <= 1.90 for r in metrics["cardRatios"]), f"Bad card ratios at {vw}x{vh}: {metrics['cardRatios']}"
 
-                        for tier, expected in [("mods", 5), ("oss", 5), ("web", 3), ("all", 13)]:
+                        for tier, expected in [("mods", 5), ("oss", 9), ("web", 3), ("all", 17)]:
                             page.locator(f'button.filter-btn[data-filter="{tier}"]').click()
                             page.wait_for_timeout(100)
                             state = page.evaluate("""(activeTier) => {

@@ -547,6 +547,15 @@
       transform-origin: center center;
     }
 
+    .dl-error {
+      margin: 12px 0 0;
+      padding: 10px 14px;
+      border: 2px solid var(--magenta);
+      background: rgba(139, 10, 61, 0.35);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
     .vault-footer {
       margin-top: 44px;
       padding-top: 20px;
@@ -647,6 +656,7 @@
           <button type="button" class="vorath-action" id="copy-shortcode-btn">Copy Shortcode :vorath_side_eye:</button>
           <a class="vorath-action primary" id="stage-dl" href="assets/BQ01_uncle_vorath_velvet_side_eye_512.png" download="BQ01_velvet_side_eye_512.png">Download Free 512px PNG ↓</a>
         </div>
+        <p id="download-error" class="dl-error" role="alert" hidden></p>
       </div>
     </section>
 
@@ -786,6 +796,38 @@
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleZoom(); }
       });
       zoomBtn.addEventListener("click", toggleZoom);
+
+      document.addEventListener("click", async function (e) {
+        var link = e.target.closest("a[download]");
+        if (!link) return;
+        var targetUrl = new URL(link.href, location.href);
+        if (targetUrl.origin === location.origin || location.protocol === "file:") return;
+        e.preventDefault();
+        var errBox = document.getElementById("download-error");
+        if (errBox) errBox.hidden = true;
+        link.setAttribute("aria-busy", "true");
+        try {
+          var response = await fetch(targetUrl.href, { mode: "cors" });
+          if (!response.ok) throw new Error("Download returned HTTP " + response.status);
+          var blob = await response.blob();
+          var tempUrl = URL.createObjectURL(blob);
+          var tempLink = document.createElement("a");
+          tempLink.href = tempUrl;
+          tempLink.download = link.getAttribute("download") || "vorath_sticker.png";
+          document.body.appendChild(tempLink);
+          tempLink.click();
+          tempLink.remove();
+          setTimeout(function () { URL.revokeObjectURL(tempUrl); }, 60000);
+        } catch (err) {
+          if (errBox) {
+            errBox.textContent = "This download could not finish. Please retry; your original PNG remains available.";
+            errBox.hidden = false;
+          }
+          console.error(err);
+        } finally {
+          link.removeAttribute("aria-busy");
+        }
+      });
     })();
   </script>
 </body>

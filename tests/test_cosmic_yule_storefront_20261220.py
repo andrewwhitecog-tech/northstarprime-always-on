@@ -38,8 +38,10 @@ def test_cosmic_yule_static_integrity_and_rule28():
     html = INDEX_HTML.read_text(encoding="utf-8")
     data = json.loads(CATALOG_JSON.read_text(encoding="utf-8"))
     items = data["items"]
-    assert len(items) == 54, f"Expected 54 live Zazzle items (incl. 8 ornaments), got {len(items)}"
+    assert len(items) == 62, f"Expected 62 live Zazzle items (incl. 8 ornaments + 4 totes + 4 pillows), got {len(items)}"
     assert data["counts"]["ornaments"] == 8
+    assert data["counts"]["totes"] == 4
+    assert data["counts"]["pillows"] == 4
 
     # Rule 28 forbidden legacy strings
     for bad in ("app.northstarprime.net", "Digital_MasterCook", "/support/", "astrology"):

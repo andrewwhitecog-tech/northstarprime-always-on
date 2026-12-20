@@ -147,6 +147,18 @@ def test_all_hubs_and_science_observatory_e2e_zero_overflow_and_live_labs():
             status_txt = (page.text_content("#bossQuestStatus") or "").strip()
             assert "VERIFIED" in status_txt, f"Expected Optics Boss Quest VERIFIED, got {status_txt}"
 
+            # Regression guard (Codex P2): Reset Vessel in EXP 05 must keep temperature slider live
+            page.click("#tab-chem")
+            page.wait_for_timeout(120)
+            page.locator("#chamberToolbar button", has_text="Reset Vessel").click()
+            page.wait_for_timeout(120)
+            keq_before = page.locator("#telemetryLedger .ledger-val").nth(1).text_content() or ""
+            page.locator("#slider-tempK").fill("420")
+            page.locator("#slider-tempK").dispatch_event("input")
+            page.wait_for_timeout(200)
+            keq_after = page.locator("#telemetryLedger .ledger-val").nth(1).text_content() or ""
+            assert keq_before != keq_after, f"Temp slider stopped updating Keq after Reset Vessel: {keq_before} == {keq_after}"
+
             # Trigger Everyday Tech Switchboard -> Carbon-14 preset jump
             page.locator("#techIndex button", has_text="Carbon-14").click()
             page.wait_for_timeout(100)

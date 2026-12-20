@@ -686,7 +686,16 @@
             if (btn) btn.classList.toggle("active", state.chem.catalyst);
           },
         },
-        { label: "Reset Vessel", run() { LABS.chem.init(); syncSliders(); } },
+        {
+          label: "Reset Vessel",
+          run() {
+            LABS.chem.init();
+            syncSliders();
+            toolbarEl.querySelectorAll(".ctrl-btn").forEach((b) => {
+              if (b.textContent && b.textContent.includes("Catalyst")) b.classList.remove("active");
+            });
+          },
+        },
       ],
       step(dt) {
         const s = state.chem;
@@ -1079,8 +1088,9 @@
       `;
       const input = group.querySelector("input");
       input.addEventListener("input", () => {
-        s[sl.key] = Number(input.value);
-        document.getElementById(`val-${sl.key}`).textContent = `${s[sl.key].toFixed(sl.step < 1 ? 2 : 0)}${sl.unit}`;
+        const cur = state[labKey];
+        cur[sl.key] = Number(input.value);
+        document.getElementById(`val-${sl.key}`).textContent = `${cur[sl.key].toFixed(sl.step < 1 ? 2 : 0)}${sl.unit}`;
         if (lab.onSlider) lab.onSlider(sl.key);
       });
       dialEl.appendChild(group);

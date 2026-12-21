@@ -65,7 +65,7 @@
         [[2, 2], [0, 6]],
         [[6, 0], [-10, -10]],
       ],
-      note: "Two asymmetric pure Nash equilibria plus an interior mixed equilibrium where each player risks collision with probability q*.",
+      note: "Two asymmetric pure Nash equilibria plus an interior mixed equilibrium where each driver plays Swerve with probability p* = q* = 71.43% (Straight = 28.57% each), yielding a joint collision outcome probability of (1 - p*)(1 - q*) = 8.16%.",
     },
     matching_pennies: {
       name: "Matching Pennies (Zero-Sum)",

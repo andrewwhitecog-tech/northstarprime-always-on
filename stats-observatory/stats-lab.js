@@ -314,38 +314,60 @@
     if (!sim.bonferroni && sim.m >= 20 && sim.fwerRaw > 0.60 && sim.falsePositives >= 1) state.phack.seenRawHigh = true;
     if (sim.bonferroni && sim.m >= 20 && sim.fwerActive <= 0.05) state.phack.seenBonf = true;
 
-    const padL = 54, padR = 24, padT = 36, padB = 50;
+    const narrow = w < 460;
+    const padL = narrow ? 30 : 54, padR = narrow ? 12 : 24, padT = narrow ? 46 : 44, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
 
-    // Bar plot of p-values for each independent null test
-    const barW = Math.max(4, pw / sim.m - 3);
+    // Bar plot of p-values for each independent null test (drawn FIRST so threshold & pill sit on top!)
+    const barW = Math.max(3, pw / sim.m - (narrow ? 2 : 3));
     const mapY = (p) => padT + (1 - p) * ph;
 
-    // Significance threshold line
-    const yThr = mapY(sim.effAlpha);
-    ctx.save();
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = "#FF2A85";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(padL, yThr); ctx.lineTo(padL + pw, yThr); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = "#FF2A85";
-    ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillText(`Threshold α_eff = ${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonferroni" : "Uncorrected"})`, padL + 8, yThr - 7);
-
     sim.tests.forEach((t, idx) => {
-      const x = padL + idx * (pw / sim.m) + 1.5;
+      const x = padL + idx * (pw / sim.m) + 1;
       const y = mapY(t.pVal);
       ctx.fillStyle = t.significant ? "#FF2A85" : "#00E5FF";
       ctx.fillRect(x, y, barW, padT + ph - y);
     });
 
+    // Significance threshold line drawn ON TOP of bars
+    const yThr = mapY(sim.effAlpha);
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#FF2A85";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(padL, yThr); ctx.lineTo(padL + pw, yThr); ctx.stroke();
+    ctx.restore();
+
+    // Threshold label in a high-contrast dark pill badge in the clear upper-right band (NEVER covered by bars!)
+    const thrLabel = narrow
+      ? `α_eff=${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonf" : "Raw"})`
+      : `Threshold α_eff = ${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonferroni" : "Uncorrected"})`;
+    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    const pillW = Math.min(pw - 8, ctx.measureText(thrLabel).width + 16);
+    const pillX = padL + pw - pillW - 4;
+    const pillY = padT + 4;
+    ctx.fillStyle = "rgba(4, 7, 20, 0.94)";
+    ctx.strokeStyle = "#FF2A85";
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(pillX, pillY, pillW, 20);
+    ctx.strokeRect(pillX, pillY, pillW, 20);
+    ctx.fillStyle = "#FF7AB8";
+    ctx.textAlign = "left";
+    ctx.fillText(thrLabel, pillX + 8, pillY + 14, pillW - 14);
+
     ctx.strokeStyle = "rgba(245,197,66,0.7)";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
     ctx.fillStyle = "#F5C542";
-    ctx.fillText(`TRUE NULL H₀ (Zero Real Effect!) · Bars below pink line = FALSE DISCOVERIES`, padL, 18);
+    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    const topCap = narrow
+      ? `NULL H₀ (Zero Effect) · Pink = False Alarms`
+      : `TRUE NULL H₀ (Zero Real Effect!) · Bars below pink line = FALSE DISCOVERIES`;
+    ctx.fillText(topCap, padL, 18, w - padL - 8);
     ctx.fillStyle = "#C8E6FF";
-    ctx.fillText(`Test #1 → #${sim.m}  |  Lowest random p-value = ${sim.minP.toFixed(4)}`, padL, h - 14);
+    const botCap = narrow
+      ? `Tests #1–#${sim.m} | Min p = ${sim.minP.toFixed(4)}`
+      : `Test #1 → #${sim.m}  |  Lowest random p-value = ${sim.minP.toFixed(4)}`;
+    ctx.fillText(botCap, padL, h - 14, w - padL - 8);
 
     const questOk = state.phack.seenRawHigh && state.phack.seenBonf;
     setTelemetry([
@@ -367,7 +389,8 @@
     if (res.power < 0.40) state.abpower.seenUnder = true;
     if (res.power >= 0.80 && state.abpower.relLift <= 0.205) state.abpower.seenPow80 = true;
 
-    const padL = 56, padR = 24, padT = 36, padB = 48;
+    const narrow = w < 460;
+    const padL = narrow ? 34 : 56, padR = narrow ? 12 : 24, padT = 36, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
     const maxN = Math.max(12000, res.requiredN80 * 1.45, state.abpower.nPerArm * 1.15);
     const mapX = (n) => padL + (n / maxN) * pw;
@@ -376,8 +399,11 @@
     // 80% Power Target Line
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#10F5A8";
     ctx.beginPath(); ctx.moveTo(padL, mapY(0.80)); ctx.lineTo(padL + pw, mapY(0.80)); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = "#10F5A8"; ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillText(`80% Industry Power Target (Need n* = ${res.requiredN80.toLocaleString()} / arm)`, padL + 8, mapY(0.80) - 7);
+    ctx.fillStyle = "#10F5A8"; ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    const tgtText = narrow
+      ? `80% Target: n* = ${res.requiredN80.toLocaleString()}/arm`
+      : `80% Industry Power Target (Need n* = ${res.requiredN80.toLocaleString()} / arm)`;
+    ctx.fillText(tgtText, padL + 6, mapY(0.80) - 7, pw - 10);
 
     // Power curve vs sample size n
     ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 3.2;
@@ -397,9 +423,12 @@
     ctx.strokeStyle = "rgba(245,197,66,0.7)";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
     ctx.fillStyle = "#F5C542";
-    ctx.fillText(`STATISTICAL POWER (1 − β) vs SAMPLE SIZE PER ARM`, padL, 18);
+    ctx.fillText(narrow ? `POWER (1−β) vs SAMPLE SIZE n` : `STATISTICAL POWER (1 − β) vs SAMPLE SIZE PER ARM`, padL, 18, w - padL - 8);
     ctx.fillStyle = "#C8E6FF";
-    ctx.fillText(`Sample Size n per arm: 0 → ${Math.round(maxN).toLocaleString()}  (Control ${(res.p0 * 100).toFixed(1)}% → Variant ${(res.p1 * 100).toFixed(2)}%)`, padL, h - 14);
+    const botText = narrow
+      ? `n: 0→${Math.round(maxN).toLocaleString()} (${(res.p0 * 100).toFixed(0)}%→${(res.p1 * 100).toFixed(1)}%)`
+      : `Sample Size n per arm: 0 → ${Math.round(maxN).toLocaleString()}  (Control ${(res.p0 * 100).toFixed(1)}% → Variant ${(res.p1 * 100).toFixed(2)}%)`;
+    ctx.fillText(botText, padL, h - 14, w - padL - 8);
 
     const questOk = state.abpower.seenUnder && state.abpower.seenPow80;
     setTelemetry([
@@ -418,64 +447,94 @@
 
   function renderSimpson(w, h) {
     const res = S.analyzeSimpson(state.simpson);
+    const isBalanced = Math.abs(state.simpson.shareA_easy - state.simpson.shareB_easy) < 0.005;
     if (res.paradoxActive) state.simpson.seenParadox = true;
     if (!res.paradoxActive && Math.abs(state.simpson.shareA_easy - 0.5) < 0.06 && Math.abs(state.simpson.shareB_easy - 0.5) < 0.06) {
       state.simpson.seenBalanced = true;
     }
 
+    const narrow = w < 460;
+    const pooledLabel = res.paradoxActive
+      ? (narrow ? "POOLED (FLIP!)" : "POOLED TOTAL (PARADOX FLIP!)")
+      : isBalanced
+      ? (narrow ? "POOLED (UNBIASED)" : "POOLED TOTAL (UNBIASED)")
+      : (narrow ? "POOLED (CONFOUNDED)" : "POOLED (NO FLIP, CONFOUNDED)");
+
     const groups = [
-      { lbl: "Subgroup 1: MILD / EASY", a: res.rateA_easy, b: res.rateB_easy, sub: `nA=${res.nA_easy}, nB=${res.nB_easy}` },
-      { lbl: "Subgroup 2: SEVERE / HARD", a: res.rateA_hard, b: res.rateB_hard, sub: `nA=${res.nA_hard}, nB=${res.nB_hard}` },
-      { lbl: res.paradoxActive ? "POOLED TOTAL (PARADOX FLIP!)" : "POOLED TOTAL (UNBIASED)", a: res.aggA, b: res.aggB, sub: "nA=200, nB=200", pooled: true },
+      { lbl: narrow ? "MILD / EASY" : "Subgroup 1: MILD / EASY", a: res.rateA_easy, b: res.rateB_easy, sub: `A:${res.nA_easy} B:${res.nB_easy}` },
+      { lbl: narrow ? "SEVERE / HARD" : "Subgroup 2: SEVERE / HARD", a: res.rateA_hard, b: res.rateB_hard, sub: `A:${res.nA_hard} B:${res.nB_hard}` },
+      { lbl: pooledLabel, a: res.aggA, b: res.aggB, sub: "A:200 B:200", pooled: true },
     ];
 
-    const padX = 40, colW = (w - padX * 2) / 3;
-    const baseY = h - 76, maxH = h - 155;
+    const padX = narrow ? 8 : 40, colW = (w - padX * 2) / 3;
+    const baseY = h - (narrow ? 64 : 76), maxH = h - (narrow ? 140 : 155);
 
     groups.forEach((g, idx) => {
       const gx = padX + idx * colW;
-      const bw = Math.min(54, colW * 0.28);
-      const xA = gx + colW * 0.22;
-      const xB = gx + colW * 0.54;
+      const bw = Math.min(54, colW * (narrow ? 0.30 : 0.28));
+      const xA = gx + colW * (narrow ? 0.14 : 0.22);
+      const xB = gx + colW * (narrow ? 0.54 : 0.54);
       const hA = g.a * maxH, hB = g.b * maxH;
 
       if (g.pooled) {
-        ctx.fillStyle = res.paradoxActive ? "rgba(255, 42, 133, 0.14)" : "rgba(16, 245, 168, 0.12)";
-        ctx.strokeStyle = res.paradoxActive ? "#FF2A85" : "#10F5A8";
+        const strokeC = res.paradoxActive ? "#FF2A85" : isBalanced ? "#10F5A8" : "#F5C542";
+        const fillC = res.paradoxActive ? "rgba(255, 42, 133, 0.14)" : isBalanced ? "rgba(16, 245, 168, 0.12)" : "rgba(245, 197, 66, 0.10)";
+        ctx.fillStyle = fillC;
+        ctx.strokeStyle = strokeC;
         ctx.lineWidth = 2;
-        ctx.fillRect(gx + 6, 36, colW - 12, h - 60);
-        ctx.strokeRect(gx + 6, 36, colW - 12, h - 60);
+        ctx.fillRect(gx + 3, 24, colW - 6, h - 42);
+        ctx.strokeRect(gx + 3, 24, colW - 6, h - 42);
       }
 
       ctx.fillStyle = "#00E5FF"; ctx.fillRect(xA, baseY - hA, bw, hA);
       ctx.fillStyle = "#10F5A8"; ctx.fillRect(xB, baseY - hB, bw, hB);
 
       ctx.textAlign = "center";
-      ctx.font = "700 12px 'JetBrains Mono', monospace";
-      ctx.fillStyle = "#00E5FF"; ctx.fillText(`A ${(g.a * 100).toFixed(1)}%`, xA + bw / 2, baseY - hA - 8);
-      ctx.fillStyle = "#10F5A8"; ctx.fillText(`B ${(g.b * 100).toFixed(1)}%`, xB + bw / 2, baseY - hB - 8);
+      ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 12px 'JetBrains Mono', monospace";
+      const lblA = narrow ? `A ${(g.a * 100).toFixed(0)}%` : `A ${(g.a * 100).toFixed(1)}%`;
+      const lblB = narrow ? `B ${(g.b * 100).toFixed(0)}%` : `B ${(g.b * 100).toFixed(1)}%`;
+      const yA = baseY - hA - 7;
+      let yB = baseY - hB - 7;
+      if (narrow && Math.abs(yA - yB) < 12) yB = yA - 12;
+      ctx.fillStyle = "#00E5FF"; ctx.fillText(lblA, xA + bw / 2, yA, colW * 0.46);
+      ctx.fillStyle = "#10F5A8"; ctx.fillText(lblB, xB + bw / 2, yB, colW * 0.46);
 
-      ctx.fillStyle = g.pooled && res.paradoxActive ? "#FF2A85" : "#F5C542";
-      ctx.font = "700 11px 'Space Grotesk', sans-serif";
-      ctx.fillText(g.lbl, gx + colW / 2, baseY + 22);
+      ctx.fillStyle = g.pooled ? (res.paradoxActive ? "#FF2A85" : isBalanced ? "#10F5A8" : "#F5C542") : "#F5C542";
+      ctx.font = narrow ? "700 9px 'Space Grotesk', sans-serif" : "700 11px 'Space Grotesk', sans-serif";
+      ctx.fillText(g.lbl, gx + colW / 2, baseY + 20, colW - 8);
       ctx.fillStyle = "#C8E6FF";
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
-      ctx.fillText(g.sub, gx + colW / 2, baseY + 38);
+      ctx.font = narrow ? "500 8.5px 'JetBrains Mono', monospace" : "500 10px 'JetBrains Mono', monospace";
+      ctx.fillText(g.sub, gx + colW / 2, baseY + 34, colW - 8);
     });
     ctx.textAlign = "left";
 
+    const mildGap = ((res.rateB_easy - res.rateA_easy) * 100).toFixed(1);
+    const hardGap = ((res.rateB_hard - res.rateA_hard) * 100).toFixed(1);
+    const poolGapVal = (res.aggB - res.aggA) * 100;
+    const poolGap = (poolGapVal >= 0 ? "+" : "") + poolGapVal.toFixed(1);
+    const statusText = res.paradoxActive
+      ? "ACTIVE REVERSAL!"
+      : isBalanced
+      ? "UNBIASED / RESOLVED ✓"
+      : "NO FLIP, CONFOUNDED";
+    const formulaTag = res.paradoxActive
+      ? "CONFOUNDING REVERSAL!"
+      : isBalanced
+      ? "Unbiased (equal mix)"
+      : "No reversal, still confounded (unequal mix)";
+
     const questOk = state.simpson.seenParadox && state.simpson.seenBalanced;
     setTelemetry([
-      { label: "Subgroup Winners", val: "B beats A in BOTH" },
-      { label: "Pooled A vs B", val: `${(res.aggA * 100).toFixed(1)}% vs ${(res.aggB * 100).toFixed(1)}%` },
-      { label: "Paradox Status", val: res.paradoxActive ? "ACTIVE REVERSAL!" : "RESOLVED ✓" },
+      { label: "Subgroup Gaps", val: `B +${mildGap} / +${hardGap} pts` },
+      { label: "Pooled A vs B", val: `${(res.aggA * 100).toFixed(1)}% vs ${(res.aggB * 100).toFixed(1)}% (${poolGap})` },
+      { label: "Paradox Status", val: statusText },
       { label: "Easy Mix (A/B)", val: `${Math.round(state.simpson.shareA_easy * 100)}% / ${Math.round(state.simpson.shareB_easy * 100)}%` },
     ]);
 
     return {
       questOk,
       questProgress: `Paradox Triggered: ${state.simpson.seenParadox ? "✓" : "0/1"} · Balanced 50/50 Resolved: ${state.simpson.seenBalanced ? "✓" : "0/1"}`,
-      formula: `Mild: B (${(res.rateB_easy * 100).toFixed(1)}%) > A (${(res.rateA_easy * 100).toFixed(1)}%)  |  Severe: B (${(res.rateB_hard * 100).toFixed(1)}%) > A (${(res.rateA_hard * 100).toFixed(1)}%)\nPooled: A = ${(res.aggA * 100).toFixed(1)}%  vs  B = ${(res.aggB * 100).toFixed(1)}%  (${res.paradoxActive ? "CONFOUNDING REVERSAL!" : "Consistent"})`,
+      formula: `Within Subgroups: Mild B leads by +${mildGap} pts | Severe B leads by +${hardGap} pts\nPooled: A = ${(res.aggA * 100).toFixed(1)}% vs B = ${(res.aggB * 100).toFixed(1)}% (gap ${poolGap} pts · ${formulaTag})`,
     };
   }
 
@@ -484,7 +543,8 @@
     if (state.bootstrap.datasetId === "salaries" && state.bootstrap.stat === "mean") state.bootstrap.seenMean = true;
     if (state.bootstrap.datasetId === "salaries" && state.bootstrap.stat === "median") state.bootstrap.seenMedian = true;
 
-    const padL = 52, padR = 24, padT = 38, padB = 48;
+    const narrow = w < 460;
+    const padL = narrow ? 28 : 52, padR = narrow ? 12 : 24, padT = 36, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
     const minV = Math.min(...res.boots), maxV = Math.max(...res.boots);
     const span = Math.max(1e-6, maxV - minV);
@@ -518,10 +578,16 @@
 
     ctx.strokeStyle = "rgba(245,197,66,0.7)";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
-    ctx.fillStyle = "#F5C542"; ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillText(`BOOTSTRAP SAMPLING DISTRIBUTION (${res.B} RESAMPLES · ${res.stat.toUpperCase()})`, padL, 18);
+    ctx.fillStyle = "#F5C542"; ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.fillText(
+      narrow ? `BOOTSTRAP (${res.B} · ${res.stat.toUpperCase()})` : `BOOTSTRAP SAMPLING DISTRIBUTION (${res.B} RESAMPLES · ${res.stat.toUpperCase()})`,
+      padL, 18, w - padL - 8
+    );
     ctx.fillStyle = "#10F5A8";
-    ctx.fillText(`95% Percentile CI: [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}]  (Width = ${res.ciWidth.toFixed(1)})`, padL, h - 14);
+    ctx.fillText(
+      narrow ? `95% CI: [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}] (W=${res.ciWidth.toFixed(1)})` : `95% Percentile CI: [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}]  (Width = ${res.ciWidth.toFixed(1)})`,
+      padL, h - 14, w - padL - 8
+    );
 
     const questOk = state.bootstrap.seenMean && state.bootstrap.seenMedian;
     setTelemetry([
@@ -540,7 +606,8 @@
 
   function renderConfound(w, h) {
     const sim = S.simulateConfounder(state.confound);
-    const padL = 52, padR = 26, padT = 38, padB = 48;
+    const narrow = w < 460;
+    const padL = narrow ? 28 : 52, padR = narrow ? 12 : 26, padT = 36, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
     const xs = sim.points.map((p) => p.x), ys = sim.points.map((p) => p.y);
     const xMin = Math.min(...xs) - 0.5, xMax = Math.max(...xs) + 0.5;
@@ -558,12 +625,21 @@
       ctx.beginPath(); ctx.arc(mapX(pt.x), mapY(pt.y), 4.5, 0, Math.PI * 2); ctx.fill();
     });
 
-    ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillStyle = "#FF2A85"; ctx.fillText("● Hot Z (>+0.7)", padL, 18);
-    ctx.fillStyle = "#F5C542"; ctx.fillText("● Mid Z", padL + 130, 18);
-    ctx.fillStyle = "#00E5FF"; ctx.fillText("● Cool Z (<−0.7)", padL + 210, 18);
+    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    if (narrow) {
+      ctx.fillStyle = "#FF2A85"; ctx.fillText("● Hot Z", padL, 18, pw * 0.34);
+      ctx.fillStyle = "#F5C542"; ctx.fillText("● Mid Z", padL + pw * 0.34, 18, pw * 0.32);
+      ctx.fillStyle = "#00E5FF"; ctx.fillText("● Cool Z", padL + pw * 0.66, 18, pw * 0.34);
+    } else {
+      ctx.fillStyle = "#FF2A85"; ctx.fillText("● Hot Z (>+0.7)", padL, 18);
+      ctx.fillStyle = "#F5C542"; ctx.fillText("● Mid Z", padL + 130, 18);
+      ctx.fillStyle = "#00E5FF"; ctx.fillText("● Cool Z (<−0.7)", padL + 210, 18);
+    }
     ctx.fillStyle = "#C8E6FF";
-    ctx.fillText(`X (Ice Cream) vs Y (Drownings) · Colored by Hidden Confounder Z (Heat)`, padL, h - 14);
+    ctx.fillText(
+      narrow ? `X vs Y · Colored by Confounder Z (Heat)` : `X (Ice Cream) vs Y (Drownings) · Colored by Hidden Confounder Z (Heat)`,
+      padL, h - 14, w - padL - 8
+    );
 
     const questOk = Math.abs(state.confound.directCausal) < 0.05 && Math.abs(sim.rXY) >= 0.75 && Math.abs(sim.rPartial) <= 0.18;
     setTelemetry([
@@ -582,7 +658,8 @@
 
   function renderBayes(w, h) {
     const res = S.updateBetaPosterior(state.bayes);
-    const padL = 52, padR = 24, padT = 36, padB = 48;
+    const narrow = w < 460;
+    const padL = narrow ? 28 : 52, padR = narrow ? 12 : 24, padT = narrow ? 46 : 36, padB = 46;
     const pw = w - padL - padR, ph = h - padT - padB;
     const maxY = Math.max(2.0, ...res.priorCurve.map((p) => p.y), ...res.postCurve.map((p) => p.y)) * 1.12;
     const mapX = (x) => padL + x * pw;
@@ -618,12 +695,21 @@
     ctx.strokeStyle = "rgba(0,229,255,0.65)";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
 
-    ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillStyle = "#FF2A85"; ctx.fillText(`--- Prior Beta(${res.alpha0},${res.beta0})`, padL, 18);
-    ctx.fillStyle = "#10F5A8"; ctx.fillText(`━━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL + 175, 18);
-    ctx.fillStyle = "#F5C542"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + 385, 18);
+    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    if (narrow) {
+      ctx.fillStyle = "#FF2A85"; ctx.fillText(`-- Prior Beta(${res.alpha0},${res.beta0})`, padL, 15, pw * 0.54);
+      ctx.fillStyle = "#F5C542"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + pw * 0.58, 15, pw * 0.42);
+      ctx.fillStyle = "#10F5A8"; ctx.fillText(`━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL, 31, pw);
+    } else {
+      ctx.fillStyle = "#FF2A85"; ctx.fillText(`--- Prior Beta(${res.alpha0},${res.beta0})`, padL, 18);
+      ctx.fillStyle = "#10F5A8"; ctx.fillText(`━━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL + 175, 18);
+      ctx.fillStyle = "#F5C542"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + 385, 18);
+    }
     ctx.fillStyle = "#C8E6FF";
-    ctx.fillText(`Parameter θ ∈ (0, 1)  |  95% Credible Interval: [${res.criLow.toFixed(2)}, ${res.criHigh.toFixed(2)}]`, padL, h - 14);
+    ctx.fillText(
+      narrow ? `θ ∈ (0,1) | 95% CrI: [${res.criLow.toFixed(2)}, ${res.criHigh.toFixed(2)}]` : `Parameter θ ∈ (0, 1)  |  95% Credible Interval: [${res.criLow.toFixed(2)}, ${res.criHigh.toFixed(2)}]`,
+      padL, h - 14, w - padL - 8
+    );
 
     const questOk =
       state.bayes.alpha0 >= 14 &&

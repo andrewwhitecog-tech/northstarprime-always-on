@@ -40,6 +40,8 @@ PRINTFUL_QUICK_STORE_PAGES = frozenset({
 APPROVED_PRINTFUL_QUICK_STORE_URLS = frozenset({
     "https://northstarprime.printful.me",
     "https://northstarprime.printful.me/product/vorath-rainbow-chrome-dragon-prism-heavy-hoodie",
+    "https://northstarprime.printful.me/product/vorath-eye-portal-heavy-long-sleeve",
+    "https://northstarprime.printful.me/product/vorath-rainbow-dragon-boxy-tee",
     "https://northstarprime.printful.me/product/rich-yn-club-99-chromatic-prism-mesh-jersey",
     "https://northstarprime.printful.me/product/vorath-uv-blacklight-cyber-eye-moth-boxy-tee",
     "https://northstarprime.printful.me/product/vorath-gothic-rainbow-prism-eye-portal-heavy-hoodie",

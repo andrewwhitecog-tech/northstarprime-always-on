@@ -206,6 +206,9 @@
     overflow: hidden;
     box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.95);
   }
+  .stage-frame.arcade-active {
+    min-height: 0;
+  }
   .stage-frame.breach-flash {
     animation: tearFlash 0.32s ease;
   }
@@ -317,8 +320,38 @@
     background: #090C18;
     border-top: 1px solid rgba(0, 240, 255, 0.35);
     font-family: "Consolas", monospace;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--cyan);
+  }
+  .arcade-result {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    background: linear-gradient(180deg, #1E0522, #0C0514);
+    border-top: 2px solid var(--magenta);
+    border-bottom: 1px solid rgba(255, 215, 0, 0.45);
+    font-family: "Consolas", monospace;
+    text-align: center;
+  }
+  .arcade-result.open { display: flex; }
+  .arcade-result-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+  }
+  .arcade-result-score {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .arcade-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
   }
 
   /* 2FA Interactive Panel */
@@ -788,6 +821,13 @@
           <span id="arcadeHud">PORTALS: 0/5 · SPEED: 110 MPH</span>
         </div>
         <canvas id="breachCanvas" width="840" height="360"></canvas>
+        <div class="arcade-result" id="arcadeResult" role="status" aria-live="polite">
+          <div class="arcade-result-title">BREACH OVERLOAD · INTEGRITY 0%</div>
+          <div class="arcade-result-score" id="arcadeResultScore">FINAL SCORE: 0 · BEST: 0</div>
+          <div class="arcade-result-actions">
+            <button type="button" class="btn-gold" id="btnRetryArcade">↺ RETRY RUN</button>
+          </div>
+        </div>
         <div class="arcade-controls">
           <span id="arcadeHelp">MOVE: ← / → or A / D or CLICK/DRAG CANVAS · SMASH GOLD [REJECT ALL] NINE-EYE GATES</span>
           <button class="btn-cyan" id="btnExitArcade">RETURN TO BROWSER TAB</button>
@@ -955,7 +995,7 @@ const PLATES = [
   { id: "BR-A02", cls: "CLASS_A", tab: "mirror", stars: 3, code: "BR-A02 · CLASS A INWARD", url: "https://totally-normal-internet.example/minimalist-loft-tour", title: "Carmine's Mirror Portal Exit", img: "assets/br_a02_carmine_mirror.webp", hook: "A quiet loft vanity mirror turns crimson and spills Portland rain into the room.", copy: "A whisper-quiet minimalist apartment tour is hijacked as Carmine Dusk steps calmly out of the bathroom mirror in crushed crimson velvet, critiques the ring-light, and exits toward Steel Bridge.", cta: "✦ PLAY: STABILIZE THE MIRROR PORTAL", mode: "cookie_runner" },
   { id: "BR-A03", cls: "CLASS_A", tab: "glizzy", stars: 4, code: "BR-A03 · CLASS A INWARD", url: "https://totally-normal-internet.example/400-tasting-menu-warrant", title: "$400 Tasting Menu Glizzy Warrant", img: "assets/br_a03_glizzy_warrant.webp", hook: "Sir Glizzy and Skrit-Frank enforce $1.50 lunch law with glowing Dijon.", copy: "A hushed $400 molecular-foam review is breached by Sir Glizzy the Uninflated serving a $1.50 parchment decree while Skrit-Frank blasts molten gold mustard and lime relish.", cta: "✦ PLAY: BLAST $400 FOAM INTO $1.50", mode: "glizzy_blaster" },
   { id: "BR-A04", cls: "CLASS_A", tab: "radar", stars: 4, code: "BR-A04 · CLASS A INWARD", url: "https://totally-normal-internet.example/kpdx6-7day-doppler-radar", title: "KPDX-6 Weather Skybox Photobomb", img: "assets/br_a04_doppler_skybox.webp", hook: "Doppler drizzle spirals into an amber Eye while SuperJew cruises the studio.", copy: "Portland Channel 6's seven-day forecast morphs into a spinning 24K gold Eye vortex as SuperJew hovers across the radar glass and Blazin' Beaver strolls past outside with iced coffee.", cta: "✦ UNLOCK 2FA SIGNAL OVERRIDE", mode: "twofa" },
-  { id: "BR-A05", cls: "CLASS_A", tab: "cookie", stars: 3, code: "BR-A05 · CLASS A INWARD", url: "https://totally-normal-internet.example/sourdough-asmr-scoring", title: "Sourdough Tutorial Skeleton Pit-Stop", img: "assets/br_a05_sourdough_pitstop.webp", hook: "Two chrome skeletons swap Uncle Vorath's flat tire outside an ASMR bakery.", copy: "A candlelit sourdough scoring reel gets hijacked at the pass-through window as Uncle Vorath's rainbow-titanium convertible pulls up for a 1.8-second spark-flying tire change.", cta: "✦ PLAY: OUTRUN BURNSIDE PURSUIT", mode: "cookie_runner" },
+  { id: "BR-A05", cls: "CLASS_A", tab: "cookie", stars: 3, code: "BR-A05 · CLASS A INWARD", url: "https://totally-normal-internet.example/sourdough-asmr-scoring", title: "Sourdough Tutorial Skeleton Pit-Stop", img: "assets/br_a05_sourdough_pitstop.webp", hook: "Two rainbow-anodized skeletons swap Uncle Vorath's flat tire outside an ASMR bakery.", copy: "A candlelit sourdough scoring reel gets hijacked at the pass-through window as Uncle Vorath's rainbow-titanium convertible pulls up for a 1.8-second spark-flying tire change.", cta: "✦ PLAY: OUTRUN BURNSIDE PURSUIT", mode: "cookie_runner" },
   { id: "BR-A06", cls: "CLASS_A", tab: "mirror", stars: 2, code: "BR-A06 · CLASS A INWARD", url: "https://totally-normal-internet.example/q4-synergy-slide-deck", title: "Corporate Slide Deck Nocturne Coup", img: "assets/br_a06_nocturne_coup.webp", hook: "Slide 4 shatters into a painted obsidian couture loading screen stuck at 99.9%.", copy: "Nyxara and Ravenna 'Vex' stride straight out of a corporate boardroom projection screen in jagged gold-and-magenta cracks while the loading ring mutates into a golden Eye iris.", cta: "✦ PLAY: BREAK THE LOADING LOOP", mode: "cookie_runner" },
   { id: "BR-B02", cls: "CLASS_B", tab: "radar", stars: 4, code: "BR-B02 · CLASS B OUTWARD", url: "https://totally-normal-internet.example/burnside-2fa-ignition-lock", title: "Burnside Getaway 2FA Trunk Lock", img: "assets/br_b02_2fa_trunk.webp", hook: "The getaway coupe demands a 6-digit SMS code locked in a skeleton's ribcage.", copy: "Interceptors close in on Burnside Alley while the dashboard demands a 6-digit two-factor code sent to a burner phone rattling inside the Local 999 trunk skeleton.", cta: "✦ UNLOCK 2FA TRUNK IGNITION", mode: "twofa" },
   { id: "BR-B03", cls: "CLASS_B", tab: "glizzy", stars: 5, code: "BR-B03 · CLASS B OUTWARD", url: "https://totally-normal-internet.example/autumn-childhood-recipe-fog", title: "Pay-N-Prism 4,000-Word Recipe Fog", img: "assets/br_b03_recipe_fog.webp", hook: "An escape tunnel stretches into an endless autumn-breeze food blog backstory.", copy: "Trying to clear 5-Star heat at Pay-N-Prism, the tunnel fills with swirling October nostalgia scrolls until Sir Glizzy and Skrit-Frank blast a Jump-to-Portal mustard shortcut.", cta: "✦ PLAY: BLAST A MUSTARD SHORTCUT", mode: "glizzy_blaster" },
@@ -1023,7 +1063,11 @@ function renderStars(count) {
 function stopArcade() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   pointerX = null;
+  integrity = 100;
+  document.getElementById("integrityVal").textContent = "100%";
+  document.getElementById("arcadeResult").classList.remove("open");
   document.getElementById("arcadeWrap").classList.remove("open");
+  document.getElementById("stageFrame").classList.remove("arcade-active");
   document.getElementById("storyView").style.display = "block";
 }
 
@@ -1101,21 +1145,25 @@ function startArcade(mode, plate) {
   currentGameMode = mode;
   const p = plate || PLATES.find(x => x.id === activePlateId) || PLATES[0];
   document.getElementById("storyView").style.display = "none";
+  document.getElementById("stageFrame").classList.add("arcade-active");
   document.getElementById("arcadeWrap").classList.add("open");
-  if (integrity <= 0) {
-    integrity = 100;
-    document.getElementById("integrityVal").textContent = "100%";
-  }
-  updateStats(0, -8);
+  document.getElementById("arcadeResult").classList.remove("open");
+  integrity = 100;
+  document.getElementById("integrityVal").textContent = "100%";
+  const isTouch = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
 
   if (mode === "cookie_runner") {
     document.getElementById("arcadeTitle").textContent = `${p.id} · ${p.title.toUpperCase()}`;
-    document.getElementById("arcadeHelp").textContent = `${p.id} LANE RUN · STEER ← / → or A / D or MOUSE · SMASH GOLD [REJECT ALL] NINE-EYE GATES`;
+    document.getElementById("arcadeHelp").textContent = isTouch
+      ? `${p.id} LANE RUN · TAP & HOLD A LANE TO STEER · SMASH GOLD [REJECT] GATES`
+      : `${p.id} LANE RUN · STEER ← / → or A / D or MOUSE · SMASH GOLD [REJECT] GATES`;
     gState = { px: canvas.width / 2, gates: [], portals: 0, tick: 0, speed: 4.4, plateId: p.id, playerActed: false, gameOver: false };
     addLog(p.id, `${p.title} breach active — steer through gold Nine-Eye gates!`);
   } else {
     document.getElementById("arcadeTitle").textContent = `${p.id} · ${p.title.toUpperCase()}`;
-    document.getElementById("arcadeHelp").textContent = `${p.id} CONDIMENT BLASTER · AIM & CLICK (or SPACE) TO BLAST OBSTACLES INTO HONEST $1.50 BADGES`;
+    document.getElementById("arcadeHelp").textContent = isTouch
+      ? `${p.id} CONDIMENT BLASTER · TAP TO AIM & FIRE · CONVERT $400 PLATES TO $1.50`
+      : `${p.id} CONDIMENT BLASTER · AIM & CLICK (or SPACE) TO CONVERT $400 PLATES TO $1.50`;
     gState = { px: canvas.width / 2, shots: [], targets: [], hits: 0, tick: 0, plateId: p.id, playerActed: false, gameOver: false };
     addLog(p.id, `${p.title} breach active — Dijon ordinance deployed!`);
   }
@@ -1128,23 +1176,19 @@ function startArcade(mode, plate) {
 
     if (integrity <= 0 || gState.gameOver) {
       gState.gameOver = true;
-      ctx.fillStyle = "rgba(20, 4, 24, 0.94)";
-      ctx.fillRect(140, 86, canvas.width - 280, 188);
+      ctx.fillStyle = "rgba(18, 4, 24, 0.85)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.strokeStyle = "#FF007F";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(140, 86, canvas.width - 280, 188);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
       ctx.fillStyle = "#FFD700";
-      ctx.font = "bold 22px Consolas, monospace";
+      ctx.font = "bold 40px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText("BREACH OVERLOAD · INTEGRITY 0%", canvas.width / 2, 148);
-      ctx.fillStyle = "#00F0FF";
-      ctx.font = "bold 14px Consolas, monospace";
-      ctx.fillText(`FINAL SCORE: ${totalScore} · BEST: ${bestScore}`, canvas.width / 2, 186);
-      ctx.fillStyle = "#F4EFE6";
-      ctx.font = "13px Consolas, monospace";
-      ctx.fillText("CLICK 'RETURN TO BROWSER TAB' TO RESTORE INTEGRITY & RETRY", canvas.width / 2, 226);
+      ctx.fillText("BREACH OVERLOAD", canvas.width / 2, canvas.height / 2 + 12);
       ctx.textAlign = "left";
       document.getElementById("arcadeHud").textContent = "RUN ENDED · INTEGRITY 0%";
+      document.getElementById("arcadeResultScore").textContent = `FINAL SCORE: ${totalScore} · BEST: ${bestScore}`;
+      document.getElementById("arcadeResult").classList.add("open");
       rafId = null;
       return;
     }
@@ -1164,42 +1208,44 @@ function startArcade(mode, plate) {
 
       if (gState.tick % 62 === 0) {
         const safeLane = Math.floor(Math.random() * 4);
-        gState.gates.push({ y: -36, safeLane, scored: false });
+        gState.gates.push({ y: -44, safeLane, scored: false });
       }
       const laneW = canvas.width / 4;
+      ctx.textAlign = "center";
       for (const g of gState.gates) {
         g.y += gState.speed;
         for (let i = 0; i < 4; i++) {
           const x = i * laneW + 8;
           const w = laneW - 16;
+          const cx = x + w / 2;
           if (i === g.safeLane) {
-            ctx.fillStyle = "rgba(255, 215, 0, 0.22)";
+            ctx.fillStyle = "rgba(255, 215, 0, 0.24)";
             ctx.strokeStyle = "#FFD700";
-            ctx.lineWidth = 2.5;
-            ctx.fillRect(x, g.y, w, 34);
-            ctx.strokeRect(x, g.y, w, 34);
+            ctx.lineWidth = 3;
+            ctx.fillRect(x, g.y, w, 42);
+            ctx.strokeRect(x, g.y, w, 42);
             ctx.fillStyle = "#FFD700";
-            ctx.font = "bold 13px Consolas, monospace";
-            ctx.fillText("◉ REJECT ALL", x + 36, g.y + 22);
+            ctx.font = "bold 24px Consolas, monospace";
+            ctx.fillText("◉ REJECT", cx, g.y + 29);
           } else {
-            ctx.fillStyle = "rgba(214, 18, 78, 0.42)";
+            ctx.fillStyle = "rgba(214, 18, 78, 0.48)";
             ctx.strokeStyle = "#FF007F";
-            ctx.lineWidth = 2;
-            ctx.fillRect(x, g.y, w, 34);
-            ctx.strokeRect(x, g.y, w, 34);
-            ctx.fillStyle = "#F4EFE6";
-            ctx.font = "bold 12px Consolas, monospace";
-            ctx.fillText("847 VENDORS", x + 42, g.y + 22);
+            ctx.lineWidth = 2.5;
+            ctx.fillRect(x, g.y, w, 42);
+            ctx.strokeRect(x, g.y, w, 42);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "bold 24px Consolas, monospace";
+            ctx.fillText("847 AD", cx, g.y + 29);
           }
         }
-        if (!g.scored && g.y + 34 >= canvas.height - 64 && g.y <= canvas.height - 20) {
+        if (!g.scored && g.y + 42 >= canvas.height - 64 && g.y <= canvas.height - 20) {
           g.scored = true;
           const pLane = Math.floor(gState.px / laneW);
           if (pLane === g.safeLane) {
             if (gState.playerActed) {
               gState.portals += 1;
               gState.speed = Math.min(7.2, gState.speed + 0.25);
-              updateStats(250, -4);
+              updateStats(250, +2);
               addLog("PORTAL", `Smashed Reject-All Nine-Eye gate #${gState.portals}! +250`);
             }
           } else {
@@ -1208,6 +1254,7 @@ function startArcade(mode, plate) {
           }
         }
       }
+      ctx.textAlign = "left";
       gState.gates = gState.gates.filter(g => g.y < canvas.height + 50);
 
       // Draw Rainbow-Anodized Titanium Coupe
@@ -1233,37 +1280,39 @@ function startArcade(mode, plate) {
       if (keys["Space"] && gState.tick % 9 === 0) fireMustard(gState.px);
 
       if (gState.tick % 44 === 0) {
-        gState.targets.push({ x: 60 + Math.random() * (canvas.width - 120), y: -24, vy: 2.1 + Math.random() * 1.4, hp: 1 });
+        gState.targets.push({ x: 60 + Math.random() * (canvas.width - 120), y: -28, vy: 2.1 + Math.random() * 1.4, hp: 1 });
       }
       for (const s of gState.shots) {
         s.y += s.vy;
         ctx.fillStyle = s.color;
         ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.textAlign = "center";
       for (const t of gState.targets) {
         t.y += t.vy;
         for (const s of gState.shots) {
-          if (Math.hypot(s.x - t.x, s.y - t.y) < 34) {
+          if (Math.hypot(s.x - t.x, s.y - t.y) < 36) {
             t.hp = 0; s.y = -999;
             gState.hits += 1;
-            updateStats(150, -3);
+            updateStats(150, +2);
             addLog("$1.50", `Converted $400 foam plate #${gState.hits} to $1.50! +150`);
           }
         }
-        if (t.hp > 0 && t.y >= canvas.height + 24) {
+        if (t.hp > 0 && t.y >= canvas.height + 28) {
           t.hp = 0;
           updateStats(0, -10);
         }
         if (t.hp > 0) {
           ctx.fillStyle = "#160A26";
           ctx.strokeStyle = "#FF007F";
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(t.x, t.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#F4EFE6";
-          ctx.font = "bold 12px Consolas, monospace";
-          ctx.fillText("$400", t.x - 16, t.y + 4);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(t.x, t.y, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "bold 22px Consolas, monospace";
+          ctx.fillText("$400", t.x, t.y + 8);
         }
       }
+      ctx.textAlign = "left";
       gState.shots = gState.shots.filter(s => s.y > -20);
       gState.targets = gState.targets.filter(t => t.hp > 0 && t.y < canvas.height + 30);
 
@@ -1350,10 +1399,13 @@ document.getElementById("btnPrimaryAction").addEventListener("click", () => {
   else startArcade(mode, p);
 });
 document.getElementById("btnExitArcade").addEventListener("click", stopArcade);
+document.getElementById("btnRetryArcade").addEventListener("click", () => {
+  const p = PLATES.find(x => x.id === activePlateId) || PLATES[0];
+  startArcade(currentGameMode || activeMode || p.mode || "cookie_runner", p);
+});
 document.getElementById("btnRandomChaos").addEventListener("click", () => {
   const pool = PLATES.filter(p => p.id !== activePlateId);
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  updateStats(75, -8);
   addLog("CHAOS", `Sandbox jumped to ${pick.id}: ${pick.title}`);
   loadPlate(pick, true);
 });

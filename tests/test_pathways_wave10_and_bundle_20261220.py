@@ -52,8 +52,10 @@ def test_wave10_six_hubs_link_bespoke_rule69_css_and_valid_kit_plates() -> None:
 
 def test_educator_bundle_zip_and_teacher_quickstart_pdf() -> None:
     guide = DL_DIR / "NorthStar_STEM_Teacher_QuickStart_Guide_2026.pdf"
+    foldout = DL_DIR / "NorthStar_6Wing_STEM_Master_Formula_Foldout_2026.pdf"
     bundle = DL_DIR / "NorthStar_6Wing_STEM_Educator_Bundle_2026.zip"
     assert guide.is_file() and guide.read_bytes().startswith(b"%PDF-")
+    assert foldout.is_file() and foldout.read_bytes().startswith(b"%PDF-") and foldout.stat().st_size > 20_000
     assert bundle.is_file() and bundle.stat().st_size > 1_000_000
     assert bundle.stat().st_size < 15_000_000, "Keep Educator ZIP lean for GitHub Pages"
 
@@ -61,9 +63,10 @@ def test_educator_bundle_zip_and_teacher_quickstart_pdf() -> None:
         assert zf.testzip() is None, "Corrupt ZIP archive!"
         names = zf.namelist()
         assert "00_READ_FIRST_Teacher_QuickStart_Guide_2026.pdf" in names
+        assert "00_NorthStar_6Wing_STEM_Master_Formula_Foldout_2026.pdf" in names
         assert sum(1 for n in names if n.startswith("01_11x17_wall_posters/")) == 6
         assert sum(1 for n in names if n.startswith("04_anki_csv_decks/")) >= 5
-        assert len(names) >= 22, f"Expected >=22 files in Educator Bundle, found {len(names)}"
+        assert len(names) >= 27, f"Expected >=27 files in Educator Bundle, found {len(names)}"
 
 
 def test_pathways_and_bundle_cross_links_live() -> None:
@@ -71,3 +74,4 @@ def test_pathways_and_bundle_cross_links_live() -> None:
         txt = (ROOT / rel).read_text(encoding="utf-8")
         assert "/stem-trilogy/pathways/" in txt
         assert "NorthStar_6Wing_STEM_Educator_Bundle_2026.zip" in txt
+        assert "NorthStar_6Wing_STEM_Master_Formula_Foldout_2026.pdf" in txt

@@ -38,7 +38,7 @@ def test_cosmic_yule_static_integrity_and_rule28():
     html = INDEX_HTML.read_text(encoding="utf-8")
     data = json.loads(CATALOG_JSON.read_text(encoding="utf-8"))
     items = data["items"]
-    assert len(items) == 76, f"Expected 76 live Zazzle items, got {len(items)}"
+    assert len(items) == 77, f"Expected 77 live Zazzle items, got {len(items)}"
     assert data["counts"]["ornaments"] == 8
     assert data["counts"]["totes"] == 4
     assert data["counts"]["pillows"] == 4
@@ -47,13 +47,13 @@ def test_cosmic_yule_static_integrity_and_rule28():
     assert data["counts"]["aprons"] == 3
     assert data["counts"]["giftbags"] == 3
     assert data["counts"]["stockings"] == 3
-    assert data["counts"]["gifttags"] == 2
+    assert data["counts"]["gifttags"] == 3
 
     # Count consistency across /cosmic-yule/, /store/, and /merch/ (zero stale Cosmic Yule counts)
     for rel in ("cosmic-yule/index.html", "store/index.html", "merch/index.html"):
         page_txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert not re.search(r"\b(?:38|46|54|62|65|68|71|74)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
-        assert "76" in page_txt, f"Missing live 76 count in {rel}"
+        assert not re.search(r"\b(?:38|46|54|62|65|68|71|74|76)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
+        assert "77" in page_txt, f"Missing live 77 count in {rel}"
     if data["counts"].get("blankets", 0) == 0:
         assert "fleece blankets" not in html.lower(), "Hero must not advertise fleece blankets when count == 0"
 

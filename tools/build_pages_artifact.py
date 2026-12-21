@@ -114,6 +114,9 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("acid-voxel-halloween", "assets"),
     ("acid-voxel-halloween", "downloads"),
     ("brick-alchemy", "assets"),
+    ("holiday-foundry", "assets"),
+    ("holiday-foundry", "fonts"),
+    ("holiday-foundry", "downloads"),
 }
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),

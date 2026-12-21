@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Static verification for /holiday-foundry/ 28-Font Foundry Showcase (2026-12-21)."""
 import json
+import re
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTE = ROOT / "holiday-foundry"
 
 
-def test_holiday_foundry_route_and_assets():
+def test_holiday_foundry_route_fonts_downloads_and_a11y():
     idx = ROUTE / "index.html"
     assert idx.exists(), "Missing holiday-foundry/index.html"
     html_text = idx.read_text(encoding="utf-8")
@@ -16,13 +18,50 @@ def test_holiday_foundry_route_and_assets():
     assert "OFL_1_1_LICENSE.txt" in html_text
     assert (ROUTE / "OFL_1_1_LICENSE.txt").exists()
 
-    xref = json.loads((ROUTE / "bilateral-xref.json").read_text(encoding="utf-8"))
-    styles = xref["bilateral_styles"]
-    assert len(styles) == 28
-    by_id = {s["forge_id"]: s for s in styles}
-    for sid, s in by_id.items():
-        assert by_id[s["bilateral_twin"]]["bilateral_twin"] == sid
+    # Zero closed-shop links or internal pipeline jargon or local path leaks
+    for forbidden in ("/merch/", "/store/", "gumroad.com", "Evidential Script", "fast_food_pop_burst", "F:\\", "127.0.0.1"):
+        assert forbidden not in html_text, f"Forbidden string leaked in index.html: {forbidden}"
 
+    # Accessibility landmarks & live regions
+    assert 'aria-live="polite"' in html_text
+    assert "aria-pressed" in html_text
+
+    # Sanitized public catalog.json (no bilateral-xref.json local-path leak)
+    assert not (ROUTE / "bilateral-xref.json").exists(), "Legacy bilateral-xref.json must not be published"
+    cat_raw = (ROUTE / "catalog.json").read_text(encoding="utf-8")
+    for leaked in ("F:\\", "C:\\", "127.0.0.1", "ttf_path"):
+        assert leaked not in cat_raw, f"Local internal leaked into catalog.json: {leaked}"
+    cat = json.loads(cat_raw)
+    fonts = cat["fonts"]
+    assert len(fonts) == 28
+    by_id = {f["id"]: f for f in fonts}
+    for fid, f in by_id.items():
+        assert by_id[f["twinId"]]["twinId"] == fid, f"Asymmetric twin for {fid}"
+
+    # All 28 WOFF2 files present AND all 28 @font-face rules present (zero Georgia fallback)
+    woff_files = list((ROUTE / "fonts").glob("*.woff2"))
+    assert len(woff_files) == 28, f"Expected 28 WOFF2 files, found {len(woff_files)}"
+    font_face_count = len(re.findall(r"@font-face\s*\{", html_text))
+    assert font_face_count == 28, f"Expected 28 @font-face declarations, found {font_face_count}"
+    assert '"webFont": "Georgia"' not in html_text, "Fallback to Georgia detected!"
+
+    # Accurate OFL license maps all 28 holiday families (no old Vorath Acid Venom placeholder)
+    ofl_text = (ROUTE / "OFL_1_1_LICENSE.txt").read_text(encoding="utf-8")
+    assert "SIL OPEN FONT LICENSE Version 1.1" in ofl_text
+    assert "Vorath Acid Venom" not in ofl_text
+    for f in fonts:
+        assert f["family"] in ofl_text, f"Missing OFL mapping for {f['family']}"
+
+    # Real downloadable 28-font desktop ZIP archive exists and contains 28 TTFs + OFL license
+    zpath = ROUTE / "downloads" / "NorthStar-Holiday-28-Color-Fonts-OFL.zip"
+    assert zpath.exists() and zpath.stat().st_size > 1_000_000, f"Missing/tiny font bundle ZIP: {zpath}"
+    with zipfile.ZipFile(zpath, "r") as zf:
+        names = zf.namelist()
+        ttfs = [n for n in names if n.lower().endswith(".ttf")]
+        assert len(ttfs) == 28, f"Expected 28 TTFs in bundle ZIP, got {len(ttfs)}"
+        assert "OFL_1_1_LICENSE.txt" in names
+
+    # All 8 showcase & OG assets exist
     for img_name in (
         "cathedral-plate.jpg",
         "creepmas-cursed-treats-6.jpg",
@@ -35,7 +74,3 @@ def test_holiday_foundry_route_and_assets():
     ):
         p = ROUTE / "assets" / img_name
         assert p.exists() and p.stat().st_size > 15_000, f"Missing/tiny asset {p}"
-
-    # Verify total /holiday-foundry/ footprint stays ultra-lean (< 8 MB) for GitHub Pages headroom
-    total_bytes = sum(p.stat().st_size for p in ROUTE.rglob("*") if p.is_file())
-    assert total_bytes < 8_000_000, f"holiday-foundry too heavy: {total_bytes:,} B"

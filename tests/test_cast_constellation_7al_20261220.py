@@ -48,7 +48,7 @@ def test_cast_constellation_roster_assets_and_budget() -> None:
     assert len(data["roster"]) == 22, f"Expected 22 cast members, got {len(data['roster'])}"
     new_cast = [c for c in data["roster"] if c["tier"] == "NEW EXPANSION"]
     assert len(new_cast) == 12, f"Expected 12 new diverse cast members, got {len(new_cast)}"
-    assert len(data["turnarounds"]) == 5, f"Expected 5 studio turnaround sheets, got {len(data['turnarounds'])}"
+    assert len(data["turnarounds"]) == 12, f"Expected 12 studio turnaround sheets, got {len(data['turnarounds'])}"
     assert len(data["synergies"]) == 12, f"Expected 12 synergy circuits, got {len(data['synergies'])}"
     assert len(data["corpuses"]) == 52, f"Expected 52 live corpuses, got {len(data['corpuses'])}"
 

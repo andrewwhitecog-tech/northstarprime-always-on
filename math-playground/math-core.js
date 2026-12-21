@@ -1019,15 +1019,10 @@
 
     if (topic === "calculus") {
       if (scale === 0) {
-        const a = ri(2, 5), b = ri(1, 6), x = ri(1, 4);
+        const a = ri(2, 6), b = ri(1, 7), x = ri(1, 5);
         const ans = 2 * a * x + b;
         const pack = makeChoices(rng, `${ans}`, [
-          `${a * x * x + b * x}`,
-          `${2 * a * x}`,
-          `${a * x + b}`,
-          `${ans + 2}`,
-          `${ans - 2}`,
-          `${ans + 4}`
+          `${a * x * x + b * x}`, `${2 * a * x}`, `${a * x + b}`, `${ans + 2}`, `${ans - 2}`, `${ans + 4}`
         ]);
         return {
           topic, tag: "01 · AP CALCULUS",
@@ -1036,188 +1031,466 @@
           explanation: `Power Rule: f'(x) = ${2 * a}x + ${b}. Plugging in x = ${x} gives ${2 * a}(${x}) + ${b} = ${ans}.`
         };
       }
-      const k = ri(1, 3 + scale), upper = ri(2, 4);
-      // Integral from 0 to upper of 3*k*x^2 dx = k * upper^3
-      const ans = k * upper * upper * upper;
+      if (scale === 1) {
+        const k = ri(1, 5), upper = ri(2, 5);
+        const ans = k * upper * upper * upper;
+        const pack = makeChoices(rng, `${ans}`, [
+          `${3 * k * upper * upper}`, `${k * upper * upper}`, `${ans + k * upper}`, `${Math.max(1, ans - k)}`, `${ans + 2 * k}`, `${ans + 3 * upper}`
+        ]);
+        return {
+          topic, tag: "01 · COLLEGE CALCULUS",
+          prompt: `Evaluate the exact definite integral: ∫[0 to ${upper}] ${3 * k}x² dx.`,
+          ...pack,
+          explanation: `Antiderivative of ${3 * k}x² is ${k}x³. By the Fundamental Theorem: ${k}(${upper})³ − 0 = ${ans}.`
+        };
+      }
+      // Boss: Chain Rule derivative or two-term definite integral
+      if (rng() < 0.5) {
+        const a = ri(2, 5), b = ri(1, 5), x = ri(1, 4);
+        const ans = 2 * a * (a * x + b);
+        const pack = makeChoices(rng, `${ans}`, [
+          `${2 * (a * x + b)}`, `${(a * x + b) * (a * x + b)}`, `${a * (a * x + b)}`, `${ans + 2 * a}`, `${Math.max(1, ans - 2 * a)}`, `${ans + 4}`
+        ]);
+        return {
+          topic, tag: "01 · BOSS CALCULUS",
+          prompt: `By the Chain Rule, what is d/dx [(${a}x + ${b})²] evaluated at x = ${x}?`,
+          ...pack,
+          explanation: `d/dx[(${a}x + ${b})²] = 2(${a}x + ${b})·${a} = ${2 * a}(${a}·${x} + ${b}) = ${ans}.`
+        };
+      }
+      const k = ri(1, 4), m = ri(1, 5), u = ri(2, 4);
+      const ans = k * (Math.pow(u, 4) - 1) + m * (u * u - 1);
       const pack = makeChoices(rng, `${ans}`, [
-        `${3 * k * upper * upper}`,
-        `${k * upper * upper}`,
-        `${ans + k * upper}`,
-        `${Math.max(1, ans - k)}`,
-        `${ans + 2 * k}`,
-        `${ans + 3 * upper}`
+        `${k * Math.pow(u, 4) + m * u * u}`, `${4 * k * Math.pow(u, 3) + 2 * m * u}`, `${ans + k + m}`, `${Math.max(1, ans - m)}`, `${ans + 4}`, `${ans + 8}`
       ]);
       return {
-        topic, tag: "01 · AP CALCULUS",
-        prompt: `Evaluate the exact definite integral: ∫[0 to ${upper}] ${3 * k}x² dx.`,
+        topic, tag: "01 · BOSS CALCULUS",
+        prompt: `Evaluate the exact definite integral: ∫[1 to ${u}] (${4 * k}x³ + ${2 * m}x) dx.`,
         ...pack,
-        explanation: `Antiderivative of ${3 * k}x² is ${k}x³. By the Fundamental Theorem: ${k}(${upper})³ − 0 = ${ans}.`
+        explanation: `Antiderivative is ${k}x⁴ + ${m}x². Evaluating at ${u} minus at 1 gives (${k * Math.pow(u, 4) + m * u * u}) − (${k + m}) = ${ans}.`
       };
     }
 
     if (topic === "linear") {
-      const a = ri(1, 4 + scale), d = ri(1, 4 + scale), b = ri(-3, 4), c = ri(-2, 3);
-      const det = a * d - b * c;
-      const pack = makeChoices(rng, `${det}`, [
-        `${a * d + b * c}`,
-        `${a * c - b * d}`,
-        `${a + d}`,
-        `${det + 2}`,
-        `${det - 2}`,
-        `${det + 4}`,
-        `${det - 4}`
+      if (scale === 0) {
+        const a = ri(1, 5), d = ri(1, 5), b = ri(-3, 4), c = ri(-2, 3);
+        const det = a * d - b * c;
+        const pack = makeChoices(rng, `${det}`, [
+          `${a * d + b * c}`, `${a * c - b * d}`, `${a + d}`, `${det + 2}`, `${det - 2}`, `${det + 4}`, `${det - 4}`
+        ]);
+        return {
+          topic, tag: "02 · LINEAR ALGEBRA",
+          prompt: `What is the area scale factor det(A) of matrix A = [[${a}, ${b}], [${c}, ${d}]]?`,
+          ...pack,
+          explanation: `det(A) = ad − bc = (${a})(${d}) − (${b})(${c}) = ${a * d} − (${b * c}) = ${det}.`
+        };
+      }
+      if (scale === 1) {
+        const l1 = ri(-4, 6), l2 = ri(-4, 6), b = ri(1, 7);
+        const tr = l1 + l2;
+        const pack = makeChoices(rng, `${tr}`, [
+          `${l1 * l2}`, `${l1 - l2}`, `${l1 + l2 + b}`, `${tr + 2}`, `${tr - 2}`, `${tr + 4}`
+        ]);
+        return {
+          topic, tag: "02 · COLLEGE LINEAR",
+          prompt: `For upper-triangular matrix A = [[${l1}, ${b}], [0, ${l2}]], what is the sum of its eigenvalues (trace)?`,
+          ...pack,
+          explanation: `Eigenvalues of an upper-triangular matrix lie on the diagonal (${l1} and ${l2}), so trace(A) = ${l1} + ${l2} = ${tr}.`
+        };
+      }
+      // Boss: det(kA) = k^2 det(A)
+      const k = ri(2, 4), a = ri(1, 5), d = ri(1, 5), b = ri(1, 3), c = ri(1, 3);
+      const detA = a * d - b * c;
+      const ans = k * k * detA;
+      const pack = makeChoices(rng, `${ans}`, [
+        `${k * detA}`, `${detA}`, `${k * k * (a * d + b * c)}`, `${ans + k}`, `${ans - k}`, `${ans + 2 * k}`
       ]);
       return {
-        topic, tag: "02 · LINEAR ALGEBRA",
-        prompt: `What is the area scale factor det(A) of matrix A = [[${a}, ${b}], [${c}, ${d}]]?`,
+        topic, tag: "02 · BOSS LINEAR",
+        prompt: `For 2×2 matrix A = [[${a}, ${b}], [${c}, ${d}]], what is det(${k}A)?`,
         ...pack,
-        explanation: `det(A) = ad − bc = (${a})(${d}) − (${b})(${c}) = ${a * d} − (${b * c}) = ${det}.`
+        explanation: `For any 2×2 matrix, det(${k}A) = ${k}²·det(A) = ${k * k} × (${detA}) = ${ans}.`
       };
     }
 
     if (topic === "fourier") {
-      const a = ri(1, 4), b = ri(1, 4);
-      // Multiply (a + bi) by i -> -b + ai
-      const ans = `${-b} + ${a}i`;
+      if (scale === 0) {
+        const a = ri(1, 5), b = ri(1, 5);
+        const ans = `${-b} + ${a}i`;
+        const pack = makeChoices(rng, ans, [`${b} + ${a}i`, `${-a} + ${b}i`, `${a} - ${b}i`, `${b} - ${a}i`, `${-b} - ${a}i`]);
+        return {
+          topic, tag: "03 · COMPLEX & FOURIER",
+          prompt: `Rotating z = ${a} + ${b}i by +90° (multiplying by i) lands on which complex number?`,
+          ...pack,
+          explanation: `i(${a} + ${b}i) = ${a}i + ${b}i² = ${-b} + ${a}i (since i² = −1).`
+        };
+      }
+      if (scale === 1) {
+        const a = ri(2, 8), b = ri(1, 7);
+        const ans = a * a + b * b;
+        const pack = makeChoices(rng, `${ans}`, [
+          `${a + b}`, `${Math.abs(a * a - b * b)}`, `${2 * a * b}`, `${ans + 2}`, `${Math.max(1, ans - 2)}`, `${ans + 4}`
+        ]);
+        return {
+          topic, tag: "03 · COLLEGE COMPLEX",
+          prompt: `What is the squared modulus |z|² = z·z̄ of complex phasor z = ${a} + ${b}i?`,
+          ...pack,
+          explanation: `|${a} + ${b}i|² = ${a}² + ${b}² = ${a * a} + ${b * b} = ${ans}.`
+        };
+      }
+      // Boss: Full complex multiplication
+      const a = ri(1, 5), b = ri(1, 5), c = ri(1, 5), d = ri(1, 5);
+      const re = a * c - b * d, im = a * d + b * c;
+      const ans = `${re} + ${im}i`;
       const pack = makeChoices(rng, ans, [
-        `${b} + ${a}i`,
-        `${-a} + ${b}i`,
-        `${a} - ${b}i`,
-        `${b} - ${a}i`,
-        `${-b} - ${a}i`
+        `${a * c + b * d} + ${im}i`, `${re} + ${Math.abs(a * d - b * c)}i`, `${a * c} + ${b * d}i`, `${re + 2} + ${im}i`, `${re - 2} + ${im}i`
       ]);
       return {
-        topic, tag: "03 · COMPLEX & FOURIER",
-        prompt: `Rotating z = ${a} + ${b}i by +90° (multiplying by i) lands on which complex number?`,
+        topic, tag: "03 · BOSS COMPLEX",
+        prompt: `Compute the exact complex product (${a} + ${b}i)(${c} + ${d}i).`,
         ...pack,
-        explanation: `i(${a} + ${b}i) = ${a}i + ${b}i² = ${-b} + ${a}i (since i² = −1).`
+        explanation: `(${a}·${c} − ${b}·${d}) + (${a}·${d} + ${b}·${c})i = ${re} + ${im}i.`
       };
     }
 
     if (topic === "diffeq") {
-      const tau = rng() < 0.5 ? -ri(1, 4) : ri(1, 4);
-      const ans = tau < 0 ? "Stable Sink (spirals IN to 0)" : "Unstable Source (spirals OUT)";
+      if (scale === 0) {
+        const tau = rng() < 0.5 ? -ri(1, 6) : ri(1, 6);
+        const omega = ri(1, 5);
+        const ans = tau < 0 ? "Stable Sink (spirals IN to 0)" : "Unstable Source (spirals OUT)";
+        const pack = makeChoices(rng, ans, [
+          tau < 0 ? "Unstable Source (spirals OUT)" : "Stable Sink (spirals IN to 0)",
+          "Neutral Center (closed circles)",
+          "Saddle Point (1 stable, 1 unstable axis)"
+        ]);
+        return {
+          topic, tag: "04 · DIFF EQUATIONS",
+          prompt: `A linear phase portrait has complex eigenvalues λ = ${tau} ± ${omega}i. How do orbits behave?`,
+          ...pack,
+          explanation: `Real part Re(λ) = ${tau} controls radius growth e^(${tau}t): negative spirals IN (sink), positive expands OUT (source).`
+        };
+      }
+      if (scale === 1) {
+        const kind = ri(0, 2);
+        let l1, l2, ans;
+        if (kind === 0) { l1 = -ri(1, 6); l2 = -ri(1, 6); if (l1 === l2) l2 -= 1; ans = "Stable Node (all trajectories decay to 0)"; }
+        else if (kind === 1) { l1 = ri(1, 6); l2 = ri(1, 6); if (l1 === l2) l2 += 1; ans = "Unstable Node (all trajectories diverge)"; }
+        else { l1 = -ri(1, 6); l2 = ri(1, 6); ans = "Saddle Point (1 decaying, 1 growing eigendirection)"; }
+        const pack = makeChoices(rng, ans, [
+          "Stable Node (all trajectories decay to 0)",
+          "Unstable Node (all trajectories diverge)",
+          "Saddle Point (1 decaying, 1 growing eigendirection)",
+          "Neutral Center (closed periodic orbits)"
+        ]);
+        return {
+          topic, tag: "04 · COLLEGE DIFF EQ",
+          prompt: `A 2D linear ODE system has distinct real eigenvalues λ₁ = ${l1} and λ₂ = ${l2}. Classify the origin equilibrium.`,
+          ...pack,
+          explanation: `With real eigenvalues (${l1}, ${l2}): both negative = Stable Node, both positive = Unstable Node, opposite signs = Saddle Point.`
+        };
+      }
+      // Boss: Characteristic trace-determinant check for parameterized matrix
+      const tr = -ri(2, 9), det = ri(1, 15);
+      const disc = tr * tr - 4 * det;
+      const ans = disc < 0 ? "Stable Spiral Sink (tr < 0, Δ < 0)" : (disc > 0 ? "Stable Node (tr < 0, det > 0, Δ > 0)" : "Critically Damped Stable Node (Δ = 0)");
       const pack = makeChoices(rng, ans, [
-        tau < 0 ? "Unstable Source (spirals OUT)" : "Stable Sink (spirals IN to 0)",
-        "Neutral Center (closed circles)",
-        "Saddle Point (1 stable, 1 unstable axis)"
+        "Stable Spiral Sink (tr < 0, Δ < 0)",
+        "Stable Node (tr < 0, det > 0, Δ > 0)",
+        "Critically Damped Stable Node (Δ = 0)",
+        "Saddle Point (det < 0)",
+        "Unstable Spiral Source (tr > 0, Δ < 0)"
       ]);
       return {
-        topic, tag: "04 · DIFF EQUATIONS",
-        prompt: `A linear phase portrait has eigenvalues λ = ${tau} ± 2i. How do orbits behave?`,
+        topic, tag: "04 · BOSS DIFF EQ",
+        prompt: `A 2×2 autonomous system dx/dt = Ax has trace(A) = ${tr} and det(A) = ${det}. Using Δ = tr² − 4·det, classify the origin.`,
         ...pack,
-        explanation: `Real part Re(λ) = ${tau} controls radius growth e^(${tau}t): negative spirals IN (sink), positive explodes OUT (source).`
+        explanation: `Here Δ = (${tr})² − 4(${det}) = ${disc} with tr < 0 and det > 0, giving: ${ans}.`
       };
     }
 
     if (topic === "multivariable") {
-      const cx = ri(1, 4), cy = ri(1, 4), x = ri(1, 3), y = ri(1, 3);
-      const gx = 2 * cx * x, gy = 2 * cy * y;
-      const ans = `(${gx}, ${gy})`;
-      const pack = makeChoices(rng, ans, [
-        `(${cx * x}, ${cy * y})`,
-        `(${gy}, ${gx})`,
-        `(${-gx}, ${-gy})`,
-        `(${gx + 2}, ${gy})`,
-        `(${gx}, ${gy + 2})`
+      if (scale === 0) {
+        const cx = ri(1, 5), cy = ri(1, 5), x = ri(1, 4), y = ri(1, 4);
+        const gx = 2 * cx * x, gy = 2 * cy * y;
+        const ans = `(${gx}, ${gy})`;
+        const pack = makeChoices(rng, ans, [
+          `(${cx * x}, ${cy * y})`, `(${gy}, ${gx})`, `(${-gx}, ${-gy})`, `(${gx + 2}, ${gy})`, `(${gx}, ${gy + 2})`
+        ]);
+        return {
+          topic, tag: "05 · CALC III / GRADIENTS",
+          prompt: `For surface f(x, y) = ${cx}x² + ${cy}y², what is the steepest-uphill gradient ∇f(${x}, ${y})?`,
+          ...pack,
+          explanation: `∂f/∂x = ${2 * cx}x = ${gx} and ∂f/∂y = ${2 * cy}y = ${gy}, so ∇f = (${gx}, ${gy}).`
+        };
+      }
+      if (scale === 1) {
+        const a = ri(1, 5), b = ri(1, 5), x = ri(1, 3), y = ri(1, 3);
+        const gx = 2 * a * x, gy = 2 * b * y;
+        // Directional derivative along unit vector u = (3/5, 4/5) -> scale f by 5 so result is exact integer!
+        const ans = 3 * gx + 4 * gy;
+        const pack = makeChoices(rng, `${ans}`, [
+          `${4 * gx + 3 * gy}`, `${gx + gy}`, `${Math.abs(3 * gx - 4 * gy)}`, `${ans + 5}`, `${Math.max(1, ans - 5)}`, `${ans + 10}`
+        ]);
+        return {
+          topic, tag: "05 · COLLEGE CALC III",
+          prompt: `For f(x, y) = ${5 * a}x² + ${5 * b}y², what is the directional derivative D_u f(${x}, ${y}) along unit vector u = (3/5, 4/5)?`,
+          ...pack,
+          explanation: `∇f(${x}, ${y}) = (${5 * gx}, ${5 * gy}). Taking ∇f · (3/5, 4/5) = 3(${gx}) + 4(${gy}) = ${ans}.`
+        };
+      }
+      // Boss: Mixed second partial derivative ∂²f/∂x∂y at (1, 1)
+      const a = ri(1, 5), b = ri(1, 6), p = ri(2, 4), q = ri(2, 4);
+      const ans = a * p * q + b;
+      const pack = makeChoices(rng, `${ans}`, [
+        `${a * p * q}`, `${a * (p + q) + b}`, `${a * p + b}`, `${ans + 2}`, `${ans + 3}`, `${ans + 5}`, `${Math.max(1, ans - 3)}`
       ]);
       return {
-        topic, tag: "05 · CALC III / GRADIENTS",
-        prompt: `For surface f(x, y) = ${cx}x² + ${cy}y², what is the steepest-uphill gradient ∇f(${x}, ${y})?`,
+        topic, tag: "05 · BOSS CALC III",
+        prompt: `For f(x, y) = ${a}x^${p}y^${q} + ${b}xy, what is the mixed partial derivative ∂²f/∂x∂y evaluated at (1, 1)?`,
         ...pack,
-        explanation: `∂f/∂x = ${2 * cx}x = ${gx} and ∂f/∂y = ${2 * cy}y = ${gy}, so ∇f = (${gx}, ${gy}).`
+        explanation: `∂f/∂x = ${a * p}x^${p - 1}y^${q} + ${b}y, so ∂²f/∂x∂y = ${a * p * q}x^${p - 1}y^${q - 1} + ${b}. At (1, 1) that equals ${ans}.`
       };
     }
 
     if (topic === "probability") {
-      const n = ri(4, 8) * 10;
-      const pNum = [2, 5, 8][ri(0, 2)]; // 0.2, 0.5, 0.8
-      const p = pNum / 10;
-      const mu = Math.round(n * p);
-      const pack = makeChoices(rng, `${mu}`, [
-        `${n - mu}`,
-        `${Math.round(mu / 2)}`,
-        `${mu + 5}`,
-        `${mu + 10}`,
-        `${Math.max(1, mu - 5)}`,
-        `${n}`
+      if (scale === 0) {
+        const n = ri(4, 10) * 10;
+        const pNum = [2, 3, 5, 7, 8][ri(0, 4)];
+        const p = pNum / 10;
+        const mu = Math.round(n * p);
+        const pack = makeChoices(rng, `${mu}`, [
+          `${n - mu}`, `${Math.round(mu / 2)}`, `${mu + 5}`, `${mu + 10}`, `${Math.max(1, mu - 5)}`, `${n}`
+        ]);
+        return {
+          topic, tag: "06 · STATS & PROBABILITY",
+          prompt: `A Galton board drops an orb through n = ${n} peg rows with right-turn probability p = ${p.toFixed(1)}. What is the theoretical Binomial mean μ = np?`,
+          ...pack,
+          explanation: `For Binomial(n, p), expected value μ = n·p = ${n} × ${p.toFixed(1)} = ${mu}.`
+        };
+      }
+      if (scale === 1) {
+        const n = ri(2, 8) * 25;
+        const pNum = [2, 4, 5, 6, 8][ri(0, 4)];
+        const p = pNum / 10;
+        const variance = Math.round(n * p * (1 - p) * 10) / 10;
+        const vStr = Number.isInteger(variance) ? `${variance}` : variance.toFixed(1);
+        const pack = makeChoices(rng, vStr, [
+          `${Math.round(n * p)}`, `${(variance * 2).toFixed(Number.isInteger(variance * 2) ? 0 : 1)}`,
+          `${Math.max(1, Math.round(variance / 2))}`, `${(variance + 5).toFixed(Number.isInteger(variance) ? 0 : 1)}`, `${(variance + 8).toFixed(Number.isInteger(variance) ? 0 : 1)}`, `${(variance + 12).toFixed(Number.isInteger(variance) ? 0 : 1)}`, `${n}`
+        ]);
+        return {
+          topic, tag: "06 · COLLEGE PROBABILITY",
+          prompt: `For Binomial(n = ${n}, p = ${p.toFixed(1)}), what is the exact variance σ² = np(1 − p)?`,
+          ...pack,
+          explanation: `σ² = ${n} × ${p.toFixed(1)} × ${(1 - p).toFixed(1)} = ${vStr}.`
+        };
+      }
+      // Boss: Exact Bayes Posterior P(True | +) with clean integer counts
+      const tp = ri(1, 5) * 10, fp = ri(1, 6) * 10;
+      const totalPos = tp + fp;
+      const pct = Math.round((tp / totalPos) * 1000) / 10;
+      const ans = `${pct.toFixed(1)}%`;
+      const pack = makeChoices(rng, ans, [
+        `${(100 - pct).toFixed(1)}%`, `${Math.min(99, pct + 15).toFixed(1)}%`, `${Math.max(1, pct - 12).toFixed(1)}%`, `${Math.min(99.5, pct + 25).toFixed(1)}%`, `${Math.max(2.5, pct - 20).toFixed(1)}%`, `${((pct + 7.5) % 95 + 2).toFixed(1)}%`
       ]);
       return {
-        topic, tag: "06 · STATS & PROBABILITY",
-        prompt: `A Galton board drops an orb through n = ${n} peg rows with right-turn probability p = ${p.toFixed(1)}. What is the theoretical Binomial mean μ = np?`,
+        topic, tag: "06 · BOSS BAYES",
+        prompt: `In a screening cohort, a test produces ${tp} True Positives and ${fp} False Positives. By Bayes' Theorem, what is the exact posterior P(True | +)?`,
         ...pack,
-        explanation: `For Binomial(n, p), expected value μ = n·p = ${n} × ${p.toFixed(1)} = ${mu}.`
+        explanation: `P(True | +) = TP / (TP + FP) = ${tp} / (${tp} + ${fp}) = ${tp}/${totalPos} = ${ans}.`
       };
     }
 
     if (topic === "taylor") {
-      const shift = ri(1, 4);
-      const ans = `R = ${shift}`;
-      const pack = makeChoices(rng, ans, [`R = ${shift * 2}`, "R = ∞ (converges everywhere)", `R = ${(shift / 2).toFixed(1)}`]);
+      if (scale === 0) {
+        const shift = ri(1, 12);
+        const ans = `R = ${shift}`;
+        const pack = makeChoices(rng, ans, [
+          `R = ${shift * 2}`, "R = ∞ (converges everywhere)", `R = ${shift + 1}`, `R = ${shift + 3}`
+        ]);
+        return {
+          topic, tag: "07 · TAYLOR SERIES",
+          prompt: `What is the Radius of Convergence R of the Taylor series for f(x) = 1 / (${shift} − x) centered at a = 0?`,
+          ...pack,
+          explanation: `The nearest pole sits at x = ${shift}, distance ${shift} from center a = 0, so R = ${shift}.`
+        };
+      }
+      if (scale === 1) {
+        const pole = ri(4, 15), center = [-5, -4, -3, -2, -1, 1, 2, 3][ri(0, 7)];
+        const R = Math.abs(pole - center);
+        const ans = `R = ${R}`;
+        const pack = makeChoices(rng, ans, [
+          `R = ${pole}`, `R = ${Math.abs(pole + center) || pole + 2}`, `R = ${R + 2}`, `R = ${Math.max(1, R - 2)}`, "R = ∞"
+        ]);
+        return {
+          topic, tag: "07 · COLLEGE TAYLOR",
+          prompt: `What is the Radius of Convergence R of the Taylor series for f(x) = 1 / (${pole} − x) centered at a = ${center}?`,
+          ...pack,
+          explanation: `Distance from center a = ${center} to pole x = ${pole} is |${pole} − (${center})| = ${R}, so R = ${R}.`
+        };
+      }
+      // Boss: Exact geometric/Taylor coefficient c_n of 1/(1 - k*x) = sum k^n x^n
+      const k = ri(2, 5), n = ri(2, 5);
+      const ans = Math.pow(k, n);
+      const pack = makeChoices(rng, `${ans}`, [
+        `${k * n}`, `${Math.pow(k, n - 1)}`, `${Math.pow(k, n) * n}`, `${ans + k}`, `${Math.max(1, ans - k)}`
+      ]);
       return {
-        topic, tag: "07 · TAYLOR SERIES",
-        prompt: `What is the Radius of Convergence R of the Taylor series for f(x) = 1 / (${shift} − x) centered at a = 0?`,
+        topic, tag: "07 · BOSS TAYLOR",
+        prompt: `In the Maclaurin series of f(x) = 1 / (1 − ${k}x), what is the exact coefficient of x^${n}?`,
         ...pack,
-        explanation: `The nearest singularity (pole) sits at x = ${shift}, distance ${shift} from center a = 0, so R = ${shift}.`
+        explanation: `1/(1 − ${k}x) = Σ (${k}x)^n = Σ ${k}^n x^n, so the x^${n} coefficient is ${k}^${n} = ${ans}.`
       };
     }
 
     if (topic === "neural") {
-      const p = 0.8, y = 1.0, lr = 0.5;
-      const w0 = ri(1, 4);
-      // dz = p - y = -0.2, w_new = w0 - lr * dz * 1 = w0 + 0.1
-      const wNew = (w0 + 0.1).toFixed(1);
-      const pack = makeChoices(rng, `${wNew}`, [`${(w0 - 0.1).toFixed(1)}`, `${(w0 + 0.4).toFixed(1)}`, `${(w0 - 0.5).toFixed(1)}`]);
+      if (scale === 0) {
+        const w0 = ri(1, 6);
+        const pTenths = [6, 7, 8, 9][ri(0, 3)];
+        const p = pTenths / 10;
+        const lr = [0.5, 1.0][ri(0, 1)];
+        const wNew = (w0 - lr * (p - 1.0)).toFixed(2);
+        const pack = makeChoices(rng, wNew, [
+          (w0 + lr * (p - 1.0)).toFixed(2),
+          (w0 + lr * p).toFixed(2),
+          (w0 - lr * p).toFixed(2),
+          (w0 + 0.5).toFixed(2)
+        ]);
+        return {
+          topic, tag: "08 · AI BACKPROP",
+          prompt: `A sigmoid neuron with w = ${w0}.0 predicts p = ${p.toFixed(1)} for true label y = 1.0 (h = 1.0, η = ${lr.toFixed(1)}). After 1 step w ← w − η(p − y)h, what is the new weight?`,
+          ...pack,
+          explanation: `dL/dw = (${p.toFixed(1)} − 1.0)(1) = ${(p - 1).toFixed(1)}. Updating w = ${w0}.0 − ${lr.toFixed(1)}(${(p - 1).toFixed(1)}) = ${wNew}.`
+        };
+      }
+      if (scale === 1) {
+        const w1 = ri(-3, 5), x1 = ri(1, 4), w2 = ri(-3, 5), x2 = ri(1, 4), b = ri(-4, 4);
+        const z = w1 * x1 + w2 * x2 + b;
+        const ans = Math.max(0, z);
+        const pack = makeChoices(rng, `${ans}`, [
+          `${z === ans ? -ans - 1 : z}`, `${Math.abs(z) + 2}`, `${ans + 3}`, `${ans + 1}`, `${ans + 5}`, `${ans + 7}`, `${-Math.abs(z) - 2}`
+        ]);
+        return {
+          topic, tag: "08 · COLLEGE NEURAL",
+          prompt: `A ReLU neuron receives x = (${x1}, ${x2}) with weights w = (${w1}, ${w2}) and bias b = ${b}. What is output ReLU(w·x + b)?`,
+          ...pack,
+          explanation: `Pre-activation z = (${w1})(${x1}) + (${w2})(${x2}) + (${b}) = ${z}. ReLU(z) = max(0, ${z}) = ${ans}.`
+        };
+      }
+      // Boss: Exact chain-rule gradient dL/dw for squared error L = 0.5*(w*x - y)^2
+      const w = ri(1, 5), x = ri(2, 5), y = ri(1, 14);
+      const grad = (w * x - y) * x;
+      const pack = makeChoices(rng, `${grad}`, [
+        `${w * x - y}`, `${(w * x - y) * w}`, `${-grad}`, `${grad + x}`, `${grad - x}`, `${grad + 2}`, `${grad - 2}`, `${grad + 4}`
+      ]);
       return {
-        topic, tag: "08 · AI BACKPROP",
-        prompt: `A sigmoid neuron with weight w = ${w0}.0 predicts p = 0.8 when true label y = 1.0 (input h = 1.0, lr η = 0.5). After 1 BCE gradient step w ← w − η(p − y)h, what is the new weight?`,
+        topic, tag: "08 · BOSS BACKPROP",
+        prompt: `For squared loss L = ½(wx − y)² with w = ${w}, input x = ${x}, and target y = ${y}, what is the exact gradient ∂L/∂w?`,
         ...pack,
-        explanation: `Gradient dL/dw = (p − y)h = (0.8 − 1.0)(1) = −0.2. Updating w = ${w0}.0 − 0.5(−0.2) = ${wNew}.`
+        explanation: `By the Chain Rule, ∂L/∂w = (wx − y)·x = (${w * x} − ${y})·${x} = ${grad}.`
       };
     }
 
     if (topic === "graph") {
-      const gCost = ri(4, 12), dx = ri(2, 6), dy = ri(1, 5);
-      const h = dx + dy;
-      const f = gCost + h;
-      const pack = makeChoices(rng, `f = ${f}`, [
-        `f = ${gCost}`,
-        `f = ${h}`,
-        `f = ${gCost + Math.max(dx, dy)}`,
-        `f = ${f + 2}`,
-        `f = ${Math.max(1, f - 2)}`,
-        `f = ${f + 4}`
+      if (scale === 0) {
+        const gCost = ri(4, 14), dx = ri(2, 7), dy = ri(1, 6);
+        const h = dx + dy, f = gCost + h;
+        const pack = makeChoices(rng, `f = ${f}`, [
+          `f = ${gCost}`, `f = ${h}`, `f = ${gCost + Math.max(dx, dy)}`, `f = ${f + 2}`, `f = ${Math.max(1, f - 2)}`, `f = ${f + 4}`
+        ]);
+        return {
+          topic, tag: "09 · GRAPH A* SEARCH",
+          prompt: `A* (Manhattan) reaches node N with path cost g(N) = ${gCost}, sitting ${dx} columns and ${dy} ${dy === 1 ? "row" : "rows"} from the goal. What is f(N) = g(N) + h(N)?`,
+          ...pack,
+          explanation: `Manhattan heuristic h(N) = |Δx| + |Δy| = ${dx} + ${dy} = ${h}. Total A* priority f(N) = ${gCost} + ${h} = ${f}.`
+        };
+      }
+      if (scale === 1) {
+        const trueDist = ri(8, 22);
+        const over = rng() < 0.5;
+        const hVal = over ? trueDist + ri(1, 6) : Math.max(1, trueDist - ri(0, 6));
+        const ans = over ? "Inadmissible (overestimates true remaining cost)" : "Admissible (never overestimates true remaining cost)";
+        const pack = makeChoices(rng, ans, [
+          "Admissible (never overestimates true remaining cost)",
+          "Inadmissible (overestimates true remaining cost)",
+          "Exact Optimal (only when h = 0)",
+          "Undefined without edge weights"
+        ]);
+        return {
+          topic, tag: "09 · COLLEGE A* SEARCH",
+          prompt: `At node N, the true shortest remaining distance to the goal is h*(N) = ${trueDist}, while a heuristic predicts h(N) = ${hVal}. Is h admissible here?`,
+          ...pack,
+          explanation: `Admissibility requires h(N) ≤ h*(N). Since ${hVal} ${over ? ">" : "≤"} ${trueDist}, the heuristic is ${over ? "inadmissible" : "admissible"}.`
+        };
+      }
+      // Boss: Weighted A* priority f_w(N) = g + w*h
+      const gCost = ri(3, 12), dx = ri(2, 7), dy = ri(1, 6), weight = ri(2, 4);
+      const h = dx + dy, fw = gCost + weight * h;
+      const pack = makeChoices(rng, `f = ${fw}`, [
+        `f = ${gCost + h}`, `f = ${weight * (gCost + h)}`, `f = ${weight * gCost + h}`, `f = ${fw + weight}`, `f = ${Math.max(1, fw - weight)}`
       ]);
       return {
-        topic, tag: "09 · GRAPH A* SEARCH",
-        prompt: `A* (Manhattan) reaches node N with path cost g(N) = ${gCost}, sitting ${dx} columns and ${dy} ${dy === 1 ? "row" : "rows"} from the goal. What is its priority score f(N) = g(N) + h(N)?`,
+        topic, tag: "09 · BOSS GRAPH SEARCH",
+        prompt: `Weighted A* uses weight w = ${weight} in f(N) = g(N) + w·h(N). With g(N) = ${gCost} and Manhattan offset (${dx}, ${dy}), what is f(N)?`,
         ...pack,
-        explanation: `Manhattan heuristic h(N) = |Δx| + |Δy| = ${dx} + ${dy} = ${h}. Total A* priority f(N) = ${gCost} + ${h} = ${f}.`
+        explanation: `h(N) = ${dx} + ${dy} = ${h}, so f(N) = ${gCost} + ${weight}(${h}) = ${fw}.`
       };
     }
 
-    // quantum
-    const ops = [
-      {
-        prompt: "A qubit starts in |0⟩ (100% chance of 0). You apply the Hadamard gate H once. What is P(|1⟩)?",
-        ans: "50% (0.50)",
-        dist: ["100% (1.00)", "0% (0.00)", "25% (0.25)"],
-        exp: "H|0⟩ = (|0⟩ + |1⟩)/√2 puts the qubit on the Bloch equator: |1/√2|² = 0.50 (50% each)."
-      },
-      {
-        prompt: "You apply the Hadamard gate H TWICE to |0⟩: H(H|0⟩). What state do you measure?",
-        ans: "100% |0⟩ (H² = I)",
-        dist: ["100% |1⟩", "50% |0⟩ / 50% |1⟩", "25% |0⟩ / 75% |1⟩"],
-        exp: "Hadamard is its own inverse (H² = I): the |1⟩ amplitudes destructively cancel back to 0, leaving 100% |0⟩!"
+    // quantum — rich distinct AP / College / Boss banks
+    if (scale === 0) {
+      const ops = [
+        { prompt: "A qubit starts in |0⟩ (100% chance of 0). You apply the Hadamard gate H once. What is P(|1⟩)?", ans: "50% (0.50)", dist: ["100% (1.00)", "0% (0.00)", "25% (0.25)"], exp: "H|0⟩ = (|0⟩ + |1⟩)/√2 puts the qubit on the Bloch equator: |1/√2|² = 0.50." },
+        { prompt: "You apply the Hadamard gate H TWICE to |0⟩: H(H|0⟩). What state do you measure?", ans: "100% |0⟩ (H² = I)", dist: ["100% |1⟩", "50% |0⟩ / 50% |1⟩", "25% |0⟩ / 75% |1⟩"], exp: "Hadamard is its own inverse (H² = I), returning 100% |0⟩." },
+        { prompt: "A qubit starts in |0⟩. You apply the Pauli-X (bit-flip) gate once. What is P(|1⟩)?", ans: "100% (1.00)", dist: ["0% (0.00)", "50% (0.50)", "75% (0.75)"], exp: "Pauli-X flips |0⟩ directly to |1⟩, so P(|1⟩) = 100%." },
+        { prompt: "A qubit starts in |1⟩. You apply Pauli-X twice: X(X|1⟩). What state do you measure?", ans: "100% |1⟩ (X² = I)", dist: ["100% |0⟩", "50% |0⟩ / 50% |1⟩", "75% |1⟩"], exp: "Pauli-X is self-inverse (X² = I), restoring 100% |1⟩." },
+        { prompt: "A qubit starts in |1⟩. You apply the Hadamard gate H once to get |−⟩ = (|0⟩ − |1⟩)/√2. What is P(|0⟩)?", ans: "50% (0.50)", dist: ["0% (0.00)", "100% (1.00)", "25% (0.25)"], exp: "Measurement depends on squared magnitude: |1/√2|² = 0.50 for both |0⟩ and |1⟩." },
+        { prompt: "A qubit starts in |0⟩. You apply the Pauli-Z phase gate once. What is P(|0⟩)?", ans: "100% (1.00)", dist: ["50% (0.50)", "0% (0.00)", "25% (0.25)"], exp: "Z|0⟩ = |0⟩ leaves the computational |0⟩ state unchanged, so P(|0⟩) = 100%." },
+      ];
+      const pick = ops[ri(0, ops.length - 1)];
+      const pack = makeChoices(rng, pick.ans, pick.dist);
+      return { topic: "quantum", tag: "10 · QUANTUM BLOCH", prompt: pick.prompt, ...pack, explanation: pick.exp };
+    }
+    if (scale === 1) {
+      const rotAngles = [
+        { deg: 60, p1: "25% (0.25)", p0: "75% (0.75)", exp: "sin²(60°/2) = sin²(30°) = (1/2)² = 0.25 (25%)." },
+        { deg: 90, p1: "50% (0.50)", p0: "50% (0.50)", exp: "sin²(90°/2) = sin²(45°) = (√2/2)² = 0.50 (50%)." },
+        { deg: 120, p1: "75% (0.75)", p0: "25% (0.25)", exp: "sin²(120°/2) = sin²(60°) = (√3/2)² = 0.75 (75%)." },
+        { deg: 180, p1: "100% (1.00)", p0: "0% (0.00)", exp: "sin²(180°/2) = sin²(90°) = 1.00 (100%)." },
+      ];
+      const gateSeqs = [
+        { prompt: "Apply H, then Z, then H to |0⟩ (i.e. H·Z·H|0⟩). What state do you measure?", ans: "100% |1⟩ (HZH = X)", dist: ["100% |0⟩", "50% |0⟩ / 50% |1⟩", "25% |1⟩"], exp: "H maps |0⟩ → |+⟩, Z flips phase to |−⟩, and H maps |−⟩ → |1⟩ (identity HZH = X)." },
+        { prompt: "Apply H, then X, then H to |0⟩ (i.e. H·X·H|0⟩). What state do you measure?", ans: "100% |0⟩ (HXH = Z)", dist: ["100% |1⟩", "50% |0⟩ / 50% |1⟩", "75% |0⟩"], exp: "HXH = Z, and Z|0⟩ = |0⟩, so you measure 100% |0⟩." },
+        { prompt: "Apply H, then Z, then H to |1⟩ (i.e. H·Z·H|1⟩). What state do you measure?", ans: "100% |0⟩ (HZH = X)", dist: ["100% |1⟩", "50% |0⟩ / 50% |1⟩", "75% |1⟩"], exp: "Since HZH = X, applying it to |1⟩ flips it cleanly to 100% |0⟩." },
+      ];
+      if (rng() < 0.55) {
+        const item = rotAngles[ri(0, rotAngles.length - 1)];
+        const askOne = rng() < 0.5;
+        const ans = askOne ? item.p1 : item.p0;
+        const pack = makeChoices(rng, ans, ["0% (0.00)", "25% (0.25)", "50% (0.50)", "75% (0.75)", "100% (1.00)"]);
+        return {
+          topic: "quantum", tag: "10 · COLLEGE QUANTUM",
+          prompt: `A qubit starts at |0⟩ and undergoes a Bloch rotation R_y(${item.deg}°). What is P(${askOne ? "|1⟩" : "|0⟩"})?`,
+          ...pack,
+          explanation: `For R_y(θ)|0⟩, P(|1⟩) = sin²(θ/2) and P(|0⟩) = cos²(θ/2). Here ${item.exp}`
+        };
       }
-    ];
-    const pick = ops[ri(0, ops.length - 1)];
-    const pack = makeChoices(rng, pick.ans, pick.dist);
+      const g = gateSeqs[ri(0, gateSeqs.length - 1)];
+      const pack = makeChoices(rng, g.ans, g.dist);
+      return { topic: "quantum", tag: "10 · COLLEGE QUANTUM", prompt: g.prompt, ...pack, explanation: g.exp };
+    }
+    // Boss Quantum: Born rule normalization across 17 distinct amplitude-squared values
+    const p0Pct = ri(1, 17) * 5; // 5%..85%
+    const p1Pct = 100 - p0Pct;
+    const ans = `${p1Pct}%`;
+    const pack = makeChoices(rng, ans, [
+      `${p0Pct}%`, `${Math.min(95, p1Pct + 10)}%`, `${Math.max(5, p1Pct - 10)}%`, `${Math.round(p1Pct / 2)}%`
+    ]);
     return {
-      topic: "quantum", tag: "10 · QUANTUM BLOCH",
-      prompt: pick.prompt,
+      topic: "quantum", tag: "10 · BOSS QUANTUM",
+      prompt: `A normalized single-qubit state |ψ⟩ = α|0⟩ + β|1⟩ has |α|² = ${(p0Pct / 100).toFixed(2)}. By the Born Rule (|α|² + |β|² = 1), what is P(|1⟩)?`,
       ...pack,
-      explanation: pick.exp
+      explanation: `Normalization requires |β|² = 1 − |α|² = 1 − ${(p0Pct / 100).toFixed(2)} = ${(p1Pct / 100).toFixed(2)} (${p1Pct}%).`
     };
   }
 
@@ -1225,15 +1498,37 @@
     const o = opts || {};
     const seed = Math.abs(parseInt(o.seed, 10) || 202612) % 999999 || 202612;
     const presetKey = BATTLE_TOPIC_PRESETS[o.topics] ? o.topics : "all";
-    const pool = BATTLE_TOPIC_PRESETS[presetKey];
+    const pool = BATTLE_TOPIC_PRESETS[presetKey].slice();
     const diff = ["ap", "college", "boss"].includes(o.difficulty) ? o.difficulty : "college";
     const count = Math.max(3, Math.min(15, parseInt(o.count, 10) || 5));
     const rng = mulberry32(seed * 31 + count * 7 + diff.length * 13);
 
+    // Deterministic Fisher-Yates shuffle of topic pool for round-robin coverage
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+
     const questions = [];
+    const seenPrompts = new Set();
     for (let i = 0; i < count; i++) {
-      const topic = pool[(i + Math.floor(rng() * pool.length)) % pool.length];
-      questions.push(genSingleQuestion(rng, topic, diff));
+      const baseTopic = pool[i % pool.length];
+      let chosen = null;
+      for (let attempt = 0; attempt < 64; attempt++) {
+        const candidateTopic = attempt < 40 ? baseTopic : pool[(i + attempt) % pool.length];
+        const q = genSingleQuestion(rng, candidateTopic, diff);
+        if (!seenPrompts.has(q.prompt)) {
+          seenPrompts.add(q.prompt);
+          chosen = q;
+          break;
+        }
+      }
+      if (!chosen) {
+        const q = genSingleQuestion(rng, baseTopic, diff);
+        seenPrompts.add(q.prompt);
+        chosen = q;
+      }
+      questions.push(chosen);
     }
     return { seed, topics: presetKey, difficulty: diff, count, questions };
   }

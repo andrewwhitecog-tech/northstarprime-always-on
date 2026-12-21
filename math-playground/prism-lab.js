@@ -80,7 +80,7 @@
         math: (s) =>
           `${s.sys.formula}\n` +
           `${s.sys.paramLabel} = ${fmt(s.param)}   |   Active RK4 Probes: ${s.particles.length}\n` +
-          `4th-Order Runge-Kutta step dt = 0.025 (energy-preserving smooth flow)`,
+          `4th-Order Runge-Kutta step dt = 0.025 (low-drift smooth flow)`,
         world: (s) => s.sys.realWorld
       }
     },
@@ -296,7 +296,8 @@
       trail: [],
       yaw: 0.68,
       pitch: 0.58,
-      running: true,
+      running: false,
+      userDropped: false,
       dragging3D: false,
       lastPtr: null
     },
@@ -460,11 +461,16 @@
     }
   }
 
-  function dropMarble(x, y) {
+  function dropMarble(x, y, fromUser) {
     state.multi.mx = Math.max(-2.4, Math.min(2.4, x));
     state.multi.my = Math.max(-2.4, Math.min(2.4, y));
     state.multi.trail = [{ x: state.multi.mx, y: state.multi.my }];
-    state.multi.running = true;
+    if (fromUser !== false) {
+      state.multi.userDropped = true;
+      state.multi.running = true;
+    } else {
+      state.multi.running = false;
+    }
   }
 
   // DOM References
@@ -716,22 +722,26 @@
         { id: "ripple", label: "Quantum Ripple" }
       ], state.multi.surfaceId, (id) => {
         state.multi.surfaceId = id;
-        dropMarble(1.25, 0.95);
+        dropMarble(1.25, 0.95, true);
       });
       addButtons("Optimizer Direction", [
         { id: "descent", label: "Gradient Descent (-∇f)" },
         { id: "ascent", label: "Gradient Ascent (+∇f)" }
       ], state.multi.mode, (id) => {
         state.multi.mode = id;
+        state.multi.userDropped = true;
         state.multi.running = true;
       });
-      addSlider("Learning Rate η", 0.02, 0.55, 0.01, state.multi.lr, fmt, (v) => { state.multi.lr = v; });
+      addSlider("Learning Rate η", 0.02, 0.55, 0.01, state.multi.lr, fmt, (v) => { state.multi.lr = v; state.multi.userDropped = true; state.multi.running = true; });
       addButtons("Marble Controls", [
         { id: "drop", label: "Random Drop", extra: "pm-btn--gold" },
-        { id: "toggle", label: state.multi.running ? "Pause Marble" : "Resume Marble", extra: "pm-btn--magenta" }
+        { id: "toggle", label: state.multi.running ? "Pause Marble" : "▶ Roll Marble", extra: "pm-btn--magenta" }
       ], null, (id) => {
-        if (id === "drop") dropMarble((Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 3.8);
-        if (id === "toggle") state.multi.running = !state.multi.running;
+        if (id === "drop") dropMarble((Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 3.8, true);
+        if (id === "toggle") {
+          state.multi.running = !state.multi.running;
+          if (state.multi.running) state.multi.userDropped = true;
+        }
       });
     } else if (labId === "probability") {
       addButtons("Galton Orb Launcher (CLT)", [
@@ -958,10 +968,12 @@
       const nearMin = surf.globalMin
         ? Math.hypot(state.multi.mx - surf.globalMin.x, state.multi.my - surf.globalMin.y) < 0.35
         : false;
-      questOk = state.multi.mode === "descent" && gnorm < 0.08 && nearMin;
-      questProgress = surf.globalMin
-        ? `|∇f| = ${gnorm.toFixed(3)} (target < 0.08) · Distance to Basin: ${Math.hypot(state.multi.mx - surf.globalMin.x, state.multi.my - surf.globalMin.y).toFixed(2)}`
-        : "Saddle has no global minimum — switch to Twin Basin or Rosenbrock Canyon to land in a basin!";
+      questOk = state.multi.userDropped && state.multi.mode === "descent" && gnorm < 0.08 && nearMin;
+      questProgress = !surf.globalMin
+        ? "Saddle has no global minimum — switch to Twin Basin or Rosenbrock Canyon to land in a basin!"
+        : (!state.multi.userDropped
+          ? "Click the contour map, press 'Random Drop', or press '▶ Roll Marble' to guide Gradient Descent into the valley!"
+          : `|∇f| = ${gnorm.toFixed(3)} (target < 0.08) · Distance to Basin: ${Math.hypot(state.multi.mx - surf.globalMin.x, state.multi.my - surf.globalMin.y).toFixed(2)}`);
     } else if (labId === "probability") {
       const b = M.bayesBreakdown(state.prob.prevalence, state.prob.sensitivity, state.prob.fpr);
       setTelemetry([
@@ -2502,9 +2514,13 @@
     },
     {
       lab: "neural",
-      text: "⚡ AI BACKPROP: Train XOR (click +50 Epochs or wait) to ≥ 92% accuracy!",
-      setup: () => { state.neural.userInteracted = true; initNeuralLab("xor", true); },
-      check: () => state.neural.lastAcc >= 0.92
+      text: "⚡ AI BACKPROP: Train XOR (click Start Training or +50 Epochs) to ≥ 92% accuracy!",
+      setup: () => {
+        state.neural.userInteracted = false;
+        initNeuralLab("xor", false);
+        state.speedrun.neuralStartEpoch = state.neural.net ? state.neural.net.epoch : 0;
+      },
+      check: () => Boolean(state.neural.userInteracted) && state.neural.net && state.neural.net.epoch > (state.speedrun.neuralStartEpoch || 0) && state.neural.lastAcc >= 0.92
     }
   ];
 
@@ -2606,7 +2622,7 @@
   // Initial setup
   initFourierPreset("vorathEye");
   seedOdeParticles("pendulum");
-  dropMarble(1.35, 1.05);
+  dropMarble(1.35, 1.05, false);
   dropGaltonOrbs(45);
   initNeuralLab("xor");
   initGraphLab("utrap");

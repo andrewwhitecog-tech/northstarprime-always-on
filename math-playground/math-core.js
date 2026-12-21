@@ -434,7 +434,7 @@
       id: "twinValley",
       name: "Twin Peaks & Global Basin",
       formula: "f(x,y) = 0.22(x² + y²) + 1.4 e^(-((x-1)²+(y-0.8)²)) - 1.7 e^(-((x+1)²+(y+0.8)²))",
-      globalMin: { x: -0.94, y: -0.75 },
+      globalMin: { x: -0.8874, y: -0.7099 },
       f: (x, y) => {
         const p1 = Math.exp(-((x - 1) * (x - 1) + (y - 0.8) * (y - 0.8)));
         const p2 = Math.exp(-((x + 1) * (x + 1) + (y + 0.8) * (y + 0.8)));

@@ -266,7 +266,7 @@
         for (let i = 0; i < s.charges.length; i++) {
           const cx = s.charges[i].x * w;
           const cy = s.charges[i].y * h;
-          if (Math.hypot(mx - cx, my - cy) < 28) {
+          if (Math.hypot(mx - cx, my - cy) < 38) {
             s.dragging = i;
             return;
           }
@@ -1161,25 +1161,62 @@
   }
 
   let pointerDown = false;
+  let activeDragPointerId = null;
+  let pendingTouchTap = null;
   function canvasPoint(ev) {
     const rect = canvas.getBoundingClientRect();
     return { x: ev.clientX - rect.left, y: ev.clientY - rect.top, w: rect.width, h: rect.height };
   }
+  function isTouchDragZone(mx, my, w, h) {
+    if (activeLab === "emfield") {
+      const s = state.emfield;
+      return !!(s && s.charges && s.charges.some((c) => Math.hypot(mx - c.x * w, my - c.y * h) < 38));
+    }
+    if (activeLab === "optics") {
+      return mx < w / 2 && my < h / 2;
+    }
+    return false;
+  }
   canvas.addEventListener("touchstart", (ev) => {
-    if (activeLab !== "emfield" || !ev.touches.length) return;
+    if (!ev.touches.length) return;
     const t = ev.touches[0];
     const rect = canvas.getBoundingClientRect();
     const mx = t.clientX - rect.left, my = t.clientY - rect.top;
-    const s = state.emfield;
-    if (s && s.charges && s.charges.some((c) => Math.hypot(mx - c.x * rect.width, my - c.y * rect.height) < 38)) {
+    if (isTouchDragZone(mx, my, rect.width, rect.height)) {
       ev.preventDefault();
       canvas.classList.add("drag-active");
     }
   }, { passive: false });
   canvas.addEventListener("pointerdown", (ev) => {
-    pointerDown = true;
     const pt = canvasPoint(ev);
     const lab = LABS[activeLab];
+    if (ev.pointerType === "touch") {
+      if (isTouchDragZone(pt.x, pt.y, pt.w, pt.h)) {
+        pointerDown = true;
+        activeDragPointerId = ev.pointerId;
+        pendingTouchTap = null;
+        canvas.classList.add("drag-active");
+        if (lab.onPointerDown) lab.onPointerDown(pt.x, pt.y, pt.w, pt.h);
+      } else {
+        pointerDown = false;
+        activeDragPointerId = null;
+        pendingTouchTap = {
+          pointerId: ev.pointerId,
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+          x: pt.x,
+          y: pt.y,
+          w: pt.w,
+          h: pt.h,
+          lab: activeLab,
+          moved: false,
+        };
+      }
+      return;
+    }
+    pointerDown = true;
+    activeDragPointerId = ev.pointerId;
+    pendingTouchTap = null;
     if (lab.onPointerDown) lab.onPointerDown(pt.x, pt.y, pt.w, pt.h);
     if (activeLab === "emfield" && state.emfield && state.emfield.dragging >= 0) {
       canvas.classList.add("drag-active");
@@ -1187,18 +1224,45 @@
     if (lab.onClick) lab.onClick(pt.x, pt.y, pt.w, pt.h);
   });
   canvas.addEventListener("pointermove", (ev) => {
+    if (pendingTouchTap && ev.pointerId === pendingTouchTap.pointerId) {
+      if (Math.hypot(ev.clientX - pendingTouchTap.clientX, ev.clientY - pendingTouchTap.clientY) >= 10) {
+        pendingTouchTap.moved = true;
+      }
+      return;
+    }
+    if (!pointerDown || (activeDragPointerId !== null && ev.pointerId !== activeDragPointerId)) return;
     const pt = canvasPoint(ev);
     const lab = LABS[activeLab];
     if (lab.onPointerMove) lab.onPointerMove(pt.x, pt.y, pt.w, pt.h, pointerDown);
   });
-  const endPointer = () => {
+  const endPointer = (ev) => {
+    if (ev && ev.type === "pointerup" && pendingTouchTap && ev.pointerId === pendingTouchTap.pointerId) {
+      const tap = pendingTouchTap;
+      pendingTouchTap = null;
+      if (!tap.moved && tap.lab === activeLab) {
+        const lab = LABS[activeLab];
+        if (activeLab === "emfield") {
+          state.emfield.userActed = true;
+          state.emfield.probePos = { x: tap.x / tap.w, y: tap.y / tap.h };
+        } else if (lab.onClick) {
+          lab.onClick(tap.x, tap.y, tap.w, tap.h);
+        }
+      }
+    } else if (!ev || ev.type === "pointercancel" || ev.type === "touchcancel" || (pendingTouchTap && ev.pointerId === pendingTouchTap.pointerId)) {
+      pendingTouchTap = null;
+    }
     pointerDown = false;
+    activeDragPointerId = null;
     canvas.classList.remove("drag-active");
     const lab = LABS[activeLab];
     if (lab.onPointerUp) lab.onPointerUp();
   };
   window.addEventListener("pointerup", endPointer);
   window.addEventListener("pointercancel", endPointer);
+  window.addEventListener("touchcancel", endPointer);
+  window.addEventListener("touchend", () => {
+    if (!pointerDown) canvas.classList.remove("drag-active");
+  });
 
   tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => selectLab(btn.dataset.lab));

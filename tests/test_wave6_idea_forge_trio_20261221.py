@@ -35,10 +35,22 @@ def test_idea_forge_trio_local_assets_and_datapack_zip():
         p = TRIO / rel
         assert p.is_file() and p.stat().st_size > 10_000, f"Missing or tiny asset: {p}"
 
-    dp_zip = TRIO / "wave6_compass_makers_riddle_mc1211_datapack.zip"
-    assert dp_zip.is_file() and dp_zip.stat().st_size > 1500
-    with zipfile.ZipFile(dp_zip) as zf:
-        names = zf.namelist()
-        assert "pack.mcmeta" in names
-        assert '"pack_format": 48' in zf.read("pack.mcmeta").decode("utf-8")
-        assert sum(1 for n in names if n.endswith(".mcfunction")) == 5
+    for zname in (
+        "wave6_compass_makers_riddle_mc1211_datapack.zip",
+        "wave6_midnight_ferry_line_mc1211_datapack.zip",
+        "wave6_paper_crown_parade_mc1211_datapack.zip",
+    ):
+        dp_zip = TRIO / zname
+        assert dp_zip.is_file() and dp_zip.stat().st_size > 1500, f"Missing datapack: {dp_zip}"
+        with zipfile.ZipFile(dp_zip) as zf:
+            names = zf.namelist()
+            assert "pack.mcmeta" in names
+            assert '"pack_format": 48' in zf.read("pack.mcmeta").decode("utf-8")
+            assert sum(1 for n in names if n.endswith(".mcfunction")) == 5
+
+    bundle_zip = TRIO / "wave6_idea_forge_trio_complete_3pack_mc1211.zip"
+    assert bundle_zip.is_file() and bundle_zip.stat().st_size > 5000
+    with zipfile.ZipFile(bundle_zip) as zf:
+        bnames = zf.namelist()
+        assert "INSTALL_README.md" in bnames and "SHA256SUMS.txt" in bnames
+        assert sum(1 for n in bnames if n.endswith("_datapack.zip")) == 3

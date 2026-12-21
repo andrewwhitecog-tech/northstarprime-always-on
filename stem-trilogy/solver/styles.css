@@ -1,0 +1,496 @@
+/* NorthStar 6-Wing STEM — Step-by-Step AP Exam Equation Solver & Proof Coach (/stem-trilogy/solver/)
+ * Rule 69 & Rule 63: Alchemist's Derivation Desk & Brass Step-Proof Ledger
+ */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root {
+  --void: #050508;
+  --gold: #f5c542;
+  --amber: #ff9f1c;
+  --cyan: #00e5ff;
+  --emerald: #10f5a8;
+  --magenta: #ff2a85;
+  --violet: #b76eff;
+  --font-display: "Cinzel", Georgia, serif;
+  --font-body: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(245, 197, 66, 0.16), transparent 56%),
+    radial-gradient(ellipse 75% 42% at 88% 8%, rgba(16, 245, 168, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(5, 5, 8, 0.86), rgba(5, 5, 8, 0.96)),
+    url("/static/vorath_kit/painted_cosmic_oil_backdrop.webp") center/cover fixed;
+  color: #ffffff;
+  font-family: var(--font-body);
+  line-height: 1.52;
+}
+
+.slv-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 2px solid var(--gold);
+  background:
+    linear-gradient(90deg, rgba(5, 5, 8, 0.95), rgba(16, 8, 34, 0.94), rgba(4, 18, 24, 0.95)),
+    url("/static/vorath_kit/painted_cmdbar_header_frieze.webp") center/cover no-repeat;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78);
+}
+
+.slv-bar-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.slv-brand img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 16px rgba(245, 197, 66, 0.5);
+  flex-shrink: 0;
+}
+
+.slv-brand-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+.slv-brand-sub {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--emerald);
+}
+
+.slv-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.slv-nav a {
+  text-decoration: none;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 11px;
+  border: 1.5px solid rgba(0, 229, 255, 0.55);
+  background: rgba(5, 8, 18, 0.92);
+  border-radius: 6px 12px 6px 12px;
+}
+
+.slv-nav a:hover, .slv-nav a:focus-visible { border-color: var(--gold); color: var(--gold); }
+.slv-nav a.is-gold { background: linear-gradient(135deg, var(--gold), var(--amber)); color: var(--void); border-color: #ffffff; }
+
+.slv-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+.slv-hero {
+  padding: 26px 30px;
+  margin-bottom: 22px;
+  border: 2px solid var(--gold);
+  border-left: 8px solid var(--emerald);
+  border-radius: 6px 28px 6px 28px;
+  background:
+    linear-gradient(128deg, rgba(5, 8, 22, 0.95), rgba(22, 8, 40, 0.9) 55%, rgba(4, 22, 24, 0.95)),
+    url("/static/vorath_kit/painted_sky_portal_astrolabe.webp") center/cover no-repeat;
+  box-shadow: 0 24px 58px rgba(0, 0, 0, 0.84);
+}
+
+.slv-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.slv-hero h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.8vw, 2.45rem);
+  line-height: 1.14;
+  color: #ffffff;
+}
+
+.slv-hero h1 span { color: var(--gold); }
+
+.slv-lead {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #e4f8ff;
+  max-width: 78ch;
+}
+
+/* Asymmetric 2-Column Derivation Desk */
+.solver-grid {
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.prob-rail {
+  padding: 18px 14px;
+  border: 2px solid var(--gold);
+  border-top: 6px solid var(--cyan);
+  border-radius: 20px 6px 20px 6px;
+  background:
+    linear-gradient(160deg, rgba(6, 10, 24, 0.96), rgba(16, 8, 34, 0.96)),
+    url("/static/vorath_kit/painted_hardware_instrument_panel.webp") center/cover no-repeat;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+  min-width: 0;
+}
+
+.rail-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  color: var(--gold);
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid rgba(245, 197, 66, 0.45);
+}
+
+.prob-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 760px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.prob-btn {
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border: 1.5px solid rgba(0, 229, 255, 0.42);
+  border-left: 5px solid var(--p-accent, var(--cyan));
+  border-radius: 4px 12px 4px 12px;
+  background: rgba(5, 7, 16, 0.94);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.prob-btn:hover, .prob-btn:focus-visible { border-color: var(--gold); }
+.prob-btn.is-active {
+  background: linear-gradient(135deg, rgba(24, 14, 52, 0.98), rgba(6, 26, 34, 0.98));
+  border-color: var(--gold);
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+}
+
+.prob-wing {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--p-accent, var(--cyan));
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.prob-name {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Right Derivation Stage */
+.deriv-stage {
+  padding: 28px 30px;
+  border: 2px solid var(--gold);
+  border-top: 6px solid var(--emerald);
+  border-radius: 6px 26px 6px 26px;
+  background:
+    linear-gradient(138deg, rgba(5, 9, 22, 0.96), rgba(20, 8, 36, 0.94) 55%, rgba(4, 18, 22, 0.96)),
+    url("/static/vorath_kit/painted_ai_oracle_console.webp") center/cover no-repeat;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.deriv-head {
+  border-bottom: 1.5px solid rgba(245, 197, 66, 0.45);
+  padding-bottom: 14px;
+}
+
+.deriv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.d-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cyan);
+  background: #050508;
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+
+.d-badge.is-gold { border-color: var(--gold); color: var(--gold); }
+
+.deriv-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  color: #ffffff;
+}
+
+.deriv-formula {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--gold);
+}
+
+/* Interactive Parameter Input Deck */
+.param-deck {
+  padding: 18px 20px;
+  border: 1.5px solid var(--cyan);
+  border-left: 5px solid var(--gold);
+  border-radius: 4px 16px 4px 16px;
+  background: rgba(5, 6, 14, 0.94);
+}
+
+.param-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--emerald);
+  margin-bottom: 12px;
+}
+
+.param-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.param-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.param-field label {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #d8f4ff;
+}
+
+.param-field input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1.5px solid var(--gold);
+  background: #050508;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.param-field input:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+
+/* Final Answer Callout Banner */
+.answer-banner {
+  padding: 18px 20px;
+  border: 2px solid var(--emerald);
+  border-left: 7px solid var(--gold);
+  border-radius: 14px 4px 14px 4px;
+  background: linear-gradient(135deg, rgba(4, 24, 22, 0.96), rgba(10, 12, 30, 0.96));
+}
+
+.answer-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--emerald);
+  margin-bottom: 4px;
+}
+
+.answer-val {
+  font-family: var(--font-mono);
+  font-size: clamp(1.1rem, 1.8vw, 1.42rem);
+  font-weight: 700;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+
+/* Numbered Step-by-Step Algebraic Coach */
+.steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-card {
+  padding: 14px 16px;
+  border: 1.5px solid rgba(245, 197, 66, 0.45);
+  border-left: 5px solid var(--cyan);
+  border-radius: 4px 14px 4px 14px;
+  background: rgba(5, 7, 16, 0.94);
+}
+
+.step-head {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.step-math {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.step-plain {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #d6f4ff;
+}
+
+/* Common Exam Trap Callout */
+.trap-box {
+  padding: 14px 16px;
+  border: 1.5px solid var(--magenta);
+  border-left: 5px solid var(--magenta);
+  border-radius: 4px 14px 4px 14px;
+  background: rgba(44, 6, 26, 0.85);
+}
+
+.trap-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #ff9ec7;
+  margin-bottom: 4px;
+}
+
+.trap-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #ffffff;
+}
+
+.slv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.slv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  text-decoration: none;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.86rem;
+  border-radius: 6px 14px 6px 14px;
+  border: 1.5px solid var(--gold);
+  background: linear-gradient(135deg, #0b1e36, #240c42);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.slv-btn:hover { border-color: var(--cyan); }
+.slv-btn-gold { background: linear-gradient(135deg, var(--gold), var(--amber)); color: var(--void); border-color: #ffffff; }
+.slv-btn-emerald { background: linear-gradient(135deg, var(--emerald), var(--cyan)); color: var(--void); border-color: #ffffff; }
+
+.slv-status {
+  min-height: 18px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--emerald);
+}
+
+.slv-footer {
+  margin-top: 40px;
+  padding: 22px 20px;
+  border-top: 2px solid var(--gold);
+  background: rgba(5, 5, 8, 0.95);
+  text-align: center;
+  font-size: 0.82rem;
+  color: #d4f4ff;
+}
+
+.slv-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.slv-footer-links a { color: var(--gold); text-decoration: none; font-weight: 700; }
+.slv-footer-links a:hover { color: var(--cyan); }
+
+@media (max-width: 1060px) {
+  .solver-grid { grid-template-columns: 1fr; }
+  .prob-list { max-height: 320px; }
+}
+
+@media (max-width: 640px) {
+  .slv-shell { padding: 14px 12px 42px; }
+  .slv-hero, .deriv-stage { padding: 18px 16px; }
+}

@@ -36,10 +36,17 @@
         title: "Live Nyquist Audio Sampling Calculator",
         label: "Highest Audible Pitch f_max",
         min: 4, max: 24, step: 1, def: 20, unit: " kHz",
-        compute: (v) => ({
-          val: `Min Sample Rate: ${(v * 2).toFixed(1)} kHz`,
-          note: v >= 20 ? "Matches CD/Spotify standard (44.1 kHz > 40 kHz) to capture full human hearing cleanly!" : `Telephone/voice band (${(v * 2).toFixed(0)} kHz) saves bandwidth by trimming ultra-high cymbals.`,
-        }),
+        compute: (v) => {
+          const sr = v * 2;
+          return {
+            val: `Min Sample Rate: ${sr.toFixed(1)} kHz`,
+            note: v <= 4
+              ? `Telephone/narrowband voice (${sr.toFixed(0)} kHz) trims high overtones to save call bandwidth.`
+              : sr <= 44.1
+              ? `Needs ${sr.toFixed(1)} kHz — fits cleanly inside the 44.1 kHz CD/Spotify standard!`
+              : `Needs ${sr.toFixed(1)} kHz — exceeds 44.1 kHz CD/Spotify, requiring 48 kHz or 96 kHz studio audio!`,
+          };
+        },
       },
     },
     {
@@ -134,7 +141,7 @@
       wing: "science",
       course: "AP Physics C / Mechanics",
       name: "Starlink Satellites, GPS & NASA Gravity Slingshots",
-      tagline: "Why satellites stay in orbit without engines — and why GPS needs Einstein.",
+      tagline: "Why satellites stay in orbit without engines — from 550 km Starlink to 36,000 km GEO.",
       shortEq: "v_orb = √(GM / r)   |   v_esc = √2 · v_orb",
       plain1: "Orbiting satellites aren't floating in zero gravity — at ISS altitude (400 km), Earth's gravity is still ~89% as strong as on your couch! Satellites simply travel sideways so fast (~7.7 km/s) that Earth curves away underneath them as fast as they fall.",
       plain2: "Boost speed by just √2 (41.4% faster) and a spacecraft breaks free of Earth forever (escape velocity) to reach Mars or Jupiter.",
@@ -147,14 +154,18 @@
       calc: {
         title: "Live Satellite Orbital Speed & Period Calculator",
         label: "Orbit Altitude h Above Earth",
-        min: 300, max: 36000, step: 500, def: 550, unit: " km",
+        min: 300, max: 36000, step: 50, def: 550, unit: " km",
         compute: (v) => {
           const r = 6371 + v;
           const vorb = Math.sqrt(398600 / r);
           const periodMin = (2 * Math.PI * r) / vorb / 60;
           return {
             val: `v = ${vorb.toFixed(2)} km/s  |  Orbit: ${periodMin >= 180 ? (periodMin / 60).toFixed(1) + " hrs" : periodMin.toFixed(0) + " min"}`,
-            note: v < 2000 ? "Low Earth Orbit (ISS / Starlink zone): fast 90–120 min laps & low internet ping!" : v > 34000 ? "Geostationary belt (~24 hr period): hovers over one fixed spot on Earth!" : "Medium Earth Orbit (GPS constellation zone ~20,200 km, 12-hour laps).",
+            note: v < 2000
+              ? "Low Earth Orbit (ISS ~400 km / Starlink ~550 km): fast 90–127 min laps & low internet latency!"
+              : v >= 35500
+              ? "Near-Geostationary belt (~35,786 km, 23.9 hr sidereal period): stays over one spot on Earth!"
+              : `Medium Earth Orbit (${(periodMin / 60).toFixed(1)} hr laps; GPS sits near 20,200 km with 12-hour orbits).`,
           };
         },
       },
@@ -242,9 +253,29 @@
         min: 0.05, max: 1.2, step: 0.05, def: 0.2, unit: "",
         compute: (v) => {
           const factor = Math.abs(1 - 2 * v);
+          if (Math.abs(v - 0.5) < 1e-6) {
+            return {
+              val: "Exact 1-Step Landing (0% Error!)",
+              note: "For L = w², η = 0.5 jumps straight to the exact minimum w = 0 in a single step!",
+            };
+          }
+          if (Math.abs(v - 1.0) < 1e-6) {
+            return {
+              val: "OSCILLATES! (100% Error — Flips Sign Forever)",
+              note: "At η = 1.0, |1 − 2η| = 1: error stays the exact same size and bounces +w ↔ −w without ever settling!",
+            };
+          }
           return {
-            val: factor < 1 ? `Error Shrinks to ${(factor * 100).toFixed(0)}% per step` : `DIVERGES! (${(factor * 100).toFixed(0)}% blowup!)`,
-            note: v < 0.15 ? "Very safe, slow crawl toward minimum." : v < 0.5 ? "Sweet spot — rapid smooth convergence!" : v < 1.0 ? "Overshoots back and forth across the valley but still settles." : "Learning rate too high (η ≥ 1.0) — gradient descent explodes out of the bowl!",
+            val: factor < 1
+              ? `Error Shrinks to ${(factor * 100).toFixed(0)}% per step`
+              : `DIVERGES! (${(factor * 100).toFixed(0)}% Error Growth per Step)`,
+            note: v < 0.15
+              ? "Very safe, slow crawl toward the minimum."
+              : v < 0.5
+              ? "Sweet spot — smooth, rapid monotone convergence!"
+              : v < 1.0
+              ? `Overshoots back and forth across the valley, shrinking to ${(factor * 100).toFixed(0)}% each step.`
+              : "Learning rate too high (η > 1.0) — gradient descent explodes out of the bowl!",
           };
         },
       },
@@ -271,9 +302,16 @@
         min: 16, max: 128, step: 16, def: 64, unit: " bits",
         compute: (v) => {
           const exp10 = (v * Math.log10(2)).toFixed(1);
+          let note;
+          if (v <= 32) note = "Crackable on a single laptop in under 1 second!";
+          else if (v <= 64) note = "Weak by modern standards — crackable by large dedicated server clusters.";
+          else if (v <= 80) note = "~10²⁴ keys — beyond casual attacks, but below modern 128-bit banking standards.";
+          else if (v <= 96) note = "~10²⁹ keys — strong, though modern AES banking uses 128 or 256 bits.";
+          else if (v <= 112) note = "~10³⁴ keys — massive 112-bit security margin (legacy 3DES tier).";
+          else note = "AES-128 standard (~3.4×10³⁸ keys) — even a billion supercomputers would outlive the Sun!";
           return {
             val: `2^${v} ≈ 10^${exp10} Possible Keys`,
-            note: v <= 32 ? "Crackable on a laptop in under 1 second!" : v <= 64 ? "Crackable by state-scale server clusters — too weak for modern banking." : "Astronomical (>10²⁸ to 10³⁸ keys) — even a billion supercomputers would outlive the Sun!",
+            note,
           };
         },
       },
@@ -285,12 +323,12 @@
       code: "APP 10 · GENETICS",
       wing: "bio",
       course: "AP Biology / Molecular Genetics",
-      name: "Casgevy CRISPR Cure for Sickle-Cell Disease",
-      tagline: "How swapping ONE DNA letter causes sickle-cell — and how programmable scissors fix it.",
+      name: "Casgevy CRISPR Therapy for Sickle-Cell Disease",
+      tagline: "How swapping ONE DNA letter causes sickle-cell — and how programmable scissors target it.",
       shortEq: "GAG (Glu) → GTG (Val)   |   SpCas9 Cut = PAM − 3 bp",
-      plain1: "Your entire hemoglobin protein is 147 amino acids long, yet changing just ONE single DNA base (A → T in codon 6) swaps charged Glutamate for sticky Valine, distorting red blood cells into sickles.",
+      plain1: "Each hemoglobin beta-globin chain is 147 amino acids long (4 chains form the full protein), yet changing just ONE DNA base (A → T in codon 6) swaps charged Glutamate for sticky Valine, distorting red blood cells into sickles.",
       plain2: "FDA-approved Casgevy programs the SpCas9 enzyme with a 20-letter RNA GPS guide next to a 5'-NGG-3' PAM anchor, slicing cleanly 3 base pairs upstream to turn healthy fetal hemoglobin back ON!",
-      equation: "64 DNA Codons → 20 Amino Acids + 3 STOP (UAA, UAG, UGA)",
+      equation: "64 mRNA Codons → 20 Amino Acids + 3 STOP (UAA, UAG, UGA)",
       symbols: [
         ["PAM", "5'-NGG-3' molecular license plate SpCas9 requires before cutting"],
         ["DSB −3 bp", "Exact double-strand break position 3 bases upstream of PAM"],
@@ -302,9 +340,15 @@
         min: 8, max: 22, step: 2, def: 20, unit: " nt",
         compute: (v) => {
           const expectedHits = 3e9 / Math.pow(4, v);
+          let note;
+          if (v <= 12) note = `At ${v} nt (~${Math.round(expectedHits).toLocaleString()} random matches in 3B human bp), far too short — would slice thousands of wrong sites!`;
+          else if (v === 14) note = `At 14 nt (~${Math.round(expectedHits)} expected random matches in 3B bp), still too short for unique genome targeting!`;
+          else if (v === 16) note = `At 16 nt (4¹⁶ ≈ 4.3B combos), a ~${(expectedHits * 100).toFixed(1)}% random-match chance remains — shorter than standard 20-nt guides!`;
+          else if (v === 18) note = `At 18 nt (4¹⁸ ≈ 68.7B combos), random match probability drops to ${(expectedHits * 100).toFixed(2)}% across 3 billion bp.`;
+          else note = `At ${v} nt (4^${v} ≈ ${(Math.pow(4, v) / 1e12).toFixed(1)} trillion combos), uniquely pinpoints one target inside 3 billion human bp!`;
           return {
             val: expectedHits >= 1 ? `~${Math.round(expectedHits).toLocaleString()} Random Matches in Human DNA!` : `Random Off-Target Hit Chance: ${(expectedHits * 100).toFixed(4)}%`,
-            note: v < 16 ? "Too short — guide RNA would accidentally slice thousands of wrong human genes!" : "20-nt length gives 4²⁰ ≈ 1.1 trillion combinations — uniquely pinpointing one address in 3 billion bp!",
+            note,
           };
         },
       },
@@ -384,14 +428,20 @@
       ],
       calc: {
         title: "Live Soccer Penalty Kick Mixed-Nash Solver",
-        label: "Kicker's Goal Chance When Unblocked (Left vs Right)",
+        label: "Unblocked Left-Shot Success (Right = 70%, Blocked = 20%)",
         min: 60, max: 95, step: 5, def: 80, unit: "%",
         compute: (v) => {
-          // Asymmetric kicker: strong Left (v%), weaker Right (70%) when keeper dives opposite; blocked=20%
+          // Fixed constants shown to learner: Right unblocked = 70%, Blocked (either side) = 20%
           const pLeft = (70 - 20) / ((v - 20) + (70 - 20));
+          const pRight = 1 - pLeft;
+          const note = v < 70
+            ? `With Left (${v}%) weaker than Right (70%) and 20% when blocked, the goalie guards Right more — so Nash puts ${(pLeft * 100).toFixed(1)}% of kicks Left!`
+            : v === 70
+            ? "Symmetric kicker (Left = Right = 70%, blocked = 20%): exact 50/50 Nash mix keeps the keeper guessing!"
+            : `Counter-intuitive Game Theory: as Left (${v}%) beats Right (70%), the keeper guards Left more — shifting ${(pRight * 100).toFixed(1)}% of your kicks to Right!`;
           return {
-            val: `Optimal Mix: Kick Strong Side ${(pLeft * 100).toFixed(1)}% | Weak ${(100 - pLeft * 100).toFixed(1)}%`,
-            note: "Counter-intuitive Game Theory: when your Left shot gets deadlier, the goalie guards Left more — so your Nash equilibrium shifts MORE kicks to your Right!",
+            val: `Optimal Mix: Kick Left ${(pLeft * 100).toFixed(1)}% | Kick Right ${(pRight * 100).toFixed(1)}%`,
+            note,
           };
         },
       },
@@ -402,7 +452,7 @@
       wing: "econ",
       course: "Personal Finance / Exponential Compounding",
       name: "401(k) Index Funds vs 1.25% Active Mutual Fund Fees",
-      tagline: "How a tiny-sounding '1% annual fee' quietly eats 25%+ of your retirement nest egg.",
+      tagline: "How a 1%–1.25% annual fee quietly eats 20%–25% of your 35-year retirement nest egg.",
       shortEq: "A(t) = P·(1 + r − f)^t   |   r_real = (1+r)/(1+π) − 1",
       plain1: "A 1.25% expense ratio sounds tiny compared to a 7% return — until you realize fees compound AGAINST you every single year for 35 years, eating not just the fee dollars but all the future growth those dollars would have earned.",
       plain2: "Always adjust for inflation using the exact Fisher Equation too: earning 7% nominal when inflation is 3% leaves you 3.88% real purchasing-power growth, not 4%.",

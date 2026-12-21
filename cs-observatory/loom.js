@@ -92,6 +92,7 @@
           resAstar: null,
           resDijk: null,
           paintVal: true,
+          userActed: false,
         };
         this.recompute();
       },
@@ -101,11 +102,14 @@
         s.resDijk = C.runGridSearch(s.rows, s.cols, s.walls, s.start, s.goal, false);
         s.stepIdx = 0;
       },
+      onSlider() {
+        state.path.userActed = true;
+      },
       buttons: [
-        { label: "Mode: A* Heuristic", run() { state.path.mode = "astar"; state.path.stepIdx = 0; } },
-        { label: "Mode: Dijkstra Flood", run() { state.path.mode = "dijkstra"; state.path.stepIdx = 0; } },
-        { label: "Load Spiral Wall", run() { LABS.path.init(); } },
-        { label: "Clear All Walls", run() { state.path.walls.clear(); LABS.path.recompute(); } },
+        { label: "Mode: A* Heuristic", run() { state.path.userActed = true; state.path.mode = "astar"; state.path.stepIdx = 0; } },
+        { label: "Mode: Dijkstra Flood", run() { state.path.userActed = true; state.path.mode = "dijkstra"; state.path.stepIdx = 0; } },
+        { label: "Load Spiral Wall", run() { LABS.path.init(); state.path.userActed = true; } },
+        { label: "Clear All Walls", run() { state.path.userActed = true; state.path.walls.clear(); LABS.path.recompute(); } },
       ],
       onPointerDown(mx, my, w, h) {
         const s = state.path;
@@ -113,6 +117,7 @@
         const r = Math.floor((my / h) * s.rows);
         if ((r === s.start.r && c === s.start.c) || (r === s.goal.r && c === s.goal.c)) return;
         const k = `${r},${c}`;
+        s.userActed = true;
         s.paintVal = !s.walls.has(k);
         if (s.paintVal) s.walls.add(k);
         else s.walls.delete(k);
@@ -189,7 +194,7 @@
         ctx.fillRect(s.goal.c * cw + 3, s.goal.r * ch + 3, cw - 6, ch - 6);
 
         const savedPct = s.resDijk.visitedCount > 0 ? Math.round((1 - s.resAstar.visitedCount / s.resDijk.visitedCount) * 100) : 0;
-        const cleared = s.mode === "astar" && s.resAstar.found && savedPct >= 25 && s.stepIdx >= s.resAstar.visitedOrder.length;
+        const cleared = Boolean(s.userActed) && s.mode === "astar" && s.resAstar.found && savedPct >= 25 && s.stepIdx >= s.resAstar.visitedOrder.length;
         return {
           trace:
             `// ${s.mode === "astar" ? "A* Search (Manhattan h)" : "Dijkstra (h = 0)"}\n` +
@@ -213,17 +218,17 @@
       title: "BUS 02 · Sorting Algorithm Symphony",
       sub: "Compare Divide-and-Conquer (QuickSort & MergeSort) against InsertionSort step-by-step — including how last-pivot QuickSort degrades to quadratic n(n-1)/2 comparisons on sorted input while MergeSort stays O(n log n).",
       badge: "QuickSort · MergeSort · Insertion",
-      tip: "Switch algorithms, shuffle, or load 'Sorted (Worst-Case)' to compare actual counts vs typical & worst-case growth",
-      questDesc: "Complete a full QuickSort or MergeSort pass on n >= 24 items, record the actual comparison count, and compare typical O(n log n) growth against worst-case O(n²) behavior (try 'Sorted (Worst-Case)' to watch last-pivot QuickSort hit n(n-1)/2 comparisons!).",
+      tip: "Sorted input is QuickSort's O(n²) worst case (and InsertionSort's O(n) best case); Reversed input shows InsertionSort's O(n²) worst case",
+      questDesc: "Start a QuickSort or MergeSort pass on n >= 24 items, record the actual comparison count, and compare typical O(n log n) growth against worst-case O(n²) behavior (try 'Sorted (QuickSort Worst)' or 'Reversed (Insertion Worst)').",
       sliders: [
         { key: "size", label: "Array Size (n)", min: 14, max: 44, step: 2, val: 28, unit: " items" },
         { key: "speed", label: "Playback Speed", min: 1, max: 12, step: 1, val: 4, unit: "×" },
       ],
       init() {
-        state.sort = { size: 28, speed: 4, algo: "quick", base: [], trace: null, frame: 0 };
-        this.shuffle();
+        state.sort = { size: 28, speed: 4, algo: "quick", base: [], trace: null, frame: 0, running: false, userStarted: false };
+        this.shuffle(false);
       },
-      shuffle() {
+      shuffle(autoPlay = true) {
         const s = state.sort;
         const arr = [];
         let seed = 918273 + s.size * 31;
@@ -232,32 +237,43 @@
           arr.push(12 + (seed % 88));
         }
         s.base = arr;
-        this.runAlgo(s.algo);
+        this.runAlgo(s.algo, autoPlay);
       },
-      runAlgo(algo) {
+      runAlgo(algo, autoPlay = true) {
         const s = state.sort;
         s.algo = algo;
         s.trace = C.generateSortTrace(s.base, algo);
         s.frame = 0;
+        if (autoPlay) {
+          s.running = true;
+          s.userStarted = true;
+        }
       },
       loadSorted() {
         const s = state.sort;
         s.base = Array.from({ length: s.size }, (_, i) => Math.round(12 + ((i + 1) / s.size) * 84));
-        this.runAlgo(s.algo);
+        this.runAlgo(s.algo, true);
+      },
+      loadReversed() {
+        const s = state.sort;
+        s.base = Array.from({ length: s.size }, (_, i) => Math.round(12 + ((s.size - i) / s.size) * 84));
+        this.runAlgo(s.algo, true);
       },
       onSlider(key) {
-        if (key === "size") this.shuffle();
+        if (key === "size") this.shuffle(true);
+        else { state.sort.running = true; state.sort.userStarted = true; }
       },
       buttons: [
-        { label: "QuickSort (Last-Pivot)", run() { LABS.sort.runAlgo("quick"); } },
-        { label: "MergeSort O(n log n)", run() { LABS.sort.runAlgo("merge"); } },
-        { label: "InsertionSort O(n²)", run() { LABS.sort.runAlgo("insertion"); } },
-        { label: "Sorted (Worst-Case)", run() { LABS.sort.loadSorted(); } },
-        { label: "Shuffle Array", run() { LABS.sort.shuffle(); } },
+        { label: "Run QuickSort (Last-Pivot)", run() { LABS.sort.runAlgo("quick", true); } },
+        { label: "Run MergeSort O(n log n)", run() { LABS.sort.runAlgo("merge", true); } },
+        { label: "Run InsertionSort", run() { LABS.sort.runAlgo("insertion", true); } },
+        { label: "Sorted (QuickSort Worst)", run() { LABS.sort.loadSorted(); } },
+        { label: "Reversed (Insertion Worst)", run() { LABS.sort.loadReversed(); } },
+        { label: "Shuffle & Run", run() { LABS.sort.shuffle(true); } },
       ],
       step() {
         const s = state.sort;
-        if (s.trace && s.frame < s.trace.steps.length - 1) {
+        if (s.running && s.trace && s.frame < s.trace.steps.length - 1) {
           s.frame = Math.min(s.trace.steps.length - 1, s.frame + Math.max(1, Math.round(s.speed * 0.6)));
         }
       },
@@ -283,19 +299,20 @@
         }
 
         const done = cur.kind === "done";
-        const cleared = done && (s.algo === "quick" || s.algo === "merge") && s.size >= 24;
+        const cleared = Boolean(s.userStarted) && done && (s.algo === "quick" || s.algo === "merge") && s.size >= 24;
         return {
           trace:
             `// Algorithm: ${s.algo.toUpperCase()}SORT (n=${s.size})\n` +
             `step ${s.frame + 1} / ${s.trace.steps.length}\n` +
             `op: ${cur.kind}  indices=[${cur.a}, ${cur.b}]\n` +
             `comparisons = ${cur.comparisons}\n` +
-            `swaps/writes = ${cur.swaps}`,
+            `swaps/writes = ${cur.swaps}` +
+            (!s.running && !done ? `\n// Paused — press a Run or Shuffle button to animate` : ""),
           tele: [
             { k: "Algorithm", v: s.algo.toUpperCase() },
             { k: "Comparisons", v: String(cur.comparisons) },
             { k: "Swaps / Writes", v: String(cur.swaps) },
-            { k: "Status", v: done ? "SORTED ✓" : `${Math.round(((s.frame + 1) / s.trace.steps.length) * 100)}%` },
+            { k: "Status", v: done ? "SORTED ✓" : (!s.running ? "READY (CLICK RUN)" : `${Math.round(((s.frame + 1) / s.trace.steps.length) * 100)}%`) },
           ],
           cleared,
         };
@@ -313,37 +330,63 @@
         state.nn = {
           kind: "xor",
           lr: 0.55,
-          training: true,
+          training: false,
+          userStarted: false,
+          maxEpoch: 600,
           dataset: C.makeDataset("xor"),
           net: C.createMLP(6, 2026),
           lastStats: { loss: 0.69, accuracy: 0.5, epoch: 0 },
         };
       },
-      reset(kind) {
+      extendBudget(extra = 400) {
+        const s = state.nn;
+        s.maxEpoch = Math.max(s.maxEpoch, s.net.epoch + extra);
+      },
+      reset(kind, autoTrain = true) {
         const s = state.nn;
         s.kind = kind || s.kind;
         s.dataset = C.makeDataset(s.kind);
         s.net = C.createMLP(6, 2026 + Math.floor(Math.random() * 50));
         s.lastStats = { loss: 0.69, accuracy: 0.5, epoch: 0 };
+        s.maxEpoch = 600;
+        s.training = Boolean(autoTrain);
+        if (autoTrain) s.userStarted = true;
+      },
+      onSlider() {
+        const s = state.nn;
+        s.userStarted = true;
+        this.extendBudget(400);
         s.training = true;
       },
       onPointerDown(mx, my, w, h) {
         const s = state.nn;
         const nx = (mx / w) * 2.2 - 1.1;
         const ny = -((my / h) * 2.2 - 1.1);
-        const lbl = nx * ny < 0 ? 1 : 0;
+        const lbl = s.kind === "circle" ? (Math.hypot(nx, ny) < 0.55 ? 1 : 0) : (nx * ny < 0 ? 1 : 0);
         s.dataset.push({ x: nx, y: ny, label: lbl });
+        s.userStarted = true;
+        this.extendBudget(400);
+        s.training = true;
       },
       buttons: [
-        { label: "Dataset: XOR", run() { LABS.nn.reset("xor"); } },
-        { label: "Dataset: Circle", run() { LABS.nn.reset("circle"); } },
-        { label: "Pause / Train", run() { state.nn.training = !state.nn.training; } },
-        { label: "Re-Init Weights", run() { LABS.nn.reset(state.nn.kind); } },
+        { label: "Dataset: XOR", run() { LABS.nn.reset("xor", true); } },
+        { label: "Dataset: Circle", run() { LABS.nn.reset("circle", true); } },
+        { label: "Pause / Train", run() {
+          const s = state.nn;
+          s.userStarted = true;
+          if (!s.training || s.net.epoch >= s.maxEpoch) {
+            LABS.nn.extendBudget(400);
+            s.training = true;
+          } else {
+            s.training = false;
+          }
+        } },
+        { label: "Re-Init Weights", run() { LABS.nn.reset(state.nn.kind, true); } },
       ],
       step() {
         const s = state.nn;
-        if (s.training && s.net.epoch < 600) {
-          for (let k = 0; k < 3; k++) {
+        if (s.training && s.net.epoch < s.maxEpoch) {
+          for (let k = 0; k < 3 && s.net.epoch < s.maxEpoch; k++) {
             s.lastStats = C.trainMLPEpoch(s.net, s.dataset, s.lr);
           }
         }
@@ -396,7 +439,7 @@
             { k: "BCE Loss", v: s.lastStats.loss.toFixed(3) },
             { k: "Dataset", v: s.kind.toUpperCase() },
           ],
-          cleared: s.lastStats.accuracy >= 0.95 && s.lastStats.loss < 0.25,
+          cleared: Boolean(s.userStarted) && s.lastStats.accuracy >= 0.95 && s.lastStats.loss < 0.25,
         };
       },
     },
@@ -445,58 +488,86 @@
         ctx.fillStyle = COL.void;
         ctx.fillRect(0, 0, w, h);
 
-        // Top half: RSA Pipeline Diagram
-        const boxY = 44;
-        const boxH = 84;
-        const bw = (w - 96) / 3;
+        const narrow = w < 520;
         const stages = [
-          { title: "PLAINTEXT (m)", val: `m = ${m}`, col: COL.emerald },
-          { title: `CIPHER (m^${kp.e} mod ${kp.n})`, val: `c = ${cipher}`, col: COL.magenta },
-          { title: `DECRYPTED (c^${kp.d} mod ${kp.n})`, val: `m' = ${decrypted}`, col: COL.cyan },
+          { title: "PLAINTEXT (m)", shortTitle: "PLAINTEXT", val: `m = ${m}`, col: COL.emerald },
+          { title: `CIPHER (m^${kp.e} mod ${kp.n})`, shortTitle: `CIPHER m^${kp.e} mod ${kp.n}`, val: `c = ${cipher}`, col: COL.magenta },
+          { title: `DECRYPTED (c^${kp.d} mod ${kp.n})`, shortTitle: `DECRYPTED c^${kp.d} mod ${kp.n}`, val: `m' = ${decrypted}`, col: COL.cyan },
         ];
-        stages.forEach((st, i) => {
-          const x = 24 + i * (bw + 24);
-          ctx.fillStyle = "#0a0e1a";
-          ctx.strokeStyle = st.col;
-          ctx.lineWidth = 2.2;
-          ctx.fillRect(x, boxY, bw, boxH);
-          ctx.strokeRect(x, boxY, bw, boxH);
-          ctx.fillStyle = st.col;
-          ctx.font = "bold 11px monospace";
-          ctx.textAlign = "center";
-          ctx.fillText(st.title, x + bw / 2, boxY + 26);
-          ctx.fillStyle = COL.white;
-          ctx.font = "bold 24px monospace";
-          ctx.fillText(st.val, x + bw / 2, boxY + 62);
-          if (i < 2) {
-            ctx.fillStyle = COL.gold;
-            ctx.font = "bold 18px monospace";
-            ctx.fillText("→", x + bw + 12, boxY + 48);
-          }
-        });
+        if (narrow) {
+          // Stacked full-width RSA rows so zero text ever overlaps on 320-390px phones
+          const padX = 12;
+          const rw = w - padX * 2;
+          stages.forEach((st, i) => {
+            const ry = 14 + i * 44;
+            ctx.fillStyle = "#0a0e1a";
+            ctx.strokeStyle = st.col;
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(padX, ry, rw, 36);
+            ctx.strokeRect(padX, ry, rw, 36);
+            ctx.fillStyle = st.col;
+            ctx.font = "bold 10px monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(st.shortTitle, padX + 8, ry + 22, rw * 0.58);
+            ctx.fillStyle = COL.white;
+            ctx.font = "bold 14px monospace";
+            ctx.textAlign = "right";
+            ctx.fillText(st.val, padX + rw - 8, ry + 23, rw * 0.36);
+          });
+        } else {
+          const boxY = 44;
+          const boxH = 84;
+          const bw = (w - 96) / 3;
+          stages.forEach((st, i) => {
+            const x = 24 + i * (bw + 24);
+            ctx.fillStyle = "#0a0e1a";
+            ctx.strokeStyle = st.col;
+            ctx.lineWidth = 2.2;
+            ctx.fillRect(x, boxY, bw, boxH);
+            ctx.strokeRect(x, boxY, bw, boxH);
+            ctx.fillStyle = st.col;
+            ctx.font = "bold 11px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(st.title, x + bw / 2, boxY + 26, bw - 12);
+            ctx.fillStyle = COL.white;
+            ctx.font = "bold 22px monospace";
+            ctx.fillText(st.val, x + bw / 2, boxY + 62, bw - 12);
+            if (i < 2) {
+              ctx.fillStyle = COL.gold;
+              ctx.font = "bold 18px monospace";
+              ctx.fillText("→", x + bw + 12, boxY + 48);
+            }
+          });
+        }
 
         // Bottom half: 32-Bit Hash Avalanche Matrix
-        const by = 185;
+        const padX = narrow ? 12 : 24;
+        const by = narrow ? 168 : 185;
         ctx.textAlign = "left";
-        ctx.font = "bold 12px monospace";
+        ctx.font = narrow ? "bold 10.5px monospace" : "bold 12px monospace";
         ctx.fillStyle = COL.gold;
-        ctx.fillText(`HASH A ("${s.hashA}") = 0x${h1.toString(16).padStart(8, "0").toUpperCase()}`, 24, by);
+        ctx.fillText(`HASH A ("${s.hashA}") = 0x${h1.toString(16).padStart(8, "0").toUpperCase()}`, padX, by, w - padX * 2);
         ctx.fillStyle = COL.cyan;
-        ctx.fillText(`HASH B ("${s.hashB}") = 0x${h2.toString(16).padStart(8, "0").toUpperCase()}`, 24, by + 76);
+        ctx.fillText(`HASH B ("${s.hashB}") = 0x${h2.toString(16).padStart(8, "0").toUpperCase()}`, padX, by + (narrow ? 62 : 76), w - padX * 2);
 
-        const bitW = (w - 48) / 32;
+        const bitW = (w - padX * 2) / 32;
+        const bitGap = narrow ? 1.2 : 3;
+        const bitH = narrow ? 22 : 28;
         for (let b = 0; b < 32; b++) {
           const bit1 = (h1 >>> (31 - b)) & 1;
           const bit2 = (h2 >>> (31 - b)) & 1;
           const diff = bit1 !== bit2;
           ctx.fillStyle = bit1 ? COL.emerald : "#161a2e";
-          ctx.fillRect(24 + b * bitW + 1, by + 12, bitW - 3, 28);
+          ctx.fillRect(padX + b * bitW + 0.5, by + 10, Math.max(2, bitW - bitGap), bitH);
           ctx.fillStyle = diff ? COL.magenta : bit2 ? COL.cyan : "#161a2e";
-          ctx.fillRect(24 + b * bitW + 1, by + 88, bitW - 3, 28);
+          ctx.fillRect(padX + b * bitW + 0.5, by + (narrow ? 72 : 88), Math.max(2, bitW - bitGap), bitH);
         }
         ctx.fillStyle = COL.magenta;
-        ctx.font = "bold 13px monospace";
-        ctx.fillText(`AVALANCHE EFFECT: ${flipped} / 32 BITS FLIPPED (${Math.round((flipped / 32) * 100)}%) FROM 1 CHARACTER CHANGE`, 24, by + 148);
+        ctx.font = narrow ? "bold 10.5px monospace" : "bold 13px monospace";
+        const avalMsg = narrow
+          ? `AVALANCHE: ${flipped}/32 BITS (${Math.round((flipped / 32) * 100)}%) FLIPPED`
+          : `AVALANCHE EFFECT: ${flipped} / 32 BITS FLIPPED (${Math.round((flipped / 32) * 100)}%) FROM 1 CHARACTER CHANGE`;
+        ctx.fillText(avalMsg, padX, by + (narrow ? 120 : 148), w - padX * 2);
 
         return {
           trace:
@@ -519,10 +590,10 @@
 
     bigo: {
       title: "BUS 05 · Big-O Complexity Race Track",
-      sub: "Slide input size n from 4 to 28 and watch why O(n log n) crushes O(n²) while O(2^n) explodes into astronomical wall-clock times.",
+      sub: "Slide input size n from 4 to 26 and watch illustrative growth (n², 2ⁿ…) show why O(n log n) crushes O(n²) while O(2^n) explodes into astronomical wall-clock times.",
       badge: "O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)",
-      tip: "Compare exact operation budgets across 6 complexity classes as n grows",
-      questDesc: "Push input size n >= 20 so O(2^n) crosses 1,000,000 operations while O(n log n) stays under 100 ops!",
+      tip: "Compare illustrative growth values (1, log₂ n, n, n log₂ n, n², 2ⁿ) across 6 complexity classes as n grows",
+      questDesc: "Set input size n between 20 and 22 so O(2^n) crosses 1,000,000 while O(n log n) stays under 100!",
       sliders: [{ key: "n", label: "Input Size (n)", min: 4, max: 26, step: 1, val: 12, unit: " items" }],
       init() {
         state.bigo = { n: 12 };
@@ -539,58 +610,59 @@
         ctx.fillStyle = COL.void;
         ctx.fillRect(0, 0, w, h);
 
-        const padL = 135;
-        const padR = 26;
-        const chartW = w - padL - padR;
+        const narrow = w < 480;
+        const padL = narrow ? 94 : 135;
+        const padR = narrow ? 12 : 26;
+        const chartW = Math.max(80, w - padL - padR);
         const rows = [
-          { lbl: "O(1) Hash Map", val: ops.const1, col: COL.emerald },
-          { lbl: "O(log n) Binary", val: ops.logN, col: COL.cyan },
-          { lbl: "O(n) Scan", val: ops.linear, col: COL.cobalt },
-          { lbl: "O(n log n) Sort", val: ops.nLogN, col: COL.gold },
-          { lbl: "O(n²) Nested", val: ops.quadratic, col: COL.amber },
-          { lbl: "O(2^n) Brute", val: ops.exponential, col: COL.magenta },
+          { lbl: narrow ? "O(1)" : "O(1) Hash Map", val: ops.const1, col: COL.emerald },
+          { lbl: narrow ? "O(log n)" : "O(log n) Binary", val: ops.logN, col: COL.cyan },
+          { lbl: narrow ? "O(n)" : "O(n) Scan", val: ops.linear, col: COL.cobalt },
+          { lbl: narrow ? "O(n log n)" : "O(n log n) Sort", val: ops.nLogN, col: COL.gold },
+          { lbl: narrow ? "O(n²)" : "O(n²) Nested", val: ops.quadratic, col: COL.amber },
+          { lbl: narrow ? "O(2ⁿ)" : "O(2^n) Brute", val: ops.exponential, col: COL.magenta },
         ];
         const maxLog = Math.log10(Math.max(10, ops.exponential));
-        const rowH = (h - 54) / rows.length;
+        const rowH = (h - 50) / rows.length;
 
-        ctx.font = "bold 11px monospace";
+        ctx.font = narrow ? "bold 10.5px monospace" : "bold 11px monospace";
         ctx.fillStyle = COL.gold;
         ctx.textAlign = "left";
-        ctx.fillText(`LOG-SCALE OPERATION COUNT AT n = ${n}`, 18, 24);
+        ctx.fillText(narrow ? `ILLUSTRATIVE GROWTH AT n = ${n}` : `LOG-SCALE ILLUSTRATIVE GROWTH AT n = ${n}`, narrow ? 12 : 18, 22, w - 24);
 
         rows.forEach((r, idx) => {
-          const y = 40 + idx * rowH;
+          const y = 36 + idx * rowH;
           const frac = Math.max(0.03, Math.log10(Math.max(1.2, r.val)) / Math.max(1, maxLog));
           ctx.fillStyle = COL.white;
-          ctx.font = "bold 12px monospace";
+          ctx.font = narrow ? "bold 10.5px monospace" : "bold 12px monospace";
           ctx.textAlign = "left";
-          ctx.fillText(r.lbl, 16, y + rowH * 0.52);
+          ctx.fillText(r.lbl, narrow ? 10 : 16, y + rowH * 0.54, padL - 14);
 
           ctx.fillStyle = "rgba(255,255,255,0.06)";
-          ctx.fillRect(padL, y + 8, chartW, rowH - 22);
+          ctx.fillRect(padL, y + 6, chartW, rowH - 16);
           ctx.fillStyle = r.col;
-          ctx.fillRect(padL, y + 8, Math.max(8, frac * chartW), rowH - 22);
+          ctx.fillRect(padL, y + 6, Math.max(8, frac * chartW), rowH - 16);
 
           ctx.fillStyle = COL.white;
           ctx.textAlign = "right";
-          ctx.fillText(`${Math.round(r.val).toLocaleString()} ops`, padL + chartW - 6, y + rowH * 0.52);
+          ctx.fillText(`${Math.round(r.val).toLocaleString()}`, padL + chartW - 6, y + rowH * 0.54, chartW - 10);
         });
 
         return {
           trace:
-            `// Exact Operations at n = ${n}\n` +
-            `O(log₂ n)   ≈ ${ops.logN.toFixed(1)}\n` +
-            `O(n log₂ n) ≈ ${Math.round(ops.nLogN).toLocaleString()}\n` +
-            `O(n²)       = ${ops.quadratic.toLocaleString()}\n` +
-            `O(2^n)      = ${Math.round(ops.exponential).toLocaleString()}\n` +
+            `// Illustrative Growth at n = ${n}\n` +
+            `log₂(n)     ≈ ${ops.logN.toFixed(1)}\n` +
+            `n·log₂(n)   ≈ ${Math.round(ops.nLogN).toLocaleString()}\n` +
+            `n²          = ${ops.quadratic.toLocaleString()}\n` +
+            `2^n         = ${Math.round(ops.exponential).toLocaleString()}\n` +
             `Ratio 2^n / (n log n) = ${Math.round(ops.exponential / ops.nLogN).toLocaleString()}×`,
           tele: [
             { k: "Input n", v: String(n) },
-            { k: "O(n log n)", v: `${Math.round(ops.nLogN)} ops` },
-            { k: "O(n²)", v: `${ops.quadratic.toLocaleString()} ops` },
-            { k: "O(2^n)", v: `${Math.round(ops.exponential).toLocaleString()} ops` },
+            { k: "n log₂ n", v: `${Math.round(ops.nLogN)}` },
+            { k: "n²", v: `${ops.quadratic.toLocaleString()}` },
+            { k: "2^n", v: `${Math.round(ops.exponential).toLocaleString()}` },
           ],
-          cleared: n >= 20 && ops.exponential >= 1000000,
+          cleared: n >= 20 && ops.exponential >= 1000000 && ops.nLogN < 100,
         };
       },
     },
@@ -768,7 +840,7 @@
       name: "Inside Every Phone & Gaming CPU",
       tag: "BUS 06 · BOOLEAN ALU",
       plain: "Every video game, song, and AI prompt on Earth boils down to billions of microscopic 0/1 voltage switches wired into XOR, AND, and OR gates that add binary numbers billions of times per second.",
-      engine: "Chaining 64 Full-Adder units side-by-side creates a 64-bit CPU arithmetic logic unit (ALU).",
+      engine: "Chaining 64 Full-Adder units side-by-side creates a 64-bit ripple-carry adder inside a CPU.",
       tryIt: "Jump to BUS 06 and flip A=1, B=1, Cin=1 to compute 1+1+1 = 11₂ (Decimal 3).",
       apply() { selectLab("logic"); state.logic.A = 1; state.logic.B = 1; state.logic.Cin = 1; },
     },
@@ -801,7 +873,7 @@
           <div class="app-box"><h4>Try It Live</h4><p>${cur.tryIt}</p></div>
         </div>
       </div>
-      <div><button type="button" class="btn-emerald" id="loadAppBtn">Load "${cur.name}" in Live Loom ↑</button></div>
+      <div><button type="button" class="btn-emerald" id="loadAppBtn">Load "${cur.name}" in Live Workbench ↑</button></div>
     `;
     document.getElementById("loadAppBtn").addEventListener("click", () => {
       cur.apply();

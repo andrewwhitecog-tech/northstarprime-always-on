@@ -287,6 +287,7 @@
     display: none;
     flex-direction: column;
     background: var(--obsidian);
+    overscroll-behavior: contain;
   }
   .arcade-wrap.open { display: flex; }
   .arcade-topbar {
@@ -309,6 +310,9 @@
     display: block;
     background: #050508;
     cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .arcade-controls {
     display: flex;
@@ -709,6 +713,11 @@
     width: 0%;
     background: linear-gradient(90deg, #FFD700, #FF007F, #00F0FF);
   }
+  .episode-plate:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.72);
+  }
   .episode-plate img {
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -1005,11 +1014,15 @@ const PLATES = [
 ];
 
 const LS_BEST_KEY = "nsp_gta_pdx_67_highscore_v1";
+const WIN_PORTALS = 12;
+const WIN_HITS = 15;
 let activeTabKey = "cookie";
 let totalScore = 0;
+let runScore = 0;
 let bestScore = 0;
 let integrity = 100;
 let rafId = null;
+const clearedTwoFA = new Set();
 
 try {
   const savedBest = parseInt(localStorage.getItem(LS_BEST_KEY) || "0", 10);
@@ -1023,11 +1036,16 @@ function addLog(tag, msg) {
   ul.prepend(li);
 }
 
-function updateStats(deltaScore = 0, deltaIntegrity = 0) {
-  totalScore = Math.max(0, totalScore + deltaScore);
-  if (totalScore > bestScore) {
-    bestScore = totalScore;
-    try { localStorage.setItem(LS_BEST_KEY, String(bestScore)); } catch (_) {}
+function updateStats(deltaScore = 0, deltaIntegrity = 0, isArcadeRun = false) {
+  if (isArcadeRun) {
+    runScore = Math.max(0, runScore + deltaScore);
+    totalScore = runScore;
+    if (runScore > bestScore) {
+      bestScore = runScore;
+      try { localStorage.setItem(LS_BEST_KEY, String(bestScore)); } catch (_) {}
+    }
+  } else {
+    totalScore = Math.max(0, totalScore + deltaScore);
   }
   integrity = Math.max(0, Math.min(100, integrity + deltaIntegrity));
   document.getElementById("scoreVal").textContent = String(totalScore);
@@ -1038,8 +1056,10 @@ function updateStats(deltaScore = 0, deltaIntegrity = 0) {
 
 function resetBreachScores() {
   totalScore = 0;
+  runScore = 0;
   bestScore = 0;
   integrity = 100;
+  clearedTwoFA.clear();
   try { localStorage.removeItem(LS_BEST_KEY); } catch (_) {}
   document.getElementById("scoreVal").textContent = "0";
   const bv = document.getElementById("bestScoreVal");
@@ -1104,31 +1124,60 @@ window.addEventListener("keydown", e => {
   keys[e.code] = true;
   if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) {
     pointerX = null;
-    if (gState) gState.playerActed = true;
+    if (gState) {
+      gState.playerActed = true;
+      gState.lastInputTick = gState.tick;
+    }
   }
   if (["ArrowLeft", "ArrowRight", "Space"].includes(e.code) && document.getElementById("arcadeWrap").classList.contains("open")) {
     e.preventDefault();
-    if (gState) gState.playerActed = true;
+    if (gState) {
+      gState.playerActed = true;
+      gState.lastInputTick = gState.tick;
+    }
   }
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
 
 let pointerX = null;
-canvas.addEventListener("pointermove", e => {
+let activePointerId = null;
+function canvasXFromEvent(e) {
   const rect = canvas.getBoundingClientRect();
-  pointerX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-  if (gState) gState.playerActed = true;
-});
-canvas.addEventListener("pointerleave", () => {
-  pointerX = null;
-});
+  return ((e.clientX - rect.left) / rect.width) * canvas.width;
+}
 canvas.addEventListener("pointerdown", e => {
-  const rect = canvas.getBoundingClientRect();
-  pointerX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-  if (gState) gState.playerActed = true;
+  e.preventDefault();
+  activePointerId = e.pointerId;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  pointerX = canvasXFromEvent(e);
+  if (gState) {
+    gState.playerActed = true;
+    gState.lastInputTick = gState.tick;
+  }
   if (currentGameMode === "glizzy_blaster") {
     fireMustard(pointerX);
   }
+});
+canvas.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse" && activePointerId !== null && e.pointerId !== activePointerId) return;
+  if (e.pointerType !== "mouse" && activePointerId === null) return;
+  pointerX = canvasXFromEvent(e);
+  if (gState) {
+    gState.playerActed = true;
+    gState.lastInputTick = gState.tick;
+  }
+});
+function releaseCanvasPointer(e) {
+  if (activePointerId !== null && e.pointerId === activePointerId) {
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    activePointerId = null;
+    if (e.pointerType !== "mouse") pointerX = null;
+  }
+}
+canvas.addEventListener("pointerup", releaseCanvasPointer);
+canvas.addEventListener("pointercancel", releaseCanvasPointer);
+canvas.addEventListener("pointerleave", e => {
+  if (e.pointerType === "mouse" && activePointerId === null) pointerX = null;
 });
 
 let currentGameMode = null;
@@ -1142,30 +1191,34 @@ function fireMustard(xPos) {
 function startArcade(mode, plate) {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   pointerX = null;
+  activePointerId = null;
   currentGameMode = mode;
   const p = plate || PLATES.find(x => x.id === activePlateId) || PLATES[0];
   document.getElementById("storyView").style.display = "none";
   document.getElementById("stageFrame").classList.add("arcade-active");
   document.getElementById("arcadeWrap").classList.add("open");
   document.getElementById("arcadeResult").classList.remove("open");
+  runScore = 0;
+  totalScore = 0;
   integrity = 100;
+  document.getElementById("scoreVal").textContent = "0";
   document.getElementById("integrityVal").textContent = "100%";
   const isTouch = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
 
   if (mode === "cookie_runner") {
     document.getElementById("arcadeTitle").textContent = `${p.id} · ${p.title.toUpperCase()}`;
     document.getElementById("arcadeHelp").textContent = isTouch
-      ? `${p.id} LANE RUN · TAP & HOLD A LANE TO STEER · SMASH GOLD [REJECT] GATES`
-      : `${p.id} LANE RUN · STEER ← / → or A / D or MOUSE · SMASH GOLD [REJECT] GATES`;
-    gState = { px: canvas.width / 2, gates: [], portals: 0, tick: 0, speed: 4.4, plateId: p.id, playerActed: false, gameOver: false };
-    addLog(p.id, `${p.title} breach active — steer through gold Nine-Eye gates!`);
+      ? `${p.id} LANE RUN · DRAG FINGER TO STEER · CLEAR ${WIN_PORTALS} GOLD [REJECT] GATES TO WIN`
+      : `${p.id} LANE RUN · STEER ← / → or A / D or MOUSE · CLEAR ${WIN_PORTALS} GOLD [REJECT] GATES TO WIN`;
+    gState = { px: canvas.width / 2, gates: [], portals: 0, tick: 0, speed: 4.4, plateId: p.id, playerActed: false, lastInputTick: -999, gameOver: false, victory: false };
+    addLog(p.id, `${p.title} breach active — clear ${WIN_PORTALS} gold Nine-Eye gates to win!`);
   } else {
     document.getElementById("arcadeTitle").textContent = `${p.id} · ${p.title.toUpperCase()}`;
     document.getElementById("arcadeHelp").textContent = isTouch
-      ? `${p.id} CONDIMENT BLASTER · TAP TO AIM & FIRE · CONVERT $400 PLATES TO $1.50`
-      : `${p.id} CONDIMENT BLASTER · AIM & CLICK (or SPACE) TO CONVERT $400 PLATES TO $1.50`;
-    gState = { px: canvas.width / 2, shots: [], targets: [], hits: 0, tick: 0, plateId: p.id, playerActed: false, gameOver: false };
-    addLog(p.id, `${p.title} breach active — Dijon ordinance deployed!`);
+      ? `${p.id} CONDIMENT BLASTER · TAP OR DRAG TO AIM & FIRE · CONVERT ${WIN_HITS} PLATES TO WIN`
+      : `${p.id} CONDIMENT BLASTER · AIM & CLICK (or SPACE) · CONVERT ${WIN_HITS} PLATES TO $1.50 TO WIN`;
+    gState = { px: canvas.width / 2, shots: [], targets: [], hits: 0, tick: 0, plateId: p.id, playerActed: false, lastInputTick: -999, gameOver: false, victory: false };
+    addLog(p.id, `${p.title} breach active — convert ${WIN_HITS} $400 plates to $1.50!`);
   }
 
   function loop() {
@@ -1174,20 +1227,32 @@ function startArcade(mode, plate) {
     ctx.fillStyle = "#050508";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    if (integrity <= 0 || gState.gameOver) {
+    if (integrity <= 0 || gState.gameOver || gState.victory) {
+      const won = !!gState.victory;
       gState.gameOver = true;
-      ctx.fillStyle = "rgba(18, 4, 24, 0.85)";
+      ctx.fillStyle = won ? "rgba(8, 22, 20, 0.86)" : "rgba(18, 4, 24, 0.85)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#FF007F";
+      ctx.strokeStyle = won ? "#FFD700" : "#FF007F";
       ctx.lineWidth = 4;
       ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
-      ctx.fillStyle = "#FFD700";
+      ctx.fillStyle = won ? "#88FF24" : "#FFD700";
       ctx.font = "bold 40px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText("BREACH OVERLOAD", canvas.width / 2, canvas.height / 2 + 12);
+      ctx.fillText(won ? "BREACH CLEARED!" : "BREACH OVERLOAD", canvas.width / 2, canvas.height / 2 + 12);
       ctx.textAlign = "left";
-      document.getElementById("arcadeHud").textContent = "RUN ENDED · INTEGRITY 0%";
-      document.getElementById("arcadeResultScore").textContent = `FINAL SCORE: ${totalScore} · BEST: ${bestScore}`;
+      const titleEl = document.querySelector(".arcade-result-title");
+      const retryEl = document.getElementById("btnRetryArcade");
+      if (won) {
+        const goalMsg = currentGameMode === "cookie_runner" ? `ALL ${WIN_PORTALS} PORTALS SMASHED` : `${WIN_HITS} PLATES CONVERTED TO $1.50`;
+        document.getElementById("arcadeHud").textContent = `VICTORY · ${goalMsg}`;
+        if (titleEl) titleEl.textContent = `BREACH CLEARED! · ${goalMsg}`;
+        if (retryEl) retryEl.textContent = "✦ PLAY AGAIN";
+      } else {
+        document.getElementById("arcadeHud").textContent = "RUN ENDED · INTEGRITY 0%";
+        if (titleEl) titleEl.textContent = "BREACH OVERLOAD · INTEGRITY 0%";
+        if (retryEl) retryEl.textContent = "↺ RETRY RUN";
+      }
+      document.getElementById("arcadeResultScore").textContent = `FINAL SCORE: ${runScore} · BEST: ${bestScore}`;
       document.getElementById("arcadeResult").classList.add("open");
       rafId = null;
       return;
@@ -1201,9 +1266,9 @@ function startArcade(mode, plate) {
         const lx = (canvas.width / 4) * lane;
         ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, canvas.height); ctx.stroke();
       }
-      if (keys["ArrowLeft"] || keys["KeyA"]) gState.px -= 7;
-      if (keys["ArrowRight"] || keys["KeyD"]) gState.px += 7;
-      if (pointerX !== null) gState.px += (pointerX - gState.px) * 0.16;
+      if (keys["ArrowLeft"] || keys["KeyA"]) { gState.px -= 7; gState.playerActed = true; gState.lastInputTick = gState.tick; }
+      if (keys["ArrowRight"] || keys["KeyD"]) { gState.px += 7; gState.playerActed = true; gState.lastInputTick = gState.tick; }
+      if (pointerX !== null) gState.px += (pointerX - gState.px) * 0.22;
       gState.px = Math.max(44, Math.min(canvas.width - 44, gState.px));
 
       if (gState.tick % 62 === 0) {
@@ -1242,14 +1307,16 @@ function startArcade(mode, plate) {
           g.scored = true;
           const pLane = Math.floor(gState.px / laneW);
           if (pLane === g.safeLane) {
-            if (gState.playerActed) {
+            const recentlySteered = gState.playerActed && (gState.tick - gState.lastInputTick <= 180);
+            if (recentlySteered) {
               gState.portals += 1;
               gState.speed = Math.min(7.2, gState.speed + 0.25);
-              updateStats(250, +2);
-              addLog("PORTAL", `Smashed Reject-All Nine-Eye gate #${gState.portals}! +250`);
+              updateStats(250, +2, true);
+              addLog("PORTAL", `Smashed Reject-All Nine-Eye gate #${gState.portals}/${WIN_PORTALS}! +250`);
+              if (gState.portals >= WIN_PORTALS) gState.victory = true;
             }
           } else {
-            updateStats(-50, -10);
+            updateStats(-50, -10, true);
             addLog("COOKIE", "Clipped an 847-vendor cookie pillar! -50");
           }
         }
@@ -1270,12 +1337,12 @@ function startArcade(mode, plate) {
       ctx.fillStyle = "#FFD700";
       ctx.beginPath(); ctx.arc(gState.px, canvas.height - 42, 7, 0, Math.PI * 2); ctx.fill();
 
-      document.getElementById("arcadeHud").textContent = `NINE-EYE PORTALS: ${gState.portals} · SPEED: ${Math.round(gState.speed * 26)} MPH`;
+      document.getElementById("arcadeHud").textContent = `PORTALS: ${gState.portals}/${WIN_PORTALS} · SPEED: ${Math.round(gState.speed * 26)} MPH`;
     } else {
       // Glizzy Warrant Condiment Blaster
-      if (keys["ArrowLeft"] || keys["KeyA"]) gState.px -= 7;
-      if (keys["ArrowRight"] || keys["KeyD"]) gState.px += 7;
-      if (pointerX !== null) gState.px += (pointerX - gState.px) * 0.2;
+      if (keys["ArrowLeft"] || keys["KeyA"]) { gState.px -= 7; gState.playerActed = true; gState.lastInputTick = gState.tick; }
+      if (keys["ArrowRight"] || keys["KeyD"]) { gState.px += 7; gState.playerActed = true; gState.lastInputTick = gState.tick; }
+      if (pointerX !== null) gState.px += (pointerX - gState.px) * 0.24;
       gState.px = Math.max(40, Math.min(canvas.width - 40, gState.px));
       if (keys["Space"] && gState.tick % 9 === 0) fireMustard(gState.px);
 
@@ -1294,13 +1361,14 @@ function startArcade(mode, plate) {
           if (Math.hypot(s.x - t.x, s.y - t.y) < 36) {
             t.hp = 0; s.y = -999;
             gState.hits += 1;
-            updateStats(150, +2);
-            addLog("$1.50", `Converted $400 foam plate #${gState.hits} to $1.50! +150`);
+            updateStats(150, +2, true);
+            addLog("$1.50", `Converted $400 foam plate #${gState.hits}/${WIN_HITS} to $1.50! +150`);
+            if (gState.hits >= WIN_HITS) gState.victory = true;
           }
         }
         if (t.hp > 0 && t.y >= canvas.height + 28) {
           t.hp = 0;
-          updateStats(0, -10);
+          updateStats(0, -10, true);
         }
         if (t.hp > 0) {
           ctx.fillStyle = "#160A26";
@@ -1321,7 +1389,7 @@ function startArcade(mode, plate) {
       ctx.fillRect(gState.px - 22, canvas.height - 34, 44, 22);
       ctx.fillStyle = "#88FF24";
       ctx.fillRect(gState.px - 8, canvas.height - 48, 16, 16);
-      document.getElementById("arcadeHud").textContent = `PLATES CONVERTED TO $1.50: ${gState.hits}`;
+      document.getElementById("arcadeHud").textContent = `CONVERTED: ${gState.hits}/${WIN_HITS} ($1.50)`;
     }
 
     rafId = requestAnimationFrame(loop);
@@ -1348,11 +1416,17 @@ function launchTwoFA(plate) {
   pills.querySelectorAll(".code-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       if (btn.dataset.code === target) {
-        updateStats(600, +6);
-        addLog(`${p.id} 2FA`, `Cleared ${p.title} override (${target})! +600`);
+        if (!clearedTwoFA.has(p.id)) {
+          clearedTwoFA.add(p.id);
+          updateStats(200, +6, false);
+          addLog(`${p.id} 2FA`, `Cleared ${p.title} override (${target})! +200 sandbox bonus`);
+        } else {
+          updateStats(0, +6, false);
+          addLog(`${p.id} 2FA`, `${p.title} override verified (${target}) — already cleared.`);
+        }
         box.classList.remove("open");
       } else {
-        updateStats(-50, -5);
+        updateStats(-50, -5, false);
         addLog(`${p.id} ERR`, `Wrong override code ${btn.dataset.code} on ${p.title}!`);
       }
     });
@@ -1427,7 +1501,7 @@ function renderGallery() {
   const gr = document.getElementById("galleryRail");
   const list = galleryFilter === "ALL" ? PLATES : PLATES.filter(p => p.cls === galleryFilter);
   gr.innerHTML = list.map(p => `
-    <article class="episode-plate ${p.id === activePlateId ? "active" : ""}" data-pid="${p.id}">
+    <article class="episode-plate ${p.id === activePlateId ? "active" : ""}" data-pid="${p.id}" tabindex="0" role="button" aria-label="Load ${p.code}: ${p.title}">
       <img src="${p.img}" alt="${p.title}" />
       <div class="episode-meta">
         <div class="episode-code">${p.code}</div>
@@ -1436,13 +1510,20 @@ function renderGallery() {
       </div>
     </article>
   `).join("");
+  const activatePlate = (el) => {
+    const found = PLATES.find(x => x.id === el.dataset.pid);
+    if (found) {
+      addLog("REEL", `Loaded ${found.id}: ${found.title}`);
+      loadPlate(found, true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
   gr.querySelectorAll(".episode-plate").forEach(el => {
-    el.addEventListener("click", () => {
-      const found = PLATES.find(x => x.id === el.dataset.pid);
-      if (found) {
-        addLog("REEL", `Loaded ${found.id}: ${found.title}`);
-        loadPlate(found, true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+    el.addEventListener("click", () => activatePlate(el));
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activatePlate(el);
       }
     });
   });

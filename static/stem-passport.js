@@ -6,11 +6,20 @@
  *   - Wing III: CS, Algorithms & AI (/cs-observatory/): 6 engines
  *   - Wing IV:  Biology, Genetics & Neuroscience (/bio-observatory/): 6 labs
  * Total: 28 hands-on AP & College STEM Boss Quests.
+ *
+ * Durable Reset Semantics:
+ *   resetAll() clears BOTH the shared passport store AND all contributing legacy
+ *   per-wing mastery stores (e.g. nsp_prism_math_mastery_v1) so revisiting any wing
+ *   after a reset never resurrects previously cleared quests.
  */
 (function (root) {
   "use strict";
 
   const KEY = "nsp_stem_trilogy_passport_v1";
+  const LEGACY_KEYS = [
+    "nsp_prism_math_mastery_v1",
+    "nsp_prism_math_speedrun_best_v1",
+  ];
 
   const CATALOG = {
     math: [
@@ -51,22 +60,67 @@
     ],
   };
 
+  function validIds(domain) {
+    return (CATALOG[domain] || []).map((q) => q.id);
+  }
+
+  function sanitizeList(domain, arr) {
+    if (!Array.isArray(arr)) return [];
+    const allowed = new Set(validIds(domain));
+    const seen = new Set();
+    const out = [];
+    arr.forEach((id) => {
+      if (allowed.has(id) && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    });
+    return out;
+  }
+
+  function readLegacyMathIds() {
+    const out = [];
+    try {
+      const raw = root.localStorage.getItem("nsp_prism_math_mastery_v1");
+      if (!raw) return out;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        validIds("math").forEach((id) => {
+          if (parsed[id]) out.push(id);
+        });
+      }
+    } catch (_) {}
+    return out;
+  }
+
   function load() {
+    let base = { math: [], science: [], cs: [], bio: [] };
     try {
       const raw = root.localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          return {
-            math: Array.isArray(parsed.math) ? parsed.math : [],
-            science: Array.isArray(parsed.science) ? parsed.science : [],
-            cs: Array.isArray(parsed.cs) ? parsed.cs : [],
-            bio: Array.isArray(parsed.bio) ? parsed.bio : [],
+          base = {
+            math: sanitizeList("math", parsed.math),
+            science: sanitizeList("science", parsed.science),
+            cs: sanitizeList("cs", parsed.cs),
+            bio: sanitizeList("bio", parsed.bio),
           };
         }
       }
     } catch (_) {}
-    return { math: [], science: [], cs: [], bio: [] };
+
+    // Merge any active legacy math mastery entries into shared passport
+    const legacyMath = readLegacyMathIds();
+    let changed = false;
+    legacyMath.forEach((id) => {
+      if (!base.math.includes(id)) {
+        base.math.push(id);
+        changed = true;
+      }
+    });
+    if (changed) save(base);
+    return base;
   }
 
   function save(data) {
@@ -76,7 +130,7 @@
   }
 
   function recordCleared(domain, questId) {
-    if (!CATALOG[domain]) return load();
+    if (!CATALOG[domain] || !validIds(domain).includes(questId)) return load();
     const data = load();
     if (!data[domain].includes(questId)) {
       data[domain].push(questId);
@@ -87,6 +141,11 @@
 
   function resetAll() {
     const empty = { math: [], science: [], cs: [], bio: [] };
+    LEGACY_KEYS.forEach((k) => {
+      try {
+        root.localStorage.removeItem(k);
+      } catch (_) {}
+    });
     save(empty);
     return empty;
   }
@@ -110,5 +169,5 @@
     return { data, counts: { math: m, science: s, cs: c, bio: b, total, maxTotal }, rank };
   }
 
-  root.NspStemPassport = { CATALOG, load, save, recordCleared, resetAll, summary };
+  root.NspStemPassport = { CATALOG, LEGACY_KEYS, load, save, recordCleared, resetAll, summary };
 })(typeof window !== "undefined" ? window : globalThis);

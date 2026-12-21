@@ -1,18 +1,26 @@
 /**
  * NorthStar 6-Wing STEM Observatory Shared Student Progress Passport (localStorage, zero server tracking)
- * Tracks cleared Boss Quests across all 6 Observatories:
+ * Tracks cleared Boss Quests across all 6 Observatories (40 hands-on AP & College STEM Boss Quests):
  *   - Wing I:   Math (/math-playground/): 10 labs
  *   - Wing II:  Physics & Chemistry (/science-observatory/): 6 labs
  *   - Wing III: CS, Algorithms & AI (/cs-observatory/): 6 engines
  *   - Wing IV:  Biology, Genetics & Neuroscience (/bio-observatory/): 6 labs
  *   - Wing V:   Economics, Game Theory & Personal Finance (/econ-observatory/): 6 labs
- *   - Wing VI:  Data Science, Statistics & Experimental Design (/stats-observatory/): 6 labs
- * Total: 40 hands-on AP & College STEM Boss Quests.
+ *   - Wing VI:  Data Science, Statistics & Causal Inference (/stats-observatory/): 6 labs
+ *
+ * Durable Reset Semantics:
+ *   resetAll() clears BOTH the shared passport store AND all contributing legacy
+ *   per-wing mastery stores (e.g. nsp_prism_math_mastery_v1) so revisiting any wing
+ *   after a reset never resurrects previously cleared quests.
  */
 (function (root) {
   "use strict";
 
   const KEY = "nsp_stem_trilogy_passport_v1";
+  const LEGACY_KEYS = [
+    "nsp_prism_math_mastery_v1",
+    "nsp_prism_math_speedrun_best_v1",
+  ];
 
   const CATALOG = {
     math: [
@@ -63,30 +71,74 @@
       { id: "phack", name: "STAT 01 · p-Hacking & Bonferroni" },
       { id: "abpower", name: "STAT 02 · A/B Test Power" },
       { id: "simpson", name: "STAT 03 · Simpson's Paradox" },
-      { id: "bootstrap", name: "STAT 04 · Bootstrap 95% CI" },
+      { id: "bootstrap", name: "STAT 04 · Bootstrap Confidence Int." },
       { id: "confound", name: "STAT 05 · Confounder Partial r" },
-      { id: "bayes", name: "STAT 06 · Bayesian Updating" },
+      { id: "bayes", name: "STAT 06 · Sequential Bayes Update" },
     ],
   };
 
+  function validIds(domain) {
+    return (CATALOG[domain] || []).map((q) => q.id);
+  }
+
+  function sanitizeList(domain, arr) {
+    if (!Array.isArray(arr)) return [];
+    const allowed = new Set(validIds(domain));
+    const seen = new Set();
+    const out = [];
+    arr.forEach((id) => {
+      if (allowed.has(id) && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    });
+    return out;
+  }
+
+  function readLegacyMathIds() {
+    const out = [];
+    try {
+      const raw = root.localStorage.getItem("nsp_prism_math_mastery_v1");
+      if (!raw) return out;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        validIds("math").forEach((id) => {
+          if (parsed[id]) out.push(id);
+        });
+      }
+    } catch (_) {}
+    return out;
+  }
+
   function load() {
+    let base = { math: [], science: [], cs: [], bio: [], econ: [], stats: [] };
     try {
       const raw = root.localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          return {
-            math: Array.isArray(parsed.math) ? parsed.math : [],
-            science: Array.isArray(parsed.science) ? parsed.science : [],
-            cs: Array.isArray(parsed.cs) ? parsed.cs : [],
-            bio: Array.isArray(parsed.bio) ? parsed.bio : [],
-            econ: Array.isArray(parsed.econ) ? parsed.econ : [],
-            stats: Array.isArray(parsed.stats) ? parsed.stats : [],
+          base = {
+            math: sanitizeList("math", parsed.math),
+            science: sanitizeList("science", parsed.science),
+            cs: sanitizeList("cs", parsed.cs),
+            bio: sanitizeList("bio", parsed.bio),
+            econ: sanitizeList("econ", parsed.econ),
+            stats: sanitizeList("stats", parsed.stats),
           };
         }
       }
     } catch (_) {}
-    return { math: [], science: [], cs: [], bio: [], econ: [], stats: [] };
+
+    const legacyMath = readLegacyMathIds();
+    let changed = false;
+    legacyMath.forEach((id) => {
+      if (!base.math.includes(id)) {
+        base.math.push(id);
+        changed = true;
+      }
+    });
+    if (changed) save(base);
+    return base;
   }
 
   function save(data) {
@@ -96,7 +148,7 @@
   }
 
   function recordCleared(domain, questId) {
-    if (!CATALOG[domain]) return load();
+    if (!CATALOG[domain] || !validIds(domain).includes(questId)) return load();
     const data = load();
     if (!data[domain].includes(questId)) {
       data[domain].push(questId);
@@ -107,6 +159,11 @@
 
   function resetAll() {
     const empty = { math: [], science: [], cs: [], bio: [], econ: [], stats: [] };
+    LEGACY_KEYS.forEach((k) => {
+      try {
+        root.localStorage.removeItem(k);
+      } catch (_) {}
+    });
     save(empty);
     return empty;
   }
@@ -134,5 +191,5 @@
     return { data, counts: { math: m, science: s, cs: c, bio: b, econ: e, stats: st, total, maxTotal }, rank };
   }
 
-  root.NspStemPassport = { CATALOG, load, save, recordCleared, resetAll, summary };
+  root.NspStemPassport = { CATALOG, LEGACY_KEYS, load, save, recordCleared, resetAll, summary };
 })(typeof window !== "undefined" ? window : globalThis);

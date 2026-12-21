@@ -608,17 +608,18 @@
         }
 
         // Right half: Live Maxwell-Boltzmann speed curve
-        const gx = chamberW + 18;
-        const gw = w - gx - 20;
+        const narrow = w < 460;
+        const gx = chamberW + (narrow ? 12 : 18);
+        const gw = Math.max(80, w - gx - (narrow ? 10 : 20));
         const gy = 34;
         const gh = h - 72;
         ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
         ctx.lineWidth = 1.5;
         ctx.strokeRect(gx, gy, gw, gh);
         ctx.fillStyle = COLORS.gold;
-        ctx.font = "bold 12px monospace";
+        ctx.font = narrow ? "bold 10px monospace" : "bold 12px monospace";
         ctx.textAlign = "left";
-        ctx.fillText("MAXWELL–BOLTZMANN SPEED PDF", gx, 22);
+        ctx.fillText(narrow ? "SPEED PDF (N₂)" : "MAXWELL–BOLTZMANN SPEED PDF", gx, 22, gw);
 
         const maxV = 1800;
         let peak = 0;
@@ -628,7 +629,7 @@
           const v = (i / 90) * maxV;
           const yVal = Core.maxwellBoltzmannPdf(v, s.tempK, 28.013) / Math.max(1e-9, peak);
           const xPlot = gx + (i / 90) * gw;
-          const yPlot = gy + gh - yVal * (gh - 14);
+          const yPlot = gy + gh - yVal * (gh - 28);
           if (i === 0) ctx.moveTo(xPlot, yPlot);
           else ctx.lineTo(xPlot, yPlot);
         }
@@ -644,8 +645,15 @@
         ctx.moveTo(rmsX, gy); ctx.lineTo(rmsX, gy + gh);
         ctx.stroke();
         ctx.setLineDash([]);
+        const rmsTxt = `v_rms=${Math.round(m.vRms)} m/s`;
+        ctx.font = narrow ? "bold 10px monospace" : "bold 12px monospace";
+        const tw = ctx.measureText(rmsTxt).width;
+        const rx = gx + gw - tw - 8;
+        ctx.fillStyle = "rgba(4, 4, 10, 0.88)";
+        ctx.fillRect(rx - 4, gy + 4, tw + 8, 17);
         ctx.fillStyle = COLORS.magenta;
-        ctx.fillText(`v_rms=${Math.round(m.vRms)} m/s`, Math.min(gx + gw - 108, rmsX + 4), gy + 18);
+        ctx.textAlign = "left";
+        ctx.fillText(rmsTxt, rx, gy + 16);
 
         return {
           ledger: [
@@ -666,7 +674,7 @@
       formula: "Q = [C][D] / [A][B]  |  ln(K₂/K₁) = −(ΔH/R)(1/T₂ − 1/T₁)",
       hint: "Use Inject +[A] or Catalyst toggle below to watch live concentration curves shift",
       questDesc:
-        "Drive genuine forward Product [C] yield to at least 1.98 M (≥ +0.90 M net formed, with zero direct [C] injection) by cooling this exothermic reactor and/or injecting reactant [A].",
+        "Drive genuine forward Product [C] yield to at least 1.90 M (≥ +0.90 M net formed, with zero direct [C] injection) by cooling this exothermic reactor AND injecting reactant [A] (toggle Platinum Catalyst to speed equilibrium; press Reset Vessel if [C] was injected).",
       sliders: [
         { key: "tempK", label: "Reactor Temperature (T)", min: 240, max: 460, step: 5, val: 298, unit: " K" },
         { key: "deltaH", label: "Enthalpy ΔH (Exothermic < 0)", min: -60, max: 45, step: 5, val: -35, unit: " kJ/mol" },
@@ -733,41 +741,46 @@
         ctx.fillRect(0, 0, w, h);
 
         // Left: Live Molarity Bar Vessels
-        const barAreaW = w * 0.36;
+        const narrow = w < 460;
+        const barAreaW = w * (narrow ? 0.44 : 0.36);
+        const barLeft = narrow ? 10 : 22;
+        const barGap = narrow ? 6 : 12;
         const bars = [
           { key: "[A]", val: s.conc.A, col: COLORS.cyan },
           { key: "[B]", val: s.conc.B, col: COLORS.cobalt },
           { key: "[C]", val: s.conc.C, col: COLORS.emerald },
           { key: "[D]", val: s.conc.D, col: COLORS.gold },
         ];
-        const bw = Math.max(24, (barAreaW - 70) / 4);
+        const bw = Math.max(18, Math.floor((barAreaW - barLeft - barGap * 3 - 8) / 4));
         const maxM = 4.2;
         const baseH = h - 55;
         bars.forEach((b, idx) => {
-          const x = 22 + idx * (bw + 12);
+          const x = barLeft + idx * (bw + barGap);
           const bh = Math.min(1, b.val / maxM) * (h - 105);
           ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
           ctx.fillRect(x, 45, bw, baseH - 45);
           ctx.fillStyle = b.col;
           ctx.fillRect(x, baseH - bh, bw, bh);
           ctx.fillStyle = COLORS.white;
-          ctx.font = "bold 12px monospace";
+          ctx.font = narrow ? "bold 10px monospace" : "bold 12px monospace";
           ctx.textAlign = "center";
           ctx.fillText(b.key, x + bw / 2, baseH + 18);
-          ctx.fillText(b.val.toFixed(2), x + bw / 2, baseH - bh - 8);
+          ctx.fillText(b.val.toFixed(narrow ? 1 : 2), x + bw / 2, baseH - bh - 8);
         });
 
-        // Right: Time-Series Concentration Plot
-        const px = barAreaW + 24;
-        const pw = w - px - 22;
+        // Right: Time-Series Concentration Plot (strictly after the 4th bar)
+        const barsRightEdge = barLeft + 4 * bw + 3 * barGap;
+        const px = Math.max(barAreaW + (narrow ? 10 : 24), barsRightEdge + 12);
+        const pw = Math.max(70, w - px - (narrow ? 10 : 22));
         const py = 45;
         const ph = h - 100;
         ctx.strokeStyle = "rgba(255, 159, 67, 0.5)";
         ctx.lineWidth = 1.6;
         ctx.strokeRect(px, py, pw, ph);
         ctx.fillStyle = COLORS.gold;
+        ctx.font = narrow ? "bold 10px monospace" : "bold 12px monospace";
         ctx.textAlign = "left";
-        ctx.fillText("LIVE KINETICS: [A] CYAN vs [C] EMERALD", px, 28);
+        ctx.fillText(narrow ? "KINETICS [A]/[C]" : "LIVE KINETICS: [A] CYAN vs [C] EMERALD", px, 28, pw);
 
         if (s.history.length > 1) {
           const plotSeries = (key, color) => {
@@ -787,7 +800,11 @@
         }
 
         ctx.fillStyle = s.catalyst ? COLORS.emerald : COLORS.copper;
-        ctx.fillText(s.catalyst ? "PLATINUM CATALYST: ACTIVE (2.6× SPEED, SAME Keq)" : "CATALYST: OFF", px, h - 22);
+        ctx.font = narrow ? "bold 10px monospace" : "bold 12px monospace";
+        const catText = narrow
+          ? (s.catalyst ? "CATALYST: ON (2.6×)" : "CATALYST: OFF")
+          : (s.catalyst ? "PLATINUM CATALYST: ACTIVE (2.6× SPEED, SAME Keq)" : "CATALYST: OFF");
+        ctx.fillText(catText, px, h - 22, pw);
 
         const earnedC = Math.max(0, s.conc.C - s.injectedC);
         const signedNet = `${s.netFormedC >= 0 ? "+" : ""}${s.netFormedC.toFixed(2)}`;
@@ -796,9 +813,9 @@
             { label: "Reaction Q", val: liveQ.toFixed(2) },
             { label: "Equilibrium Keq(T)", val: liveKeq.toFixed(2) },
             { label: "Product [C] (Net Formed)", val: `${s.conc.C.toFixed(2)} M (${signedNet})` },
-            { label: "Shift Status", val: liveDirection },
+            { label: "Shift Status", val: s.injectedC > 0 ? "Injected [C] — Reset Vessel to earn quest" : liveDirection },
           ],
-          questCleared: s.injectedC === 0 && earnedC >= 1.98 && s.netFormedC >= 0.9,
+          questCleared: s.injectedC === 0 && earnedC >= 1.9 && s.netFormedC >= 0.9,
         };
       },
     },
@@ -845,8 +862,9 @@
         ctx.fillRect(0, 0, w, h);
 
         // Left: 20x20 Isotope Lattice (400 nuclei)
-        const gridSide = Math.min(w * 0.45, h - 56);
-        const gx = 24;
+        const narrow = w < 460;
+        const gridSide = Math.min(w * (narrow ? 0.42 : 0.45), h - 56);
+        const gx = narrow ? 10 : 24;
         const gy = (h - gridSide) / 2;
         const cell = gridSide / 20;
         let alive = 0;
@@ -863,17 +881,17 @@
         ctx.strokeRect(gx - 2, gy - 2, gridSide + 4, gridSide + 4);
 
         // Right: Exact Exponential Curve N(t) = N0 * 0.5^(t/t1/2)
-        const px = gx + gridSide + 34;
-        const pw = w - px - 22;
+        const px = gx + gridSide + (narrow ? 14 : 34);
+        const pw = Math.max(70, w - px - (narrow ? 10 : 22));
         const py = 46;
         const ph = h - 94;
         ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
         ctx.lineWidth = 1.5;
         ctx.strokeRect(px, py, pw, ph);
         ctx.fillStyle = COLORS.gold;
-        ctx.font = "bold 12px monospace";
+        ctx.font = narrow ? "bold 10px monospace" : "bold 12px monospace";
         ctx.textAlign = "left";
-        ctx.fillText("EXPONENTIAL DECAY CURVE  N(t) = N₀·(½)^(t/t½)", px, 28);
+        ctx.fillText(narrow ? "DECAY N(t)" : "EXPONENTIAL DECAY CURVE  N(t) = N₀·(½)^(t/t½)", px, 28, pw);
 
         ctx.beginPath();
         for (let i = 0; i <= 100; i++) {

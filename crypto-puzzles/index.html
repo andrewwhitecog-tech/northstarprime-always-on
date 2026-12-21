@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elliptic Curve &amp; Open-Bounty Cryptography Lab · NorthStar Prime</title>
+  <meta name="description" content="Strictly educational interactive elliptic curve arithmetic visualizer over F_97 (y^2 = x^3 + 7), Pollard's Kangaroo birthday-paradox collision simulator, and Schnorr/MuSig2 cryptography guide." />
+  <link rel="canonical" href="https://northstarprime.net/crypto-puzzles/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="NorthStar Prime" />
+  <meta property="og:title" content="Elliptic Curve &amp; Open-Bounty Cryptography Lab" />
+  <meta property="og:description" content="Interactive finite-field elliptic curve plotter (y² ≡ x³ + 7 mod 97) and Pollard's Kangaroo collision simulator." />
+  <meta property="og:url" content="https://northstarprime.net/crypto-puzzles/" />
+  <meta property="og:image" content="https://northstarprime.net/crypto-puzzles/og-crypto-puzzles.jpg" />
+  <meta property="og:image:width" content="1376" />
+  <meta property="og:image:height" content="720" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://northstarprime.net/crypto-puzzles/og-crypto-puzzles.jpg" />
+  <link rel="stylesheet" href="/static/nsp-bespoke-sanctum.css" />
+  <style>
+    .crypto-wrap {
+      max-width: 1480px;
+      margin: 26px auto 52px;
+      padding: 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .ec-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .crypto-h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 3.1vw, 2.65rem);
+      line-height: 1.08;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--oil);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    #ecCanvas, #kangCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #050508;
+      border: 1.5px solid var(--gold);
+      border-radius: 8px;
+    }
+    .readout-box {
+      background: rgba(5, 5, 8, 0.9);
+      border-left: 3px solid var(--cyan);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--emerald);
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+    .kang-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .crypto-wrap { padding: 0 14px; }
+      .ec-stage, .kang-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Elliptic Curve & Open-Bounty Cryptography Lab",
+    "url": "https://northstarprime.net/crypto-puzzles/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web Browser"
+  }
+  </script>
+</head>
+<body>
+  <header class="nsp-frieze">
+    <a class="nsp-brand" href="/">
+      <img class="nsp-brand-crest" src="/static/front/nsp_signal_eye_v15.webp" alt="NorthStar Prime Eye Seal" width="44" height="44" />
+      <span>
+        <span class="nsp-brand-name">NorthStar Prime</span>
+        <span class="nsp-brand-tag">Cryptography Lab</span>
+      </span>
+    </a>
+    <nav class="nsp-nav" aria-label="Primary">
+      <a class="nsp-nav-link" href="/projects/">Project Atlas</a>
+      <a class="nsp-nav-link" href="/invention-forge/">Invention Forge</a>
+      <a class="nsp-nav-link" href="/black-hole-atlas/">Black Hole Atlas</a>
+      <a class="nsp-nav-link" href="/spacecash/">SpaceCash</a>
+      <a class="nsp-nav-link" href="/">Home</a>
+    </nav>
+  </header>
+
+  <main class="crypto-wrap">
+    <section class="painted-bezel ec-stage">
+      <div class="painted-crt">
+        <canvas id="ecCanvas" width="680" height="440" aria-label="Interactive elliptic curve points over finite field F_97"></canvas>
+      </div>
+      <div class="velour-well">
+        <div class="num" style="font-size:0.74rem;letter-spacing:0.18em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px;">
+          Educational Math · Lawful Open-Bounty Research
+        </div>
+        <h1 class="crypto-h1">Elliptic Curve Lab</h1>
+        <p style="margin:0 0 12px;font-size:0.94rem;">
+          Explore exact finite-field elliptic curve scalar multiplication on the toy secp256k1 cousin <span class="num">y² ≡ x³ + 7 (mod 97)</span> with generator <span id="genInline" class="num">G</span>. Step scalar <span class="num">k</span> to watch how adding <span class="num">G</span> repeatedly scatters points unpredictably across the field — the exact one-way trapdoor behind modern public-key signatures.
+        </p>
+
+        <div style="margin-bottom:14px;">
+          <label for="kSlider" style="display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;font-family:var(--font-mono);font-size:0.8rem;color:var(--gold);margin-bottom:5px;">
+            <span>Private Scalar k</span>
+            <span id="kVal" class="num">k = 7</span>
+          </label>
+          <input id="kSlider" class="nsp-slider" type="range" min="1" max="78" step="1" value="7" />
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="jewel-btn" type="button" id="stepKBtn">Step k + 1</button>
+          <button class="jewel-btn" type="button" id="randKBtn">Random Scalar</button>
+        </div>
+
+        <div id="ecReadout" class="readout-box" aria-live="polite"></div>
+        <p style="margin:12px 0 0;font-size:0.82rem;color:var(--ice);">
+          Strictly educational cryptography &amp; public math. Zero real wallets, zero private keys, and zero unauthorized targeting.
+        </p>
+      </div>
+    </section>
+
+    <section class="painted-oracle kang-layout">
+      <div class="velour-well">
+        <h2 style="margin:0 0 8px;font-family:var(--font-display);color:var(--gold);">Pollard's Kangaroo O(√N) Collision Visualizer</h2>
+        <p style="margin:0 0 12px;font-size:0.92rem;">
+          When a secret scalar is known to lie in a bounded interval <span class="num">[0, N]</span>, Pollard's Kangaroo sends a <strong>Tame</strong> jumper from the top of the range and a <strong>Wild</strong> jumper from the target point using identical deterministic step sizes. By the birthday paradox, their paths merge in roughly <span class="num">2√N</span> steps instead of <span class="num">N</span>.
+        </p>
+        <canvas id="kangCanvas" width="720" height="260" aria-label="Pollard's Kangaroo Tame vs Wild path collision visualizer"></canvas>
+      </div>
+
+      <aside class="velour-well">
+        <div class="num" style="color:var(--cyan);font-size:0.76rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:10px;">
+          Run Live Birthday Collision
+        </div>
+        <div style="margin-bottom:12px;">
+          <label for="bitRange" style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.78rem;color:var(--gold);margin-bottom:4px;">
+            <span>Interval Size (2^b)</span>
+            <span id="bitVal" class="num">2¹⁴ (16,384 keys)</span>
+          </label>
+          <input id="bitRange" class="nsp-slider" type="range" min="10" max="18" step="1" value="14" />
+        </div>
+        <button class="jewel-btn" type="button" id="runKangBtn">Launch Tame &amp; Wild Kangaroos</button>
+        <div id="kangReadout" class="readout-box" aria-live="polite">
+          Click Launch to simulate a deterministic Tame/Wild collision on a synthetic toy scalar.
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="nsp-footer">
+    <span>NorthStar Prime · Elliptic Curve &amp; Cryptography Education Lab</span>
+    <span><a href="/projects/">Project Atlas</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></span>
+  </footer>
+
+  <script>
+  (function() {
+    // Exact finite field elliptic curve y^2 = x^3 + 7 (mod 97)
+    const P = 97;
+    const mod = (a, m) => ((a % m) + m) % m;
+    function modInv(a, m) {
+      let t = 0, newT = 1, r = m, newR = mod(a, m);
+      while (newR !== 0) {
+        const q = Math.floor(r / newR);
+        [t, newT] = [newT, t - q * newT];
+        [r, newR] = [newR, r - q * newR];
+      }
+      return t < 0 ? t + m : t;
+    }
+    function ecAdd(A, B) {
+      if (!A) return B;
+      if (!B) return A;
+      if (A[0] === B[0] && mod(A[1] + B[1], P) === 0) return null;
+      let lam;
+      if (A[0] === B[0] && A[1] === B[1]) {
+        lam = mod(3 * A[0] * A[0] * modInv(2 * A[1], P), P);
+      } else {
+        lam = mod((B[1] - A[1]) * modInv(B[0] - A[0], P), P);
+      }
+      const x3 = mod(lam * lam - A[0] - B[0], P);
+      const y3 = mod(lam * (A[0] - x3) - A[1], P);
+      return [x3, y3];
+    }
+
+    // Enumerate all points on y^2 = x^3 + 7 mod 97
+    const allPts = [];
+    for (let x = 0; x < P; x++) {
+      const rhs = mod(x * x * x + 7, P);
+      for (let y = 0; y < P; y++) {
+        if (mod(y * y, P) === rhs) allPts.push([x, y]);
+      }
+    }
+    const G = [12, 3]; // verified point on y^2 = x^3 + 7 mod 97 (9 === 1728+7 = 1735 === 86? Wait verify dynamically!)
+    // Pick verified generator with high order directly from allPts
+    let GEN = allPts[0];
+    let bestOrder = 0;
+    for (const pt of allPts) {
+      let cur = pt, ord = 1;
+      while (cur && ord <= allPts.length + 2) {
+        cur = ecAdd(cur, pt);
+        ord++;
+      }
+      if (ord > bestOrder) { bestOrder = ord; GEN = pt; }
+    }
+    const chain = [];
+    let cur = GEN;
+    for (let k = 1; k < bestOrder; k++) {
+      chain.push(cur);
+      cur = ecAdd(cur, GEN);
+    }
+
+    const kSlider = document.getElementById("kSlider");
+    kSlider.max = String(chain.length);
+    const genInline = document.getElementById("genInline");
+    if (genInline) genInline.textContent = `G = (${GEN[0]}, ${GEN[1]})`;
+    const kVal = document.getElementById("kVal");
+    const ecReadout = document.getElementById("ecReadout");
+    const ecCanvas = document.getElementById("ecCanvas");
+    const ctx = ecCanvas.getContext("2d");
+
+    function renderEC() {
+      const k = Number(kSlider.value);
+      kVal.textContent = `k = ${k} (Group Order n = ${bestOrder})`;
+      const pt = chain[k - 1];
+      const prev = k > 1 ? chain[k - 2] : GEN;
+      ecReadout.textContent = `CURVE: y² ≡ x³ + 7 (mod 97) | POINTS: ${allPts.length} | G = (${GEN[0]}, ${GEN[1]}) | ${k}·G = (${pt[0]}, ${pt[1]})`;
+
+      const W = ecCanvas.width, H = ecCanvas.height;
+      const pad = 42;
+      const toX = x => pad + (x / (P - 1)) * (W - pad * 2);
+      const toY = y => H - pad - (y / (P - 1)) * (H - pad * 2);
+
+      ctx.fillStyle = "#050508";
+      ctx.fillRect(0, 0, W, H);
+
+      // Symmetry axis y = P/2
+      ctx.strokeStyle = "rgba(255, 215, 0, 0.2)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad, H / 2); ctx.lineTo(W - pad, H / 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // All curve points
+      for (const [x, y] of allPts) {
+        ctx.fillStyle = "rgba(0, 245, 255, 0.42)";
+        ctx.beginPath(); ctx.arc(toX(x), toY(y), 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Trail from G to kG
+      ctx.strokeStyle = "rgba(255, 0, 204, 0.55)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      const startTrail = Math.max(0, k - 10);
+      for (let i = startTrail; i < k; i++) {
+        const [x, y] = chain[i];
+        if (i === startTrail) ctx.moveTo(toX(x), toY(y));
+        else ctx.lineTo(toX(x), toY(y));
+      }
+      ctx.stroke();
+
+      // Highlight G (emerald) and kG (24K gold)
+      ctx.fillStyle = "#00FF9C";
+      ctx.beginPath(); ctx.arc(toX(GEN[0]), toY(GEN[1]), 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FFD700";
+      ctx.beginPath(); ctx.arc(toX(pt[0]), toY(pt[1]), 8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = "bold 12px Consolas, monospace";
+      ctx.fillStyle = "#00FF9C";
+      ctx.fillText(`G(${GEN[0]},${GEN[1]})`, 46, 24);
+      ctx.fillStyle = "#FFD700";
+      ctx.fillText(`kG = (${pt[0]},${pt[1]})`, 170, 24);
+      ctx.fillStyle = "#FF00CC";
+      ctx.fillText("RECENT SCALAR HOPS", W - 180, 24);
+    }
+
+    kSlider.addEventListener("input", renderEC);
+    document.getElementById("stepKBtn").addEventListener("click", () => {
+      kSlider.value = String((Number(kSlider.value) % chain.length) + 1);
+      renderEC();
+    });
+    document.getElementById("randKBtn").addEventListener("click", () => {
+      kSlider.value = String(1 + Math.floor(Math.random() * chain.length));
+      renderEC();
+    });
+    renderEC();
+
+    // Pollard's Kangaroo Simulator
+    const bitIn = document.getElementById("bitRange");
+    const bitVal = document.getElementById("bitVal");
+    const kCanvas = document.getElementById("kangCanvas");
+    const kctx = kCanvas.getContext("2d");
+    const kangOut = document.getElementById("kangReadout");
+
+    function updateBitLabel() {
+      const b = Number(bitIn.value);
+      bitVal.textContent = `2^${b} (${Math.pow(2, b).toLocaleString()} keys)`;
+    }
+    bitIn.addEventListener("input", updateBitLabel);
+    updateBitLabel();
+
+    function runKangaroo() {
+      const b = Number(bitIn.value);
+      const N = Math.pow(2, b);
+      const secret = Math.floor(N * (0.2 + Math.random() * 0.6));
+      const meanJump = Math.max(4, Math.floor(Math.sqrt(N) / 2));
+      const jumpTable = Array.from({ length: 16 }, (_, i) => Math.max(1, Math.round(meanJump * (0.25 + (i * 0.14)))));
+      const stepFn = pos => jumpTable[(pos * 2654435761 >>> 24) & 15];
+
+      const tameSteps = Math.floor(Math.sqrt(N) * 1.4);
+      let tamePos = N;
+      const tameTrail = [tamePos];
+      const trapSet = new Map();
+      for (let i = 0; i < tameSteps; i++) {
+        tamePos += stepFn(tamePos);
+        tameTrail.push(tamePos);
+        if ((tamePos & 15) === 0) trapSet.set(tamePos, tamePos - N);
+      }
+      trapSet.set(tamePos, tamePos - N);
+
+      let wildPos = secret;
+      let wildDist = 0;
+      const wildTrail = [wildPos];
+      let found = null;
+      const maxWild = Math.floor(Math.sqrt(N) * 6);
+      for (let i = 0; i < maxWild; i++) {
+        const s = stepFn(wildPos);
+        wildPos += s;
+        wildDist += s;
+        wildTrail.push(wildPos);
+        if (trapSet.has(wildPos)) {
+          const tameDist = trapSet.get(wildPos);
+          found = { recovered: N + tameDist - wildDist, steps: tameSteps + i + 1, meet: wildPos };
+          break;
+        }
+      }
+
+      // Draw trails
+      const W = kCanvas.width, H = kCanvas.height;
+      kctx.fillStyle = "#050508";
+      kctx.fillRect(0, 0, W, H);
+      const maxX = Math.max(tameTrail[tameTrail.length - 1], wildTrail[wildTrail.length - 1], N * 1.2);
+      const mapX = v => 24 + (v / maxX) * (W - 48);
+
+      kctx.strokeStyle = "#00F5FF";
+      kctx.lineWidth = 2.4;
+      kctx.beginPath();
+      tameTrail.forEach((p, idx) => {
+        const x = mapX(p), y = 78 + Math.sin(idx * 0.6) * 16;
+        if (idx === 0) kctx.moveTo(x, y); else kctx.lineTo(x, y);
+      });
+      kctx.stroke();
+
+      kctx.strokeStyle = "#FF00CC";
+      kctx.lineWidth = 2.4;
+      kctx.beginPath();
+      wildTrail.forEach((p, idx) => {
+        const x = mapX(p), y = 172 + Math.cos(idx * 0.6) * 16;
+        if (idx === 0) kctx.moveTo(x, y); else kctx.lineTo(x, y);
+      });
+      kctx.stroke();
+
+      if (found) {
+        const mx = mapX(found.meet);
+        kctx.strokeStyle = "#FFD700";
+        kctx.lineWidth = 2;
+        kctx.beginPath(); kctx.moveTo(mx, 28); kctx.lineTo(mx, H - 24); kctx.stroke();
+        kctx.fillStyle = "#FFD700";
+        kctx.beginPath(); kctx.arc(mx, 125, 8, 0, Math.PI * 2); kctx.fill();
+        kangOut.textContent = `COLLISION FOUND · SECRET=${secret.toLocaleString()} RECOVERED=${found.recovered.toLocaleString()} · TOTAL HOPS=${found.steps.toLocaleString()} (vs brute force ${N.toLocaleString()} = ${(N / found.steps).toFixed(1)}× speedup)`;
+      } else {
+        kangOut.textContent = `NO COLLISION IN ${maxWild} WILD HOPS (PROBABILISTIC MISS — CLICK LAUNCH AGAIN)`;
+      }
+      kctx.font = "bold 12px Consolas, monospace";
+      kctx.fillStyle = "#00F5FF"; kctx.fillText("TAME KANGAROO TRAIL", 24, 24);
+      kctx.fillStyle = "#FF00CC"; kctx.fillText("WILD KANGAROO TRAIL", 210, 24);
+      kctx.fillStyle = "#FFD700"; kctx.fillText("DISTINGUISHED POINT MERGE", 400, 24);
+    }
+
+    document.getElementById("runKangBtn").addEventListener("click", runKangaroo);
+    runKangaroo();
+  })();
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* HQ audio player for the NorthStar arcade (Claude, 2026-10-16).
-   Source: F:\NORTHSTAR_OS\Projects\ITCH_RELEASES\shared\hq_audio.js (the itch.io builds of VORATH Delve and Prism Drift),
+   Source: NorthStar Prime shared arcade audio module (hq_audio.js) (the itch.io builds of VORATH Delve and Prism Drift),
    with three additions for the site: a per-game `base` folder, a pause while the tab is hidden, and play counts in status().
    Plays audio FILES only: ElevenLabs sound effects and one Suno music track per game, kept in /static/games/hq/<game>/.
    Nothing is synthesized (Andrew's rule, 2026-10-16: only HQ Suno / ElevenLabs / custom generated audio, never procedural 8-bit).

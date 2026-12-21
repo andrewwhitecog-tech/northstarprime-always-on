@@ -77,6 +77,9 @@ def test_cast_constellation_meta_fonts_and_zero_leaks() -> None:
         "kink audit",
         "scan_receipt",
         "§7",
+        "kokoro",
+        "apache-2",
+        "front / side",
     ):
         assert banned not in low, f"Prohibited internal/studio string leaked: {banned}"
 
@@ -88,7 +91,7 @@ def test_cast_constellation_roster_voices_numerology_and_budget() -> None:
     data = json.loads(m.group(1).replace("<\\/", "</"))
 
     assert len(data["roster"]) == 22, f"Expected 22 cast members, got {len(data['roster'])}"
-    assert len(data["turnarounds"]) == 4, f"Expected 4 verified turnaround sheets, got {len(data['turnarounds'])}"
+    assert len(data["turnarounds"]) == 2, f"Expected 2 multi-angle character model sheets, got {len(data['turnarounds'])}"
     assert len(data["synergies"]) == 12, f"Expected 12 story circuits, got {len(data['synergies'])}"
     assert "corpuses" not in data, "Raw local corpus inventory must not be shipped in public DATA"
 

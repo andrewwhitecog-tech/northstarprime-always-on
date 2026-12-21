@@ -1,5 +1,5 @@
-/* NorthStar High-Craft UI Micro-Interactions Engine (Pass v16 Track B / P9)
- * Zero external dependencies. Accessible pointer + keyboard support.
+/* NorthStar High-Craft UI Micro-Interactions Engine (PR #711)
+ * Zero external dependencies. Full pointer + keyboard support across all 10 instruments.
  */
 (function () {
   "use strict";
@@ -43,7 +43,7 @@
       var dt = Math.min(64, ts - lastTs);
       lastTs = ts;
       if (holding && !confirmed) {
-        progress = Math.min(100, progress + dt * 0.095); // ~1.05s hold
+        progress = Math.min(100, progress + dt * 0.095);
         if (progress >= 100) {
           confirmed = true;
           holdBtn.classList.add("is-confirmed");
@@ -51,7 +51,7 @@
           setStatus("st-hold", "Confirmed after full hold (safe guard passed).");
         }
       } else if (!holding && !confirmed && progress > 0) {
-        progress = Math.max(0, progress - dt * 0.22); // drains back fast when released early
+        progress = Math.max(0, progress - dt * 0.22);
         if (progress === 0) {
           setStatus("st-hold", "Released early -> drained safely back to 0%.");
         }
@@ -176,7 +176,7 @@
     var samples = [
       ["Release Gate #708", "All 45 checks green · 0 console errors · 14ms paint"],
       ["Kickstarter Rift Node", "5 Covenants verified · obsidian lacquer profile"],
-      ["Local RTX Worker", "0.00 cloud spend · 24 GB VRAM governed cleanly"]
+      ["Local RTX Worker", "$0.00 cloud spend · 24 GB VRAM governed cleanly"]
     ];
     var sampleIdx = 0;
     skelBtn.addEventListener("click", function () {
@@ -261,12 +261,68 @@
     });
   }
 
-  /* 8. Search Expand (also live-filters the 10 cards!) */
+  /* 8. Search Expand — Counts matching demos separately from the always-usable filter bar */
   var searchShell = document.getElementById("vmi-search-shell");
   var searchBtn = document.getElementById("vmi-search-btn");
   var searchInput = document.getElementById("vmi-search-input");
-  var allCards = Array.prototype.slice.call(document.querySelectorAll(".vmi-card"));
+  var searchConsole = document.getElementById("card-search");
+  var allDemos = Array.prototype.slice.call(document.querySelectorAll("[data-demo]"));
+  var benches = Array.prototype.slice.call(document.querySelectorAll(".vmi-bench"));
   var countEl = document.getElementById("vmi-count");
+  var emptyState = document.getElementById("vmi-empty-state");
+  var emptyTitle = document.getElementById("vmi-empty-title");
+  var clearBtn = document.getElementById("vmi-clear-filter");
+  var presetChips = Array.prototype.slice.call(document.querySelectorAll("[data-filter-preset]"));
+
+  function applyFilter(rawQuery) {
+    var q = (rawQuery || "").trim().toLowerCase();
+    var total = allDemos.length;
+    var matches = 0;
+
+    allDemos.forEach(function (el) {
+      var hay = (el.getAttribute("data-search") || "").toLowerCase();
+      var isMatch = !q || hay.indexOf(q) >= 0;
+      if (isMatch) matches += 1;
+
+      if (el.id === "card-search") {
+        // Keep the filter console always visible & usable, NEVER inflate match count
+        el.hidden = false;
+        el.classList.toggle("is-match-highlight", Boolean(q && isMatch));
+      } else {
+        el.hidden = !isMatch;
+      }
+    });
+
+    // Hide any workbench zone whose instruments are all hidden
+    benches.forEach(function (bench) {
+      var visibleKids = bench.querySelectorAll(".vmi-instrument:not([hidden])").length;
+      bench.hidden = visibleKids === 0;
+    });
+
+    if (emptyState && emptyTitle) {
+      emptyState.hidden = !(q && matches === 0);
+      if (q && matches === 0) {
+        emptyTitle.textContent = "0 instruments match '" + q + "'.";
+      }
+    }
+
+    if (countEl) {
+      countEl.textContent = "Showing " + matches + " / " + total + " live instruments";
+    }
+
+    if (!q) {
+      setStatus("st-search", "Showing all " + total + " instruments.");
+    } else if (matches === 0) {
+      setStatus("st-search", "0 matches for '" + q + "' — edit or clear filter above.");
+    } else {
+      setStatus("st-search", "Filtered: " + matches + " match" + (matches === 1 ? "" : "es") + " for '" + q + "'.");
+    }
+
+    presetChips.forEach(function (chip) {
+      chip.classList.toggle("is-active", (chip.getAttribute("data-filter-preset") || "") === q);
+    });
+  }
+
   if (searchShell && searchBtn && searchInput) {
     searchBtn.addEventListener("click", function () {
       var open = !searchShell.classList.contains("is-open");
@@ -274,34 +330,71 @@
       searchBtn.setAttribute("aria-expanded", String(open));
       if (open) {
         setTimeout(function () { searchInput.focus(); }, 120);
-        setStatus("st-search", "Expanded — type to filter all 10 motion cards live.");
+        setStatus("st-search", "Expanded — type to filter all 10 instruments live.");
       } else {
         searchInput.value = "";
-        allCards.forEach(function (c) { c.hidden = false; });
-        if (countEl) countEl.textContent = "Showing 10 / 10 live physics components";
+        applyFilter("");
         setStatus("st-search", "Collapsed cleanly back to icon.");
       }
     });
+
     searchInput.addEventListener("input", function () {
-      var q = searchInput.value.trim().toLowerCase();
-      var shown = 0;
-      allCards.forEach(function (card) {
-        var keep = !q || (card.getAttribute("data-search") || "").indexOf(q) >= 0 || card.id === "card-search";
-        card.hidden = !keep;
-        if (keep) shown += 1;
-      });
-      if (countEl) countEl.textContent = "Showing " + shown + " / 10 live physics components";
-      setStatus("st-search", q ? ("Filtered: " + shown + " match(es) for '" + q + "'") : "Showing all 10 components.");
+      applyFilter(searchInput.value);
     });
+
+    presetChips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var preset = chip.getAttribute("data-filter-preset") || "";
+        if (!searchShell.classList.contains("is-open")) {
+          searchShell.classList.add("is-open");
+          searchBtn.setAttribute("aria-expanded", "true");
+        }
+        searchInput.value = preset;
+        applyFilter(preset);
+      });
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        searchInput.value = "";
+        applyFilter("");
+        searchInput.focus();
+      });
+    }
   }
 
-  /* 9. Velocity Tilt */
+  /* 9. Velocity Tilt — Pointer Drag + Full Keyboard Left/Right & Release/Reset */
   var tiltChip = document.getElementById("vmi-tilt-chip");
+  var tiltResetBtn = document.getElementById("vmi-tilt-reset");
   if (tiltChip) {
     var dragging = false;
     var startX = 0;
     var prevX = 0;
     var curX = 0;
+    var curDeg = 0;
+
+    function updateTiltAria(x, deg) {
+      tiltChip.setAttribute("aria-valuenow", String(Math.round(x)));
+      tiltChip.setAttribute("aria-valuetext", "Offset " + Math.round(x) + " pixels, tilt " + deg.toFixed(1) + " degrees");
+    }
+
+    function applyTilt(x, deg, smooth) {
+      curX = Math.max(-72, Math.min(72, x));
+      curDeg = Math.max(-22, Math.min(22, deg));
+      tiltChip.style.transition = smooth ? "transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1)" : "none";
+      tiltChip.style.transform = "translateX(" + curX.toFixed(1) + "px) rotate(" + curDeg.toFixed(1) + "deg)";
+      updateTiltAria(curX, curDeg);
+    }
+
+    function snapLevel(reason) {
+      dragging = false;
+      curX = 0;
+      curDeg = 0;
+      tiltChip.style.transition = "transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1)";
+      tiltChip.style.transform = "translateX(0px) rotate(0deg)";
+      updateTiltAria(0, 0);
+      setStatus("st-tilt", (reason || "Released") + " -> snapped level at 0°.");
+    }
 
     tiltChip.addEventListener("pointerdown", function (e) {
       dragging = true;
@@ -310,25 +403,54 @@
       tiltChip.style.transition = "none";
       try { tiltChip.setPointerCapture(e.pointerId); } catch (_) {}
     });
+
     window.addEventListener("pointermove", function (e) {
       if (!dragging) return;
       var vx = e.clientX - prevX;
       prevX = e.clientX;
-      curX = Math.max(-72, Math.min(72, e.clientX - startX));
+      var nextX = Math.max(-72, Math.min(72, e.clientX - startX));
       var deg = Math.max(-22, Math.min(22, vx * 1.35));
-      tiltChip.style.transform = "translateX(" + curX.toFixed(1) + "px) rotate(" + deg.toFixed(1) + "deg)";
-      setStatus("st-tilt", "Drag dx=" + curX.toFixed(0) + "px · velocity tilt=" + deg.toFixed(1) + "°");
+      applyTilt(nextX, deg, false);
+      setStatus("st-tilt", "Drag dx=" + curX.toFixed(0) + "px · velocity tilt=" + curDeg.toFixed(1) + "°");
     });
-    function releaseTilt() {
-      if (!dragging) return;
-      dragging = false;
-      curX = 0;
-      tiltChip.style.transition = "transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1)";
-      tiltChip.style.transform = "translateX(0px) rotate(0deg)";
-      setStatus("st-tilt", "Released -> snapped back to 0°.");
+
+    window.addEventListener("pointerup", function () {
+      if (dragging) snapLevel("Pointer released");
+    });
+    tiltChip.addEventListener("pointercancel", function () {
+      if (dragging) snapLevel("Drag cancelled");
+    });
+
+    // Keyboard support: ArrowLeft / ArrowRight swing velocity tilt; Home/End jump edges; Space/Enter/Escape/0 release & snap level
+    tiltChip.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        var dir = e.key === "ArrowRight" ? 1 : -1;
+        var step = e.shiftKey ? 36 : 18;
+        var nextX = Math.max(-72, Math.min(72, curX + dir * step));
+        var deg = dir * (e.shiftKey ? 18 : 11);
+        applyTilt(nextX, deg, true);
+        setStatus("st-tilt", "Keyboard dx=" + curX.toFixed(0) + "px · velocity tilt=" + curDeg.toFixed(1) + "° (Space/Esc to snap level)");
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        applyTilt(-72, -18, true);
+        setStatus("st-tilt", "Keyboard dx=-72px · velocity tilt=-18.0° (Space/Esc to snap level)");
+      } else if (e.key === "End") {
+        e.preventDefault();
+        applyTilt(72, 18, true);
+        setStatus("st-tilt", "Keyboard dx=72px · velocity tilt=18.0° (Space/Esc to snap level)");
+      } else if (e.key === " " || e.key === "Enter" || e.key === "Escape" || e.key === "0") {
+        e.preventDefault();
+        snapLevel("Keyboard release");
+      }
+    });
+
+    if (tiltResetBtn) {
+      tiltResetBtn.addEventListener("click", function () {
+        snapLevel("Reset");
+        tiltChip.focus();
+      });
     }
-    window.addEventListener("pointerup", releaseTilt);
-    tiltChip.addEventListener("pointercancel", releaseTilt);
   }
 
   /* 10. Liquid Heart */

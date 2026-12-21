@@ -32,12 +32,12 @@
 
     // CS & AI (Left-Mid Sector)
     { id: "backprop", wing: "cs", x: 255, y: 345, label: "Neural Backprop", course: "Machine Learning", eq: "∂L/∂w = (∂L/∂ŷ)·(∂ŷ/∂z)·(∂z/∂w)", plain: "Applies the multivariable Chain Rule backwards through hidden layers to learn curved XOR & vision tasks.", app: "neural-backprop" },
-    { id: "astar", wing: "cs", x: 110, y: 380, label: "A* Graph Search", course: "Algorithms / AP CS", eq: "f(n) = g(n) + h(n)", plain: "Guides shortest-path routing straight toward the destination, skipping ~78% of dead-end streets.", app: "google-maps-astar" },
+    { id: "astar", wing: "cs", x: 110, y: 380, label: "A* Graph Search", course: "Algorithms / AP CS", eq: "f(n) = g(n) + h(n)", plain: "Guides shortest-path routing straight toward the destination, exploring 50% fewer cells on our 20×14 maze.", app: "google-maps-astar" },
     { id: "rsa", wing: "cs", x: 135, y: 505, label: "Prime RSA & Hash", course: "Number Theory / Sec", eq: "c = m^e mod n  |  e·d ≡ 1 (mod φ(n))", plain: "Uses prime multiplication trapdoors and 50% bit-avalanche hashes to secure every HTTPS bank login.", app: "https-rsa" },
     { id: "bigo", wing: "cs", x: 280, y: 465, label: "Big-O Scaling", course: "Data Structures", eq: "O(1) < O(log n) < O(n log n) < O(n²) < O(2^n)", plain: "Explains why MergeSort sorts 1,000,000 items in 0.2s while O(n²) stalls for hours.", app: "google-maps-astar" },
 
     // BIO & NEURO (Far-Right Sector)
-    { id: "codons", wing: "bio", x: 800, y: 280, label: "DNA 64-Codons", course: "AP Bio Genetics", eq: "DNA (5'-3') → mRNA → 20 Amino Acids + 3 STOP", plain: "Translates nucleotide triplets into proteins — where one A→T swap causes Sickle-Cell disease.", app: "crispr-casgevy" },
+    { id: "codons", wing: "bio", x: 800, y: 280, label: "DNA 64-Codons", course: "AP Bio Genetics", eq: "64 mRNA Codons → 20 Amino Acids + 3 STOP", plain: "Translates nucleotide triplets into proteins — where one A→T swap causes Sickle-Cell disease.", app: "crispr-casgevy" },
     { id: "crispr", wing: "bio", x: 785, y: 405, label: "CRISPR SpCas9", course: "Molecular Biotech", eq: "5'-NGG-3' PAM  |  Blunt DSB at PAM − 3 bp", plain: "Programmable 20-nt RNA GPS uniquely targeting 1 site among 3 billion human DNA letters.", app: "crispr-casgevy" },
     { id: "neuron", wing: "bio", x: 645, y: 350, label: "Hodgkin-Huxley", course: "Neurobiology", eq: "C·dV/dt = I_stim − gNa·m³h(V−ENa) − gK·n⁴(V−EK)", plain: "Coupled differential equations driving all-or-none +40 mV nerve spikes (and how Lidocaine mutes pain).", app: "lidocaine-neurons" },
     { id: "enzyme", wing: "bio", x: 685, y: 475, label: "Michaelis-Menten", course: "Biochemistry", eq: "v = Vmax·[S] / (Km·(1 + [I]/Ki) + [S])", plain: "Models how statins and ER methanol antidotes competitively slow enzyme throughput.", app: "statin-enzymes" },
@@ -45,8 +45,8 @@
     // ECON & FINANCE (Bottom-Right Sector)
     { id: "nash", wing: "econ", x: 525, y: 540, label: "Nash Equilibrium", course: "Game Theory / Micro", eq: "u_i(s_i*, s_−i*) ≥ u_i(s_i, s_−i*)", plain: "Predicts airline price wars, Prisoner's Dilemma traps, and optimal mixed penalty-kick probabilities.", app: "airline-nash" },
     { id: "taxdwl", wing: "econ", x: 645, y: 570, label: "Tax Elasticity DWL", course: "AP Microeconomics", eq: "Buyer Share = b_d / (b_d + b_s)  |  DWL = ½·t·ΔQ", plain: "Proves the more inelastic side absorbs excise taxes and deadweight loss grows quadratically with t².", app: "airline-nash" },
-    { id: "compound", wing: "econ", x: 795, y: 525, label: "Compound Fee Drag", course: "Personal Finance", eq: "A(t) = P·(1 + r − f)^t  |  r_real = (1+r)/(1+π) − 1", plain: "Shows how a 1.25% mutual fund fee drains $215k+ over 35 years and how inflation erodes nominal raises.", app: "401k-fee-drag" },
-    { id: "kelly", wing: "econ", x: 425, y: 560, label: "Kelly & −1/L Cliff", course: "Risk Math / Finance", eq: "f* = (bp − q)/b  |  r_wipeout = −1 / L", plain: "Proves why over-betting past 2·f* ruins positive-EV edges and 5× margin wipes out at a −20% dip.", app: "kelly-leverage" },
+    { id: "compound", wing: "econ", x: 795, y: 525, label: "Compound Fee Drag", course: "Personal Finance", eq: "A(t) = P·(1 + r − f)^t  |  r_real = (1+r)/(1+π) − 1", plain: "Shows how a 1.25% mutual fund fee drains $217k+ over 35 years ($500/mo @ 7%) and how inflation erodes nominal raises.", app: "401k-fee-drag" },
+    { id: "kelly", wing: "econ", x: 425, y: 560, label: "Kelly & −1/L Cliff", course: "Risk Math / Finance", eq: "f* = (bp − q)/b  |  r_wipeout = −1 / L", plain: "Proves why over-betting past the zero-growth threshold (~2·f* for small edges) ruins positive-EV edges and 5× margin wipes out at a −20% dip.", app: "kelly-leverage" },
 
     // DATA & STATS (Bottom-Center / Center-Right)
     { id: "phacking", wing: "stats", x: 370, y: 405, label: "p-Hacking FWER", course: "AP Statistics", eq: "FWER = 1 − (1 − α)^m  |  α_Bonf = α / m", plain: "Testing 20 random guesses creates a 64.2% false-alarm rate — Bonferroni restores rigor.", app: "phacking-headlines" },

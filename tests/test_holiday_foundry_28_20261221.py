@@ -18,8 +18,11 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
     assert "OFL_1_1_LICENSE.txt" in html_text
     assert (ROUTE / "OFL_1_1_LICENSE.txt").exists()
 
-    # Zero closed-shop links or internal pipeline jargon or local path leaks
-    for forbidden in ("/merch/", "/store/", "gumroad.com", "Evidential Script", "fast_food_pop_burst", "F:\\", "127.0.0.1"):
+    # Zero closed-shop links, internal jargon, Georgia fallback, or local path leaks
+    for forbidden in (
+        "/merch/", "/store/", "gumroad.com", "Evidential Script",
+        "fast_food_pop_burst", "Crucifix Atelier", "Georgia", "F:\\", "127.0.0.1",
+    ):
         assert forbidden not in html_text, f"Forbidden string leaked in index.html: {forbidden}"
 
     # Accessibility landmarks & live regions
@@ -29,8 +32,8 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
     # Sanitized public catalog.json (no bilateral-xref.json local-path leak)
     assert not (ROUTE / "bilateral-xref.json").exists(), "Legacy bilateral-xref.json must not be published"
     cat_raw = (ROUTE / "catalog.json").read_text(encoding="utf-8")
-    for leaked in ("F:\\", "C:\\", "127.0.0.1", "ttf_path"):
-        assert leaked not in cat_raw, f"Local internal leaked into catalog.json: {leaked}"
+    for leaked in ("F:\\", "C:\\", "127.0.0.1", "ttf_path", "Crucifix Atelier"):
+        assert leaked not in cat_raw, f"Internal leaked into catalog.json: {leaked}"
     cat = json.loads(cat_raw)
     fonts = cat["fonts"]
     assert len(fonts) == 28
@@ -38,21 +41,22 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
     for fid, f in by_id.items():
         assert by_id[f["twinId"]]["twinId"] == fid, f"Asymmetric twin for {fid}"
 
-    # All 28 WOFF2 files present AND all 28 @font-face rules present (zero Georgia fallback)
+    # All 28 WOFF2 files present AND all 28 @font-face rules present
     woff_files = list((ROUTE / "fonts").glob("*.woff2"))
     assert len(woff_files) == 28, f"Expected 28 WOFF2 files, found {len(woff_files)}"
     font_face_count = len(re.findall(r"@font-face\s*\{", html_text))
     assert font_face_count == 28, f"Expected 28 @font-face declarations, found {font_face_count}"
-    assert '"webFont": "Georgia"' not in html_text, "Fallback to Georgia detected!"
 
-    # Accurate OFL license maps all 28 holiday families (no old Vorath Acid Venom placeholder)
+    # Accurate, deduplicated OFL 1.1 license maps all 28 families + 7 upstream bases cleanly
     ofl_text = (ROUTE / "OFL_1_1_LICENSE.txt").read_text(encoding="utf-8")
     assert "SIL OPEN FONT LICENSE Version 1.1" in ofl_text
     assert "Vorath Acid Venom" not in ofl_text
+    assert "Crucifix Atelier" not in ofl_text
+    assert ofl_text.count("  - Germania One:") == 1
     for f in fonts:
         assert f["family"] in ofl_text, f"Missing OFL mapping for {f['family']}"
 
-    # Real downloadable 28-font desktop ZIP archive exists and contains 28 TTFs + OFL license
+    # Real downloadable 28-font desktop ZIP archive exists and contains 28 TTFs + identical OFL license
     zpath = ROUTE / "downloads" / "NorthStar-Holiday-28-Color-Fonts-OFL.zip"
     assert zpath.exists() and zpath.stat().st_size > 1_000_000, f"Missing/tiny font bundle ZIP: {zpath}"
     with zipfile.ZipFile(zpath, "r") as zf:
@@ -60,8 +64,10 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
         ttfs = [n for n in names if n.lower().endswith(".ttf")]
         assert len(ttfs) == 28, f"Expected 28 TTFs in bundle ZIP, got {len(ttfs)}"
         assert "OFL_1_1_LICENSE.txt" in names
+        assert zf.read("OFL_1_1_LICENSE.txt").decode("utf-8") == ofl_text
 
-    # All 8 showcase & OG assets exist
+    # All 7 real-font specimen & backdrop assets exist (no orphan hq-merch-lookbook.jpg)
+    assert not (ROUTE / "assets" / "hq-merch-lookbook.jpg").exists()
     for img_name in (
         "cathedral-plate.jpg",
         "creepmas-cursed-treats-6.jpg",
@@ -69,7 +75,6 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
         "christmas-lights-6.jpg",
         "ornaments-chains-knit-4.jpg",
         "creepmas-death-metal-4.jpg",
-        "hq-merch-lookbook.jpg",
         "holiday-foundry-og-1200x630.jpg",
     ):
         p = ROUTE / "assets" / img_name

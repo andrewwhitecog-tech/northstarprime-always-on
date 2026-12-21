@@ -28,8 +28,12 @@ a.exit{background:transparent;color:var(--ink);border:1px solid #665; text-decor
 :focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 
 .audio-card{background:#120826;border:1px solid #3a2a66;border-radius:14px;padding:1rem;margin:1rem 0}
-.audio-card audio{width:100%;margin-top:.6rem}
 .audio-card .meta{color:var(--muted);font-size:.9rem}
+.nsp-mature-deck{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:.55rem;padding:.65rem .8rem;background:#080414;border:1.5px solid var(--gold);border-left:4px solid var(--pink)}
+.nsp-mature-play{min-height:44px;min-width:92px;padding:.5rem .9rem;background:var(--gold);color:#120826;font-weight:700;cursor:pointer;border:0}
+.nsp-mature-rail{flex:1;min-width:110px;height:14px;background:#1a0d33;border:1px solid rgba(255,211,106,.6);cursor:pointer;position:relative}
+.nsp-mature-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--pink),var(--gold));pointer-events:none}
+.nsp-mature-time{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;color:var(--cyan);min-width:86px;text-align:right}
 .video-card{background:#120826;border:1px solid #3a2a66;border-radius:14px;padding:1rem;margin:1rem 0}
 .video-card video{display:block;width:min(100%,420px);height:auto;margin:.7rem auto 0;border-radius:12px;background:#000;box-shadow:0 0 34px #ff3faf24}
 .video-card .meta{color:var(--muted);font-size:.9rem}
@@ -146,10 +150,10 @@ button#enter-btn { display: inline-flex !important; align-items: center !importa
     <p>Deferred load: the original video source, poster, and captions attach only after confirmation. Fictional adult cabaret jazz quartet (all 28+); smoky crimson velvet lounge atmosphere, flaming brass solo, spinning roulette portal, and zero health or sexual-performance claims.</p>
     <div class="video-card" id="velvet-hellfire-video"></div>
     <h2>Magenta Hours — club track</h2>
-    <p>Deferred load: audio sources attach only after confirmation. R-rated synthetic spoken vocals (Piper); club loudness target met on master WAV. Creative listening review remains open.</p>
+    <p>Deferred load: audio sources attach only after confirmation. R-rated late-night club track with synthetic spoken vocals.</p>
     <div class="audio-card" id="magenta-hours-audio"></div>
     <h2>Consent Protocol — club track</h2>
-    <p>Deferred load: audio sources attach only after confirmation. R-rated, non-graphic synthetic spoken vocals (Piper) center clear, reversible adult consent; club loudness target met on master WAV. Creative listening review remains open.</p>
+    <p>Deferred load: audio sources attach only after confirmation. R-rated, non-graphic club track with synthetic spoken vocals centered on clear, reversible adult consent.</p>
     <div class="audio-card" id="consent-protocol-audio"></div>
     <h2>Strip Signal — 18+ arcade</h2>
     <p>Deferred reveal: the game link appears only after this collection gate. Strip Signal also presents its own 18+ boot confirmation.</p>
@@ -307,7 +311,7 @@ button#enter-btn { display: inline-flex !important; align-items: center !importa
       velvetHellfire.dataset.loaded='1';
       const title=document.createElement('strong'); title.textContent='Velvet Hellfire Lounge';
       const meta=document.createElement('div'); meta.className='meta';
-      meta.textContent='Original 24.009s vertical cinema short · Motion Gate v2 Certified (97% dynamic motion) · 1080×1920 · fictional adult jazz ensemble age 28+';
+      meta.textContent='Original 24-second vertical cinema short · 1080×1920 · fictional adult jazz ensemble age 28+';
       const note=document.createElement('p');
       note.textContent='Content warning: stylized R-rated late-night cabaret lounge atmosphere; no nudity, explicit sex act, coercion, sexual violence, real-person likeness, illegal content, or medical claim.';
       const video=document.createElement('video'); video.controls=true; video.preload='metadata'; video.playsInline=true;
@@ -319,23 +323,92 @@ button#enter-btn { display: inline-flex !important; align-items: center !importa
       velvetHellfire.appendChild(title); velvetHellfire.appendChild(meta); velvetHellfire.appendChild(note); velvetHellfire.appendChild(video);
     }
 
+    const matureDecks=[];
+    function fmtTime(sec){
+      if(!isFinite(sec)||sec<0) return '00:00';
+      return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0');
+    }
+    function buildCustomAudioDeck(sources, label){
+      const audio=new Audio();
+      audio.preload='none';
+      sources.forEach(s=>{
+        const el=document.createElement('source');
+        el.src=s.src; el.type=s.type;
+        audio.appendChild(el);
+      });
+      const deck=document.createElement('div');
+      deck.className='nsp-mature-deck';
+      const playBtn=document.createElement('button');
+      playBtn.type='button'; playBtn.className='nsp-mature-play';
+      playBtn.textContent='▶ PLAY';
+      playBtn.setAttribute('aria-label','Play '+label);
+      const rail=document.createElement('div');
+      rail.className='nsp-mature-rail';
+      rail.setAttribute('role','slider'); rail.setAttribute('tabindex','0');
+      rail.setAttribute('aria-label',label+' playback position');
+      rail.setAttribute('aria-valuemin','0'); rail.setAttribute('aria-valuemax','0'); rail.setAttribute('aria-valuenow','0');
+      const fill=document.createElement('div'); fill.className='nsp-mature-fill';
+      rail.appendChild(fill);
+      const timeEl=document.createElement('span'); timeEl.className='nsp-mature-time';
+      timeEl.textContent='00:00 / 00:00';
+      deck.appendChild(playBtn); deck.appendChild(rail); deck.appendChild(timeEl);
+      function sync(){
+        const dur=isFinite(audio.duration)&&audio.duration>0?audio.duration:0;
+        const cur=isFinite(audio.currentTime)&&audio.currentTime>0?Math.min(audio.currentTime,dur||audio.currentTime):0;
+        fill.style.width=dur?((cur/dur)*100)+'%':'0%';
+        rail.setAttribute('aria-valuemax',String(Math.round(dur)));
+        rail.setAttribute('aria-valuenow',String(Math.round(cur)));
+        timeEl.textContent=fmtTime(cur)+' / '+fmtTime(dur);
+      }
+      function pauseSelf(){ audio.pause(); playBtn.textContent='▶ PLAY'; playBtn.setAttribute('aria-label','Play '+label); }
+      matureDecks.push({audio, pauseSelf});
+      playBtn.addEventListener('click',()=>{
+        if(audio.paused){
+          matureDecks.forEach(d=>{ if(d.audio!==audio) d.pauseSelf(); });
+          audio.play().catch(()=>{});
+        } else { pauseSelf(); }
+      });
+      audio.addEventListener('play',()=>{ playBtn.textContent='❚❚ PAUSE'; playBtn.setAttribute('aria-label','Pause '+label); });
+      audio.addEventListener('pause',()=>{ playBtn.textContent='▶ PLAY'; playBtn.setAttribute('aria-label','Play '+label); });
+      audio.addEventListener('ended',()=>{ playBtn.textContent='▶ PLAY'; playBtn.setAttribute('aria-label','Play '+label); sync(); });
+      audio.addEventListener('loadedmetadata',sync);
+      audio.addEventListener('timeupdate',sync);
+      rail.addEventListener('click',e=>{
+        if(!audio.duration) return;
+        const r=rail.getBoundingClientRect();
+        audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;
+        sync();
+      });
+      rail.addEventListener('keydown',e=>{
+        if(e.key===' '||e.key==='Enter'){ e.preventDefault(); playBtn.click(); return; }
+        if(!isFinite(audio.duration)||audio.duration<=0) return;
+        const step=Math.max(2,audio.duration*0.08);
+        if(e.key==='ArrowRight'){ e.preventDefault(); audio.currentTime=Math.min(audio.duration,audio.currentTime+step); }
+        else if(e.key==='ArrowLeft'){ e.preventDefault(); audio.currentTime=Math.max(0,audio.currentTime-step); }
+        else if(e.key==='Home'){ e.preventDefault(); audio.currentTime=0; }
+        else if(e.key==='End'){ e.preventDefault(); audio.currentTime=audio.duration; }
+        sync();
+      });
+      return deck;
+    }
+
     const mh=document.getElementById('magenta-hours-audio');
     if(mh && !mh.dataset.loaded){
       mh.dataset.loaded='1';
       mh.innerHTML='';
       const title=document.createElement('strong'); title.textContent='Magenta Hours';
       const meta=document.createElement('div'); meta.className='meta';
-      meta.textContent='Club master −11.09 LUFS / −1.07 dBTP · browser encodes −1 dB headroom · synthetic Piper vocals · owner listening open';
+      meta.textContent='Late-night club cut · synthetic spoken vocals · 18+ listening';
       const img=document.createElement('img');
       img.loading='lazy'; img.alt='Magenta Hours waveform'; img.src='assets/magenta_hours_waveform.png';
       img.style.width='100%'; img.style.borderRadius='10px'; img.style.marginTop='.6rem';
-      const a1=document.createElement('audio'); a1.controls=true; a1.preload='none';
-      const s1=document.createElement('source'); s1.src='assets/audio/magenta_hours_club.m4a'; s1.type='audio/mp4';
-      const s2=document.createElement('source'); s2.src='assets/audio/magenta_hours_club.mp3'; s2.type='audio/mpeg';
-      a1.appendChild(s1); a1.appendChild(s2);
-      const a2=document.createElement('audio'); a2.controls=true; a2.preload='none';
-      const s3=document.createElement('source'); s3.src='assets/audio/magenta_hours_instrumental.m4a'; s3.type='audio/mp4';
-      a2.appendChild(s3);
+      const a1=buildCustomAudioDeck([
+        {src:'assets/audio/magenta_hours_club.m4a', type:'audio/mp4'},
+        {src:'assets/audio/magenta_hours_club.mp3', type:'audio/mpeg'}
+      ], 'Magenta Hours Club Mix');
+      const a2=buildCustomAudioDeck([
+        {src:'assets/audio/magenta_hours_instrumental.m4a', type:'audio/mp4'}
+      ], 'Magenta Hours Instrumental');
       const l1=document.createElement('div'); l1.className='meta'; l1.textContent='Club mix';
       const l2=document.createElement('div'); l2.className='meta'; l2.style.marginTop='.75rem'; l2.textContent='Instrumental';
       mh.appendChild(title); mh.appendChild(meta); mh.appendChild(img);
@@ -348,17 +421,17 @@ button#enter-btn { display: inline-flex !important; align-items: center !importa
       cp.innerHTML='';
       const title=document.createElement('strong'); title.textContent='Consent Protocol';
       const meta=document.createElement('div'); meta.className='meta';
-      meta.textContent='Club master −11.48 LUFS / −1.35 dBTP · browser encodes −1 dB headroom · synthetic Piper vocals · owner listening open';
+      meta.textContent='Late-night club cut · synthetic spoken vocals · 18+ listening';
       const img=document.createElement('img');
       img.loading='lazy'; img.alt='Consent Protocol waveform'; img.src='assets/consent_protocol_waveform.png';
       img.style.width='100%'; img.style.borderRadius='10px'; img.style.marginTop='.6rem';
-      const a1=document.createElement('audio'); a1.controls=true; a1.preload='none';
-      const s1=document.createElement('source'); s1.src='assets/audio/consent_protocol_club.m4a'; s1.type='audio/mp4';
-      const s2=document.createElement('source'); s2.src='assets/audio/consent_protocol_club.mp3'; s2.type='audio/mpeg';
-      a1.appendChild(s1); a1.appendChild(s2);
-      const a2=document.createElement('audio'); a2.controls=true; a2.preload='none';
-      const s3=document.createElement('source'); s3.src='assets/audio/consent_protocol_instrumental.m4a'; s3.type='audio/mp4';
-      a2.appendChild(s3);
+      const a1=buildCustomAudioDeck([
+        {src:'assets/audio/consent_protocol_club.m4a', type:'audio/mp4'},
+        {src:'assets/audio/consent_protocol_club.mp3', type:'audio/mpeg'}
+      ], 'Consent Protocol Club Mix');
+      const a2=buildCustomAudioDeck([
+        {src:'assets/audio/consent_protocol_instrumental.m4a', type:'audio/mp4'}
+      ], 'Consent Protocol Instrumental');
       const l1=document.createElement('div'); l1.className='meta'; l1.textContent='Club mix';
       const l2=document.createElement('div'); l2.className='meta'; l2.style.marginTop='.75rem'; l2.textContent='Instrumental';
       cp.appendChild(title); cp.appendChild(meta); cp.appendChild(img);

@@ -463,9 +463,9 @@
 
     // Strategy Box (Right on desktop, stacked cleanly below matrix on narrow mobile!)
     const rx = compact ? 16 : mx + cellW * 2 + 28;
-    const ry = compact ? my + cellH * 2 + 12 : my + 4;
+    const ry = compact ? my + cellH * 2 + 10 : my + 4;
     const rw = compact ? w - 32 : Math.max(150, w - rx - 22);
-    const rh = compact ? Math.max(76, h - ry - 34) : cellH * 2 - 8;
+    const rh = compact ? Math.max(58, h - ry - 46) : cellH * 2 - 8;
     ctx.fillStyle = "rgba(8, 16, 26, 0.94)";
     ctx.strokeStyle = "#A855F7";
     ctx.lineWidth = 1.6;
@@ -474,15 +474,15 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#F5C542";
     ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillText("MIXED-STRATEGY NASH", rx + 12, ry + 22);
+    ctx.fillText("MIXED-STRATEGY NASH", rx + 12, ry + 20);
     ctx.fillStyle = "#F7FFF9";
-    ctx.font = "600 11.5px 'Space Grotesk', sans-serif";
+    ctx.font = compact ? "600 11px 'Space Grotesk', sans-serif" : "600 11.5px 'Space Grotesk', sans-serif";
     if (sol.mixedNash) {
       if (compact) {
         ctx.fillStyle = "#10F5A8";
-        ctx.fillText(`p*=${(sol.mixedNash.pStar * 100).toFixed(1)}%  |  q*=${(sol.mixedNash.qStar * 100).toFixed(1)}%`, rx + 12, ry + 44);
+        ctx.fillText(`p*=${(sol.mixedNash.pStar * 100).toFixed(1)}% | q*=${(sol.mixedNash.qStar * 100).toFixed(1)}%`, rx + 12, ry + 39);
         ctx.fillStyle = "#FFF1CC";
-        ctx.fillText(`E[uA]=${sol.mixedNash.expRow.toFixed(2)}, E[uB]=${sol.mixedNash.expCol.toFixed(2)}`, rx + 12, ry + 64);
+        ctx.fillText(`E[uA]=${sol.mixedNash.expRow.toFixed(2)}, E[uB]=${sol.mixedNash.expCol.toFixed(2)}`, rx + 12, ry + 54);
       } else {
         ctx.fillStyle = "#10F5A8";
         ctx.fillText(`p* (Row 1) = ${(sol.mixedNash.pStar * 100).toFixed(1)}%`, rx + 12, ry + 58);
@@ -494,7 +494,7 @@
       }
     } else {
       ctx.fillStyle = "#FF2A6D";
-      ctx.fillText(compact ? "No interior mixed Nash (Strict dominance lock)" : "No interior mixed Nash", rx + 12, ry + (compact ? 48 : 62));
+      ctx.fillText(compact ? "No interior mixed Nash (Strict dominance lock)" : "No interior mixed Nash", rx + 12, ry + (compact ? 42 : 62), rw - 24);
       if (!compact) {
         ctx.fillStyle = "#FFF1CC";
         ctx.fillText("(Strict dominance drives", rx + 12, ry + 88);
@@ -503,8 +503,26 @@
     }
 
     ctx.fillStyle = "#FFF1CC";
-    ctx.font = "600 12px 'Space Grotesk', sans-serif";
-    ctx.fillText(preset.note, 28, h - 22);
+    if (compact) {
+      ctx.font = "600 10.5px 'Space Grotesk', sans-serif";
+      const words = String(preset.note || "").split(" ");
+      let line1 = "";
+      let line2 = "";
+      const maxW = w - 32;
+      for (const word of words) {
+        const cand = line1 ? line1 + " " + word : word;
+        if (!line2 && ctx.measureText(cand).width <= maxW) {
+          line1 = cand;
+        } else {
+          line2 = line2 ? line2 + " " + word : word;
+        }
+      }
+      ctx.fillText(line1, 16, h - 26, maxW);
+      if (line2) ctx.fillText(line2, 16, h - 11, maxW);
+    } else {
+      ctx.font = "600 12px 'Space Grotesk', sans-serif";
+      ctx.fillText(preset.note, 28, h - 22, w - 56);
+    }
 
     const questOk = state.nash.seenDilemma && state.nash.seenMixed;
     setTelemetry([

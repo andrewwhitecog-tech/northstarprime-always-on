@@ -45,6 +45,170 @@
   }
 
   const QUESTION_BANK = {
+    math: {
+      title: "AP & College Mathematics Classroom Boss Battle",
+      subtitle: "AP Calculus AB/BC, Linear Algebra, DiffEq, Probability & Quantum Math — Share one Seed URL for synchronous class rounds.",
+      accent: "#FF2A85",
+      questions: [
+        {
+          id: "math-01",
+          topic: "Fundamental Theorem of Calculus",
+          prompt: "If F(x) = ∫[0 to x] cos(t²) dt, what is the exact derivative F'(x)?",
+          choices: [
+            "sin(x²)",
+            "cos(x²)",
+            "−2x·sin(x²)",
+            "cos(x²) / (2x)"
+          ],
+          answer: 1,
+          rationale: "By Part 1 of the Fundamental Theorem of Calculus, differentiating an integral with upper limit x recovers the integrand evaluated at x: F'(x) = cos(x²)."
+        },
+        {
+          id: "math-02",
+          topic: "Riemann Sum Convergence",
+          prompt: "As the number of equal subintervals n → ∞ for a continuous function f(x) on [a, b], what happens to the Midpoint Riemann Sum approximation?",
+          choices: [
+            "It diverges to infinity",
+            "It converges to the exact signed area ∫[a to b] f(x) dx",
+            "It converges to the derivative f'(b) − f'(a)",
+            "It depends strictly on whether n is even or odd"
+          ],
+          answer: 1,
+          rationale: "For any continuous function on a closed interval [a, b], left, right, and midpoint Riemann sums all converge to the exact definite integral as Δx = (b−a)/n → 0."
+        },
+        {
+          id: "math-03",
+          topic: "Determinant & Rank Collapse",
+          prompt: "Geometrically, what does a 2×2 matrix A with determinant det(A) = 0 and at least one nonzero column do to the 2D plane?",
+          choices: [
+            "Rotates the plane smoothly by 90°",
+            "Squashes all of 2D space flat onto a 1D line (Rank-1 collinearity, zero signed area)",
+            "Doubles every vector's length",
+            "Reflects space across the y-axis while preserving area"
+          ],
+          answer: 1,
+          rationale: "The absolute value |det(A)| is the area scaling factor of the unit square; det(A) = 0 with nonzero columns means î and ĵ land on the same 1D line (Rank 1, non-invertible)."
+        },
+        {
+          id: "math-04",
+          topic: "Eigenvectors Explained",
+          prompt: "A nonzero vector v is an eigenvector of matrix A with real eigenvalue λ = 3 when:",
+          choices: [
+            "A rotates v by 3 radians",
+            "A·v = 3·v — the vector stays on its exact original line and simply scales by 3×",
+            "det(A) equals 3",
+            "v is strictly orthogonal to every column of A"
+          ],
+          answer: 1,
+          rationale: "Eigenvectors are the special invariant directions that a linear transformation stretches or flips (A·v = λ·v) without rotating off their span."
+        },
+        {
+          id: "math-05",
+          topic: "Euler's Identity & Fourier",
+          prompt: "In the complex plane, multiplying any complex number z by e^(i·θ) = cos(θ) + i·sin(θ) geometrically performs what operation?",
+          choices: [
+            "Scales |z| by e^θ without rotating",
+            "Rotates z counterclockwise by angle θ radians while preserving its length |z|",
+            "Shifts z right by θ units",
+            "Projects z onto the real axis"
+          ],
+          answer: 1,
+          rationale: "Because |e^(iθ)| = √(cos²θ + sin²θ) = 1, multiplying by e^(iθ) adds θ to the angle (pure rotation), which is why spinning complex circles build Fourier epicycles."
+        },
+        {
+          id: "math-06",
+          topic: "Gradient Descent Direction",
+          prompt: "For a smooth 3D loss surface f(x, y), the gradient vector ∇f = (∂f/∂x, ∂f/∂y) always points in which direction?",
+          choices: [
+            "Straight downhill toward the global minimum",
+            "Tangent to the level contour curve",
+            "Straight uphill along the direction of steepest ascent (so optimization steps along −∇f)",
+            "Always parallel to the x-axis"
+          ],
+          answer: 2,
+          rationale: "Directional derivative D_u f = ∇f · u is maximized when u aligns with +∇f (steepest ascent) and minimized along −∇f (steepest descent)."
+        },
+        {
+          id: "math-07",
+          topic: "Taylor Series Radius of Convergence",
+          prompt: "The Maclaurin series for ln(1 + x) = x − x²/2 + x³/3 − x⁴/4 + ... converges only inside what interval around center a = 0?",
+          choices: [
+            "All real numbers (−∞, ∞)",
+            "(−1, 1] — it explodes beyond radius R = 1 because of the vertical asymptote at x = −1",
+            "[0, ∞) only",
+            "(−π, π)"
+          ],
+          answer: 1,
+          rationale: "The distance from center a = 0 to the singularity at x = −1 sets the radius of convergence R = 1 (converging conditionally at x = 1 and diverging at x = −1)."
+        },
+        {
+          id: "math-08",
+          topic: "Central Limit Theorem (Galton Board)",
+          prompt: "Dropping 500 independent orbs through a 12-row fair Galton pegboard produces a histogram closely matching a Normal Bell Curve with mean μ = n·p and standard deviation σ =:",
+          choices: [
+            "n·p",
+            "√(n·p·(1 − p))",
+            "n·(1 − p)",
+            "p / √n"
+          ],
+          answer: 1,
+          rationale: "Each orb's final bin is a Binomial(n, p) sum of n independent coin flips with variance np(1−p), so σ = √(np(1−p)), approaching Normal(μ, σ) by the CLT."
+        },
+        {
+          id: "math-09",
+          topic: "Bayes Base-Rate Paradox",
+          prompt: "A rare disease affects 1% of people. A test has 95% sensitivity (true positive rate) and 5% false-positive rate. If a random person tests positive, roughly what is P(Disease | +)?",
+          choices: [
+            "~95%",
+            "~16% — because 5% false alarms across the 99% healthy population outnumber true positives 5-to-1!",
+            "~50%",
+            "~1%"
+          ],
+          answer: 1,
+          rationale: "Out of 1,000 people: ~9.5 true positives vs ~49.5 false positives → P(Disease | +) = 9.5 / (9.5 + 49.5) ≈ 16.1%."
+        },
+        {
+          id: "math-10",
+          topic: "Differential Equations & Bifurcation",
+          prompt: "In a 2D spiral system with stability parameter τ, crossing τ from negative (τ < 0) to positive (τ > 0) turns an attracting spiral sink into:",
+          choices: [
+            "A strictly faster sink",
+            "An unstable repelling spiral source (a qualitative stability flip / bifurcation)",
+            "A constant zero vector field everywhere",
+            "A straight horizontal line"
+          ],
+          answer: 1,
+          rationale: "The real part of the complex eigenvalues flips sign from Re(λ) < 0 (exponentially decaying inward) to Re(λ) > 0 (exponentially spiraling outward)."
+        },
+        {
+          id: "math-11",
+          topic: "Quantum Hadamard Superposition",
+          prompt: "Applying the quantum Hadamard gate H to basis state |0⟩ produces (|0⟩ + |1⟩)/√2. Measuring this qubit in the computational basis yields:",
+          choices: [
+            "100% probability of |0⟩",
+            "50% probability of |0⟩ and 50% probability of |1⟩ (equator of the Bloch sphere)",
+            "75% |0⟩ and 25% |1⟩",
+            "A classical value of 0.5"
+          ],
+          answer: 1,
+          rationale: "Born's Rule squares amplitude magnitudes: |1/√2|² = 1/2 = 50% for both |0⟩ and |1⟩."
+        },
+        {
+          id: "math-12",
+          topic: "Double-Slit Destructive Interference",
+          prompt: "Two coherent waves of equal amplitude arrive at the center screen with a relative phase shift of φ = π radians (180°). What happens to the combined intensity?",
+          choices: [
+            "Intensity doubles",
+            "Intensity quadruples",
+            "Complete destructive interference — amplitudes cancel cleanly to zero (dark fringe)",
+            "Frequency doubles"
+          ],
+          answer: 2,
+          rationale: "At φ = π, cos(π/2) = 0 (or e^(i·0) + e^(iπ) = 1 − 1 = 0), producing a completely dark interference fringe."
+        }
+      ]
+    },
+
     science: {
       title: "Physics & Chemistry Classroom Boss Battle",
       subtitle: "AP Physics 1/2/C & AP Chemistry — Share one Seed URL so the entire class races the exact same 6 questions.",
@@ -1274,11 +1438,46 @@
     document.querySelectorAll("[data-battle-domain]").forEach(mountArena);
   }
 
+  function generateMixedRound(domains, seed, count) {
+    const canonicalOrder = Object.keys(QUESTION_BANK);
+    const requested = Array.isArray(domains) && domains.length ? domains : canonicalOrder;
+    const seen = new Set();
+    const domList = canonicalOrder.filter((d) => {
+      if (!QUESTION_BANK[d]) return false;
+      if (!requested.includes(d) || seen.has(d)) return false;
+      seen.add(d);
+      return true;
+    });
+    if (!domList.length) throw new Error("No valid battle domains provided");
+    const pool = [];
+    domList.forEach((d) => {
+      QUESTION_BANK[d].questions.forEach((q) => {
+        pool.push({ ...q, domain: d, domainTitle: QUESTION_BANK[d].title });
+      });
+    });
+    const parsed = Number.isFinite(Number(count)) ? Math.floor(Number(count)) : 12;
+    const n = Math.max(1, Math.min(parsed > 0 ? parsed : 12, pool.length));
+    const cleanSeed = String(seed || "202612").trim().slice(0, 24) || "202612";
+    const rng = mulberry32(hashSeed(domList.join(",") + "::" + cleanSeed));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    return {
+      domains: domList,
+      seed: cleanSeed,
+      questions: pool.slice(0, n),
+    };
+  }
+
   return {
     QUESTION_BANK,
     hashSeed,
     mulberry32,
     generateRound,
+    generateMixedRound,
     mountArena,
     autoMount,
   };

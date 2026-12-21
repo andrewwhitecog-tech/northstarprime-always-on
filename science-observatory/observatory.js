@@ -79,19 +79,20 @@
       questDesc:
         "Achieve a stable near-circular bound orbit (eccentricity e < 0.08) OR trigger a clean hyperbolic escape (v > v_esc) without crashing.",
       sliders: [
-        { key: "speedPct", label: "Launch Speed (% of v_circ)", min: 55, max: 165, step: 1, val: 100, unit: "%" },
+        { key: "speedPct", label: "Launch Speed (% of v_circ)", min: 55, max: 165, step: 1, val: 82, unit: "%" },
         { key: "massMult", label: "Central Star Mass (M)", min: 0.5, max: 2.2, step: 0.1, val: 1.0, unit: " M₀" },
         { key: "radius", label: "Initial Altitude (r₀)", min: 85, max: 175, step: 5, val: 135, unit: " px" },
       ],
       init() {
         state.orbit = {
-          speedPct: 100,
+          speedPct: 82,
           massMult: 1.0,
           radius: 135,
           probe: { x: 135, y: 0, vx: 0, vy: 0 },
           trail: [],
           crashed: false,
           sweptFrames: 0,
+          userActed: false,
         };
         this.launch();
       },
@@ -112,15 +113,17 @@
         s.sweptFrames = 0;
       },
       onSlider() {
+        state.orbit.userActed = true;
         this.launch();
       },
       onClick(mx, my, w, h) {
+        state.orbit.userActed = true;
         this.launch(mx - w / 2, my - h / 2);
       },
       buttons: [
-        { label: "Circular Orbit (100%)", run() { state.orbit.speedPct = 100; syncSliders(); LABS.orbit.launch(); } },
-        { label: "Comet Ellipse (126%)", run() { state.orbit.speedPct = 126; syncSliders(); LABS.orbit.launch(); } },
-        { label: "Hyperbolic Escape (148%)", run() { state.orbit.speedPct = 148; syncSliders(); LABS.orbit.launch(); } },
+        { label: "Circular Orbit (100%)", run() { state.orbit.speedPct = 100; state.orbit.userActed = true; syncSliders(); LABS.orbit.launch(); } },
+        { label: "Comet Ellipse (126%)", run() { state.orbit.speedPct = 126; state.orbit.userActed = true; syncSliders(); LABS.orbit.launch(); } },
+        { label: "Hyperbolic Escape (148%)", run() { state.orbit.speedPct = 148; state.orbit.userActed = true; syncSliders(); LABS.orbit.launch(); } },
       ],
       step(dt) {
         const s = state.orbit;
@@ -218,13 +221,13 @@
         ctx.stroke();
 
         const m = Core.orbitalMetrics(s.probe, mu);
-        const questOK = !s.crashed && s.sweptFrames > 40 && (m.eccentricity < 0.08 || m.specificEnergy > 0);
+        const questOK = s.userActed && !s.crashed && s.sweptFrames > 40 && (m.eccentricity < 0.08 || m.specificEnergy > 0);
         return {
           ledger: [
             { label: "Regime", val: s.crashed ? "IMPACT — Relaunch!" : m.regime },
-            { label: "Speed / v_esc", val: `${m.v.toFixed(1)} / ${m.vEsc.toFixed(1)}` },
+            { label: "Speed / v_esc (sim)", val: `${m.v.toFixed(1)} / ${m.vEsc.toFixed(1)}` },
             { label: "Eccentricity (e)", val: m.eccentricity.toFixed(3) },
-            { label: "Specific Energy", val: `${m.specificEnergy.toFixed(1)} J/kg` },
+            { label: "Specific Energy (sim)", val: `${m.specificEnergy.toFixed(1)} sim u` },
           ],
           questCleared: questOK,
         };
@@ -238,7 +241,7 @@
       formula: "E = Σ k·q·r̂ / r²  |  V = Σ k·q / r",
       hint: "Drag any glowing charge orb across the chamber to sculpt the field",
       questDesc:
-        "Create a strong dipole gradient by placing a +q and −q charge within 180px of each other and measuring |E| > 1.20 at the probe center.",
+        "Bring a +q and −q charge within 36% of chamber width and measure |E| > 1.20 (sim units) at the probe sensor.",
       sliders: [
         { key: "qMag", label: "Charge Magnitude |q|", min: 1, max: 4, step: 0.5, val: 2.0, unit: " μC" },
         { key: "density", label: "Vector Grid Resolution", min: 10, max: 20, step: 2, val: 14, unit: " cols" },
@@ -248,16 +251,18 @@
           qMag: 2.0,
           density: 14,
           charges: [
-            { x: 0.34, y: 0.5, sign: 1 },
-            { x: 0.66, y: 0.5, sign: -1 },
+            { x: 0.16, y: 0.5, sign: 1 },
+            { x: 0.84, y: 0.5, sign: -1 },
           ],
           dragging: -1,
           probePos: { x: 0.5, y: 0.5 },
+          userActed: false,
         };
       },
-      onSlider() {},
+      onSlider() { state.emfield.userActed = true; },
       onPointerDown(mx, my, w, h) {
         const s = state.emfield;
+        s.userActed = true;
         for (let i = 0; i < s.charges.length; i++) {
           const cx = s.charges[i].x * w;
           const cy = s.charges[i].y * h;
@@ -271,6 +276,7 @@
       onPointerMove(mx, my, w, h) {
         const s = state.emfield;
         if (s.dragging >= 0) {
+          s.userActed = true;
           s.charges[s.dragging].x = Math.max(0.06, Math.min(0.94, mx / w));
           s.charges[s.dragging].y = Math.max(0.1, Math.min(0.9, my / h));
         }
@@ -279,9 +285,9 @@
         state.emfield.dragging = -1;
       },
       buttons: [
-        { label: "Dipole (+ / −)", run() { state.emfield.charges = [{ x: 0.35, y: 0.5, sign: 1 }, { x: 0.65, y: 0.5, sign: -1 }]; } },
-        { label: "Quadrupole", run() { state.emfield.charges = [{ x: 0.34, y: 0.34, sign: 1 }, { x: 0.66, y: 0.34, sign: -1 }, { x: 0.34, y: 0.66, sign: -1 }, { x: 0.66, y: 0.66, sign: 1 }]; } },
-        { label: "Repel (+ / +)", run() { state.emfield.charges = [{ x: 0.36, y: 0.5, sign: 1 }, { x: 0.64, y: 0.5, sign: 1 }]; } },
+        { label: "Dipole (+ / −)", run() { state.emfield.userActed = true; state.emfield.charges = [{ x: 0.35, y: 0.5, sign: 1 }, { x: 0.65, y: 0.5, sign: -1 }]; } },
+        { label: "Quadrupole", run() { state.emfield.userActed = true; state.emfield.charges = [{ x: 0.34, y: 0.34, sign: 1 }, { x: 0.66, y: 0.34, sign: -1 }, { x: 0.34, y: 0.66, sign: -1 }, { x: 0.66, y: 0.66, sign: 1 }]; } },
+        { label: "Repel (+ / +)", run() { state.emfield.userActed = true; state.emfield.charges = [{ x: 0.36, y: 0.5, sign: 1 }, { x: 0.64, y: 0.5, sign: 1 }]; } },
       ],
       step() {},
       render(w, h) {
@@ -363,13 +369,14 @@
             if (a.q * b.q < 0) minOppDist = Math.min(minOppDist, Math.hypot(a.x - b.x, a.y - b.y));
           }
         }
-        const questOK = hasOpp && minOppDist <= 185 && sensor.mag > 1.2;
+        const spanFrac = minOppDist / Math.max(1, w);
+        const questOK = s.userActed && hasOpp && spanFrac <= 0.36 && sensor.mag > 1.2;
         return {
           ledger: [
-            { label: "Sensor |E|", val: `${sensor.mag.toFixed(2)} N/C` },
-            { label: "Potential V", val: `${sensor.potential.toFixed(1)} V` },
+            { label: "Sensor |E| (sim)", val: `${sensor.mag.toFixed(2)} sim u` },
+            { label: "Potential V (sim)", val: `${sensor.potential.toFixed(1)} sim u` },
             { label: "Active Charges", val: `${chargesPx.length} (±${s.qMag} μC)` },
-            { label: "Min +/− Span", val: hasOpp ? `${Math.round(minOppDist)} px` : "Same Sign" },
+            { label: "Min +/− Span", val: hasOpp ? `${Math.round(spanFrac * 100)}% width` : "Same Sign" },
           ],
           questCleared: questOK,
         };
@@ -644,7 +651,7 @@
           ledger: [
             { label: "Pressure (P)", val: `${m.pressureAtm.toFixed(2)} atm` },
             { label: "v_rms (N₂)", val: `${Math.round(m.vRms)} m/s` },
-            { label: "Internal Energy", val: `${(m.internalEnergyJ / 1000).toFixed(2)} kJ` },
+            { label: "Translational KE (3/2 nRT)", val: `${(m.internalEnergyJ / 1000).toFixed(2)} kJ` },
             { label: "Gas State", val: `${s.tempK} K · ${s.volumeL} L` },
           ],
           questCleared: m.pressureAtm >= 3.5 && m.vRms >= 620,
@@ -659,7 +666,7 @@
       formula: "Q = [C][D] / [A][B]  |  ln(K₂/K₁) = −(ΔH/R)(1/T₂ − 1/T₁)",
       hint: "Use Inject +[A] or Catalyst toggle below to watch live concentration curves shift",
       questDesc:
-        "Drive Product yield [C] above 2.10 M by genuinely forming at least +0.85 M of [C] via forward reaction shift (cool the exothermic reactor and/or inject reactant A — injecting [C] directly does not count!).",
+        "Drive genuine forward Product [C] yield to at least 1.98 M (≥ +0.90 M net formed, with zero direct [C] injection) by cooling this exothermic reactor and/or injecting reactant [A].",
       sliders: [
         { key: "tempK", label: "Reactor Temperature (T)", min: 240, max: 460, step: 5, val: 298, unit: " K" },
         { key: "deltaH", label: "Enthalpy ΔH (Exothermic < 0)", min: -60, max: 45, step: 5, val: -35, unit: " kJ/mol" },
@@ -672,6 +679,7 @@
           catalyst: false,
           conc: { A: 1.8, B: 1.8, C: 0.4, D: 0.4 },
           netFormedC: 0,
+          injectedC: 0,
           history: [],
           lastStep: null,
         };
@@ -679,7 +687,7 @@
       onSlider() {},
       buttons: [
         { label: "Inject +1.0M [A]", run() { state.chem.conc.A = Math.min(4.5, state.chem.conc.A + 1.0); } },
-        { label: "Inject +1.0M [C]", run() { state.chem.conc.C = Math.min(4.5, state.chem.conc.C + 1.0); } },
+        { label: "Inject +1.0M [C]", run() { const add = Math.min(1.0, Math.max(0, 4.5 - state.chem.conc.C)); state.chem.conc.C += add; state.chem.injectedC += add; } },
         {
           label: "Toggle Catalyst",
           run(btn) {
@@ -706,9 +714,8 @@
           { kRef: s.kRef, deltaHkJ: s.deltaH, tempK: s.tempK, catalyst: s.catalyst },
           dt * 1.4
         );
-        if (res.conc.C > prevC) {
-          s.netFormedC += res.conc.C - prevC;
-        }
+        // Net formed counter tracks both forward formation (+) and reverse consumption (-)
+        s.netFormedC += res.conc.C - prevC;
         s.conc = res.conc;
         s.lastStep = res;
         s.history.push({ A: res.conc.A, C: res.conc.C, Q: res.Q, keq: res.keq });
@@ -716,7 +723,12 @@
       },
       render(w, h) {
         const s = state.chem;
-        const stepInfo = s.lastStep || Core.stepEquilibrium(s.conc, { kRef: s.kRef, deltaHkJ: s.deltaH, tempK: s.tempK, catalyst: s.catalyst }, 0.01);
+        // Always compute live Keq, Q & shift direction from current dials & concentrations (even while paused!)
+        const liveKeq = Core.vanthoffKeq(s.kRef, s.deltaH, s.tempK, 298.15);
+        const liveQ = Core.reactionQuotient(s.conc.A, s.conc.B, s.conc.C, s.conc.D);
+        let liveDirection = "At Dynamic Equilibrium";
+        if (liveQ < liveKeq * 0.92) liveDirection = "Shifting Right -> Forming Products";
+        else if (liveQ > liveKeq * 1.08) liveDirection = "Shifting Left <- Reforming Reactants";
         ctx.fillStyle = COLORS.void;
         ctx.fillRect(0, 0, w, h);
 
@@ -777,14 +789,16 @@
         ctx.fillStyle = s.catalyst ? COLORS.emerald : COLORS.copper;
         ctx.fillText(s.catalyst ? "PLATINUM CATALYST: ACTIVE (2.6× SPEED, SAME Keq)" : "CATALYST: OFF", px, h - 22);
 
+        const earnedC = Math.max(0, s.conc.C - s.injectedC);
+        const signedNet = `${s.netFormedC >= 0 ? "+" : ""}${s.netFormedC.toFixed(2)}`;
         return {
           ledger: [
-            { label: "Reaction Q", val: stepInfo.Q.toFixed(2) },
-            { label: "Equilibrium Keq(T)", val: stepInfo.keq.toFixed(2) },
-            { label: "Product [C] (Formed)", val: `${s.conc.C.toFixed(2)} M (+${s.netFormedC.toFixed(2)})` },
-            { label: "Shift Status", val: stepInfo.direction.split("(")[0].trim() },
+            { label: "Reaction Q", val: liveQ.toFixed(2) },
+            { label: "Equilibrium Keq(T)", val: liveKeq.toFixed(2) },
+            { label: "Product [C] (Net Formed)", val: `${s.conc.C.toFixed(2)} M (${signedNet})` },
+            { label: "Shift Status", val: liveDirection },
           ],
-          questCleared: s.conc.C >= 2.1 && s.netFormedC >= 0.85,
+          questCleared: s.injectedC === 0 && earnedC >= 1.98 && s.netFormedC >= 0.9,
         };
       },
     },
@@ -794,9 +808,9 @@
       subtitle:
         "Watch 400 radioactive Carbon-14 nuclei decay stochastically into Nitrogen-14 and compare real-time isotope counts against the exact exponential curve.",
       formula: "N(t) = N₀ · e^(−λt)  |  t = −ln(N/N₀) / λ",
-      hint: "Advance time or tune the half-life dial to date an ancient 11,460-year relic",
+      hint: "Advance time or tune the half-life dial to estimate an uncalibrated radiocarbon age",
       questDesc:
-        "Advance the Carbon-14 vault until exactly ~2 half-lives have elapsed (remaining fraction between 22% and 28%, dating the relic near 11,460 years).",
+        "Advance the Carbon-14 vault until ~2 half-lives have elapsed (remaining fraction between 22% and 28%, theoretical uncalibrated age ~11,460 radiocarbon years).",
       sliders: [
         { key: "elapsedHalfLives", label: "Elapsed Half-Lives (t / t½)", min: 0, max: 5.0, step: 0.05, val: 0.65, unit: " t½" },
         { key: "halfLifeYrs", label: "Isotope Half-Life (t½)", min: 1000, max: 10000, step: 10, val: 5730, unit: " yr" },
@@ -893,7 +907,7 @@
           ledger: [
             { label: "Nuclei Remaining", val: `${alive} / 400 (${(empiricalFrac * 100).toFixed(1)}%)` },
             { label: "Theory Exact", val: `${(exactFrac * 100).toFixed(1)}%` },
-            { label: "Measured Age", val: `${Math.round(estAge).toLocaleString()} yrs` },
+            { label: "Uncalibrated Age (Sample)", val: `${Math.round(estAge).toLocaleString()} yrs` },
             { label: "Half-Life (t½)", val: `${s.halfLifeYrs.toLocaleString()} yrs` },
           ],
           questCleared: questOK,
@@ -919,6 +933,7 @@
         selectLab("orbit");
         state.orbit.speedPct = 100;
         state.orbit.massMult = 1.0;
+        state.orbit.userActed = true;
         syncSliders();
         LABS.orbit.launch();
       },
@@ -930,10 +945,11 @@
       lab: "emfield",
       plain:
         "Your glass phone screen hides a microscopic electric field grid. Your finger carries enough charge to distort that invisible E-field right at the tap point — instantly telling the chip your exact X/Y pixel.",
-      formulaExplain: "Every nearby charge adds vector arrows E = Σ k·q·r̂/r²; moving one charge reshapes the entire field instantaneously.",
+      formulaExplain: "Every nearby charge adds vector arrows E = Σ k·q·r̂/r²; changes to a charge's position propagate outward across the electromagnetic field at the speed of light.",
       everydayHook: "Switch to the Quadrupole preset and drag any glowing orb to watch how field sensors track fingertip motion.",
       apply() {
         selectLab("emfield");
+        state.emfield.userActed = true;
         state.emfield.charges = [
           { x: 0.34, y: 0.34, sign: 1 },
           { x: 0.66, y: 0.34, sign: -1 },
@@ -949,7 +965,7 @@
       lab: "optics",
       plain:
         "Undersea fiber-optic cables carry gaming packets and 4K streams across oceans as pulses of laser light trapped inside hair-thin glass. Light bounces endlessly off the inner glass wall without leaking out.",
-      formulaExplain: "When glass (n₁ = 1.52) meets lower-index cladding (n₂ = 1.00) past θ_c = 41.8°, Snell's Law locks 100% Total Internal Reflection.",
+      formulaExplain: "When crown glass (n₁ = 1.52) meets air (n₂ = 1.00) past θ_c = arcsin(1/1.52) = 41.1°, Snell's Law locks 100% Total Internal Reflection.",
       everydayHook: "Load the Fiber-Optic TIR preset to trap 100% of the laser inside the core with zero escape loss.",
       apply() {
         selectLab("optics");
@@ -991,17 +1007,20 @@
         state.chem.catalyst = true;
         state.chem.conc.A = 2.8;
         syncSliders();
+        toolbarEl.querySelectorAll(".ctrl-btn").forEach((b) => {
+          if (b.textContent && b.textContent.includes("Catalyst")) b.classList.add("active");
+        });
       },
     },
     {
       id: "carbon14",
-      name: "Carbon-14 Fossil Dating & PET Scans",
+      name: "Carbon-14 Radiocarbon Dating",
       tag: "EXP 06 · NUCLEAR",
       lab: "decay",
       plain:
-        "Every living thing absorbs tiny traces of radioactive Carbon-14. Once a tree or bone stops breathing, that C-14 ticks downward like an atomic hourglass — cutting cleanly in half every 5,730 years.",
+        "Every living organism absorbs tiny traces of radioactive Carbon-14. Once wood or bone dies, that C-14 decays like an atomic hourglass — halving every 5,730 years (effective up to ~50,000 years).",
       formulaExplain: "N(t) = N₀·(½)^(t/5730) yields an uncalibrated radiocarbon age; real archaeology then applies IntCal atmospheric calibration curves to convert radiocarbon years into calendar dates.",
-      everydayHook: "Load the 2-Half-Life Relic preset to watch 25% remaining Carbon-14 correspond to 11,460 uncalibrated radiocarbon years.",
+      everydayHook: "Load the 2-Half-Life preset to see a 400-atom stochastic sample scatter near 25% remaining (theoretical 2 half-lives = 11,460 uncalibrated radiocarbon years).",
       apply() {
         selectLab("decay");
         state.decay.halfLifeYrs = 5730;

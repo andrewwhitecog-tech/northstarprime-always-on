@@ -2539,14 +2539,44 @@
     if (elSpeedMission) elSpeedMission.textContent = m.text;
   }
 
+  function syncSpeedrunScrollOffset() {
+    if (elSpeedHud && elSpeedHud.classList.contains("is-open")) {
+      const h = Math.ceil(elSpeedHud.getBoundingClientRect().height || elSpeedHud.offsetHeight || 0);
+      document.documentElement.style.setProperty("--pm-speedrun-offset", `${h + 16}px`);
+    } else {
+      document.documentElement.style.setProperty("--pm-speedrun-offset", "0px");
+    }
+  }
+  window.addEventListener("resize", syncSpeedrunScrollOffset);
+
+  function scrollStageBelowSpeedrunHud() {
+    syncSpeedrunScrollOffset();
+    const stage = document.getElementById("playground-stage");
+    if (!stage) return;
+    const hudH = (elSpeedHud && elSpeedHud.classList.contains("is-open"))
+      ? Math.ceil(elSpeedHud.getBoundingClientRect().height || elSpeedHud.offsetHeight || 0)
+      : 0;
+    const topBarOffset = window.innerWidth >= 1280 ? 72 : 16;
+    const targetY = Math.max(0, Math.round(stage.getBoundingClientRect().top + window.scrollY - hudH - topBarOffset));
+    try {
+      window.scrollTo({ top: targetY, behavior: "instant" });
+    } catch (_) {
+      window.scrollTo(0, targetY);
+    }
+  }
+
   function startSpeedrun() {
     state.speedrun.active = true;
     state.speedrun.timeLeft = 60.0;
     state.speedrun.score = 0;
     state.speedrun.combo = 1;
     if (elSpeedHud) elSpeedHud.classList.add("is-open");
+    if (btnSkipSpeed) btnSkipSpeed.style.display = "";
+    if (btnStopSpeed) btnStopSpeed.textContent = "End Run";
     loadSpeedrunMission(0);
     updateSpeedrunHUD();
+    scrollStageBelowSpeedrunHud();
+    window.requestAnimationFrame(scrollStageBelowSpeedrunHud);
   }
 
   function endSpeedrun(finishedMsg) {
@@ -2558,8 +2588,14 @@
     }
     if (finishedMsg && elSpeedMission) {
       elSpeedMission.textContent = finishedMsg;
+      if (btnSkipSpeed) btnSkipSpeed.style.display = "none";
+      if (btnStopSpeed) btnStopSpeed.textContent = "Close";
+      syncSpeedrunScrollOffset();
     } else if (elSpeedHud) {
       elSpeedHud.classList.remove("is-open");
+      if (btnSkipSpeed) btnSkipSpeed.style.display = "";
+      if (btnStopSpeed) btnStopSpeed.textContent = "End Run";
+      syncSpeedrunScrollOffset();
     }
   }
 

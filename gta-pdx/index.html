@@ -111,6 +111,21 @@
     background: #0D2942;
     box-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
   }
+  .hud-btn {
+    cursor: pointer;
+    min-height: 34px;
+    border-color: var(--gold);
+    color: var(--gold);
+    background: linear-gradient(180deg, #1E1032, #090612);
+  }
+  .hud-btn.off {
+    border-color: var(--magenta);
+    color: var(--magenta);
+  }
+  .hud-btn:hover {
+    background: #281444;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
+  }
 
   /* Main Asymmetric Broadcast Chassis */
   .chassis {
@@ -721,6 +736,9 @@
   <div class="hud-strip">
     <div class="stat-bezel">INTEGRITY: <strong id="integrityVal">100%</strong></div>
     <div class="stat-bezel">BREACH SCORE: <strong id="scoreVal">0</strong></div>
+    <div class="stat-bezel">BEST: <strong id="bestScoreVal">0</strong></div>
+    <button type="button" class="nav-pill hud-btn" id="btnToggleSfx" aria-pressed="true">SFX: ON</button>
+    <button type="button" class="nav-pill hud-btn" id="btnResetScore" title="Reset current and saved high score">↺ RESET</button>
     <a class="nav-pill" href="/games/">Games Hub</a>
     <a class="nav-pill" href="/">NorthStar Home</a>
   </div>
@@ -951,10 +969,77 @@ const PLATES = [
   { id: "BR-C02", cls: "CLASS_C", tab: "cookie", stars: 5, code: "BR-C02 · CLASS C DUAL", url: "https://totally-normal-internet.example/sunset-wedding-hoa-citation", title: "Wedding Vows Stunt Jump & HOA Ticket", img: "assets/br_c02_wedding_hoa.webp", hook: "A 120 MPH bridge jump lands beside the vows and catches an instant HOA slip.", copy: "The titanium coupe clears Burnside Bridge through a colossal sunset Nine-Eye portal into a garden wedding, earning an instant neighborhood citation while Blazin' Beaver catches the bouquet.", cta: "✦ PLAY: LAUNCH 120 MPH STUNT JUMP", mode: "stunt_jump" }
 ];
 
+const LS_BEST_KEY = "nsp_gta_pdx_67_highscore_v1";
+const LS_SFX_KEY = "nsp_gta_pdx_67_sfx_v1";
 let activeTabKey = "cookie";
 let totalScore = 0;
+let bestScore = 0;
+let sfxEnabled = true;
+let sfxCtx = null;
 let integrity = 100;
 let rafId = null;
+
+try {
+  const savedBest = parseInt(localStorage.getItem(LS_BEST_KEY) || "0", 10);
+  if (Number.isFinite(savedBest) && savedBest > 0) bestScore = savedBest;
+  const savedSfx = localStorage.getItem(LS_SFX_KEY);
+  if (savedSfx === "0") sfxEnabled = false;
+} catch (_) {}
+
+function playSfx(kind) {
+  if (!sfxEnabled) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+    const now = sfxCtx.currentTime;
+    const tone = (freq, endFreq, dur, type, vol, delay = 0) => {
+      const osc = sfxCtx.createOscillator();
+      const gain = sfxCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + delay);
+      if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + delay + dur);
+      gain.gain.setValueAtTime(vol, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.connect(gain);
+      gain.connect(sfxCtx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur + 0.01);
+    };
+    if (kind === "portal") {
+      tone(523.25, 587.33, 0.09, "triangle", 0.14, 0);
+      tone(659.25, 783.99, 0.12, "triangle", 0.14, 0.07);
+      tone(1046.5, 1174.6, 0.16, "sine", 0.12, 0.14);
+    } else if (kind === "mustard") {
+      tone(440, 180, 0.09, "sawtooth", 0.09, 0);
+      tone(740, 920, 0.08, "triangle", 0.08, 0.04);
+    } else if (kind === "torque") {
+      tone(680, 960, 0.07, "square", 0.08, 0);
+      tone(1120, 1320, 0.09, "triangle", 0.09, 0.05);
+    } else if (kind === "pitstop_win") {
+      tone(523.25, 523.25, 0.08, "triangle", 0.13, 0);
+      tone(659.25, 659.25, 0.08, "triangle", 0.13, 0.07);
+      tone(783.99, 783.99, 0.09, "triangle", 0.13, 0.14);
+      tone(1046.5, 1046.5, 0.22, "triangle", 0.15, 0.21);
+    } else if (kind === "launch") {
+      tone(150, 620, 0.22, "sawtooth", 0.10, 0);
+    } else if (kind === "unlock") {
+      tone(587.33, 587.33, 0.08, "sine", 0.12, 0);
+      tone(880.0, 880.0, 0.14, "sine", 0.14, 0.08);
+    } else if (kind === "hit") {
+      tone(160, 72, 0.16, "sawtooth", 0.12, 0);
+    }
+  } catch (_) {}
+}
+
+function syncSfxUi() {
+  const b = document.getElementById("btnToggleSfx");
+  if (!b) return;
+  b.textContent = sfxEnabled ? "SFX: ON" : "SFX: OFF";
+  b.setAttribute("aria-pressed", sfxEnabled ? "true" : "false");
+  b.classList.toggle("off", !sfxEnabled);
+}
 
 function addLog(tag, msg) {
   const ul = document.getElementById("breachLog");
@@ -965,10 +1050,38 @@ function addLog(tag, msg) {
 
 function updateStats(deltaScore = 0, deltaIntegrity = 0) {
   totalScore = Math.max(0, totalScore + deltaScore);
+  if (totalScore > bestScore) {
+    bestScore = totalScore;
+    try { localStorage.setItem(LS_BEST_KEY, String(bestScore)); } catch (_) {}
+  }
   integrity = Math.max(0, Math.min(100, integrity + deltaIntegrity));
   document.getElementById("scoreVal").textContent = String(totalScore);
+  const bv = document.getElementById("bestScoreVal");
+  if (bv) bv.textContent = String(bestScore);
   document.getElementById("integrityVal").textContent = integrity + "%";
 }
+
+function resetBreachScores() {
+  totalScore = 0;
+  bestScore = 0;
+  integrity = 100;
+  try { localStorage.removeItem(LS_BEST_KEY); } catch (_) {}
+  document.getElementById("scoreVal").textContent = "0";
+  const bv = document.getElementById("bestScoreVal");
+  if (bv) bv.textContent = "0";
+  document.getElementById("integrityVal").textContent = "100%";
+  addLog("RESET", "Score and saved high score cleared.");
+}
+
+document.getElementById("btnToggleSfx").addEventListener("click", () => {
+  sfxEnabled = !sfxEnabled;
+  try { localStorage.setItem(LS_SFX_KEY, sfxEnabled ? "1" : "0"); } catch (_) {}
+  syncSfxUi();
+  if (sfxEnabled) playSfx("unlock");
+});
+document.getElementById("btnResetScore").addEventListener("click", resetBreachScores);
+syncSfxUi();
+updateStats(0, 0);
 
 function renderStars(count) {
   const wrap = document.getElementById("wantedDisplay");
@@ -1058,6 +1171,7 @@ let gState = null;
 function fireMustard(xPos) {
   if (!gState || currentGameMode !== "glizzy_blaster") return;
   gState.shots.push({ x: xPos, y: canvas.height - 46, vy: -9.5, color: Math.random() > 0.45 ? "#FFD700" : "#88FF24" });
+  playSfx("mustard");
 }
 
 function triggerPitstopStrike() {
@@ -1069,6 +1183,7 @@ function triggerPitstopStrike() {
     gState.flashColor = "#88FF24";
     gState.flashTimer = 34;
     updateStats(150, +3);
+    playSfx("torque");
     for (let k = 0; k < 14; k++) {
       const ang = (Math.PI * 2 * k) / 14;
       gState.sparks.push({ x: 180 + (gState.lugsLocked - 1) * 145, y: 158, vx: Math.cos(ang) * (2.5 + Math.random() * 3), vy: Math.sin(ang) * (2.5 + Math.random() * 3), life: 26, color: k % 2 ? "#FFD700" : "#00F0FF" });
@@ -1084,6 +1199,7 @@ function triggerPitstopStrike() {
       gState.flashColor = "#FFD700";
       gState.flashTimer = 54;
       updateStats(500, +6);
+      playSfx("pitstop_win");
       addLog("PIT-STOP", `Skeleton crew completed swap #${gState.swaps} in ${lapSec}s! +500`);
     } else {
       gState.sweetCenter = 0.24 + Math.random() * 0.52;
@@ -1093,6 +1209,7 @@ function triggerPitstopStrike() {
     gState.flashColor = "#FF007F";
     gState.flashTimer = 32;
     updateStats(-40, -3);
+    playSfx("hit");
   }
 }
 
@@ -1108,6 +1225,7 @@ function triggerStuntLaunch() {
   gState.vy = -Math.sin(angleRad) * power;
   gState.trail = [];
   gState.scoredThisJump = false;
+  playSfx("launch");
   addLog("STUNT", `Launched off Burnside ramp at ${Math.round(92 + gState.meter * 48)} MPH!`);
 }
 
@@ -1198,9 +1316,11 @@ function startArcade(mode, plate) {
             gState.portals += 1;
             gState.speed = Math.min(7.2, gState.speed + 0.25);
             updateStats(250, -4);
+            playSfx("portal");
             addLog("PORTAL", `Smashed Reject-All Nine-Eye gate #${gState.portals}! +250`);
           } else {
             updateStats(-50, -6);
+            playSfx("hit");
             addLog("COOKIE", "Clipped an 847-vendor cookie pillar! -50");
           }
         }
@@ -1367,6 +1487,7 @@ function startArcade(mode, plate) {
           gState.flashColor = "#FFD700";
           gState.flashTimer = 55;
           updateStats(850, +5);
+          playSfx("portal");
           addLog("STUNT", `Cleared Sunset Wedding Nine-Eye Portal #${gState.cleared} (${ft} ft)! +850`);
         }
         if (gState.carY >= 266 || gState.carX > canvas.width + 30) {
@@ -1375,6 +1496,7 @@ function startArcade(mode, plate) {
             gState.flashColor = "#FF007F";
             gState.flashTimer = 48;
             updateStats(-50, -4);
+            playSfx("hit");
           }
           gState.phase = "reset";
           gState.resetTimer = 42;
@@ -1485,10 +1607,12 @@ function launchTwoFA(plate) {
     btn.addEventListener("click", () => {
       if (btn.dataset.code === target) {
         updateStats(600, +6);
+        playSfx("unlock");
         addLog(`${p.id} 2FA`, `Cleared ${p.title} override (${target})! +600`);
         box.classList.remove("open");
       } else {
         updateStats(-50, -5);
+        playSfx("hit");
         addLog(`${p.id} ERR`, `Wrong override code ${btn.dataset.code} on ${p.title}!`);
       }
     });

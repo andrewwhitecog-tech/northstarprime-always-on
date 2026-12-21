@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NorthStar Prime — Interactive Carousel Atelier</title>
+  <meta name="description" content="Swipe through full-bleed illustrated carousels, seamless single-canvas panoramas, local AI studio guides, live Minecraft builds, and family &amp; kitchen editions.">
+  <link rel="canonical" href="https://northstarprime.net/carousels/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#050508">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NorthStar Prime">
+  <meta property="og:title" content="NorthStar Prime — Interactive Carousel Atelier">
+  <meta property="og:description" content="Swipe full-bleed illustrated carousels, seamless panoramas, local AI studio guides, live Minecraft builds, and family &amp; kidney-kitchen decks.">
+  <meta property="og:url" content="https://northstarprime.net/carousels/">
+  <meta property="og:image" content="https://northstarprime.net/carousels/assets/night-shift/01.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NorthStar Prime — Interactive Carousel Atelier">
+  <meta name="twitter:description" content="Swipe full-bleed illustrated carousels, seamless panoramas, local AI studio guides, live Minecraft builds, and family &amp; kidney-kitchen decks.">
+  <meta name="twitter:image" content="https://northstarprime.net/carousels/assets/night-shift/01.webp">
+  <style>
+    :root {
+      --bg-void: #050508;
+      --bg-deep: #090c18;
+      --gold: #ffd700;
+      --brass: #e5b84b;
+      --cyan: #00f0ff;
+      --magenta: #ff007f;
+      --emerald: #10b981;
+      --ink: #f4efe6;
+      --ink-soft: #d9d0be;
+      --rim: rgba(255, 215, 0, 0.42);
+      --rim-strong: rgba(0, 240, 255, 0.65);
+      --bezel-bg: rgba(7, 6, 12, 0.86);
+      --font-serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      --font-sans: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+    }
+
+    /* House 5B strict firewall theme: warm twilight storybook (zero VORATH) */
+    body[data-house="lll"] {
+      --bg-void: #141a30;
+      --bg-deep: #1d2542;
+      --gold: #ffdd8a;
+      --brass: #f0b24c;
+      --cyan: #c6e6f8;
+      --magenta: #f4a482;
+      --ink: #fff8eb;
+      --ink-soft: #e6dac4;
+      --rim: rgba(255, 221, 138, 0.48);
+      --rim-strong: rgba(255, 221, 138, 0.85);
+      --bezel-bg: rgba(20, 26, 48, 0.9);
+    }
+
+    /* House 5A strict firewall theme: plain clinical calm teal (zero VORATH) */
+    body[data-house="renalshield"] {
+      --bg-void: #08303a;
+      --bg-deep: #0b414e;
+      --gold: #9eeef2;
+      --brass: #70dee4;
+      --cyan: #ffffff;
+      --magenta: #b0f4ec;
+      --ink: #ffffff;
+      --ink-soft: #d7f2f5;
+      --rim: rgba(158, 238, 242, 0.46);
+      --rim-strong: rgba(255, 255, 255, 0.85);
+      --bezel-bg: rgba(8, 48, 58, 0.92);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg-void); color: var(--ink); }
+    body {
+      font-family: var(--font-sans);
+      transition: background-color 0.35s ease, color 0.35s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Hand-painted bespoke backdrop (Rule 63) — automatically masked off on firewalled houses */
+    .painted-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(0, 240, 255, 0.14), transparent 36rem),
+        radial-gradient(circle at 86% 24%, rgba(255, 0, 127, 0.14), transparent 34rem),
+        linear-gradient(180deg, rgba(5, 5, 8, 0.58), rgba(5, 5, 8, 0.88)),
+        url("./assets/painted_cosmic_oil_backdrop.webp") center / cover no-repeat;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+    body[data-house="lll"] .painted-backdrop {
+      background:
+        radial-gradient(circle at 25% 18%, rgba(255, 221, 138, 0.18), transparent 32rem),
+        radial-gradient(circle at 82% 72%, rgba(198, 230, 248, 0.14), transparent 34rem),
+        linear-gradient(165deg, #131932 0%, #1f2848 52%, #11162a 100%);
+    }
+    body[data-house="renalshield"] .painted-backdrop {
+      background:
+        radial-gradient(circle at 80% 14%, rgba(158, 238, 242, 0.14), transparent 30rem),
+        linear-gradient(165deg, #072b34 0%, #0d4654 55%, #06242c 100%);
+    }
+
+    .atelier-shell {
+      position: relative;
+      z-index: 1;
+      width: min(1320px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 20px 0 64px;
+    }
+
+    /* Gilded header frieze (Rule 63) */
+    .frieze-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 22px;
+      border: 1px solid var(--rim);
+      background:
+        linear-gradient(90deg, rgba(5, 5, 8, 0.82), rgba(11, 14, 28, 0.72), rgba(5, 5, 8, 0.82)),
+        url("./assets/painted_cmdbar_header_frieze.webp") center / cover no-repeat;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 215, 0, 0.25);
+    }
+    body[data-house="lll"] .frieze-bar,
+    body[data-house="renalshield"] .frieze-bar {
+      background: var(--bezel-bg);
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .crest-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.35);
+      transition: opacity 0.25s ease;
+    }
+    body[data-house="lll"] .crest-badge,
+    body[data-house="renalshield"] .crest-badge {
+      display: none;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .brand-sub {
+      display: block;
+      font-size: 0.76rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .frieze-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .nav-link {
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      padding: 9px 14px;
+      border: 1px solid rgba(255, 215, 0, 0.28);
+      background: rgba(5, 5, 8, 0.65);
+      transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .nav-link:hover, .nav-link:focus-visible {
+      border-color: var(--cyan);
+      color: var(--gold);
+      transform: translateY(-1px);
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* Editorial Masthead */
+    .masthead {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 24px;
+      align-items: end;
+      padding: 28px 6px 22px;
+      border-bottom: 1px solid var(--rim);
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0 0 8px;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4.4vw, 3.35rem);
+      line-height: 1.04;
+      margin: 0 0 12px;
+      color: var(--gold);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    }
+    .lede {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 1.02rem;
+      line-height: 1.55;
+      max-width: 62ch;
+    }
+    .firewall-ribbon {
+      padding: 14px 16px;
+      border-left: 3px solid var(--gold);
+      background: var(--bezel-bg);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+    .firewall-ribbon strong {
+      display: block;
+      color: var(--gold);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      font-size: 0.78rem;
+    }
+
+    /* Asymmetric Atelier Viewing Table (Rule 69: zero cookie-cutter grids) */
+    .atelier-table {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Left: Recessed Swipe Instrument Stage */
+    .stage-housing {
+      border: 1.5px solid var(--rim);
+      background:
+        linear-gradient(180deg, rgba(7, 6, 12, 0.84), rgba(5, 5, 8, 0.94)),
+        url("./assets/painted_stage_cards_backdrop.webp") center / cover no-repeat;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(255, 215, 0, 0.14);
+      padding: 20px;
+    }
+    body[data-house="lll"] .stage-housing,
+    body[data-house="renalshield"] .stage-housing {
+      background: var(--bezel-bg);
+    }
+
+    .stage-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 215, 0, 0.22);
+    }
+    .stage-topbar > div:first-child { min-width: 0; flex: 1 1 320px; }
+    .deck-meta-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .stage-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.25rem, 2.1vw, 1.65rem);
+      color: var(--gold);
+      margin: 4px 0 0;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      flex-shrink: 0;
+      border: 1px solid var(--rim);
+      background: rgba(5, 5, 8, 0.8);
+    }
+    .mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    .mode-btn[aria-pressed="true"] {
+      background: var(--gold);
+      color: #050508;
+    }
+
+    /* Interactive 4:5 Swipe Viewport */
+    .swipe-frame {
+      position: relative;
+      width: min(100%, 540px);
+      aspect-ratio: 4 / 5;
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid var(--rim);
+      background: #050508;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+      touch-action: pan-y;
+      user-select: none;
+      cursor: grab;
+    }
+    .swipe-frame:active { cursor: grabbing; }
+    .swipe-track {
+      display: flex;
+      height: 100%;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .swipe-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+    .swipe-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .arrow-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 46px;
+      height: 46px;
+      border: 1.5px solid var(--gold);
+      background: rgba(5, 5, 8, 0.82);
+      color: var(--gold);
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 3;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+    .arrow-btn:hover, .arrow-btn:focus-visible {
+      background: var(--gold);
+      color: #050508;
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    .arrow-btn.prev { left: 12px; }
+    .arrow-btn.next { right: 12px; }
+    .arrow-btn:disabled { opacity: 0.25; cursor: default; }
+
+    /* Continuous Panorama Strip Mode */
+    .strip-viewport {
+      display: none;
+      overflow-x: auto;
+      border: 1px solid var(--rim);
+      background: #050508;
+      padding: 8px;
+      scrollbar-color: var(--gold) #050508;
+    }
+    .strip-viewport.active { display: block; }
+    .strip-viewport img {
+      display: block;
+      height: clamp(240px, 42vw, 440px);
+      width: auto;
+      max-width: none;
+    }
+    .swipe-frame.hidden { display: none; }
+
+    /* Controls & Telemetry Footer */
+    .stage-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 215, 0, 0.2);
+    }
+    .dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border: 1px solid var(--gold);
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      transform: rotate(45deg);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    .dot[aria-current="true"] {
+      background: var(--gold);
+      transform: rotate(45deg) scale(1.25);
+    }
+    .slide-counter {
+      font-variant-numeric: lining-nums tabular-nums;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+    }
+
+    .caption-drawer {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-left: 3px solid var(--cyan);
+      background: rgba(5, 5, 8, 0.72);
+    }
+    .caption-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0 0 6px;
+    }
+    .caption-body {
+      margin: 0 0 12px;
+      color: var(--ink);
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border: 1px solid var(--gold);
+      background: rgba(255, 215, 0, 0.1);
+      color: var(--gold);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .action-btn:hover, .action-btn:focus-visible {
+      background: var(--gold);
+      color: #050508;
+    }
+    .action-btn.hidden { display: none; }
+
+    /* Right: Collector's Ledger Selector */
+    .ledger-panel {
+      border: 1.5px solid var(--rim);
+      background: var(--bezel-bg);
+      padding: 18px;
+    }
+    .ledger-heading {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 6px;
+    }
+    .ledger-sub {
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    .house-group { margin-bottom: 18px; }
+    .house-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 215, 0, 0.24);
+      margin: 0 0 8px;
+    }
+
+    .deck-entry {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 12px;
+      align-items: center;
+      text-align: left;
+      padding: 10px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 215, 0, 0.2);
+      background: rgba(5, 5, 8, 0.52);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+    .deck-entry:hover, .deck-entry:focus-visible {
+      border-color: var(--cyan);
+      transform: translateX(3px);
+      outline: none;
+    }
+    .deck-entry[aria-current="true"] {
+      border-color: var(--gold);
+      background: rgba(255, 215, 0, 0.13);
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+    .deck-entry img {
+      width: 62px;
+      height: 77px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 215, 0, 0.35);
+      display: block;
+    }
+    .deck-entry-title {
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 3px;
+    }
+    .deck-entry-meta {
+      font-size: 0.76rem;
+      color: var(--ink-soft);
+      display: block;
+      line-height: 1.35;
+    }
+
+    footer {
+      margin-top: 38px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rim);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+    footer a { color: var(--gold); }
+
+    @media (max-width: 960px) {
+      .masthead { grid-template-columns: 1fr; }
+      .atelier-table { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-house="vorath">
+  <div class="painted-backdrop" aria-hidden="true"></div>
+  <div class="atelier-shell">
+    <header class="frieze-bar">
+      <a class="brand-lockup" href="/">
+        <img class="crest-badge" src="./assets/vorath_signal_eye_crest.webp" alt="NorthStar Prime Eye Crest" width="42" height="42">
+        <span>
+          <span class="brand-title">NorthStar Prime</span>
+          <span class="brand-sub">Interactive Carousel Atelier</span>
+        </span>
+      </a>
+      <nav class="frieze-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="/">Home</a>
+        <a class="nav-link" href="/links/">All Links</a>
+        <a class="nav-link" href="/realm/">Minecraft</a>
+        <a class="nav-link" href="/little-light-library/">Little Light</a>
+        <a class="nav-link" href="/ckd-kitchen/">CKD Kitchen</a>
+      </nav>
+    </header>
+
+    <section class="masthead">
+      <div>
+        <p class="eyebrow" id="masthead-eyebrow">Illustrated Story Decks • Interactive Swipe Edition</p>
+        <h1 id="masthead-title">Swipe the Studio Carousels</h1>
+        <p class="lede" id="masthead-lede">Full-bleed illustrated decks, unbroken single-canvas panoramas, local AI engineering guides, live Minecraft builds, and free family &amp; kitchen editions. Drag, tap the arrows, or use keyboard ← / → keys.</p>
+      </div>
+      <aside class="firewall-ribbon" id="firewall-ribbon">
+        <strong>Current Collection</strong>
+        <span id="firewall-note">VORATH &amp; NorthStar Atelier — late-night occult workshop lore, gothic panoramas, and iridescent relic lookbooks.</span>
+      </aside>
+    </section>
+
+    <main class="atelier-table">
+      <section class="stage-housing" aria-label="Carousel viewer">
+        <div class="stage-topbar">
+          <div>
+            <div class="deck-meta-tag" id="stage-tag">VORATH • 4 SLIDES • ILLUSTRATED FIELD GUIDE</div>
+            <h2 class="stage-title" id="stage-title">Inside Uncle Vorath's Night Shift</h2>
+          </div>
+          <div class="mode-switch" role="group" aria-label="View mode">
+            <button class="mode-btn" id="btn-mode-swipe" type="button" aria-pressed="true">Swipe Slides</button>
+            <button class="mode-btn" id="btn-mode-strip" type="button" aria-pressed="false">Panorama Strip</button>
+          </div>
+        </div>
+
+        <div class="swipe-frame" id="swipe-frame" tabindex="0" aria-roledescription="carousel" aria-label="Active carousel slides">
+          <div class="swipe-track" id="swipe-track"></div>
+          <button class="arrow-btn prev" id="btn-prev" type="button" aria-label="Previous slide">&#8249;</button>
+          <button class="arrow-btn next" id="btn-next" type="button" aria-label="Next slide">&#8250;</button>
+        </div>
+
+        <div class="strip-viewport" id="strip-viewport" aria-label="Continuous panoramic swipe preview">
+          <img id="strip-img" src="./assets/night-shift/strip.webp" alt="Continuous panoramic strip preview">
+        </div>
+
+        <div class="stage-controls">
+          <div class="dots" id="dots" role="tablist" aria-label="Choose slide"></div>
+          <div class="slide-counter" id="slide-counter">01 / 04</div>
+        </div>
+
+        <div class="caption-drawer">
+          <p class="caption-label" id="caption-label">Story Notes</p>
+          <p class="caption-body" id="caption-body"></p>
+          <div class="stage-actions">
+            <button class="action-btn" id="btn-copy-caption" type="button">Copy Caption</button>
+            <a class="action-btn hidden" id="btn-pdf" href="./assets/How_Two_RTX_3060s_Run_a_Whole_Studio.pdf" download>Download 6-Page LinkedIn PDF</a>
+            <a class="action-btn" id="btn-dest" href="/links/">Explore This Lane</a>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ledger-panel" aria-label="Carousel collection ledger">
+        <h2 class="ledger-heading">Edition Ledger</h2>
+        <p class="ledger-sub">Eight illustrated decks spanning VORATH lore, seamless panoramas, local AI engineering, live Minecraft builds, and free family &amp; kitchen guides.</p>
+        <div id="ledger-list"></div>
+      </aside>
+    </main>
+
+    <footer>
+      <span>NorthStar Prime — Portland, Oregon • Original Art, Worlds &amp; Free Guides.</span>
+      <span><a href="https://www.instagram.com/northstarprimenet/" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@northstarprimenet" rel="noopener">TikTok</a> · <a href="https://www.youtube.com/@northstarprimenet" rel="noopener">YouTube</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const DECKS = [
+      {
+        id: "night-shift",
+        group: "VORATH & Interdimensional Network",
+        house: "vorath",
+        title: "Inside Uncle Vorath's Night Shift",
+        tag: "VORATH • 4 SLIDES • ILLUSTRATED FIELD GUIDE",
+        slides: 4,
+        channels: "Instagram • TikTok Photo Mode • Facebook",
+        caption: "Every workshop has house rules nobody prints on the wall until someone loses a kettle to the third dimension. Keep the four-frame field guide close before the late shift clocks in.",
+        destHref: "/links/",
+        destLabel: "All Studio Links",
+        firewallNote: "VORATH & NorthStar Atelier — four painted late-shift rules straight from Uncle Vorath's tea room and forged-iron vault."
+      },
+      {
+        id: "alchemy-bays",
+        group: "VORATH & Interdimensional Network",
+        house: "vorath",
+        title: "Inside the Gothic Alchemy Bays",
+        tag: "SINGLE-CANVAS PANORAMA • 3 SEAMLESS SLIDES",
+        slides: 3,
+        channels: "Instagram Seamless Swipe • TikTok Photo Mode",
+        caption: "One unbroken gothic canvas sliced pixel-for-pixel across three frames so the stone arches and velvet workbench carry straight across your thumb. Try Panorama Strip view above to see the unbroken seam.",
+        destHref: "/links/",
+        destLabel: "All Studio Links",
+        firewallNote: "Single-Canvas Seamless Panorama — every arch, torch, and rainbow-anodized titanium skeleton carries straight across the slide edge with zero break."
+      },
+      {
+        id: "midnight-sideways",
+        group: "VORATH & Interdimensional Network",
+        house: "vorath",
+        title: "The Midnight Shift Goes Sideways",
+        tag: "COMEDY COMIC DECK • 5 SLIDES",
+        slides: 5,
+        channels: "TikTok Photo Mode (Pair with Sweet Soundwaves) • Instagram",
+        caption: "The moment supervision leaves the room at midnight, a five-minute chore turns into three separate interdimensional HR forms. Swipe to slide five for the official management response.",
+        destHref: "/music/sweet-soundwaves/",
+        destLabel: "Hear Sweet Soundwaves",
+        firewallNote: "VORATH Comedy Strip — five illustrated frames paced for thumb-swiping alongside Interdimensional Records' Sweet Soundwaves."
+      },
+      {
+        id: "titanium-vault",
+        group: "VORATH & Interdimensional Network",
+        house: "vorath",
+        title: "Inside the Rainbow Titanium Vault",
+        tag: "RELIC & MERCH LOOKBOOK • 6 SLIDES",
+        slides: 6,
+        channels: "Instagram Lookbook • Pinterest • X Craft Grid",
+        caption: "Most merch starts with a logo slapped on a blank. Ours starts by treating color like forged metal instead of flat paint — obsidian negative space first, jewel light second.",
+        destHref: "/rich-yn/",
+        destLabel: "Atelier & Merch",
+        firewallNote: "NorthStar Atelier Lookbook — close-up study of physical glasswork, heavyweight fleece, and iridescent prints."
+      },
+      {
+        id: "rtx-studio",
+        group: "NorthStar Prime Studio & Minecraft",
+        house: "studio",
+        title: "How Two RTX 3060s Run a Whole Studio",
+        tag: "LOCAL AI ENGINEERING • 6-PAGE PDF DECK",
+        slides: 6,
+        pdf: "./assets/How_Two_RTX_3060s_Run_a_Whole_Studio.pdf",
+        channels: "LinkedIn Document PDF • X • Reddit",
+        caption: "You do not need an enterprise cloud bill to run a multi-medium production studio. You need clear GPU role separation, resumable job state, automated quality checks, and a real second pair of eyes.",
+        destHref: "/hire/",
+        destLabel: "Studio & Services",
+        firewallNote: "NorthStar Prime Studio — real workstation architecture behind our Portland studio, available as a downloadable 6-page PDF."
+      },
+      {
+        id: "minecraft-world",
+        group: "NorthStar Prime Studio & Minecraft",
+        house: "minecraft",
+        title: "Five Live Builds on Our Minecraft Server",
+        tag: "LIVE IN-GAME CAPTURES • 5 SLIDES",
+        slides: 5,
+        channels: "Reddit Galleries • TikTok Photo Mode • Instagram",
+        caption: "No concept renders — every stone and lantern in these five stops sits live on play.northstarprime.net for Java and Bedrock players to walk into right now.",
+        destHref: "/realm/",
+        destLabel: "Join Minecraft Server",
+        firewallNote: "NorthStar Minecraft — five real unedited in-game captures from play.northstarprime.net (zero pay-to-win, Java + Bedrock)."
+      },
+      {
+        id: "kite-knot",
+        group: "Family & Kitchen Commons",
+        house: "lll",
+        title: "A Kite With Room for a Knot",
+        tag: "LITTLE LIGHT LIBRARY • 5-PAGE BEDTIME PREVIEW",
+        slides: 5,
+        channels: "Pinterest • Little Light Library Family Edition",
+        caption: "A quiet five-page peek inside A Kite With Room for a Knot — part of our 50-book Little Light Library collection of gentle bedtime stories made for calm nights.",
+        destHref: "/little-light-library/",
+        destLabel: "Browse All 50 Bedtime Books",
+        firewallNote: "Little Light Library — warm twilight bedtime storybook edition crafted for calm reading together."
+      },
+      {
+        id: "kidney-swaps",
+        group: "Family & Kitchen Commons",
+        house: "renalshield",
+        title: "Five Smart Kidney Kitchen Swaps",
+        tag: "CKD KITCHEN GUIDE • 5 EVERYDAY SWAPS",
+        slides: 5,
+        channels: "Pinterest • Facebook • CKD Kitchen Commons",
+        caption: "Cooking for kidney health does not have to mean bland meals. Save these practical everyday techniques for real flavor while keeping an eye on sodium, potassium, and phosphate additives. Educational kitchen resource — always follow your care team's personalized targets.",
+        destHref: "/ckd-kitchen/",
+        destLabel: "Open Free CKD Kitchen",
+        firewallNote: "CKD Kitchen & MasterCook — calm, practical everyday cooking techniques designed to keep meals flavorful and kidney-mindful."
+      }
+    ];
+
+    let activeDeck = DECKS[0];
+    let slideIdx = 0;
+    let viewMode = "swipe";
+
+    const track = document.getElementById("swipe-track");
+    const swipeFrame = document.getElementById("swipe-frame");
+    const stripViewport = document.getElementById("strip-viewport");
+    const stripImg = document.getElementById("strip-img");
+    const dotsEl = document.getElementById("dots");
+    const counterEl = document.getElementById("slide-counter");
+    const tagEl = document.getElementById("stage-tag");
+    const titleEl = document.getElementById("stage-title");
+    const capLabelEl = document.getElementById("caption-label");
+    const capBodyEl = document.getElementById("caption-body");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+    const btnPdf = document.getElementById("btn-pdf");
+    const btnDest = document.getElementById("btn-dest");
+    const btnCopy = document.getElementById("btn-copy-caption");
+    const btnModeSwipe = document.getElementById("btn-mode-swipe");
+    const btnModeStrip = document.getElementById("btn-mode-strip");
+    const firewallNote = document.getElementById("firewall-note");
+    const ledgerList = document.getElementById("ledger-list");
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function renderLedger() {
+      const groups = [...new Set(DECKS.map(d => d.group))];
+      ledgerList.innerHTML = "";
+      for (const grp of groups) {
+        const sec = document.createElement("div");
+        sec.className = "house-group";
+        const h = document.createElement("h3");
+        h.className = "house-label";
+        h.textContent = grp;
+        sec.appendChild(h);
+        for (const deck of DECKS.filter(d => d.group === grp)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "deck-entry";
+          btn.dataset.id = deck.id;
+          btn.setAttribute("aria-current", deck.id === activeDeck.id ? "true" : "false");
+          btn.innerHTML = `<img src="./assets/${deck.id}/01.webp" alt="${deck.title} cover" loading="lazy"><span><span class="deck-entry-title">${deck.title}</span><span class="deck-entry-meta">${deck.slides} slides • ${deck.channels.split("•")[0].trim()}</span></span>`;
+          btn.addEventListener("click", () => selectDeck(deck.id));
+          sec.appendChild(btn);
+        }
+        ledgerList.appendChild(sec);
+      }
+    }
+
+    function selectDeck(id) {
+      const found = DECKS.find(d => d.id === id);
+      if (!found) return;
+      activeDeck = found;
+      slideIdx = 0;
+
+      // Apply strict house firewall visual theme
+      document.body.dataset.house = found.house;
+      firewallNote.textContent = found.firewallNote;
+      tagEl.textContent = found.tag;
+      titleEl.textContent = found.title;
+      capLabelEl.textContent = found.channels;
+      capBodyEl.textContent = found.caption;
+      btnDest.href = found.destHref;
+      btnDest.textContent = found.destLabel;
+      if (found.pdf) {
+        btnPdf.href = found.pdf;
+        btnPdf.classList.remove("hidden");
+      } else {
+        btnPdf.classList.add("hidden");
+      }
+
+      stripImg.src = `./assets/${found.id}/strip.webp`;
+      stripImg.alt = `${found.title} continuous panoramic strip`;
+
+      track.innerHTML = "";
+      dotsEl.innerHTML = "";
+      for (let i = 1; i <= found.slides; i++) {
+        const fig = document.createElement("figure");
+        fig.className = "swipe-slide";
+        const img = document.createElement("img");
+        img.src = `./assets/${found.id}/${pad2(i)}.webp`;
+        img.alt = `${found.title} — Slide ${i} of ${found.slides}`;
+        fig.appendChild(img);
+        track.appendChild(fig);
+
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "dot";
+        dot.setAttribute("aria-label", `Go to slide ${i}`);
+        dot.addEventListener("click", () => goSlide(i - 1));
+        dotsEl.appendChild(dot);
+      }
+
+      for (const el of ledgerList.querySelectorAll(".deck-entry")) {
+        el.setAttribute("aria-current", el.dataset.id === found.id ? "true" : "false");
+      }
+      setMode("swipe");
+      goSlide(0);
+      if (window.history && history.replaceState) {
+        const u = new URL(location.href);
+        u.searchParams.set("deck", found.id);
+        history.replaceState(null, "", u.pathname + u.search);
+      }
+    }
+
+    function goSlide(idx) {
+      slideIdx = Math.max(0, Math.min(activeDeck.slides - 1, idx));
+      track.style.transform = `translate3d(-${slideIdx * 100}%, 0, 0)`;
+      counterEl.textContent = `${pad2(slideIdx + 1)} / ${pad2(activeDeck.slides)}`;
+      btnPrev.disabled = slideIdx === 0;
+      btnNext.disabled = slideIdx === activeDeck.slides - 1;
+      [...dotsEl.children].forEach((d, i) => d.setAttribute("aria-current", i === slideIdx ? "true" : "false"));
+    }
+
+    function setMode(mode) {
+      viewMode = mode;
+      const isStrip = mode === "strip";
+      btnModeSwipe.setAttribute("aria-pressed", String(!isStrip));
+      btnModeStrip.setAttribute("aria-pressed", String(isStrip));
+      swipeFrame.classList.toggle("hidden", isStrip);
+      stripViewport.classList.toggle("active", isStrip);
+    }
+
+    btnPrev.addEventListener("click", () => goSlide(slideIdx - 1));
+    btnNext.addEventListener("click", () => goSlide(slideIdx + 1));
+    btnModeSwipe.addEventListener("click", () => setMode("swipe"));
+    btnModeStrip.addEventListener("click", () => setMode("strip"));
+
+    btnCopy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(activeDeck.caption);
+        btnCopy.textContent = "Caption Copied";
+        setTimeout(() => { btnCopy.textContent = "Copy Caption"; }, 1800);
+      } catch (_) {
+        btnCopy.textContent = "Copy Ready";
+      }
+    });
+
+    // Touch & pointer drag swiping
+    let dragStartX = null;
+    swipeFrame.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      dragStartX = e.clientX;
+    });
+    swipeFrame.addEventListener("pointerup", e => {
+      if (dragStartX === null) return;
+      const dx = e.clientX - dragStartX;
+      dragStartX = null;
+      if (dx < -40) goSlide(slideIdx + 1);
+      else if (dx > 40) goSlide(slideIdx - 1);
+    });
+    swipeFrame.addEventListener("pointercancel", () => { dragStartX = null; });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") goSlide(slideIdx + 1);
+      else if (e.key === "ArrowLeft") goSlide(slideIdx - 1);
+    });
+
+    // Support direct ?deck=<slug> URL deep links
+    renderLedger();
+    const params = new URLSearchParams(location.search);
+    const initial = params.get("deck");
+    selectDeck(DECKS.some(d => d.id === initial) ? initial : DECKS[0].id);
+  </script>
+</body>
+</html>

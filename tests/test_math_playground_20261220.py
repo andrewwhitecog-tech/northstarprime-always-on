@@ -35,10 +35,14 @@ def test_math_playground_files_and_metadata():
     assert 'id="apps-surprise-btn"' in index_html
     assert 'id="boss-battle"' in index_html
     assert 'id="battle-share-btn"' in index_html
+    assert '<meta name="nsp-analytics" content="off">' in index_html
+    assert "hand-painted" not in index_html.lower()
 
-    # Verify zero oscillator click/blip audio usage
+    # Verify zero oscillator click/blip audio usage and no "(n)" duplicate choice fallback
     js_all = (MP / "math-core.js").read_text(encoding="utf-8") + (MP / "prism-lab.js").read_text(encoding="utf-8")
     assert "createOscillator" not in js_all
+    assert "${correctStr} (${bump++})" not in js_all
+    assert "minNorm < 0.05 ||" not in js_all
 
 
 def test_education_and_sitemap_wire_math_playground():
@@ -47,6 +51,7 @@ def test_education_and_sitemap_wire_math_playground():
     assert "/math-playground/art/hero-prism-math.webp" in edu
     assert "26 of 26 resources shown" in edu
     assert "10 Live Visual Labs + 60s Arcade Speedrun" in edu
+    assert 'alt="Painted-style obsidian observatory' in edu
 
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     assert "https://northstarprime.net/math-playground/" in sitemap
@@ -58,6 +63,11 @@ def test_math_core_v2_node_smoke():
     if (!(M.integrateCurve('cubic', -2, 2.5, 60, 'midpoint').error < 0.005)) process.exit(2);
     const l = M.analyzeMatrix2x2(2, 1, 1, 2);
     if (Math.abs(l.det - 3) > 1e-9 || l.eigenvectors.length !== 2) process.exit(3);
+    // Regression: perpendicular short-column diag(1, 0.04) is rank 2 with norm area 1.00
+    const perp = M.analyzeMatrix2x2(1, 0, 0, 0.04);
+    if (perp.rank !== 2 || Math.abs(perp.det - 0.04) > 1e-9) process.exit(9);
+    const normAreaPerp = Math.abs(perp.det) / (1.0 * 0.04);
+    if (!(normAreaPerp > 0.99)) process.exit(10);
     if (!(M.evalTaylor('sin', 0, 13, 2.0).error < 1e-6)) process.exit(4);
     const ds = M.generateNeuralDataset('xor', 64);
     const net = M.createNeuralNet(6, 20261220);
@@ -71,6 +81,25 @@ def test_math_core_v2_node_smoke():
     const qH = M.applyQuantumGate(M.qubitFromAngles(0, 0), 'H');
     if (Math.abs(M.qubitToBloch(qH).p0 - 0.5) > 1e-9) process.exit(7);
     if (!(M.doubleSlitIntensity(0, 1.5, 0.7, Math.PI, 6.0) < 1e-9)) process.exit(8);
+    // Regression: 2,000 seeds across all topic packs & difficulties must yield 4 unique choices with zero "(n)" fallback
+    const packs = ['all', 'calc', 'linai', 'statsgraph'];
+    const diffs = ['ap', 'college', 'boss'];
+    for (let seed = 100000; seed < 102000; seed++) {
+      const deck = M.generateBattleDeck({ seed, topics: packs[seed % 4], difficulty: diffs[seed % 3], count: 5 });
+      for (const q of deck.questions) {
+        if (q.choices.length !== 4 || new Set(q.choices).size !== 4) {
+          console.error('DUPLICATE CHOICE', seed, q.prompt, q.choices);
+          process.exit(11);
+        }
+        const correct = q.choices[q.correctIdx];
+        for (const ch of q.choices) {
+          if (/\\(\\d+\\)$/.test(ch) || ch.startsWith(correct + ' (')) {
+            console.error('FALLBACK SUFFIX CHOICE', seed, q.prompt, q.choices);
+            process.exit(12);
+          }
+        }
+      }
+    }
     console.log('MATH_CORE_V2_SMOKE_OK');
     """
     proc = subprocess.run(["node", "-e", script], cwd=str(ROOT), capture_output=True, text=True, check=True)

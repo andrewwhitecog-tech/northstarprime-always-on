@@ -108,11 +108,11 @@
       shortTitle: "Galton CLT & Bayes",
       title: "Probability — Galton Chaos Board (CLT) & Visual Bayes Paradox",
       level: "AP Statistics · College Probability & Data Science",
-      hint: "DROP 200 glowing orbs on the left to watch pure coin-flip chaos magically form a Normal Bell Curve, then slide Bayes' Base Rate on the right to see why rare-event tests fool people!",
+      hint: "DROP 150+ glowing orbs on the left to watch this 10-row board settle onto its Binomial(10, p) shape (with the gold Normal Bell Curve overlay as its CLT approximation), then slide Bayes' Base Rate on the right to see why rare-event tests fool people!",
       questTitle: "Boss Quest 06 · Paradox Breaker",
       questDesc: "Drop at least 150 orbs into the Galton Board AND discover a Bayes Paradox setting where a ≥95% accurate test still has < 25% real probability!",
       explain: {
-        plain: "Left side (Central Limit Theorem): every single orb bounces randomly, yet hundreds of independent bounces ALWAYS converge into the exact smooth golden Bell Curve. Right side (Bayes' Theorem): when a condition is rare (1%), even a tiny 5% false-alarm rate creates way more false alarms than real hits — see the glowing area box prove it instantly!",
+        plain: "Left side (Binomial & Central Limit Theorem): dropping more orbs makes this 10-row histogram settle onto the exact Binomial(10, p) distribution. The smooth gold Normal Bell Curve is the CLT approximation — it gets tighter as the number of peg rows grows, and visibly diverges at 10 rows when bias p is pushed far from 50%. Right side (Bayes' Theorem): when a condition is rare (1%), even a tiny 5% false-alarm rate creates far more false alarms than true hits!",
         math: (s, b) =>
           `CLT: μ = n·p = ${fmt(s.rows * s.p)},   σ = √(np(1-p)) = ${fmt(Math.sqrt(s.rows * s.p * (1 - s.p)))}   (Drops: ${s.totalDropped})\n` +
           `Bayes: P(True|+) = TP / (TP + FP) = ${(b.tp * 100).toFixed(2)}% / ${((b.tp + b.fp) * 100).toFixed(2)}% = ${(b.posteriorPositive * 100).toFixed(1)}%`,
@@ -246,14 +246,14 @@
     mastery: loadMastery(),
     time: 0,
     paused: false,
-    // Lab 1: Calculus
+    // Lab 1: Calculus (start at low slice count & asymmetric bounds so neither quest half is pre-cleared)
     calc: {
       curveId: "cubic",
       x: 0.65,
       a: -2.2,
-      b: 2.2,
-      n: 12,
-      method: "midpoint",
+      b: 1.4,
+      n: 4,
+      method: "left",
       showDeriv: true,
       dragging: false
     },
@@ -319,21 +319,22 @@
       probeX: 2.0,
       dragging: false
     },
-    // Lab 8: Live Neural Network Backprop
+    // Lab 8: Live Neural Network Backprop (starts paused so Quest 08 requires learner action)
     neural: {
       datasetId: "xor",
       dataset: [],
       net: null,
       lr: 0.42,
-      training: true,
+      training: false,
+      userInteracted: false,
       paintLabel: 1,
       lastLoss: 0.69,
       lastAcc: 0.5
     },
-    // Lab 9: Graph Pathfinding (Dijkstra vs A*)
+    // Lab 9: Graph Pathfinding (starts on Dijkstra so Quest 09 requires switching to A*)
     graph: {
       presetId: "utrap",
-      algo: "astar_manhattan",
+      algo: "dijkstra",
       brush: "wall",
       grid: [],
       cols: 22,
@@ -366,14 +367,14 @@
     }
   };
 
-  function initNeuralLab(datasetId) {
+  function initNeuralLab(datasetId, autoStart) {
     state.neural.datasetId = datasetId;
     state.neural.dataset = M.generateNeuralDataset(datasetId, 64);
     state.neural.net = M.createNeuralNet(6, 20261220 + datasetId.length * 13);
     const st = M.trainNeuralEpoch(state.neural.net, state.neural.dataset, state.neural.lr);
     state.neural.lastLoss = st.loss;
     state.neural.lastAcc = st.acc;
-    state.neural.training = true;
+    state.neural.training = Boolean(autoStart);
   }
 
   function recomputeGraph(animate) {
@@ -773,13 +774,15 @@
         { id: "moons", label: "Two Moons" },
         { id: "linear", label: "Linear Split" }
       ], state.neural.datasetId, (id) => {
-        initNeuralLab(id);
+        state.neural.userInteracted = true;
+        initNeuralLab(id, true);
       });
       addButtons("Training Engine", [
-        { id: "toggle", label: state.neural.training ? "Pause Training" : "Resume Training", extra: "pm-btn--gold" },
+        { id: "toggle", label: state.neural.training ? "Pause Training" : "▶ Start Training", extra: "pm-btn--gold" },
         { id: "step50", label: "+50 Epochs", extra: "pm-btn--gold" },
         { id: "reset", label: "Reset Weights", extra: "pm-btn--magenta" }
       ], null, (id) => {
+        state.neural.userInteracted = true;
         if (id === "toggle") state.neural.training = !state.neural.training;
         else if (id === "step50") {
           for (let i = 0; i < 50; i++) {
@@ -788,7 +791,7 @@
             state.neural.lastAcc = st.acc;
           }
         } else if (id === "reset") {
-          initNeuralLab(state.neural.datasetId);
+          initNeuralLab(state.neural.datasetId, false);
         }
       });
       addButtons("Click-to-Add Point Class", [
@@ -903,8 +906,9 @@
       const n2 = Math.hypot(state.lin.b, state.lin.d);
       const maxNorm = Math.max(n1, n2);
       const minNorm = Math.min(n1, n2);
-      const normArea = Math.abs(info.det) / (n1 * n2 + 1e-6);
-      questOk = maxNorm >= 0.5 && (minNorm < 0.05 || normArea < 0.06);
+      const exactZeroCol = minNorm < 1e-9;
+      const normArea = exactZeroCol ? 0 : Math.abs(info.det) / (n1 * n2);
+      questOk = maxNorm >= 0.5 && (exactZeroCol || normArea < 0.06);
       questProgress = questOk
         ? `NEAR-RANK-1 COLLAPSE LOCKED! (‖col‖ max=${maxNorm.toFixed(2)}, norm area=${normArea.toFixed(3)}; exact det=0 with nonzero column is Rank 1)`
         : `max‖col‖=${maxNorm.toFixed(2)} (≥0.50) · |det|/(‖î‖‖ĵ‖)=${normArea.toFixed(2)} (target <0.06) — align î & ĵ on one nonzero line!`;
@@ -999,8 +1003,10 @@
       formulaText = meta.explain.math(state.neural);
       worldText = meta.explain.world();
       const nonlin = state.neural.datasetId === "xor" || state.neural.datasetId === "circle";
-      questOk = nonlin && state.neural.lastAcc >= 0.95 && state.neural.lastLoss < 0.15;
-      questProgress = `Dataset: ${state.neural.datasetId.toUpperCase()} · Acc: ${(state.neural.lastAcc * 100).toFixed(0)}%/95% · Loss: ${state.neural.lastLoss.toFixed(3)} (<0.15)`;
+      questOk = state.neural.userInteracted && nonlin && state.neural.lastAcc >= 0.95 && state.neural.lastLoss < 0.15;
+      questProgress = !state.neural.userInteracted
+        ? "Press '▶ Start Training' or '+50 Epochs' to train XOR / Circle to ≥95% Acc & Loss <0.15!"
+        : `Dataset: ${state.neural.datasetId.toUpperCase()} · Acc: ${(state.neural.lastAcc * 100).toFixed(0)}%/95% · Loss: ${state.neural.lastLoss.toFixed(3)} (<0.15)`;
     } else if (labId === "graph") {
       const sol = state.graph.sol;
       const dij = state.graph.dijBench;
@@ -2450,8 +2456,9 @@
       check: () => {
         const n1 = Math.hypot(state.lin.a, state.lin.c);
         const n2 = Math.hypot(state.lin.b, state.lin.d);
+        const minNorm = Math.min(n1, n2);
         const det = Math.abs(M.analyzeMatrix2x2(state.lin.a, state.lin.b, state.lin.c, state.lin.d).det);
-        return Math.max(n1, n2) >= 0.5 && (Math.min(n1, n2) < 0.05 || det / (n1 * n2 + 1e-6) < 0.06);
+        return Math.max(n1, n2) >= 0.5 && (minNorm < 1e-9 || det / (n1 * n2) < 0.06);
       }
     },
     {
@@ -2496,7 +2503,7 @@
     {
       lab: "neural",
       text: "⚡ AI BACKPROP: Train XOR (click +50 Epochs or wait) to ≥ 92% accuracy!",
-      setup: () => { initNeuralLab("xor"); },
+      setup: () => { state.neural.userInteracted = true; initNeuralLab("xor", true); },
       check: () => state.neural.lastAcc >= 0.92
     }
   ];
@@ -2562,13 +2569,15 @@
   // ---------------------------------------------------------------------------
   // TAB SWITCHING & MAIN ANIMATION LOOP
   // ---------------------------------------------------------------------------
-  function selectLab(labId) {
+  function selectLab(labId, opts) {
     if (!LAB_META[labId]) return;
+    const o = opts || {};
     state.activeLab = labId;
     document.querySelectorAll(".pm-tab").forEach((btn) => {
       btn.setAttribute("aria-selected", btn.getAttribute("data-lab") === labId ? "true" : "false");
     });
-    if (window.location.hash !== `#${labId}`) {
+    const shouldUpdateHash = o.updateHash !== false;
+    if (shouldUpdateHash && window.location.hash !== `#${labId}`) {
       try { window.history.replaceState(null, "", `#${labId}`); } catch (_) {}
     }
     buildControls(labId);
@@ -2605,7 +2614,8 @@
   updateMasteryUI();
 
   const initialHash = (window.location.hash || "").replace("#", "");
-  selectLab(LAB_META[initialHash] ? initialHash : "calculus");
+  const isLabHash = Boolean(LAB_META[initialHash]);
+  selectLab(isLabHash ? initialHash : "calculus", { updateHash: !initialHash || isLabHash });
 
   let lastTs = performance.now();
   let telemetryCounter = 0;
@@ -2825,9 +2835,11 @@
 
   // Auto-load classroom seed if ?battle=... is present in URL
   (function initBattleFromUrl() {
+    let hasBattleParam = false;
     try {
       const qs = new URLSearchParams(window.location.search);
       if (qs.has("battle")) {
+        hasBattleParam = true;
         if (elBSeed) elBSeed.value = qs.get("battle") || "202612";
         if (elBTopics && qs.get("topics")) elBTopics.value = qs.get("topics");
         if (elBDiff && qs.get("diff")) elBDiff.value = qs.get("diff");
@@ -2835,6 +2847,14 @@
       }
     } catch (_) {}
     startBossBattle();
+    if (hasBattleParam || window.location.hash === "#boss-battle") {
+      const sec = document.getElementById("boss-battle");
+      if (sec) {
+        window.requestAnimationFrame(() => {
+          sec.scrollIntoView({ behavior: "auto", block: "start" });
+        });
+      }
+    }
   })();
 
   // ---------------------------------------------------------------------------

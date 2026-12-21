@@ -1002,10 +1002,8 @@
       if (d !== correctStr && !uniq.includes(d)) uniq.push(d);
       if (uniq.length === 4) break;
     }
-    let bump = 1;
-    while (uniq.length < 4) {
-      const fallback = `${correctStr} (${bump++})`;
-      if (!uniq.includes(fallback)) uniq.push(fallback);
+    if (uniq.length < 4) {
+      throw new Error(`Insufficient distinct distractors for answer "${correctStr}" (got ${uniq.length})`);
     }
     // Fisher-Yates deterministic shuffle
     for (let i = uniq.length - 1; i > 0; i--) {
@@ -1023,7 +1021,14 @@
       if (scale === 0) {
         const a = ri(2, 5), b = ri(1, 6), x = ri(1, 4);
         const ans = 2 * a * x + b;
-        const pack = makeChoices(rng, `${ans}`, [`${a * x * x + b * x}`, `${2 * a * x}`, `${a * x + b}`, `${ans + 2}`]);
+        const pack = makeChoices(rng, `${ans}`, [
+          `${a * x * x + b * x}`,
+          `${2 * a * x}`,
+          `${a * x + b}`,
+          `${ans + 2}`,
+          `${ans - 2}`,
+          `${ans + 4}`
+        ]);
         return {
           topic, tag: "01 · AP CALCULUS",
           prompt: `For f(x) = ${a}x² + ${b}x, what is the exact instantaneous slope f'(${x})?`,
@@ -1034,7 +1039,14 @@
       const k = ri(1, 3 + scale), upper = ri(2, 4);
       // Integral from 0 to upper of 3*k*x^2 dx = k * upper^3
       const ans = k * upper * upper * upper;
-      const pack = makeChoices(rng, `${ans}`, [`${3 * k * upper * upper}`, `${k * upper * upper}`, `${ans + k * upper}`, `${Math.max(1, ans - k)}`]);
+      const pack = makeChoices(rng, `${ans}`, [
+        `${3 * k * upper * upper}`,
+        `${k * upper * upper}`,
+        `${ans + k * upper}`,
+        `${Math.max(1, ans - k)}`,
+        `${ans + 2 * k}`,
+        `${ans + 3 * upper}`
+      ]);
       return {
         topic, tag: "01 · AP CALCULUS",
         prompt: `Evaluate the exact definite integral: ∫[0 to ${upper}] ${3 * k}x² dx.`,
@@ -1046,7 +1058,15 @@
     if (topic === "linear") {
       const a = ri(1, 4 + scale), d = ri(1, 4 + scale), b = ri(-3, 4), c = ri(-2, 3);
       const det = a * d - b * c;
-      const pack = makeChoices(rng, `${det}`, [`${a * d + b * c}`, `${a * c - b * d}`, `${a + d}`, `${det + 2}`]);
+      const pack = makeChoices(rng, `${det}`, [
+        `${a * d + b * c}`,
+        `${a * c - b * d}`,
+        `${a + d}`,
+        `${det + 2}`,
+        `${det - 2}`,
+        `${det + 4}`,
+        `${det - 4}`
+      ]);
       return {
         topic, tag: "02 · LINEAR ALGEBRA",
         prompt: `What is the area scale factor det(A) of matrix A = [[${a}, ${b}], [${c}, ${d}]]?`,
@@ -1059,7 +1079,13 @@
       const a = ri(1, 4), b = ri(1, 4);
       // Multiply (a + bi) by i -> -b + ai
       const ans = `${-b} + ${a}i`;
-      const pack = makeChoices(rng, ans, [`${b} + ${a}i`, `${-a} + ${b}i`, `${a} - ${b}i`]);
+      const pack = makeChoices(rng, ans, [
+        `${b} + ${a}i`,
+        `${-a} + ${b}i`,
+        `${a} - ${b}i`,
+        `${b} - ${a}i`,
+        `${-b} - ${a}i`
+      ]);
       return {
         topic, tag: "03 · COMPLEX & FOURIER",
         prompt: `Rotating z = ${a} + ${b}i by +90° (multiplying by i) lands on which complex number?`,
@@ -1088,7 +1114,13 @@
       const cx = ri(1, 4), cy = ri(1, 4), x = ri(1, 3), y = ri(1, 3);
       const gx = 2 * cx * x, gy = 2 * cy * y;
       const ans = `(${gx}, ${gy})`;
-      const pack = makeChoices(rng, ans, [`(${cx * x}, ${cy * y})`, `(${gy}, ${gx})`, `(${-gx}, ${-gy})`]);
+      const pack = makeChoices(rng, ans, [
+        `(${cx * x}, ${cy * y})`,
+        `(${gy}, ${gx})`,
+        `(${-gx}, ${-gy})`,
+        `(${gx + 2}, ${gy})`,
+        `(${gx}, ${gy + 2})`
+      ]);
       return {
         topic, tag: "05 · CALC III / GRADIENTS",
         prompt: `For surface f(x, y) = ${cx}x² + ${cy}y², what is the steepest-uphill gradient ∇f(${x}, ${y})?`,
@@ -1102,10 +1134,17 @@
       const pNum = [2, 5, 8][ri(0, 2)]; // 0.2, 0.5, 0.8
       const p = pNum / 10;
       const mu = Math.round(n * p);
-      const pack = makeChoices(rng, `${mu}`, [`${n - mu}`, `${Math.round(mu / 2)}`, `${mu + 5}`]);
+      const pack = makeChoices(rng, `${mu}`, [
+        `${n - mu}`,
+        `${Math.round(mu / 2)}`,
+        `${mu + 5}`,
+        `${mu + 10}`,
+        `${Math.max(1, mu - 5)}`,
+        `${n}`
+      ]);
       return {
         topic, tag: "06 · STATS & PROBABILITY",
-        prompt: `A Galton board drops an orb through n = ${n} peg rows with right-turn probability p = ${p.toFixed(1)}. What is the theoretical Bell Curve mean μ = np?`,
+        prompt: `A Galton board drops an orb through n = ${n} peg rows with right-turn probability p = ${p.toFixed(1)}. What is the theoretical Binomial mean μ = np?`,
         ...pack,
         explanation: `For Binomial(n, p), expected value μ = n·p = ${n} × ${p.toFixed(1)} = ${mu}.`
       };
@@ -1141,10 +1180,17 @@
       const gCost = ri(4, 12), dx = ri(2, 6), dy = ri(1, 5);
       const h = dx + dy;
       const f = gCost + h;
-      const pack = makeChoices(rng, `f = ${f}`, [`f = ${gCost}`, `f = ${h}`, `f = ${gCost + Math.max(dx, dy)}`]);
+      const pack = makeChoices(rng, `f = ${f}`, [
+        `f = ${gCost}`,
+        `f = ${h}`,
+        `f = ${gCost + Math.max(dx, dy)}`,
+        `f = ${f + 2}`,
+        `f = ${Math.max(1, f - 2)}`,
+        `f = ${f + 4}`
+      ]);
       return {
         topic, tag: "09 · GRAPH A* SEARCH",
-        prompt: `A* (Manhattan) reaches node N with path cost g(N) = ${gCost}, sitting ${dx} columns and ${dy} rows from the goal. What is its priority score f(N) = g(N) + h(N)?`,
+        prompt: `A* (Manhattan) reaches node N with path cost g(N) = ${gCost}, sitting ${dx} columns and ${dy} ${dy === 1 ? "row" : "rows"} from the goal. What is its priority score f(N) = g(N) + h(N)?`,
         ...pack,
         explanation: `Manhattan heuristic h(N) = |Δx| + |Δy| = ${dx} + ${dy} = ${h}. Total A* priority f(N) = ${gCost} + ${h} = ${f}.`
       };

@@ -515,10 +515,16 @@
     const coding = state.dna.coding;
     const tpl = B.complementTemplate(coding);
     const mrna = B.transcribeCodingToMrna(coding);
-    const cls = B.classifyPointMutation(wild, coding, state.dna.selectedNt);
+    let mutIdx = state.dna.selectedNt;
+    if (coding[mutIdx] === wild[mutIdx]) {
+      for (let i = 0; i < coding.length; i++) {
+        if (coding[i] !== wild[i]) { mutIdx = i; break; }
+      }
+    }
+    const cls = B.classifyPointMutation(wild, coding, mutIdx);
 
-    if (cls.type === "silent" && state.dna.selectedNt >= 3) state.dna.seenSilent = true;
-    if (cls.type === "nonsense" && state.dna.selectedNt >= 3) state.dna.seenNonsense = true;
+    if (cls.type === "silent" && mutIdx >= 3) state.dna.seenSilent = true;
+    if (cls.type === "nonsense" && mutIdx >= 3) state.dna.seenNonsense = true;
     const questOk = state.dna.seenSilent && state.dna.seenNonsense;
 
     const baseColors = { A: "#10F5A8", T: "#FF2A85", U: "#FF6B2B", C: "#00E5FF", G: "#F5C542" };

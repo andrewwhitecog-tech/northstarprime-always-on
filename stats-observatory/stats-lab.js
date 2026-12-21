@@ -227,6 +227,8 @@
         else { state.phack.seed += 17; }
       });
     } else if (labId === "abpower") {
+      const calcNow = S.analyzeABPower(state.abpower);
+      const sliderMax = Math.max(18000, Math.ceil(calcNow.requiredN80 * 1.35));
       addButtons(elControls, "Sample Size Presets", [
         { val: "tiny", label: "Underpowered (n=400)" },
         { val: "pow80", label: "Auto-Size for 80% Power" },
@@ -234,10 +236,10 @@
         if (v === "tiny") { state.abpower.nPerArm = 400; state.abpower.relLift = 0.15; }
         else {
           const calc = S.analyzeABPower(state.abpower);
-          state.abpower.nPerArm = Math.min(50000, calc.requiredN80);
+          state.abpower.nPerArm = Math.min(5000000, calc.requiredN80);
         }
       });
-      addSlider(elControls, "Users per Arm (n)", 200, 18000, 100, state.abpower.nPerArm, (v) => `${Math.round(v).toLocaleString()}`, (v) => { state.abpower.nPerArm = Math.round(v); });
+      addSlider(elControls, "Users per Arm (n)", 200, sliderMax, Math.max(100, Math.round(sliderMax / 200)), state.abpower.nPerArm, (v) => `${Math.round(v).toLocaleString()}`, (v) => { state.abpower.nPerArm = Math.round(v); });
       addSlider(elControls, "Baseline Conversion p₀ (%)", 2, 40, 1, state.abpower.p0 * 100, (v) => `${Math.round(v)}%`, (v) => { state.abpower.p0 = v / 100; });
       addSlider(elControls, "Target Relative Lift MDE (%)", 5, 45, 1, state.abpower.relLift * 100, (v) => `+${Math.round(v)}%`, (v) => { state.abpower.relLift = v / 100; });
     } else if (labId === "simpson") {

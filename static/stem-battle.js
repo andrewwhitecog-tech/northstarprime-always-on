@@ -1121,6 +1121,7 @@
     let score = 0;
     let streak = 0;
     let answered = false;
+    let pickedChoice = null;
     let keyOpen = false;
 
     function shareUrl() {
@@ -1134,6 +1135,7 @@
       const done = qIdx >= round.questions.length;
       const curQ = !done ? round.questions[qIdx] : null;
       const letters = ["A", "B", "C", "D"];
+      const wasCorrect = Boolean(answered && curQ && pickedChoice === curQ.answer);
 
       container.innerHTML = `
         <div class="nsp-battle-wrap">
@@ -1175,14 +1177,20 @@
                   <p class="nsp-battle-qprompt" data-testid="battle-qprompt">${curQ.prompt}</p>
                   <div class="nsp-battle-choices">
                     ${curQ.choices
-                      .map(
-                        (ch, idx) =>
-                          `<button type="button" class="nsp-battle-choice" data-choice="${idx}"><strong>${letters[idx]}.</strong> ${ch}</button>`
-                      )
+                      .map((ch, idx) => {
+                        let cls = "nsp-battle-choice";
+                        if (answered) {
+                          if (idx === curQ.answer) cls += " is-correct";
+                          else if (idx === pickedChoice) cls += " is-wrong";
+                        }
+                        return `<button type="button" class="${cls}" data-choice="${idx}" ${answered ? "disabled" : ""}><strong>${letters[idx]}.</strong> ${ch}</button>`;
+                      })
                       .join("")}
                   </div>
-                  <div class="nsp-battle-feedback" data-feedback></div>
-                  <div class="nsp-battle-next-row" data-next-wrap style="display:none;">
+                  <div class="nsp-battle-feedback ${answered ? "is-shown" : ""}" data-feedback>${
+                    answered ? `<strong>${wasCorrect ? "✓ CORRECT!" : "✕ NOT QUITE."}</strong> ${curQ.rationale}` : ""
+                  }</div>
+                  <div class="nsp-battle-next-row" data-next-wrap style="display:${answered ? "flex" : "none"};">
                     <button type="button" class="nsp-battle-btn nsp-battle-btn-accent" data-act="next">${qIdx + 1 < round.questions.length ? "Next Question →" : "See Final Score →"}</button>
                   </div>
                 `
@@ -1213,13 +1221,13 @@
           if (act === "load") {
             currentSeed = (inp.value || "777888").trim().slice(0, 16) || "777888";
             round = generateRound(domain, currentSeed, 6);
-            qIdx = 0; score = 0; streak = 0; answered = false;
+            qIdx = 0; score = 0; streak = 0; answered = false; pickedChoice = null;
             try { window.history.replaceState({}, "", shareUrl()); } catch (_) {}
             renderArena();
           } else if (act === "roll") {
             currentSeed = String(Math.floor(100000 + Math.random() * 900000));
             round = generateRound(domain, currentSeed, 6);
-            qIdx = 0; score = 0; streak = 0; answered = false;
+            qIdx = 0; score = 0; streak = 0; answered = false; pickedChoice = null;
             try { window.history.replaceState({}, "", shareUrl()); } catch (_) {}
             renderArena();
           } else if (act === "copy") {
@@ -1235,11 +1243,12 @@
           } else if (act === "print") {
             window.print();
           } else if (act === "replay") {
-            qIdx = 0; score = 0; streak = 0; answered = false;
+            qIdx = 0; score = 0; streak = 0; answered = false; pickedChoice = null;
             renderArena();
           } else if (act === "next") {
             qIdx++;
             answered = false;
+            pickedChoice = null;
             renderArena();
           }
         });
@@ -1249,22 +1258,10 @@
         btn.addEventListener("click", () => {
           if (answered || !curQ) return;
           answered = true;
-          const pick = parseInt(btn.getAttribute("data-choice"), 10);
-          const correct = pick === curQ.answer;
+          pickedChoice = parseInt(btn.getAttribute("data-choice"), 10);
+          const correct = pickedChoice === curQ.answer;
           if (correct) { score++; streak++; } else { streak = 0; }
-          container.querySelectorAll("[data-choice]").forEach((b) => {
-            b.disabled = true;
-            const idx = parseInt(b.getAttribute("data-choice"), 10);
-            if (idx === curQ.answer) b.classList.add("is-correct");
-            else if (idx === pick) b.classList.add("is-wrong");
-          });
-          const fb = container.querySelector("[data-feedback]");
-          if (fb) {
-            fb.classList.add("is-shown");
-            fb.innerHTML = `<strong>${correct ? "✓ CORRECT!" : "✕ NOT QUITE."}</strong> ${curQ.rationale}`;
-          }
-          const nw = container.querySelector("[data-next-wrap]");
-          if (nw) nw.style.display = "flex";
+          renderArena();
         });
       });
     }

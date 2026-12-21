@@ -717,7 +717,11 @@
       },
       render(w, h) {
         const s = state.chem;
-        const stepInfo = s.lastStep || Core.stepEquilibrium(s.conc, { kRef: s.kRef, deltaHkJ: s.deltaH, tempK: s.tempK, catalyst: s.catalyst }, 0.01);
+        const stepInfo =
+          !paused && s.lastStep
+            ? s.lastStep
+            : Core.stepEquilibrium(s.conc, { kRef: s.kRef, deltaHkJ: s.deltaH, tempK: s.tempK, catalyst: s.catalyst }, 0);
+        if (paused) s.lastStep = stepInfo;
         ctx.fillStyle = COLORS.void;
         ctx.fillRect(0, 0, w, h);
 

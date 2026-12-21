@@ -315,6 +315,7 @@
           kind: "xor",
           lr: 0.55,
           training: true,
+          maxEpoch: 600,
           dataset: C.makeDataset("xor"),
           net: C.createMLP(6, 2026),
           lastStats: { loss: 0.69, accuracy: 0.5, epoch: 0 },
@@ -326,24 +327,42 @@
         s.dataset = C.makeDataset(s.kind);
         s.net = C.createMLP(6, 2026 + Math.floor(Math.random() * 50));
         s.lastStats = { loss: 0.69, accuracy: 0.5, epoch: 0 };
+        s.maxEpoch = 600;
         s.training = true;
       },
       onPointerDown(mx, my, w, h) {
         const s = state.nn;
         const nx = (mx / w) * 2.2 - 1.1;
         const ny = -((my / h) * 2.2 - 1.1);
-        const lbl = nx * ny < 0 ? 1 : 0;
+        const lbl = s.kind === "circle" ? (Math.hypot(nx, ny) < 0.72 ? 1 : 0) : (nx * ny < 0 ? 1 : 0);
         s.dataset.push({ x: nx, y: ny, label: lbl });
+        s.maxEpoch = Math.max(s.maxEpoch || 600, s.net.epoch + 240);
+        // Immediately refresh loss/accuracy on updated dataset
+        let loss = 0, correct = 0;
+        for (const pt of s.dataset) {
+          const p = Math.max(1e-7, Math.min(1 - 1e-7, C.forwardMLP(s.net, pt.x, pt.y).yHat));
+          loss += -(pt.label * Math.log(p) + (1 - pt.label) * Math.log(1 - p));
+          if ((p >= 0.5 ? 1 : 0) === pt.label) correct++;
+        }
+        s.lastStats = { loss: loss / Math.max(1, s.dataset.length), accuracy: correct / Math.max(1, s.dataset.length), epoch: s.net.epoch };
       },
       buttons: [
         { label: "Dataset: XOR", run() { LABS.nn.reset("xor"); } },
         { label: "Dataset: Circle", run() { LABS.nn.reset("circle"); } },
-        { label: "Pause / Train", run() { state.nn.training = !state.nn.training; } },
+        {
+          label: "Pause / Train",
+          run() {
+            state.nn.training = !state.nn.training;
+            if (state.nn.training && state.nn.net.epoch >= (state.nn.maxEpoch || 600)) {
+              state.nn.maxEpoch = state.nn.net.epoch + 300;
+            }
+          },
+        },
         { label: "Re-Init Weights", run() { LABS.nn.reset(state.nn.kind); } },
       ],
       step() {
         const s = state.nn;
-        if (s.training && s.net.epoch < 600) {
+        if (s.training && s.net.epoch < (s.maxEpoch || 600)) {
           for (let k = 0; k < 3; k++) {
             s.lastStats = C.trainMLPEpoch(s.net, s.dataset, s.lr);
           }

@@ -116,7 +116,7 @@
     const o = opts || {};
     const p0 = Math.max(0.01, Math.min(0.90, Number.isFinite(o.p0) ? o.p0 : 0.10));
     const relLift = Math.max(0.02, Math.min(0.80, Number.isFinite(o.relLift) ? o.relLift : 0.15));
-    const nPerArm = Math.max(50, Math.min(50000, Math.round(Number.isFinite(o.nPerArm) ? o.nPerArm : 1500)));
+    const nPerArm = Math.max(50, Math.min(5000000, Math.round(Number.isFinite(o.nPerArm) ? o.nPerArm : 1500)));
     const alpha = Math.max(0.005, Math.min(0.20, Number.isFinite(o.alpha) ? o.alpha : 0.05));
 
     const p1 = Math.min(0.99, p0 * (1 + relLift));
@@ -334,6 +334,55 @@
     return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - logB);
   }
 
+  // Exact Regularized Incomplete Beta Function I_x(a, b) via Lentz continued fraction (< 1e-10 accuracy)
+  function betacf(a, b, x) {
+    const MAXIT = 200;
+    const EPS = 3e-12;
+    const FPMIN = 1e-30;
+    const qab = a + b, qap = a + 1, qam = a - 1;
+    let c = 1;
+    let d = 1 - (qab * x) / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    let h = d;
+    for (let m = 1; m <= MAXIT; m++) {
+      const m2 = 2 * m;
+      let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      h *= d * c;
+      aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      const del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+
+  function betaCDF(x, a, b) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) {
+      return (bt * betacf(a, b, x)) / a;
+    }
+    return 1 - (bt * betacf(b, a, 1 - x)) / b;
+  }
+
+  function betaInvCDF(p, a, b) {
+    const pc = Math.max(1e-12, Math.min(1 - 1e-12, p));
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 48; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (betaCDF(mid, a, b) < pc) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
   function updateBetaPosterior(opts) {
     const o = opts || {};
     const alpha0 = Math.max(0.5, Math.min(50, Number.isFinite(o.alpha0) ? o.alpha0 : 2));
@@ -350,23 +399,18 @@
     const postMean = alphaPost / (alphaPost + betaPost);
     const postSD = Math.sqrt((alphaPost * betaPost) / (Math.pow(alphaPost + betaPost, 2) * (alphaPost + betaPost + 1)));
 
-    // Compute normalized PDF grids & numerical 95% credible interval (200-step Simpson/midpoint grid)
+    // Exact equal-tail 95% credible interval via regularized incomplete beta CDF (captures ALL endpoint mass!)
+    const criLow = betaInvCDF(0.025, alphaPost, betaPost);
+    const criHigh = betaInvCDF(0.975, alphaPost, betaPost);
+
     const steps = 200;
     const dx = 1 / steps;
     const priorCurve = [];
     const postCurve = [];
-    let cdf = 0, criLow = 0, criHigh = 1;
-    let foundLow = false, foundHigh = false;
-
     for (let i = 1; i < steps; i++) {
       const x = i * dx;
-      const pr = betaPDF(x, alpha0, beta0);
-      const po = betaPDF(x, alphaPost, betaPost);
-      priorCurve.push({ x, y: pr });
-      postCurve.push({ x, y: po });
-      cdf += po * dx;
-      if (!foundLow && cdf >= 0.025) { criLow = x; foundLow = true; }
-      if (!foundHigh && cdf >= 0.975) { criHigh = x; foundHigh = true; }
+      priorCurve.push({ x, y: betaPDF(x, alpha0, beta0) });
+      postCurve.push({ x, y: betaPDF(x, alphaPost, betaPost) });
     }
 
     return {
@@ -391,6 +435,8 @@
     pearsonR,
     simulateConfounder,
     betaPDF,
+    betaCDF,
+    betaInvCDF,
     updateBetaPosterior,
   };
 });

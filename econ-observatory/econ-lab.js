@@ -414,25 +414,27 @@
     if (sol.isSocialDilemma) state.nash.seenDilemma = true;
     if (sol.mixedNash) state.nash.seenMixed = true;
 
-    // Draw large 2x2 Strategic Matrix on left + Mixed Equilibrium Gauge on right
-    const mx = 140, my = 86;
-    const cellW = Math.min(185, (w - 340) / 2);
-    const cellH = 98;
+    // Responsive 2x2 Strategic Matrix + Mixed Equilibrium Panel (works cleanly down to 320px!)
+    const compact = w < 560;
+    const mx = compact ? 74 : 140;
+    const my = compact ? 54 : 86;
+    const cellW = compact ? Math.max(92, (w - mx - 16) / 2) : Math.min(185, (w - 340) / 2);
+    const cellH = compact ? 74 : 98;
 
     ctx.fillStyle = "#F5C542";
-    ctx.font = "700 13px 'Cinzel', serif";
+    ctx.font = compact ? "700 11px 'Cinzel', serif" : "700 13px 'Cinzel', serif";
     ctx.textAlign = "center";
-    ctx.fillText("PLAYER B (COLUMN)", mx + cellW, 34);
-    ctx.font = "700 11px 'JetBrains Mono', monospace";
+    ctx.fillText("PLAYER B (COLUMN)", mx + cellW, compact ? 22 : 34);
+    ctx.font = compact ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
     ctx.fillStyle = "#00E5FF";
-    ctx.fillText(preset.colLabels[0], mx + cellW * 0.5, my - 14);
-    ctx.fillText(preset.colLabels[1], mx + cellW * 1.5, my - 14);
+    ctx.fillText(preset.colLabels[0], mx + cellW * 0.5, my - 10);
+    ctx.fillText(preset.colLabels[1], mx + cellW * 1.5, my - 10);
 
     ctx.save();
     ctx.fillStyle = "#10F5A8";
     ctx.textAlign = "right";
-    ctx.fillText(preset.rowLabels[0], mx - 16, my + cellH * 0.5 + 4);
-    ctx.fillText(preset.rowLabels[1], mx - 16, my + cellH * 1.5 + 4);
+    ctx.fillText(preset.rowLabels[0], mx - 10, my + cellH * 0.5 + 4);
+    ctx.fillText(preset.rowLabels[1], mx - 10, my + cellH * 1.5 + 4);
     ctx.restore();
 
     for (let r = 0; r < 2; r++) {
@@ -448,45 +450,56 @@
 
         ctx.textAlign = "center";
         ctx.fillStyle = "#F7FFF9";
-        ctx.font = "700 22px 'JetBrains Mono', monospace";
+        ctx.font = compact ? "700 16px 'JetBrains Mono', monospace" : "700 22px 'JetBrains Mono', monospace";
         ctx.fillText(`(${mat[r][c][0]}, ${mat[r][c][1]})`, x + cellW / 2, y + cellH / 2 + 2);
 
         if (isNash) {
           ctx.fillStyle = "#F5C542";
-          ctx.font = "700 10px 'JetBrains Mono', monospace";
-          ctx.fillText("★ PURE NASH EQUILIBRIUM", x + cellW / 2, y + cellH - 16);
+          ctx.font = compact ? "700 8.5px 'JetBrains Mono', monospace" : "700 10px 'JetBrains Mono', monospace";
+          ctx.fillText(compact ? "★ PURE NASH" : "★ PURE NASH EQUILIBRIUM", x + cellW / 2, y + cellH - 12);
         }
       }
     }
 
-    // Right Strategy Box
-    const rx = mx + cellW * 2 + 28;
-    const rw = Math.max(150, w - rx - 22);
+    // Strategy Box (Right on desktop, stacked cleanly below matrix on narrow mobile!)
+    const rx = compact ? 16 : mx + cellW * 2 + 28;
+    const ry = compact ? my + cellH * 2 + 12 : my + 4;
+    const rw = compact ? w - 32 : Math.max(150, w - rx - 22);
+    const rh = compact ? Math.max(76, h - ry - 34) : cellH * 2 - 8;
     ctx.fillStyle = "rgba(8, 16, 26, 0.94)";
     ctx.strokeStyle = "#A855F7";
     ctx.lineWidth = 1.6;
-    ctx.fillRect(rx, my + 4, rw, cellH * 2 - 8);
-    ctx.strokeRect(rx, my + 4, rw, cellH * 2 - 8);
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
     ctx.textAlign = "left";
     ctx.fillStyle = "#F5C542";
     ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.fillText("MIXED-STRATEGY NASH", rx + 12, my + 28);
+    ctx.fillText("MIXED-STRATEGY NASH", rx + 12, ry + 22);
     ctx.fillStyle = "#F7FFF9";
-    ctx.font = "600 12px 'Space Grotesk', sans-serif";
+    ctx.font = "600 11.5px 'Space Grotesk', sans-serif";
     if (sol.mixedNash) {
-      ctx.fillStyle = "#10F5A8";
-      ctx.fillText(`p* (Row 1) = ${(sol.mixedNash.pStar * 100).toFixed(1)}%`, rx + 12, my + 62);
-      ctx.fillStyle = "#00E5FF";
-      ctx.fillText(`q* (Col 1) = ${(sol.mixedNash.qStar * 100).toFixed(1)}%`, rx + 12, my + 90);
-      ctx.fillStyle = "#FFF1CC";
-      ctx.fillText(`E[uA] = ${sol.mixedNash.expRow.toFixed(2)}`, rx + 12, my + 124);
-      ctx.fillText(`E[uB] = ${sol.mixedNash.expCol.toFixed(2)}`, rx + 12, my + 148);
+      if (compact) {
+        ctx.fillStyle = "#10F5A8";
+        ctx.fillText(`p*=${(sol.mixedNash.pStar * 100).toFixed(1)}%  |  q*=${(sol.mixedNash.qStar * 100).toFixed(1)}%`, rx + 12, ry + 44);
+        ctx.fillStyle = "#FFF1CC";
+        ctx.fillText(`E[uA]=${sol.mixedNash.expRow.toFixed(2)}, E[uB]=${sol.mixedNash.expCol.toFixed(2)}`, rx + 12, ry + 64);
+      } else {
+        ctx.fillStyle = "#10F5A8";
+        ctx.fillText(`p* (Row 1) = ${(sol.mixedNash.pStar * 100).toFixed(1)}%`, rx + 12, ry + 58);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillText(`q* (Col 1) = ${(sol.mixedNash.qStar * 100).toFixed(1)}%`, rx + 12, ry + 86);
+        ctx.fillStyle = "#FFF1CC";
+        ctx.fillText(`E[uA] = ${sol.mixedNash.expRow.toFixed(2)}`, rx + 12, ry + 120);
+        ctx.fillText(`E[uB] = ${sol.mixedNash.expCol.toFixed(2)}`, rx + 12, ry + 144);
+      }
     } else {
       ctx.fillStyle = "#FF2A6D";
-      ctx.fillText("No interior mixed Nash", rx + 12, my + 66);
-      ctx.fillStyle = "#FFF1CC";
-      ctx.fillText("(Strict dominance drives", rx + 12, my + 92);
-      ctx.fillText("pure-strategy lock!)", rx + 12, my + 112);
+      ctx.fillText(compact ? "No interior mixed Nash (Strict dominance lock)" : "No interior mixed Nash", rx + 12, ry + (compact ? 48 : 62));
+      if (!compact) {
+        ctx.fillStyle = "#FFF1CC";
+        ctx.fillText("(Strict dominance drives", rx + 12, ry + 88);
+        ctx.fillText("pure-strategy lock!)", rx + 12, ry + 108);
+      }
     }
 
     ctx.fillStyle = "#FFF1CC";
@@ -549,9 +562,11 @@
     ctx.strokeStyle = "#10F5A8"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(mapQ(0), mapP(m.ad)); ctx.lineTo(mapQ(Math.min(maxQ, m.ad / m.bd)), mapP(Math.max(0, m.ad - m.bd * Math.min(maxQ, m.ad / m.bd)))); ctx.stroke();
 
-    // Supply Line
+    // Supply Line (parametrically clipped at top border maxP to preserve exact slope b_s!)
+    const qSupEnd = Math.min(maxQ, (maxP - m.as) / m.bs);
+    const pSupEnd = m.as + m.bs * qSupEnd;
     ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(mapQ(0), mapP(m.as)); ctx.lineTo(mapQ(maxQ), mapP(Math.min(maxP, m.as + m.bs * maxQ))); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mapQ(0), mapP(m.as)); ctx.lineTo(mapQ(qSupEnd), mapP(pSupEnd)); ctx.stroke();
 
     // Equilibrium Dot
     ctx.fillStyle = "#F5C542";

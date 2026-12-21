@@ -189,13 +189,15 @@
     state.locked = false;
     updateHud();
     const acc = state.answeredCount > 0 ? Math.round((state.correctCount / state.answeredCount) * 100) : 0;
-    saveHofEntry({
-      score: state.score,
-      acc,
-      wing: state.wing,
-      dur: state.duration,
-      seed: state.seed,
-    });
+    if (state.answeredCount > 0) {
+      saveHofEntry({
+        score: state.score,
+        acc,
+        wing: state.wing,
+        dur: state.duration,
+        seed: state.seed,
+      });
+    }
     renderArena();
   }
 
@@ -611,6 +613,8 @@
       else if (k === "3" || k === "c") submitChoice(2);
       else if (k === "4" || k === "d") submitChoice(3);
     } else if (state.phase === "ready" && (k === "enter" || k === " ")) {
+      const ae = document.activeElement;
+      if (ae && /^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(ae.tagName)) return;
       ev.preventDefault();
       startRun();
     }

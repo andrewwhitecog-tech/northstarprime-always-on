@@ -19,6 +19,32 @@
     return Number(x.toFixed(d === undefined ? 4 : d)).toString();
   }
 
+  function isPrime(n) {
+    if (!Number.isInteger(n) || n < 2) return false;
+    if (n === 2) return true;
+    if (n % 2 === 0) return false;
+    for (let i = 3; i * i <= n; i += 2) {
+      if (n % i === 0) return false;
+    }
+    return true;
+  }
+
+  function kellyZeroGrowth(p, b) {
+    const q = 1 - p;
+    const fStar = (b * p - q) / b;
+    if (fStar <= 0) return 0;
+    if (q === 0) return 1;
+    let lo = fStar;
+    let hi = 1 - 1e-12;
+    for (let i = 0; i < 48; i++) {
+      const mid = 0.5 * (lo + hi);
+      const g = p * Math.log(1 + b * mid) + q * Math.log(1 - mid);
+      if (g > 0) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
   function gcd(a, b) {
     let x = Math.abs(Math.trunc(a));
     let y = Math.abs(Math.trunc(b));
@@ -185,6 +211,9 @@
         if (n1 <= 0 || n2 <= 0) {
           return { answer: "Refractive indices n₁ and n₂ must be positive (> 0).", steps: [] };
         }
+        if (th1 < 0 || th1 >= 90) {
+          return { answer: "Incident angle θ₁ must satisfy 0° ≤ θ₁ < 90° (measured from the normal).", steps: [] };
+        }
         const rad1 = (th1 * Math.PI) / 180;
         const sin2 = (n1 * Math.sin(rad1)) / n2;
         const hasCrit = n1 > n2;
@@ -253,11 +282,14 @@
       ],
       solve: ({ p, q, e }) => {
         const pi = Math.trunc(p), qi = Math.trunc(q), ei = Math.trunc(e);
-        if (pi < 2 || qi < 2 || pi === qi) {
-          return { answer: "Choose two distinct primes p and q (both ≥ 2).", steps: [] };
+        if (!isPrime(pi) || !isPrime(qi) || pi === qi) {
+          return { answer: "Choose two distinct prime numbers p and q (e.g., 11 and 17).", steps: [] };
         }
         const n = pi * qi;
         const phi = (pi - 1) * (qi - 1);
+        if (ei <= 1 || ei >= phi) {
+          return { answer: `Invalid e: choose an integer 1 < e < φ(n) = ${phi} that is coprime to φ(n).`, steps: [] };
+        }
         const g = gcd(ei, phi);
         if (g !== 1) {
           return {
@@ -285,21 +317,21 @@
       wing: "cs",
       course: "AP CS A / Algorithms",
       name: "Big-O Step Explosion Comparator",
-      formula: "Binary Search: ⌈log₂ N⌉  vs  MergeSort: N·log₂ N  vs  Bubble: N²",
+      formula: "Binary Search: ⌊log₂ N⌋ + 1  vs  MergeSort: N·log₂ N  vs  Bubble: N²",
       trap: "O(n log n) looks only slightly worse than O(n), while O(n²) looks close to O(n log n) — until N hits 100,000 and O(n²) becomes 6,000× slower!",
       fields: [
         { key: "n", label: "Dataset Size N", def: 100000, step: 1000 },
       ],
       solve: ({ n }) => {
         const N = Math.max(2, Math.trunc(n));
-        const logN = Math.ceil(Math.log2(N));
+        const logN = Math.floor(Math.log2(N)) + 1;
         const nLogN = Math.round(N * Math.log2(N));
         const n2 = N * N;
         const ratio = n2 / nLogN;
         return {
           answer: `Binary: ${logN} steps  |  MergeSort: ${nLogN.toLocaleString()}  |  O(N²): ${n2.toExponential(2)} (${Math.round(ratio).toLocaleString()}× slower!)`,
           steps: [
-            ["Step 1 · Binary Search O(log₂ N)", `⌈log₂(${N.toLocaleString()})⌉ = ${logN} comparisons`, "Each step slices the sorted search space cleanly in half."],
+            ["Step 1 · Binary Search O(log₂ N)", `⌊log₂(${N.toLocaleString()})⌋ + 1 = ${logN} worst-case comparisons`, "Each step slices the sorted search space cleanly in half."],
             ["Step 2 · MergeSort O(N log₂ N)", `${N.toLocaleString()} × ${fmt(Math.log2(N), 2)} ≈ ${nLogN.toLocaleString()} ops`, "Splits recursively into log₂ N levels doing linear work per level."],
             ["Step 3 · Quadratic Bubble/Insertion O(N²)", `(${N.toLocaleString()})² = ${n2.toExponential(3)} ops`, `O(N²) performs ${Math.round(ratio).toLocaleString()}× more operations than MergeSort at this size!`],
           ],
@@ -408,7 +440,7 @@
       course: "Probability / Risk Math",
       name: "Kelly Fraction & Leverage Wipeout",
       formula: "f* = (b·p − q) / b   |   r_wipeout = −1 / L   (Educational Sim Only)",
-      trap: "Even with a positive edge (p > 50%), betting past 2·f* drives expected log growth NEGATIVE — turning a winning game into geometric ruin!",
+      trap: "Even with a positive edge (p > 50%), betting past the zero-growth threshold (~2·f* for small edges) drives expected log growth NEGATIVE — turning a winning game into geometric ruin!",
       fields: [
         { key: "pPct", label: "Win Probability p (%)", def: 60, step: 1 },
         { key: "b", label: "Net Payout Odds b", def: 1.0, step: 0.1 },
@@ -421,12 +453,13 @@
           return { answer: "Enter 0 ≤ p ≤ 100%, odds b > 0, and leverage L ≥ 1.", steps: [] };
         }
         const fStar = (b * p - q) / b;
+        const fZero = kellyZeroGrowth(p, b);
         const wipe = -100 / lev;
         return {
           answer: fStar > 0 ? `Full Kelly f* = ${fmt(fStar * 100, 1)}% (Half-Kelly ${fmt(fStar * 50, 1)}%)  |  ${fmt(lev, 1)}× Wipeout at ${fmt(wipe, 1)}%` : `NO EDGE (f* = ${fmt(fStar * 100, 1)}% ≤ 0 → Bet 0%)  |  ${fmt(lev, 1)}× Wipeout at ${fmt(wipe, 1)}%`,
           steps: [
             ["Step 1 · Compute Edge Numerator (b·p − q)", `(${fmt(b, 2)})(${fmt(p, 3)}) − ${fmt(q, 3)} = ${fmt(b * p - q, 4)}`, "Positive numerator means positive expected value per unit risked."],
-            ["Step 2 · Divide by Odds b for Exact Full Kelly", `f* = ${fmt(b * p - q, 4)} / ${fmt(b, 2)} = ${fmt(fStar * 100, 2)}%`, fStar > 0 ? `Over-betting past ~${fmt(Math.min(100, fStar * 200), 1)}% turns long-run median growth negative!` : "Zero or negative edge: optimal bet size is strictly 0%."],
+            ["Step 2 · Divide by Odds b for Exact Full Kelly", `f* = ${fmt(b * p - q, 4)} / ${fmt(b, 2)} = ${fmt(fStar * 100, 2)}%`, fStar > 0 ? `Exact zero-growth cliff is ${fmt(fZero * 100, 1)}% — betting above this turns long-run median growth negative!` : "Zero or negative edge: optimal bet size is strictly 0%."],
             ["Step 3 · Leverage Liquidation Threshold", `r_wipeout = −1 / ${fmt(lev, 1)} = ${fmt(wipe, 2)}%`, "Educational simulation only: a price drop of this size erases 100% of margin equity."],
           ],
         };

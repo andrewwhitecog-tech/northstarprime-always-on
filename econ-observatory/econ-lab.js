@@ -358,15 +358,16 @@
         ],
         "",
         (p) => {
-          const fStar = Math.max(0.02, (state.kelly.b * state.kelly.p - (1 - state.kelly.p)) / state.kelly.b);
+          const kRes = E.analyzeKelly(state.kelly);
+          const fStar = Math.max(0, Number(kRes.fStar || 0));
           if (p === "half") state.kelly.userFrac = Number((0.5 * fStar).toFixed(2));
           else if (p === "full") state.kelly.userFrac = Number(fStar.toFixed(2));
-          else state.kelly.userFrac = Math.min(0.85, Number((2.5 * fStar).toFixed(2)));
+          else state.kelly.userFrac = fStar > 0 ? Math.min(0.85, Number((2.5 * fStar).toFixed(2))) : 0.25;
         }
       );
       addSlider(elControls, "Win Probability p", 0.45, 0.75, 0.01, state.kelly.p, (v) => `${Math.round(v * 100)}%`, (v) => { state.kelly.p = v; });
       addSlider(elControls, "Net Payout Odds b (1.0 = Even)", 0.6, 2.5, 0.1, state.kelly.b, (v) => `${v.toFixed(1)}:1`, (v) => { state.kelly.b = v; });
-      addSlider(elControls, "Your Bet Fraction f (% of Bankroll)", 0.02, 0.85, 0.01, state.kelly.userFrac, (v) => `${Math.round(v * 100)}%`, (v) => { state.kelly.userFrac = v; });
+      addSlider(elControls, "Your Bet Fraction f (% of Bankroll)", 0.00, 0.85, 0.01, state.kelly.userFrac, (v) => `${Math.round(v * 100)}%`, (v) => { state.kelly.userFrac = v; });
     } else if (labId === "bubble") {
       addButtons(
         elControls,
@@ -801,7 +802,7 @@
     setTelemetry([
       { label: "Full Kelly f*", val: `${(sim.fStar * 100).toFixed(1)}%` },
       { label: "Your Log-Growth g(f)", val: `${(sim.gUser * 100).toFixed(2)}%/rd` },
-      { label: "Expected Edge (EV)", val: `+${(sim.expectedEdge * 100).toFixed(1)}%` },
+      { label: "Expected Edge (EV)", val: `${sim.expectedEdge >= 0 ? "+" : ""}${(sim.expectedEdge * 100).toFixed(1)}%` },
       { label: "End Bankroll (Sim)", val: `$${lastP.user.toFixed(1)} (Full: $${lastP.full.toFixed(0)})` },
     ]);
 

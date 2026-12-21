@@ -153,40 +153,54 @@
     }
   }
 
-  function buildMarkdown(round) {
+  function buildMarkdown(round, modeOverride) {
+    const activeMode = modeOverride || state.mode || "both";
+    const includeStudent = activeMode === "student" || activeMode === "both";
+    const includeKey = activeMode === "key" || activeMode === "both";
+    const modeLabel =
+      activeMode === "student"
+        ? "Student Worksheet Only (No Answer Key)"
+        : activeMode === "key"
+          ? "Teacher Answer Key & Worked Rationales Only"
+          : "Combined Student Worksheet + Teacher Answer Key";
     const lines = [];
     lines.push(`# ${state.title}`);
     lines.push("");
+    lines.push(`- **Export Mode:** ${modeLabel}`);
     lines.push(`- **Coverage:** ${activeWingSummary(round.domains)}`);
     lines.push(`- **Questions:** ${round.questions.length}`);
     lines.push(`- **Deterministic Seed:** \`${round.seed}\``);
     lines.push(`- **Interactive Labs & Verification:** https://northstarprime.net/stem-trilogy/`);
     lines.push("");
-    lines.push("**Name:** __________________________  **Date:** ______________  **Period:** ______  **Score:** ____ / " + round.questions.length);
-    lines.push("");
-    lines.push("---");
-    lines.push("");
-    lines.push("## Student Quiz");
-    lines.push("");
-    round.questions.forEach((q, idx) => {
-      lines.push(`### ${idx + 1}. [${WING_LABELS[q.domain] || q.domain} · ${q.topic}]`);
+    if (includeStudent) {
+      lines.push("**Name:** __________________________  **Date:** ______________  **Period:** ______  **Score:** ____ / " + round.questions.length);
       lines.push("");
-      lines.push(q.prompt);
+      lines.push("---");
       lines.push("");
-      q.choices.forEach((ch, cIdx) => {
-        lines.push(`- **${LETTERS[cIdx]}.** ${ch}`);
+      lines.push("## Student Quiz");
+      lines.push("");
+      round.questions.forEach((q, idx) => {
+        lines.push(`### ${idx + 1}. [${WING_LABELS[q.domain] || q.domain} · ${q.topic}]`);
+        lines.push("");
+        lines.push(q.prompt);
+        lines.push("");
+        q.choices.forEach((ch, cIdx) => {
+          lines.push(`- **${LETTERS[cIdx]}.** ${ch}`);
+        });
+        lines.push("");
+      });
+    }
+    if (includeKey) {
+      lines.push("---");
+      lines.push("");
+      lines.push("## Teacher Answer Key & Worked Rationales");
+      lines.push("");
+      round.questions.forEach((q, idx) => {
+        lines.push(`${idx + 1}. **${LETTERS[q.answer]}. ${q.choices[q.answer]}** *(${WING_LABELS[q.domain] || q.domain} — ${q.topic})*`);
+        lines.push(`   - Rationale: ${q.rationale}`);
       });
       lines.push("");
-    });
-    lines.push("---");
-    lines.push("");
-    lines.push("## Teacher Answer Key & Worked Rationales");
-    lines.push("");
-    round.questions.forEach((q, idx) => {
-      lines.push(`${idx + 1}. **${LETTERS[q.answer]}. ${q.choices[q.answer]}** *(${WING_LABELS[q.domain] || q.domain} — ${q.topic})*`);
-      lines.push(`   - Rationale: ${q.rationale}`);
-    });
-    lines.push("");
+    }
     return lines.join("\n");
   }
 
@@ -462,25 +476,33 @@
 
   downloadMdBtn.addEventListener("click", () => {
     if (!currentRound) return;
-    const md = buildMarkdown(currentRound);
+    const mode = state.mode || "both";
+    const md = buildMarkdown(currentRound, mode);
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const slug = state.wings.length === WING_ORDER.length ? "6wing-mixed" : state.wings.join("-");
+    const modeSuffix = mode === "student" ? "student" : mode === "key" ? "teacher-key" : "student-and-key";
     a.href = url;
-    a.download = `NorthStar_STEM_Worksheet_${slug}_Seed_${currentRound.seed}.md`;
+    a.download = `NorthStar_STEM_Worksheet_${slug}_${modeSuffix}_Seed_${currentRound.seed}.md`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setStatus(`Downloaded Markdown worksheet (${currentRound.questions.length} Qs + Answer Key).`);
+    const statusLabel =
+      mode === "student"
+        ? `${currentRound.questions.length} Student Qs only — no answer key`
+        : mode === "key"
+          ? `Teacher Answer Key only (${currentRound.questions.length} Qs)`
+          : `${currentRound.questions.length} Qs + Teacher Answer Key`;
+    setStatus(`Downloaded Markdown (${statusLabel}).`);
   });
 
   // Export clean helper API for automated testing
   window.NspWorksheetGenerator = {
     getState: () => ({ ...state, wings: state.wings.slice() }),
     getCurrentRound: () => currentRound,
-    buildMarkdown: () => (currentRound ? buildMarkdown(currentRound) : ""),
+    buildMarkdown: (modeOverride) => (currentRound ? buildMarkdown(currentRound, modeOverride) : ""),
   };
 
   hydrateFromQuery();

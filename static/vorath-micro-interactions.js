@@ -1,5 +1,5 @@
-/* NorthStar High-Craft UI Micro-Interactions Engine (PR #711)
- * Zero external dependencies. Full pointer + keyboard support across all 10 instruments.
+/* NorthStar UI Motion & Interaction Patterns Engine
+ * Zero external dependencies. Full pointer + keyboard support across all 10 patterns.
  */
 (function () {
   "use strict";
@@ -9,25 +9,43 @@
     if (el) el.textContent = text;
   }
 
-  /* 1. Toggle Squash */
+  /* Copyable Code Snippet Drawers */
+  document.querySelectorAll(".vmi-copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var codeEl = btn.parentElement && btn.parentElement.querySelector("code");
+      var txt = codeEl ? codeEl.textContent : "";
+      if (navigator.clipboard && txt) {
+        navigator.clipboard.writeText(txt).catch(function () {});
+      }
+      var prev = btn.textContent;
+      btn.textContent = "Copied ✓";
+      setTimeout(function () { btn.textContent = prev; }, 1600);
+    });
+  });
+
+  /* 1. Toggle Squash — immediate logical state prevents fast double-click race */
   var toggle = document.getElementById("vmi-toggle");
   if (toggle) {
+    var toggleChecked = toggle.getAttribute("aria-checked") === "true";
     var squashTimer = null;
+    var settleTimer = null;
     toggle.addEventListener("click", function () {
-      var next = toggle.getAttribute("aria-checked") !== "true";
+      toggleChecked = !toggleChecked;
+      var targetState = toggleChecked;
       toggle.classList.add("is-squashing");
       clearTimeout(squashTimer);
+      clearTimeout(settleTimer);
       squashTimer = setTimeout(function () {
-        toggle.setAttribute("aria-checked", String(next));
-        setTimeout(function () {
+        toggle.setAttribute("aria-checked", String(targetState));
+        settleTimer = setTimeout(function () {
           toggle.classList.remove("is-squashing");
         }, 120);
       }, 95);
-      setStatus("st-toggle", next ? "State: ON (stretched -> settled round)" : "State: OFF (stretched -> settled round)");
+      setStatus("st-toggle", targetState ? "State: ON (stretched -> settled round)" : "State: OFF (stretched -> settled round)");
     });
   }
 
-  /* 2. Hold to Confirm */
+  /* 2. Hold to Confirm — filter keys BEFORE confirmed-state reset so Tab never resets */
   var holdBtn = document.getElementById("vmi-hold");
   var holdFill = document.getElementById("vmi-hold-fill");
   var holdLabel = document.getElementById("vmi-hold-label");
@@ -66,23 +84,24 @@
     }
 
     function startHold(e) {
+      if (e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
+      if (e.type === "keydown") e.preventDefault();
       if (confirmed) {
         confirmed = false;
         progress = 0;
         holdFill.style.width = "0%";
         holdBtn.classList.remove("is-confirmed");
-        holdLabel.textContent = "Hold 1s to Purge";
+        holdLabel.textContent = "Hold 1s to Clear";
         setStatus("st-hold", "Reset. Hold pointer or Space for 1.0s.");
         return;
       }
-      if (e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
-      if (e.type === "keydown") e.preventDefault();
       holding = true;
       setStatus("st-hold", "Holding... release early to cancel.");
       if (!rafId) rafId = requestAnimationFrame(tick);
     }
 
-    function endHold() {
+    function endHold(e) {
+      if (e && e.type === "keyup" && e.key !== " " && e.key !== "Enter") return;
       if (!holding) return;
       holding = false;
       if (!confirmed && !rafId) rafId = requestAnimationFrame(tick);
@@ -95,12 +114,13 @@
     holdBtn.addEventListener("keyup", endHold);
   }
 
-  /* 3. Magnetic Button */
+  /* 3. Magnetic Button — hover-capable pointers only; aria-live="off" prevents SR flood */
   var magWrap = document.getElementById("vmi-mag-wrap");
   var magBtn = document.getElementById("vmi-mag-btn");
   var magLabel = document.getElementById("vmi-mag-label");
   if (magWrap && magBtn && magLabel) {
     magWrap.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
       var rect = magBtn.getBoundingClientRect();
       var dx = e.clientX - (rect.left + rect.width / 2);
       var dy = e.clientY - (rect.top + rect.height / 2);
@@ -108,7 +128,7 @@
       var by = Math.max(-12, Math.min(12, dy * 0.28));
       magBtn.style.transform = "translate(" + bx.toFixed(1) + "px, " + by.toFixed(1) + "px)";
       magLabel.style.transform = "translate(" + (bx * 0.55).toFixed(1) + "px, " + (by * 0.55).toFixed(1) + "px)";
-      setStatus("st-mag", "Parallax vector: btn(" + bx.toFixed(0) + "," + by.toFixed(0) + ") label(" + (bx * 1.55).toFixed(0) + "," + (by * 1.55).toFixed(0) + ")");
+      setStatus("st-mag", "Offset: btn(" + bx.toFixed(0) + "," + by.toFixed(0) + ") label(" + (bx * 1.55).toFixed(0) + "," + (by * 1.55).toFixed(0) + ")");
     });
     magWrap.addEventListener("pointerleave", function () {
       magBtn.style.transform = "translate(0px, 0px)";
@@ -116,7 +136,7 @@
       setStatus("st-mag", "Sprung cleanly back to rest.");
     });
     magBtn.addEventListener("click", function () {
-      setStatus("st-mag", "Magnetic CTA triggered.");
+      setStatus("st-mag", "Magnetic button activated.");
     });
   }
 
@@ -167,27 +187,27 @@
     if (tabBtns[0]) positionPill(tabBtns[0], false);
   }
 
-  /* 5. Skeleton Handoff */
+  /* 5. Skeleton Handoff — neutral clearly-demo sample cards */
   var skelCard = document.getElementById("vmi-skel-card");
   var skelBtn = document.getElementById("vmi-skel-btn");
   var skelTitle = document.getElementById("vmi-skel-title");
   var skelMeta = document.getElementById("vmi-skel-meta");
   if (skelCard && skelBtn && skelTitle && skelMeta) {
     var samples = [
-      ["Release Gate #708", "All 45 checks green · 0 console errors · 14ms paint"],
-      ["Kickstarter Rift Node", "5 Covenants verified · obsidian lacquer profile"],
-      ["Local RTX Worker", "$0.00 cloud spend · 24 GB VRAM governed cleanly"]
+      ["Sample Weather Card", "Demo content · Portland, OR · 58°F · Light rain"],
+      ["Sample Recipe Note", "Demo content · Sourdough Boule · 74% hydration"],
+      ["Sample Track Preview", "Demo content · Night Ferry · 3:42 Instrumental"]
     ];
     var sampleIdx = 0;
     skelBtn.addEventListener("click", function () {
       skelCard.classList.add("is-loading");
-      setStatus("st-skel", "Shimmer active -> dissolving into live payload...");
+      setStatus("st-skel", "Shimmer active -> dissolving into demo content...");
       setTimeout(function () {
         sampleIdx = (sampleIdx + 1) % samples.length;
         skelTitle.textContent = samples[sampleIdx][0];
         skelMeta.textContent = samples[sampleIdx][1];
         skelCard.classList.remove("is-loading");
-        setStatus("st-skel", "Zero-shift handoff complete (" + samples[sampleIdx][0] + ").");
+        setStatus("st-skel", "Zero-shift crossfade complete (" + samples[sampleIdx][0] + ").");
       }, 720);
     });
   }
@@ -215,7 +235,7 @@
             progBtn.classList.remove("is-running");
             progBtn.classList.add("is-done");
             progBar.style.width = "0%";
-            progText.textContent = "Verified ✓ (Run Again)";
+            progText.textContent = "Saved ✓ (Run Again)";
             setStatus("st-prog", "Progress completed -> morphed cleanly back to button.");
             busy = false;
           }, 220);
@@ -224,48 +244,85 @@
     });
   }
 
-  /* 7. Origin-Aware Menu */
+  /* 7. Origin-Aware Menu — hidden when closed, Escape & arrow keys, aria-expanded */
   var arena = document.getElementById("vmi-origin-arena");
   var menu = document.getElementById("vmi-origin-menu");
   if (arena && menu) {
-    var triggers = arena.querySelectorAll(".vmi-origin-trigger");
+    var triggers = Array.prototype.slice.call(arena.querySelectorAll(".vmi-origin-trigger"));
+    var menuItems = Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]'));
     var lastTrigger = null;
+    menu.inert = true;
+
+    function closeOriginMenu(restoreFocus) {
+      menu.classList.remove("is-open");
+      menu.setAttribute("aria-hidden", "true");
+      menu.inert = true;
+      triggers.forEach(function (t) { t.setAttribute("aria-expanded", "false"); });
+      if (restoreFocus && lastTrigger) lastTrigger.focus();
+    }
+
     triggers.forEach(function (trig) {
       trig.addEventListener("click", function (e) {
         e.stopPropagation();
         var origin = trig.getAttribute("data-origin") || "top left";
         var isSame = lastTrigger === trig && menu.classList.contains("is-open");
         if (isSame) {
-          menu.classList.remove("is-open");
+          closeOriginMenu(false);
           setStatus("st-origin", "Menu closed.");
           return;
         }
+        triggers.forEach(function (t) { t.setAttribute("aria-expanded", "false"); });
         lastTrigger = trig;
+        trig.setAttribute("aria-expanded", "true");
         menu.style.transformOrigin = origin;
         menu.style.top = origin.indexOf("top") >= 0 ? "8px" : "auto";
         menu.style.bottom = origin.indexOf("bottom") >= 0 ? "8px" : "auto";
         menu.style.left = origin.indexOf("left") >= 0 ? "8px" : "auto";
         menu.style.right = origin.indexOf("right") >= 0 ? "8px" : "auto";
+        menu.setAttribute("aria-hidden", "false");
+        menu.inert = false;
         menu.classList.add("is-open");
-        setStatus("st-origin", "Grew from transform-origin: " + origin);
+        setStatus("st-origin", "Opened from transform-origin: " + origin);
+        if (menuItems[0]) setTimeout(function () { menuItems[0].focus(); }, 30);
       });
     });
-    menu.querySelectorAll("button").forEach(function (item) {
-      item.addEventListener("click", function () {
-        menu.classList.remove("is-open");
+
+    menuItems.forEach(function (item, idx) {
+      item.addEventListener("click", function (e) {
+        e.stopPropagation();
+        closeOriginMenu(true);
         setStatus("st-origin", "Selected: " + item.textContent);
       });
+      item.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeOriginMenu(true);
+          setStatus("st-origin", "Menu closed with Escape.");
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + menuItems.length) % menuItems.length;
+          menuItems[next].focus();
+        }
+      });
     });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.classList.contains("is-open")) {
+        e.preventDefault();
+        closeOriginMenu(true);
+        setStatus("st-origin", "Menu closed with Escape.");
+      }
+    });
+
     document.addEventListener("click", function () {
-      menu.classList.remove("is-open");
+      if (menu.classList.contains("is-open")) closeOriginMenu(false);
     });
   }
 
-  /* 8. Search Expand — Counts matching demos separately from the always-usable filter bar */
+  /* 8. Search Expand — Counts matching patterns separately from filter bar */
   var searchShell = document.getElementById("vmi-search-shell");
   var searchBtn = document.getElementById("vmi-search-btn");
   var searchInput = document.getElementById("vmi-search-input");
-  var searchConsole = document.getElementById("card-search");
   var allDemos = Array.prototype.slice.call(document.querySelectorAll("[data-demo]"));
   var benches = Array.prototype.slice.call(document.querySelectorAll(".vmi-bench"));
   var countEl = document.getElementById("vmi-count");
@@ -285,7 +342,6 @@
       if (isMatch) matches += 1;
 
       if (el.id === "card-search") {
-        // Keep the filter console always visible & usable, NEVER inflate match count
         el.hidden = false;
         el.classList.toggle("is-match-highlight", Boolean(q && isMatch));
       } else {
@@ -293,7 +349,6 @@
       }
     });
 
-    // Hide any workbench zone whose instruments are all hidden
     benches.forEach(function (bench) {
       var visibleKids = bench.querySelectorAll(".vmi-instrument:not([hidden])").length;
       bench.hidden = visibleKids === 0;
@@ -302,16 +357,16 @@
     if (emptyState && emptyTitle) {
       emptyState.hidden = !(q && matches === 0);
       if (q && matches === 0) {
-        emptyTitle.textContent = "0 instruments match '" + q + "'.";
+        emptyTitle.textContent = "0 patterns match '" + q + "'.";
       }
     }
 
     if (countEl) {
-      countEl.textContent = "Showing " + matches + " / " + total + " live instruments";
+      countEl.textContent = "Showing " + matches + " / " + total + " live patterns";
     }
 
     if (!q) {
-      setStatus("st-search", "Showing all " + total + " instruments.");
+      setStatus("st-search", "Showing all " + total + " patterns.");
     } else if (matches === 0) {
       setStatus("st-search", "0 matches for '" + q + "' — edit or clear filter above.");
     } else {
@@ -330,7 +385,7 @@
       searchBtn.setAttribute("aria-expanded", String(open));
       if (open) {
         setTimeout(function () { searchInput.focus(); }, 120);
-        setStatus("st-search", "Expanded — type to filter all 10 instruments live.");
+        setStatus("st-search", "Expanded — type to filter all 10 patterns live.");
       } else {
         searchInput.value = "";
         applyFilter("");
@@ -363,7 +418,7 @@
     }
   }
 
-  /* 9. Velocity Tilt — Pointer Drag + Full Keyboard Left/Right & Release/Reset */
+  /* 9. Velocity Tilt — horizontal drag with vertical scroll preserved (pan-y) */
   var tiltChip = document.getElementById("vmi-tilt-chip");
   var tiltResetBtn = document.getElementById("vmi-tilt-reset");
   if (tiltChip) {
@@ -411,7 +466,7 @@
       var nextX = Math.max(-72, Math.min(72, e.clientX - startX));
       var deg = Math.max(-22, Math.min(22, vx * 1.35));
       applyTilt(nextX, deg, false);
-      setStatus("st-tilt", "Drag dx=" + curX.toFixed(0) + "px · velocity tilt=" + curDeg.toFixed(1) + "°");
+      setStatus("st-tilt", "Drag dx=" + curX.toFixed(0) + "px · tilt=" + curDeg.toFixed(1) + "°");
     });
 
     window.addEventListener("pointerup", function () {
@@ -421,7 +476,6 @@
       if (dragging) snapLevel("Drag cancelled");
     });
 
-    // Keyboard support: ArrowLeft / ArrowRight swing velocity tilt; Home/End jump edges; Space/Enter/Escape/0 release & snap level
     tiltChip.addEventListener("keydown", function (e) {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
@@ -430,15 +484,15 @@
         var nextX = Math.max(-72, Math.min(72, curX + dir * step));
         var deg = dir * (e.shiftKey ? 18 : 11);
         applyTilt(nextX, deg, true);
-        setStatus("st-tilt", "Keyboard dx=" + curX.toFixed(0) + "px · velocity tilt=" + curDeg.toFixed(1) + "° (Space/Esc to snap level)");
+        setStatus("st-tilt", "Keyboard dx=" + curX.toFixed(0) + "px · tilt=" + curDeg.toFixed(1) + "° (Space/Esc to snap level)");
       } else if (e.key === "Home") {
         e.preventDefault();
         applyTilt(-72, -18, true);
-        setStatus("st-tilt", "Keyboard dx=-72px · velocity tilt=-18.0° (Space/Esc to snap level)");
+        setStatus("st-tilt", "Keyboard dx=-72px · tilt=-18.0° (Space/Esc to snap level)");
       } else if (e.key === "End") {
         e.preventDefault();
         applyTilt(72, 18, true);
-        setStatus("st-tilt", "Keyboard dx=72px · velocity tilt=18.0° (Space/Esc to snap level)");
+        setStatus("st-tilt", "Keyboard dx=72px · tilt=18.0° (Space/Esc to snap level)");
       } else if (e.key === " " || e.key === "Enter" || e.key === "Escape" || e.key === "0") {
         e.preventDefault();
         snapLevel("Keyboard release");
@@ -453,11 +507,11 @@
     }
   }
 
-  /* 10. Liquid Heart */
+  /* 10. Liquid Heart — honest demo counter starting at 0 */
   var heartBtn = document.getElementById("vmi-heart-btn");
   var heartCount = document.getElementById("vmi-heart-count");
   if (heartBtn && heartCount) {
-    var count = 128;
+    var count = 0;
     heartBtn.addEventListener("click", function () {
       var liked = !heartBtn.classList.contains("is-liked");
       heartBtn.classList.toggle("is-liked", liked);

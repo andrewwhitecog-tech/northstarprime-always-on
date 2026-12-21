@@ -226,7 +226,7 @@
     }
     #hud-canvas { pointer-events: none; }
 
-    /* Bespoke gilded-obsidian astrophysical instrument plates (Rules 60, 63, 69) */
+    /* Bespoke gilded-obsidian astrophysical instrument plates */
     .astro-plate {
       background: linear-gradient(155deg, rgba(10, 8, 22, 0.88) 0%, rgba(5, 5, 11, 0.94) 100%);
       border: 1px solid rgba(255, 209, 102, 0.36);
@@ -370,7 +370,7 @@
       box-shadow: 0 0 10px rgba(0, 255, 157, 0.24);
     }
 
-    .astro-scroll::-webkit-scrollbar { width: 5px; }
+    .astro-scroll::-webkit-scrollbar { width: 5px; height: 4px; }
     .astro-scroll::-webkit-scrollbar-track { background: rgba(5, 5, 12, 0.5); }
     .astro-scroll::-webkit-scrollbar-thumb { background: rgba(255, 209, 102, 0.5); border-radius: 99px; }
 
@@ -489,7 +489,7 @@
               class="astro-plate px-2.5 py-2 rounded-lg text-xs font-bold text-[#FFD166] hover:text-white hover:border-[#00F0FF] transition cursor-pointer">
         ⌖ Earth
       </button>
-      <button id="btn-epoch" title="Scrub 18.5 Billion Years of Cosmic Time"
+      <button id="btn-epoch" title="Scrub 18.8 Billion Years of Cosmic Time"
               class="astro-plate px-2.5 py-2 rounded-lg text-xs font-bold text-[#FF2A85] hover:text-white hover:border-[#FF2A85] transition cursor-pointer">
         ⏳ Epoch
       </button>
@@ -500,7 +500,7 @@
       <button id="btn-atlas"
               class="astro-plate px-3 py-2 rounded-lg text-xs font-bold text-white hover:border-[#00F0FF] transition flex items-center gap-1.5 cursor-pointer">
         <span>✦ Atlas</span>
-        <span id="atlas-count" class="mono-num text-[11px] px-1.5 rounded bg-[#00F0FF]/20 text-[#00F0FF]">56</span>
+        <span id="atlas-count" class="mono-num text-[11px] px-1.5 rounded bg-[#00F0FF]/20 text-[#00F0FF]">58</span>
       </button>
       <button id="btn-layers"
               class="astro-plate px-2.5 py-2 rounded-lg text-xs font-bold text-[#00F0FF] hover:text-white transition cursor-pointer">
@@ -562,7 +562,7 @@
       <input id="atlas-search" type="text" placeholder="Search planets, black holes, galaxies, voids..."
              class="mt-2 mb-2 w-full px-2.5 py-1.5 rounded-lg text-xs text-white placeholder-[#00F0FF]/60 outline-none"
              style="background: rgba(5, 5, 14, 0.9); border: 1px solid rgba(0, 240, 255, 0.35);" />
-      <div id="atlas-list" class="astro-scroll overflow-y-auto space-y-1 pr-1 flex-1"></div>
+      <div id="atlas-list" class="astro-scroll overflow-y-auto space-y-1 pr-1 flex-1 min-h-0"></div>
     </div>
   </aside>
 
@@ -627,7 +627,7 @@
 
       <input id="scale-slider" class="astro-slider" type="range" min="-5.5" max="10.88" step="0.005" value="4.85" />
 
-      <div id="tier-bar" class="flex items-center gap-1.5 mt-2 overflow-x-auto pb-0.5">
+      <div id="tier-bar" class="astro-scroll flex items-center gap-1.5 mt-2 overflow-x-auto pb-0.5">
         <button data-exp="-3.72" data-focus="sun" class="tier-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">1. Solar System</button>
         <button data-exp="-0.45" data-focus="sun" class="tier-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">2. Oort Cloud</button>
         <button data-exp="2.65" data-focus="sun" class="tier-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer">3. Constellations &amp; Stars</button>
@@ -1948,13 +1948,38 @@
       return REGIMES[REGIMES.length - 1];
     }
 
+    // Precomputed (age_Gyr, scale_factor_a) sorted ascending from Planck 2018 LCDM_TABLE
+    const LCDM_AGE_A = (() => {
+      const pts = [];
+      for (let i = LCDM_TABLE.length - 1; i >= 0; i--) {
+        const [, lookback, z] = LCDM_TABLE[i];
+        const age = Math.max(0.00038, +(13.790 - lookback).toFixed(6));
+        const a = 1 / (1 + z);
+        if (!pts.length || age > pts[pts.length - 1][0]) pts.push([age, a]);
+      }
+      pts.push([13.80, 1.0]);
+      return pts;
+    })();
+    const LCDM_FUTURE_K = 1.5 * Math.sqrt(0.685) * 0.06892; // flat-LCDM H0=67.4 km/s/Mpc, Ol=0.685
+    const LCDM_FUTURE_NORM = Math.pow(Math.sinh(LCDM_FUTURE_K * 13.80), 2 / 3);
+
     function getPhysicalScaleFactor(gyr) {
-      // Planck 2018 flat-LCDM physical scale factor a(t):
-      // t=0.00038 Gyr (CMB) -> a≈0.00092; t=0.38 Gyr -> a≈0.079; t=3.5 Gyr -> a≈0.35; t=13.8 Gyr -> 1.00
+      // Exact Planck 2018 flat-LCDM scale factor a(t) interpolated from LCDM_TABLE for t <= 13.80 Gyr
+      // and exact analytic flat matter+Lambda Friedmann solution for t > 13.80 Gyr
       if (gyr <= 0) return 0;
-      if (gyr <= 0.0005) return 0.00092 * Math.pow(gyr / 0.00038, 0.58);
-      if (gyr <= 13.8) return Math.pow(gyr / 13.8, 0.76);
-      return 1.0 + (gyr - 13.8) * 0.095;
+      if (gyr <= 0.00038) return (1 / 1090) * Math.pow(gyr / 0.00038, 0.58);
+      if (gyr <= 13.80) {
+        for (let i = 1; i < LCDM_AGE_A.length; i++) {
+          const [t0, a0] = LCDM_AGE_A[i - 1];
+          const [t1, a1] = LCDM_AGE_A[i];
+          if (gyr <= t1) {
+            const u = (Math.log(gyr) - Math.log(t0)) / (Math.log(t1) - Math.log(t0));
+            return Math.exp(Math.log(a0) + (Math.log(a1) - Math.log(a0)) * u);
+          }
+        }
+        return 1.0;
+      }
+      return Math.pow(Math.sinh(LCDM_FUTURE_K * gyr), 2 / 3) / LCDM_FUTURE_NORM;
     }
 
     function getCosmicExpansionFactor(gyr) {
@@ -2220,6 +2245,7 @@
       document.getElementById('dos-size').textContent = lm.sizeStr;
       document.getElementById('dos-desc').textContent = lm.desc;
       dossierCard.classList.remove('hidden');
+      syncResponsiveHudLayout();
     }
 
     function renderAtlasList(filterText = '') {
@@ -2238,7 +2264,7 @@
               </div>
               <div class="text-[11px] text-[#00F0FF]/85 truncate mt-0.5">${lm.tier} · ${lm.type}</div>
             </div>
-            <span class="mono-num text-[11px] text-[#FFD166] shrink-0">${lm.distStr.split(' ').slice(0,2).join(' ')}</span>
+            <span class="mono-num text-[11px] text-[#FFD166] shrink-0">${lm.distStr.includes('–') ? lm.distStr.replace('100,000', '100k') : lm.distStr.split(' ').slice(0,2).join(' ')}</span>
           `;
           btn.addEventListener('click', () => {
             if (state.measuring) {
@@ -2261,6 +2287,7 @@
       const show = layersPanel.classList.contains('hidden');
       closeAllPopovers(layersPanel);
       layersPanel.classList.toggle('hidden', !show);
+      if (show) syncResponsiveHudLayout();
     });
     document.getElementById('btn-close-layers').addEventListener('click', () => layersPanel.classList.add('hidden'));
 
@@ -2268,7 +2295,7 @@
       const show = atlasPanel.classList.contains('hidden');
       closeAllPopovers(atlasPanel);
       atlasPanel.classList.toggle('hidden', !show);
-      if (show) atlasSearch.focus();
+      if (show) { syncResponsiveHudLayout(); atlasSearch.focus(); }
     });
     document.getElementById('btn-close-atlas').addEventListener('click', () => atlasPanel.classList.add('hidden'));
 
@@ -2276,6 +2303,7 @@
       const show = epochPanel.classList.contains('hidden');
       closeAllPopovers(epochPanel);
       epochPanel.classList.toggle('hidden', !show);
+      if (show) syncResponsiveHudLayout();
     });
     document.getElementById('btn-close-epoch').addEventListener('click', () => epochPanel.classList.add('hidden'));
 
@@ -2285,13 +2313,16 @@
       const isCMB = state.epochGyr >= 0.0001 && state.epochGyr < 0.005;
       const isBigBang = state.epochGyr < 0.0001;
       const aPhys = getPhysicalScaleFactor(state.epochGyr);
+      const zPhys = aPhys > 0 && aPhys < 1 ? Math.max(0, 1 / aPhys - 1) : 0;
+      const aStr = aPhys < 0.01 ? aPhys.toFixed(4) : aPhys.toFixed(2);
+      const zStr = zPhys >= 10 ? Math.round(zPhys).toString() : zPhys >= 1 ? zPhys.toFixed(1) : zPhys.toFixed(2);
       const gyrLabel = isBigBang
         ? 't → 0 (Big Bang)'
         : isCMB
           ? `${Math.round(state.epochGyr * 1e9).toLocaleString()} yr`
           : state.epochGyr.toFixed(2) + ' Gyr';
       document.getElementById('epoch-gyr').textContent = gyrLabel;
-      let name = 'Present Day', desc = `Physical scale factor a ≈ ${aPhys.toFixed(2)}.`;
+      let name = 'Present Day (13.80 Gyr)', desc = `Physical scale factor a ≈ ${aStr}.`;
       if (isBigBang) {
         name = 'Big Bang & Cosmic Inflation';
         desc = 'Space-time expands from a hot dense quantum plasma (a → 0; 3D web/horizon visuals clamp at 0.08× while catalog markers stay anchored in comoving space).';
@@ -2300,25 +2331,34 @@
         desc = 'At 380,000 years (a ≈ 0.0009), the universe cools to ~3,000 K and turns transparent, releasing the Cosmic Microwave Background (3D shell clamped for visibility).';
       } else if (state.epochGyr < 0.7) {
         name = 'Cosmic Dawn (First Stars & Galaxies)';
-        desc = `Physical scale factor a ≈ ${aPhys.toFixed(2)} (z ≈ ${Math.max(1, Math.round(1 / aPhys - 1))}). First Population III stars and early galaxies like JADES-GS-z14-0 ignite; web/horizon rescale while catalog markers stay comoving.`;
-      } else if (state.epochGyr < 5.5) {
+        desc = `Physical scale factor a ≈ ${aStr} (z ≈ ${zStr}). First Population III stars and early galaxies like GN-z11 and JADES-GS-z14-0 ignite; web/horizon rescale while catalog markers stay comoving.`;
+      } else if (state.epochGyr < 2.2) {
+        name = 'Early Galaxy Assembly';
+        desc = `Physical scale factor a ≈ ${aStr} (z ≈ ${zStr}). Protogalaxies merge rapidly along dense dark-matter filaments as reionization finishes across intergalactic space.`;
+      } else if (state.epochGyr < 4.5) {
         name = 'Cosmic Noon (Peak Starburst)';
-        desc = `Physical scale factor a ≈ ${aPhys.toFixed(2)}. Galaxies collide furiously along a denser Cosmic Web; supermassive quasars like TON 618 blaze.`;
-      } else if (state.epochGyr < 10.5) {
-        name = 'Birth of the Solar System';
-        desc = `Physical scale factor a ≈ ${aPhys.toFixed(2)}. Our Sun and planets condense from a supernova-enriched molecular cloud on the Orion Spur.`;
-      } else if (state.epochGyr <= 14.2) {
+        desc = `Physical scale factor a ≈ ${aStr} (z ≈ ${zStr}). Star formation and quasar activity peak (z ≈ 2); supermassive black holes like TON 618 blaze along the Cosmic Web.`;
+      } else if (state.epochGyr < 8.9) {
+        name = 'Mature Disks & Superclusters';
+        desc = `Physical scale factor a ≈ ${aStr} (z ≈ ${zStr}). Grand-design spiral disks stabilize and galaxy clusters assemble into vast superclusters as expansion slows before dark energy takes over.`;
+      } else if (state.epochGyr < 9.6) {
+        name = 'Birth of the Solar System (~9.2 Gyr)';
+        desc = `Physical scale factor a ≈ ${aStr} (z ≈ ${zStr}). Our Sun and planets condense (~4.6 Gyr ago) from a supernova-enriched molecular cloud on the Orion Spur.`;
+      } else if (state.epochGyr < 13.7) {
+        name = 'Dark Energy Acceleration Era';
+        desc = `Physical scale factor a ≈ ${aStr} (z ≈ ${zStr}). Dark energy drives accelerating cosmic expansion as life evolves on Earth and the Local Group coalesces.`;
+      } else if (state.epochGyr <= 13.9) {
         name = 'Present Day (13.80 Gyr)';
-        desc = 'Scale factor a = 1.00. Drag right toward 18.3 Gyr to watch Andromeda merge with the Milky Way!';
+        desc = 'Physical scale factor a = 1.00. Drag right toward 18.3 Gyr to watch Andromeda merge with the Milky Way!';
       } else {
         const pct = Math.round(clamp((state.epochGyr - 13.8) / 4.5, 0, 1) * 100);
         name = pct >= 90 ? 'Milkomeda Elliptical Merger!' : `Andromeda Approach (${pct}%)`;
-        desc = `Physical scale factor a ≈ ${aPhys.toFixed(2)}. Gravity overcomes cosmic expansion locally as M31 spirals into the Milky Way (~4.5 Gyr from now).`;
+        desc = `Physical scale factor a ≈ ${aStr}. Gravity overcomes cosmic expansion locally as M31 spirals into the Milky Way (~4.5 Gyr from now).`;
       }
       document.getElementById('epoch-name').textContent = name;
       document.getElementById('epoch-desc').textContent = desc;
       epochPill.textContent = isBigBang ? 't → 0' : isCMB ? `t = ${Math.round(state.epochGyr * 1e6)} kyr` : `t = ${state.epochGyr.toFixed(1)} Gyr`;
-      epochPill.classList.toggle('hidden', Math.abs(state.epochGyr - 13.8) < 0.15);
+      epochPill.classList.toggle('hidden', Math.abs(state.epochGyr - 13.8) <= 0.10);
     }
     epochSlider.addEventListener('input', () => setEpoch(parseFloat(epochSlider.value)));
     document.querySelectorAll('.epoch-jump').forEach(b => b.addEventListener('click', () => {
@@ -2328,22 +2368,56 @@
       else if (g < 1.0) startFlight([0, 0, 0], 10.72, 'Early Universe');
     }));
 
-    // Keep top-right instrument bar strictly below header on <= 1080px screens (zero overlap)
+    // Keep top-right instrument bar, drawers, and dossier strictly clear of header & bottom scale plate
     function syncResponsiveHudLayout() {
       const hdr = document.getElementById('obs-header');
       const tb = document.getElementById('obs-toolbar');
+      const footer = document.querySelector('footer');
       if (!hdr || !tb) return;
+      const footerRect = footer ? footer.getBoundingClientRect() : null;
+      const footerTop = footerRect && footerRect.height > 0 ? footerRect.top : window.innerHeight - 140;
+      const tbRow = tb.firstElementChild;
+      const panels = [atlasPanel, epochPanel, layersPanel];
       if (window.innerWidth <= 1080) {
         const r = hdr.getBoundingClientRect();
-        tb.style.setProperty('--toolbar-top', `${Math.ceil(r.bottom + 8)}px`);
+        const tbTop = Math.ceil(r.bottom + 8);
+        tb.style.setProperty('--toolbar-top', `${tbTop}px`);
+        const rowRect = tbRow ? tbRow.getBoundingClientRect() : null;
+        const rowBottom = rowRect && rowRect.height > 0 ? Math.max(rowRect.bottom, tbTop + rowRect.height) : tbTop + 44;
+        const availPanelH = Math.max(150, Math.floor(footerTop - rowBottom - 18));
+        panels.forEach((p) => {
+          if (!p) return;
+          p.style.maxHeight = `${availPanelH}px`;
+          if (p !== atlasPanel) p.style.overflowY = 'auto';
+        });
+        if (dossierCard) {
+          const bottomGap = Math.ceil(window.innerHeight - footerTop + 12);
+          dossierCard.style.bottom = `${bottomGap}px`;
+          dossierCard.style.maxHeight = `${Math.max(160, Math.floor(footerTop - tbTop - 16))}px`;
+          dossierCard.style.overflowY = 'auto';
+        }
       } else {
         tb.style.removeProperty('--toolbar-top');
+        const desktopAvailH = Math.max(220, Math.floor(footerTop - 84));
+        panels.forEach((p) => {
+          if (!p) return;
+          p.style.maxHeight = `${Math.min(desktopAvailH, Math.floor(window.innerHeight * 0.62))}px`;
+          if (p !== atlasPanel) p.style.overflowY = 'auto';
+        });
+        if (dossierCard) {
+          dossierCard.style.bottom = `${Math.ceil(window.innerHeight - footerTop + 14)}px`;
+          dossierCard.style.removeProperty('max-height');
+          dossierCard.style.removeProperty('overflow-y');
+        }
       }
     }
     window.addEventListener('resize', syncResponsiveHudLayout);
     if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncResponsiveHudLayout);
       const hdrEl = document.getElementById('obs-header');
-      if (hdrEl) new ResizeObserver(syncResponsiveHudLayout).observe(hdrEl);
+      const footerEl = document.querySelector('footer');
+      if (hdrEl) ro.observe(hdrEl);
+      if (footerEl) ro.observe(footerEl);
     }
     syncResponsiveHudLayout();
 
@@ -2366,7 +2440,8 @@
         document.getElementById('meas-dist').textContent = formatDistance(dLy);
         // Voyager 1 travels ~17 km/s = 1 ly per ~17,600 years
         const voyYrs = dLy * 17600;
-        const voyStr = voyYrs < 1e3 ? voyYrs.toFixed(1) + ' yr' : voyYrs < 1e6 ? (voyYrs/1e3).toFixed(1) + ' kyr' : voyYrs < 1e9 ? (voyYrs/1e6).toFixed(1) + ' Myr' : (voyYrs/1e9).toExponential(1) + ' Gyr';
+        const voyGyr = voyYrs / 1e9;
+        const voyStr = voyYrs < 1e3 ? voyYrs.toFixed(1) + ' yr' : voyYrs < 1e6 ? (voyYrs/1e3).toFixed(1) + ' kyr' : voyYrs < 1e9 ? (voyYrs/1e6).toFixed(1) + ' Myr' : voyGyr < 100 ? voyGyr.toFixed(1) + ' Gyr' : Math.round(voyGyr).toLocaleString() + ' Gyr';
         if (dLy >= 5e8 && !nearEarth) {
           if (timeLabel) timeLabel.textContent = 'Comoving Separation / Voyager 1';
           document.getElementById('meas-time').textContent = `Comoving (non-Earth pair) · V1: ${voyStr}`;

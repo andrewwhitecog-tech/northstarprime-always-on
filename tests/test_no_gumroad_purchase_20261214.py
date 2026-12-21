@@ -73,6 +73,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_festival_of_lights_hero_sticker-256968607455116173",
     "https://www.zazzle.com/claymation_oil_slick_skeleton_nutcracker_sticker-256025099000749642",
     "https://www.zazzle.com/claymation_party_beaver_holiday_vinyl_sticker-256371527643560456",
+    "https://www.zazzle.com/claymation_santa_alien_tin_foil_ufo_gift_tags-256137702194222194",
     "https://www.zazzle.com/claymation_santa_alien_tin_foil_ufo_sticker-256143751712693451",
     "https://www.zazzle.com/claymation_skeletons_tin_foil_ufo_5x7_card-256217355273410890",
     "https://www.zazzle.com/claymation_three_eyed_tree_alien_vinyl_sticker-256012592841876078",

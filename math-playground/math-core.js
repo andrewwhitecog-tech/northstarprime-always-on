@@ -1272,11 +1272,17 @@
         const n = ri(2, 8) * 25;
         const pNum = [2, 4, 5, 6, 8][ri(0, 4)];
         const p = pNum / 10;
-        const variance = Math.round(n * p * (1 - p) * 10) / 10;
-        const vStr = Number.isInteger(variance) ? `${variance}` : variance.toFixed(1);
+        const variance = Math.round(n * p * (1 - p) * 100) / 100;
+        const fmtExact = (v) => Number.isInteger(v) ? `${v}` : `${Number(v.toFixed(2))}`;
+        const vStr = fmtExact(variance);
         const pack = makeChoices(rng, vStr, [
-          `${Math.round(n * p)}`, `${(variance * 2).toFixed(Number.isInteger(variance * 2) ? 0 : 1)}`,
-          `${Math.max(1, Math.round(variance / 2))}`, `${(variance + 5).toFixed(Number.isInteger(variance) ? 0 : 1)}`, `${(variance + 8).toFixed(Number.isInteger(variance) ? 0 : 1)}`, `${(variance + 12).toFixed(Number.isInteger(variance) ? 0 : 1)}`, `${n}`
+          fmtExact(Math.round(n * p * 100) / 100),
+          fmtExact(Math.round(variance * 2 * 100) / 100),
+          fmtExact(Math.max(1, Math.round(variance * 50) / 100)),
+          fmtExact(Math.round((variance + 5) * 100) / 100),
+          fmtExact(Math.round((variance + 8) * 100) / 100),
+          fmtExact(Math.round((variance + 12) * 100) / 100),
+          `${n}`
         ]);
         return {
           topic, tag: "06 · COLLEGE PROBABILITY",
@@ -1285,7 +1291,7 @@
           explanation: `σ² = ${n} × ${p.toFixed(1)} × ${(1 - p).toFixed(1)} = ${vStr}.`
         };
       }
-      // Boss: Exact Bayes Posterior P(True | +) with clean integer counts
+      // Boss: Bayes Posterior P(True | +) rounded to 1 decimal place
       const tp = ri(1, 5) * 10, fp = ri(1, 6) * 10;
       const totalPos = tp + fp;
       const pct = Math.round((tp / totalPos) * 1000) / 10;
@@ -1295,9 +1301,9 @@
       ]);
       return {
         topic, tag: "06 · BOSS BAYES",
-        prompt: `In a screening cohort, a test produces ${tp} True Positives and ${fp} False Positives. By Bayes' Theorem, what is the exact posterior P(True | +)?`,
+        prompt: `In a screening cohort, a test produces ${tp} True Positives and ${fp} False Positives. By Bayes' Theorem, what is the posterior P(True | +) (to one decimal place)?`,
         ...pack,
-        explanation: `P(True | +) = TP / (TP + FP) = ${tp} / (${tp} + ${fp}) = ${tp}/${totalPos} = ${ans}.`
+        explanation: `P(True | +) = TP / (TP + FP) = ${tp} / (${tp} + ${fp}) = ${tp}/${totalPos} ≈ ${ans}.`
       };
     }
 
@@ -1453,10 +1459,10 @@
     }
     if (scale === 1) {
       const rotAngles = [
-        { deg: 60, p1: "25% (0.25)", p0: "75% (0.75)", exp: "sin²(60°/2) = sin²(30°) = (1/2)² = 0.25 (25%)." },
-        { deg: 90, p1: "50% (0.50)", p0: "50% (0.50)", exp: "sin²(90°/2) = sin²(45°) = (√2/2)² = 0.50 (50%)." },
-        { deg: 120, p1: "75% (0.75)", p0: "25% (0.25)", exp: "sin²(120°/2) = sin²(60°) = (√3/2)² = 0.75 (75%)." },
-        { deg: 180, p1: "100% (1.00)", p0: "0% (0.00)", exp: "sin²(180°/2) = sin²(90°) = 1.00 (100%)." },
+        { deg: 60, p1: "25% (0.25)", p0: "75% (0.75)", exp1: "sin²(60°/2) = sin²(30°) = (1/2)² = 0.25 (25%).", exp0: "cos²(60°/2) = cos²(30°) = (√3/2)² = 0.75 (75%)." },
+        { deg: 90, p1: "50% (0.50)", p0: "50% (0.50)", exp1: "sin²(90°/2) = sin²(45°) = (√2/2)² = 0.50 (50%).", exp0: "cos²(90°/2) = cos²(45°) = (√2/2)² = 0.50 (50%)." },
+        { deg: 120, p1: "75% (0.75)", p0: "25% (0.25)", exp1: "sin²(120°/2) = sin²(60°) = (√3/2)² = 0.75 (75%).", exp0: "cos²(120°/2) = cos²(60°) = (1/2)² = 0.25 (25%)." },
+        { deg: 180, p1: "100% (1.00)", p0: "0% (0.00)", exp1: "sin²(180°/2) = sin²(90°) = 1.00 (100%).", exp0: "cos²(180°/2) = cos²(90°) = 0.00 (0%)." },
       ];
       const gateSeqs = [
         { prompt: "Apply H, then Z, then H to |0⟩ (i.e. H·Z·H|0⟩). What state do you measure?", ans: "100% |1⟩ (HZH = X)", dist: ["100% |0⟩", "50% |0⟩ / 50% |1⟩", "25% |1⟩"], exp: "H maps |0⟩ → |+⟩, Z flips phase to |−⟩, and H maps |−⟩ → |1⟩ (identity HZH = X)." },
@@ -1472,7 +1478,7 @@
           topic: "quantum", tag: "10 · COLLEGE QUANTUM",
           prompt: `A qubit starts at |0⟩ and undergoes a Bloch rotation R_y(${item.deg}°). What is P(${askOne ? "|1⟩" : "|0⟩"})?`,
           ...pack,
-          explanation: `For R_y(θ)|0⟩, P(|1⟩) = sin²(θ/2) and P(|0⟩) = cos²(θ/2). Here ${item.exp}`
+          explanation: `For R_y(θ)|0⟩, P(|1⟩) = sin²(θ/2) and P(|0⟩) = cos²(θ/2). Here P(${askOne ? "|1⟩" : "|0⟩"}) = ${askOne ? item.exp1 : item.exp0}`
         };
       }
       const g = gateSeqs[ri(0, gateSeqs.length - 1)];

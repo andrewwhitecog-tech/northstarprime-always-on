@@ -1165,11 +1165,25 @@
     const rect = canvas.getBoundingClientRect();
     return { x: ev.clientX - rect.left, y: ev.clientY - rect.top, w: rect.width, h: rect.height };
   }
+  canvas.addEventListener("touchstart", (ev) => {
+    if (activeLab !== "emfield" || !ev.touches.length) return;
+    const t = ev.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const mx = t.clientX - rect.left, my = t.clientY - rect.top;
+    const s = state.emfield;
+    if (s && s.charges && s.charges.some((c) => Math.hypot(mx - c.x * rect.width, my - c.y * rect.height) < 38)) {
+      ev.preventDefault();
+      canvas.classList.add("drag-active");
+    }
+  }, { passive: false });
   canvas.addEventListener("pointerdown", (ev) => {
     pointerDown = true;
     const pt = canvasPoint(ev);
     const lab = LABS[activeLab];
     if (lab.onPointerDown) lab.onPointerDown(pt.x, pt.y, pt.w, pt.h);
+    if (activeLab === "emfield" && state.emfield && state.emfield.dragging >= 0) {
+      canvas.classList.add("drag-active");
+    }
     if (lab.onClick) lab.onClick(pt.x, pt.y, pt.w, pt.h);
   });
   canvas.addEventListener("pointermove", (ev) => {
@@ -1177,11 +1191,14 @@
     const lab = LABS[activeLab];
     if (lab.onPointerMove) lab.onPointerMove(pt.x, pt.y, pt.w, pt.h, pointerDown);
   });
-  window.addEventListener("pointerup", () => {
+  const endPointer = () => {
     pointerDown = false;
+    canvas.classList.remove("drag-active");
     const lab = LABS[activeLab];
     if (lab.onPointerUp) lab.onPointerUp();
-  });
+  };
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
 
   tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => selectLab(btn.dataset.lab));

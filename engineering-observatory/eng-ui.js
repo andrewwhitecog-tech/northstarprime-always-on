@@ -1,12 +1,13 @@
-/* Everyday Engineering & Live Circuits UI + Heirloom Emerald-Glass CRT Renderers
- * Strict safe textContent/createElement DOM construction only; zero raw HTML injection, zero oscillator audio.
+/* Engineering Atelier UI — Carved Porcelain Rotary Dials, Brass Porthole Warm-Phosphor Canvas,
+ * Cloisonne Enamel Switches & Walnut Bookplate Prose Telemetry.
+ * Strict safe DOM construction (no unsafe HTML injection, no audio oscillators, no <input type="range">).
  */
 (function () {
   "use strict";
   const Core = window.NspEngCore;
   if (!Core) return;
 
-  const STORAGE_KEY = "nsp_wing7_engineering_quests_v1";
+  const STORAGE_KEY = "nsp_wing7_atelier_seals_v2";
   const state = {
     lab: 0,
     cleared: {},
@@ -18,304 +19,308 @@
       oaRin: 2, oaRf: 10, oaVin: 1.5, oaVcc: 12, oaTopo: "inverting",
       trLoad: 120, trPos: 0.5, trAngle: 45, trMat: "steel",
       pidKp: 14, pidKi: 4.5, pidKd: 4.0, pidWind: 2.0,
-      batC: 2.0, batAmb: 25, batR: 28, batCool: 0.35,
+      batC: 2.0, batAmb: 25, batR: 28, batCool: 0.35
     },
     switchIdx: 0,
     battleSeed: 777888,
     battleQs: [],
     battlePos: 0,
     battleScore: 0,
-    battleStreak: 0,
-    battleAnswered: false,
+    battleAnswered: false
   };
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     if (saved && typeof saved === "object") state.cleared = saved;
   } catch (_) {}
+  function saveCleared() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cleared)); } catch (_) {} }
 
-  function saveCleared() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cleared)); } catch (_) {}
+  function el(tag, cls, txt) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt !== undefined) n.textContent = String(txt);
+    return n;
   }
-
-  function el(tag, cls, text) {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = String(text);
-    return node;
-  }
-
-  function clearNode(node) {
-    while (node.firstChild) node.removeChild(node.firstChild);
-  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 
   const LABS = [
     {
-      code: "Bench I", short: "Kirchhoff & Thevenin",
-      title: "Kirchhoff Series-Parallel & Thevenin Workbench",
-      eq: "V = IR  \u00b7  R_eq = R1 + (R2 || R3)  \u00b7  P = I\u00b2R",
-      quest: "Build a USB-safe 5.0 V \u00b1 0.15 V divider node (Normal mode) while keeping total circuit power under 1.0 W.",
-      intuition: "Current leaves the battery through R1, then splits inversely across R2 and R3 \u2014 the lower-resistance branch pulls more amps. Toggle Short Fault to watch total current spike and glow hot."
+      num: "Plate I", short: "Kirchhoff & Thevenin",
+      title: "Kirchhoff Dividers & Thevenin Resistance",
+      relation: "V = I · R   ·   R_eq = R₁ + (R₂ ‖ R₃)   ·   P = I² · R",
+      quest: "Dial a USB-safe 5.0 V (± 0.15 V) node voltage in Normal mode while keeping total circuit heat below 1.0 W.",
+      intuition: "Current leaves the cell through R₁ and splits inversely across R₂ and R₃. Flip a Short Fault to watch current surge and heat up the copper trace."
     },
     {
-      code: "Bench II", short: "RC Filter & Bode",
-      title: "RC Filter Dual-Trace Oscilloscope & Bode Plot",
-      eq: "f_c = 1 / (2\u03c0RC)  \u00b7  \u03c6 = \u2212atan(f / f_c)",
-      quest: "In Low-Pass mode, tune R and C to place the \u22123 dB cutoff at 1,000 Hz \u00b1 60 Hz and verify \u221245\u00b0 \u00b1 3\u00b0 phase lag at f = f_c.",
-      intuition: "A capacitor resists sudden voltage changes, passing slow bass cleanly while shunting ultra-fast treble noise to ground. At f = f_c, output power drops in half (\u22123.01 dB)."
+      num: "Plate II", short: "RC Bode Scope",
+      title: "Harmonic RC Filter & Bode Oscilloscope",
+      relation: "f_c = 1 / (2π R C)   ·   |H| = 1 / √(1 + (f/f_c)²)   ·   φ = −arctan(f/f_c)",
+      quest: "In Low-Pass mode, set R and C so the −3 dB cutoff lands at 1,000 Hz (± 60 Hz) and phase lag reads −45° (± 3°).",
+      intuition: "A capacitor resists sudden voltage swings, guiding slow bass cleanly forward while shunting treble noise to ground. At f = f_c, output power drops precisely in half."
     },
     {
-      code: "Bench III", short: "Op-Amp Overdrive",
-      title: "Op-Amp Signal Amplifier & Supply-Rail Clipping",
-      eq: "A_inv = \u2212Rf / Rin  \u00b7  V_out \u2208 [\u2212Vcc, +Vcc]",
-      quest: "First verify clean |Gain| \u2248 5\u00d7 (4.7\u20135.3\u00d7) with zero clipping, then raise Input or lower Rails to trigger > 20% waveform clipping.",
-      intuition: "Negative feedback holds the amplifier inputs equal so resistor ratios set exact gain. Push the amplified peak past the \u00b1Vcc rails and the crests flatten \u2014 the exact physics of guitar overdrive pedals."
+      num: "Plate III", short: "Op-Amp Clipping",
+      title: "Operational Amplifier Gain & Rail Clipping",
+      relation: "Inverting A = −R_f / R_in   ·   Non-Inverting A = 1 + R_f / R_in",
+      quest: "First verify clean 5× gain (4.7–5.3×) with zero clipping, then drive the wave past ±V_cc rails for > 20% guitar overdrive clipping.",
+      intuition: "Negative feedback holds the op-amp inputs equal so two precision resistors set exact amplification. Push peaks past battery rails and the sine crest flattens into warm overdrive."
     },
     {
-      code: "Bench IV", short: "Bridge Truss Statics",
-      title: "Bridge Truss Method-of-Joints & Safety Factor",
-      eq: "\u03a3F_y = 0  \u00b7  F_diag = R / sin \u03b8  \u00b7  FoS = \u03c3_yield / \u03c3_max",
-      quest: "Carry a heavy truck load (\u2265 180 kN) across the span while maintaining Factor of Safety FoS \u2265 2.0 with zero buckling.",
-      intuition: "Triangles cannot deform without stretching or crushing a member. Shallow trusses force diagonal steel struts to carry huge horizontal thrust \u2014 steepening \u03b8 slashes internal stress."
+      num: "Plate IV", short: "Bridge Truss",
+      title: "Warren Truss Statics & Safety Factor",
+      relation: "ΣF_y = 0   ·   F_diag = R / sin(θ)   ·   FoS = σ_yield / σ_max",
+      quest: "Carry a 180+ kN heavy truck across the span while keeping structural Factor of Safety at 2.0× or higher.",
+      intuition: "Triangles channel vertical deck loads into pure axial compression and tension. Shallower angles force diagonal struts to fight massive horizontal thrust."
     },
     {
-      code: "Bench V", short: "PID Quadcopter",
-      title: "PID Feedback Controller (Step & Wind Disturbance)",
-      eq: "u(t) = Kp\u00b7e + Ki\u00b7\u222be dt + Kd\u00b7(de/dt)",
-      quest: "Under active wind disturbance (\u2265 1.5 N), eliminate steady-state error (< 0.025 m) while holding peak overshoot strictly under 10%.",
-      intuition: "Proportional drives toward target altitude, Derivative brakes before overshooting like a shock absorber, and Integral cancels sustained crosswind drift."
+      num: "Plate V", short: "PID Feedback",
+      title: "PID Feedback Loop & Crosswind Damping",
+      relation: "u(t) = K_p · e(t) + K_i ∫ e dτ + K_d (de/dt)",
+      quest: "Under an active wind gust (≥ 1.5 N), hold steady-state offset under 0.025 m while keeping peak overshoot below 10%.",
+      intuition: "Proportional drives toward target, Derivative brakes like a brass escapement shock absorber, and Integral quietly removes persistent wind drift."
     },
     {
-      code: "Bench VI", short: "Lithium Thermal Cell",
-      title: "Battery Internal Resistance, Sag & Thermal Runaway",
-      eq: "V_term = V_ocv \u2212 I\u00b7R_int  \u00b7  P_heat = I\u00b2\u00b7R_int",
-      quest: "Deliver \u2265 3.0C high-power discharge while holding peak cell temperature safely under 55\u00b0C with zero runaway.",
-      intuition: "Because internal Joule heat scales with current squared (I\u00b2R), doubling discharge speed quadruples heat. Above ~85\u2013130\u00b0C, exothermic breakdown accelerates unless cooling removes heat faster."
+      num: "Plate VI", short: "Battery Thermal",
+      title: "Lithium-Ion Sag & Thermal Runaway ODE",
+      relation: "V_term = V_ocv − I · R_int   ·   P_heat = I² · R_int",
+      quest: "Sustain at least 3.0 C discharge power while keeping peak cell temperature safely below 55 °C.",
+      intuition: "Internal waste heat rises with current squared (I²R). Without active cooling, high C-rates and aged resistance push a cell past its 130 °C self-heating threshold."
     }
   ];
 
   const SWITCHBOARD = [
     {
-      device: "USB-C Fast Chargers & Power Rails",
-      tag: "Bench I \u00b7 Kirchhoff & Thevenin",
-      lab: 0,
+      device: "USB-C Chargers & Power Rails", tag: "Plate I · Kirchhoff & Thevenin", lab: 0,
       preset: { vs: 12, r1: 140, r2: 200, r3: 200, fault: "normal" },
-      formula: "V_node = V_s \u00b7 (R2 || R3) / (R1 + R2 || R3)   |   P_loss = I\u00b2 \u00b7 R",
-      body: "Every phone charger steps wall power down to exact 5 V, 9 V, or 20 V rails while monitoring branch current. A stray short circuit collapses parallel resistance toward zero, causing current to surge until a fuse or MOSFET trips."
+      formula: "V_node = V_s · (R₂ ‖ R₃) / (R₁ + R₂ ‖ R₃)",
+      body: "Modern USB-C bricks step wall current down to exact 5 V, 9 V, or 20 V rails while watching branch amperage. A dead short collapses parallel resistance toward zero, spiking current until a fuse trips."
     },
     {
-      device: "Speakers & Audio Crossovers",
-      tag: "Bench II \u00b7 RC Filters & Bode Curves",
-      lab: 1,
-      preset: { rcR: 1590, rcC: 0.1, rcFreq: 1000, rcMode: "lowpass" },
-      formula: "f_c = 1 / (2\u03c0RC)   |   Gain(dB) = 20\u00b7log\u2081\u2080(1 / \u221a(1 + (f / f_c)\u00b2))",
-      body: "Speakers divide music into warm bass for the woofer (low-pass) and crisp treble for the tweeter (high-pass) using exact cutoff frequencies so each driver moves only the band it was engineered for."
+      device: "Loudspeaker Audio Crossovers", tag: "Plate II · RC Bode Filters", lab: 1,
+      preset: { rcR: 1590, rcC: 0.10, rcFreq: 1000, rcMode: "lowpass" },
+      formula: "f_c = 1 / (2π R C)   ·   Half power at −3.01 dB",
+      body: "Hi-fi cabinets split music into deep bass for the woofer and crisp treble for the tweeter using exact cutoff frequencies so each cone moves only within its clean acoustic range."
     },
     {
-      device: "Guitar Overdrive Pedals & Mic Preamps",
-      tag: "Bench III \u00b7 Op-Amp Gain & Clipping",
-      lab: 2,
+      device: "Guitar Overdrive & Studio Preamps", tag: "Plate III · Op-Amp Clipping", lab: 2,
       preset: { oaRin: 2, oaRf: 12, oaVin: 2.6, oaVcc: 9, oaTopo: "inverting" },
-      formula: "V_out = clamp(\u2212(R_f / R_in) \u00b7 V_in, \u2212V_cc, +V_cc)",
-      body: "A studio mic preamp keeps output strictly inside its \u00b115 V rails for transparent vocals. A classic overdrive pedal intentionally drives gain past its 9 V battery rail to clip sine peaks into rich harmonics."
+      formula: "V_out = clamp(−(R_f / R_in) · V_in, −V_cc, +V_cc)",
+      body: "A vocal mic preamp keeps peaks well inside ±15 V rails for pure clarity. A classic rock pedal deliberately drives gain past a 9 V battery rail to flatten crests into crunchy harmonic sustain."
     },
     {
-      device: "Steel Highway & Rail Truss Bridges",
-      tag: "Bench IV \u00b7 Statics & Safety Factor",
-      lab: 3,
+      device: "Steel Highway & Rail Bridges", tag: "Plate IV · Truss Statics", lab: 3,
       preset: { trLoad: 200, trPos: 0.5, trAngle: 52, trMat: "steel" },
-      formula: "F_diag = R_support / sin(\u03b8)   |   FoS = \u03c3_yield / \u03c3_max \u2265 2.0",
-      body: "Civil engineers resolve every passing semi-truck into pure axial compression along top and diagonal struts and tension along the bottom deck, sizing structural steel with generous safety margins against buckling."
+      formula: "F_diag = R_support / sin(θ)   ·   Target FoS ≥ 2.0×",
+      body: "Civil engineers resolve every passing freight load into compression along upper struts and tension along the bottom deck, sizing steel beams with generous safety margins against Euler buckling."
     },
     {
-      device: "Quadcopters, Rockets & Cruise Control",
-      tag: "Bench V \u00b7 PID Feedback Loops",
-      lab: 4,
+      device: "Quadcopters & Highway Cruise Control", tag: "Plate V · PID Feedback", lab: 4,
       preset: { pidKp: 32, pidKi: 5.0, pidKd: 15.0, pidWind: 2.5 },
-      formula: "u(t) = K_p e(t) + K_i \u222b e(\u03c4)d\u03c4 + K_d (de/dt)",
-      body: "When a gust of crosswind hits a hovering drone or a highway climbs a steep grade, the onboard controller runs a PID loop hundreds of times per second \u2014 braking oscillation with D and erasing steady drift with I."
+      formula: "u(t) = K_p e + K_i ∫ e dt + K_d (de/dt)",
+      body: "When a sudden gust hits a delivery drone or a highway climbs a steep grade, an embedded PID controller computes fresh corrections hundreds of times a second to hold steady without wobbling."
     },
     {
-      device: "EV Battery Packs & Fast Charging",
-      tag: "Bench VI \u00b7 Internal Resistance & Thermal ODE",
-      lab: 5,
-      preset: { batC: 4.5, batAmb: 30, batR: 22, batCool: 0.65 },
-      formula: "V_term = V_ocv \u2212 I\u00b7R_int   |   C_th (dT/dt) = I\u00b2R_int + Q_exo \u2212 hA(T \u2212 T_amb)",
-      body: "Fast-charging an EV pushes hundreds of amps through tiny milliohms of cell resistance. Liquid cooling plates must carry away I\u00b2R waste heat fast enough to hold cells far below the thermal runaway knee."
+      device: "EV Battery Packs & Fast Charging", tag: "Plate VI · Thermal ODE", lab: 5,
+      preset: { batC: 3.5, batAmb: 25, batR: 16, batCool: 0.85 },
+      formula: "C_th (dT/dt) = I² R_int + Q_exo − hA (T − T_amb)",
+      body: "Fast-charging sends hundreds of amps through milliohms of internal cell resistance. Liquid cold plates must pull away quadratic I²R heat before cells approach thermal runaway."
     }
   ];
 
   const labRail = document.getElementById("labRail");
   const canvas = document.getElementById("engCanvas");
   const ctx = canvas.getContext("2d");
-  const scopeTitle = document.getElementById("scopeTitle");
-  const scopeEq = document.getElementById("scopeEq");
-  const telemetryStrip = document.getElementById("telemetryStrip");
-  const questCard = document.getElementById("questCard");
-  const questTag = document.getElementById("questTag");
-  const questDesc = document.getElementById("questDesc");
-  const ctrlList = document.getElementById("ctrlList");
+  const dialBank = document.getElementById("dialBank");
+  const plateTitle = document.getElementById("plateTitle");
+  const plateRelation = document.getElementById("plateRelation");
+  const liveProse = document.getElementById("liveProse");
   const presetBar = document.getElementById("presetBar");
-  const intuitionBox = document.getElementById("intuitionBox");
-  const questDialNum = document.getElementById("questDialNum");
-  const questBadgeRow = document.getElementById("questBadgeRow");
+  const intuitionProse = document.getElementById("intuitionProse");
+  const collectorNote = document.getElementById("collectorNote");
+  const noteHeading = document.getElementById("noteHeading");
+  const noteBody = document.getElementById("noteBody");
+  const sealCount = document.getElementById("sealCount");
+  const sealCaption = document.getElementById("sealCaption");
 
-  const CANVAS_FONT = "600 13px Georgia, serif";
-  const CANVAS_FONT_LG = "700 14px Georgia, serif";
-
-  function markQuest(idx, ok) {
+  function updateSeals(idx, ok) {
     if (ok && !state.cleared[idx]) {
       state.cleared[idx] = true;
       saveCleared();
+      renderTabs();
     }
-    const count = Object.keys(state.cleared).filter(function (k) { return state.cleared[k]; }).length;
-    questDialNum.textContent = count + " / 6";
-    clearNode(questBadgeRow);
-    LABS.forEach(function (l, i) {
-      const pip = el("span", "q-pip" + (state.cleared[i] ? " is-cleared" : ""), l.code + (state.cleared[i] ? " \u2713" : ""));
-      questBadgeRow.appendChild(pip);
-    });
-    const isDone = !!state.cleared[idx];
-    questCard.className = "challenge-plaque" + (isDone ? " is-cleared" : "");
-    questTag.textContent = isDone ? (LABS[idx].code + " Calibration \u00b7 Verified \u2713") : (LABS[idx].code + " Calibration Target");
-    questDesc.textContent = LABS[idx].quest;
+    const cnt = Object.keys(state.cleared).filter(function (k) { return state.cleared[k]; }).length;
+    sealCount.textContent = cnt + " / 6";
+    sealCaption.textContent = cnt === 6
+      ? "All six crimson workshop seals stamped — Master of the Engineering Atelier."
+      : "Solve each instrument's physical challenge to stamp all six crimson workshop seals.";
+    const done = !!state.cleared[idx];
+    collectorNote.className = "collector-note" + (done ? " is-sealed" : "");
+    noteHeading.textContent = done ? (LABS[idx].num + " · Wax Seal Verified ✦") : (LABS[idx].num + " · Workshop Challenge");
+    noteBody.textContent = LABS[idx].quest;
   }
 
-  function knobAngle(val, min, max) {
-    const frac = max > min ? (val - min) / (max - min) : 0.5;
-    return (-135 + frac * 270).toFixed(1) + "deg";
-  }
+  // Tactile Carved Porcelain Rotary Dial (pointer-drag + wheel + keyboard + brass detents, ZERO <input type="range">!)
+  function addPorcelainDial(container, label, min, max, step, getVal, fmt, setVal) {
+    const unit = el("div", "porcelain-dial-unit");
+    unit.appendChild(el("div", "dial-title", label));
+    const reading = el("div", "dial-reading", fmt(getVal()));
+    const shell = el("div", "knob-shell");
+    shell.setAttribute("role", "slider");
+    shell.setAttribute("tabindex", "0");
+    shell.setAttribute("aria-label", label);
+    shell.setAttribute("aria-valuemin", String(min));
+    shell.setAttribute("aria-valuemax", String(max));
 
-  function addSlider(container, label, min, max, step, val, fmt, onChange) {
-    const row = el("div", "ctrl-row");
+    const porc = el("div", "knob-porcelain");
+    const ptr = el("div", "knob-pointer");
+    porc.appendChild(ptr);
+    shell.appendChild(porc);
 
-    const ring = el("div", "ti-knob-ring");
-    ring.setAttribute("aria-hidden", "true");
-    const cap = el("div", "ti-knob-cap");
-    cap.style.transform = "rotate(" + knobAngle(val, min, max) + ")";
-    cap.appendChild(el("span", "ti-knob-mark"));
-    ring.appendChild(cap);
+    function syncVisual() {
+      const v = getVal();
+      const frac = Math.max(0, Math.min(1, (v - min) / (max - min)));
+      const deg = -135 + frac * 270;
+      ptr.style.transform = "rotate(" + deg.toFixed(1) + "deg)";
+      reading.textContent = fmt(v);
+      shell.setAttribute("aria-valuenow", String(v));
+    }
 
-    const meta = el("div", "ctrl-meta");
-    const lab = el("label");
-    const spL = el("span", "", label);
-    const spV = el("span", "ctrl-val", fmt(val));
-    lab.appendChild(spL);
-    lab.appendChild(spV);
-
-    const inp = document.createElement("input");
-    inp.type = "range";
-    inp.min = String(min);
-    inp.max = String(max);
-    inp.step = String(step);
-    inp.value = String(val);
-    inp.setAttribute("aria-label", label);
-    inp.addEventListener("input", function () {
-      const nv = parseFloat(inp.value);
-      spV.textContent = fmt(nv);
-      cap.style.transform = "rotate(" + knobAngle(nv, min, max) + ")";
-      onChange(nv);
+    function applyVal(raw) {
+      const snapped = Math.round((Math.max(min, Math.min(max, raw)) - min) / step) * step + min;
+      const clean = Number(snapped.toFixed(4));
+      setVal(clean);
+      syncVisual();
       renderActiveLab();
+    }
+
+    let dragStartY = 0, dragStartVal = 0, dragging = false;
+    shell.addEventListener("pointerdown", function (ev) {
+      dragging = true;
+      dragStartY = ev.clientY;
+      dragStartVal = getVal();
+      if (shell.setPointerCapture) shell.setPointerCapture(ev.pointerId);
+    });
+    shell.addEventListener("pointermove", function (ev) {
+      if (!dragging) return;
+      const dy = dragStartY - ev.clientY;
+      applyVal(dragStartVal + (dy / 130) * (max - min));
+    });
+    shell.addEventListener("pointerup", function () { dragging = false; });
+    shell.addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      applyVal(getVal() + (ev.deltaY < 0 ? step : -step));
+    }, { passive: false });
+    shell.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowUp" || ev.key === "ArrowRight") { ev.preventDefault(); applyVal(getVal() + step); }
+      else if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") { ev.preventDefault(); applyVal(getVal() - step); }
     });
 
-    meta.appendChild(lab);
-    meta.appendChild(inp);
-    row.appendChild(ring);
-    row.appendChild(meta);
-    container.appendChild(row);
+    const steppers = el("div", "dial-steppers");
+    const minus = el("button", "brass-tick-btn", "−");
+    minus.type = "button"; minus.title = "Decrease " + label;
+    minus.addEventListener("click", function () { applyVal(getVal() - step); });
+    const plus = el("button", "brass-tick-btn", "+");
+    plus.type = "button"; plus.title = "Increase " + label;
+    plus.addEventListener("click", function () { applyVal(getVal() + step); });
+    steppers.appendChild(minus);
+    steppers.appendChild(plus);
+
+    unit.appendChild(shell);
+    unit.appendChild(reading);
+    unit.appendChild(steppers);
+    container.appendChild(unit);
+    syncVisual();
   }
 
-  function addPresetButtons(items, activeKey, onPick) {
-    clearNode(presetBar);
+  function setModes(items, activeKey, onPick) {
+    clear(presetBar);
     items.forEach(function (it) {
-      const b = el("button", "preset-btn" + (it.k === activeKey ? " is-active" : ""), it.label);
+      const b = el("button", "mode-btn" + (it.k === activeKey ? " is-active" : ""), it.label);
       b.type = "button";
       b.addEventListener("click", function () {
         onPick(it.k);
-        buildControlsForLab();
+        buildControls();
         renderActiveLab();
       });
       presetBar.appendChild(b);
     });
   }
 
-  function setTelemetry(cells) {
-    clearNode(telemetryStrip);
-    cells.forEach(function (c) {
-      const box = el("div", "tel-cell");
-      box.appendChild(el("span", "tel-k", c.k));
-      box.appendChild(el("span", "tel-v" + (c.tone ? " " + c.tone : ""), c.v));
-      telemetryStrip.appendChild(box);
+  function setLiveProse(parts) {
+    clear(liveProse);
+    parts.forEach(function (pt) {
+      if (typeof pt === "string") liveProse.appendChild(document.createTextNode(pt));
+      else if (pt.strong) liveProse.appendChild(el("strong", "", pt.strong));
+      else if (pt.alert) liveProse.appendChild(el("em", "is-alert", pt.alert));
+      else if (pt.safe) liveProse.appendChild(el("em", "is-safe", pt.safe));
     });
   }
 
-  function buildControlsForLab() {
-    const p = state.params;
-    const i = state.lab;
-    scopeTitle.textContent = LABS[i].title;
-    scopeEq.textContent = LABS[i].eq;
-    intuitionBox.textContent = LABS[i].intuition;
-    clearNode(ctrlList);
-    clearNode(presetBar);
+  function buildControls() {
+    const p = state.params, i = state.lab;
+    plateTitle.textContent = LABS[i].title;
+    plateRelation.textContent = LABS[i].relation;
+    intuitionProse.textContent = LABS[i].intuition;
+    clear(dialBank); clear(presetBar);
 
     if (i === 0) {
-      addSlider(ctrlList, "Source Voltage V_s", 3, 24, 0.5, p.vs, function (v) { return v.toFixed(1) + " V"; }, function (v) { p.vs = v; });
-      addSlider(ctrlList, "Series Resistor R1", 20, 400, 5, p.r1, function (v) { return v.toFixed(0) + " \u03a9"; }, function (v) { p.r1 = v; });
-      addSlider(ctrlList, "Parallel Branch R2", 20, 400, 5, p.r2, function (v) { return v.toFixed(0) + " \u03a9"; }, function (v) { p.r2 = v; });
-      addSlider(ctrlList, "Parallel Load R3", 20, 400, 5, p.r3, function (v) { return v.toFixed(0) + " \u03a9"; }, function (v) { p.r3 = v; });
-      addPresetButtons([
+      addPorcelainDial(dialBank, "Supply Voltage", 3, 24, 0.5, function () { return p.vs; }, function (v) { return v.toFixed(1) + " V"; }, function (v) { p.vs = v; });
+      addPorcelainDial(dialBank, "Series R₁", 20, 400, 5, function () { return p.r1; }, function (v) { return v.toFixed(0) + " Ω"; }, function (v) { p.r1 = v; });
+      addPorcelainDial(dialBank, "Parallel R₂", 20, 400, 5, function () { return p.r2; }, function (v) { return v.toFixed(0) + " Ω"; }, function (v) { p.r2 = v; });
+      addPorcelainDial(dialBank, "Load R₃", 20, 400, 5, function () { return p.r3; }, function (v) { return v.toFixed(0) + " Ω"; }, function (v) { p.r3 = v; });
+      setModes([
         { k: "normal", label: "Normal Circuit" },
-        { k: "open_r3", label: "Open Fault (R3)" },
-        { k: "short_r3", label: "Short Fault (R3)" }
+        { k: "open_r3", label: "Open Fault (R₃)" },
+        { k: "short_r3", label: "Short Fault (R₃)" }
       ], p.fault, function (k) { p.fault = k; });
     } else if (i === 1) {
-      addSlider(ctrlList, "Resistance R", 200, 10000, 10, p.rcR, function (v) { return v.toFixed(0) + " \u03a9"; }, function (v) { p.rcR = v; });
-      addSlider(ctrlList, "Capacitance C", 0.02, 2.0, 0.01, p.rcC, function (v) { return v.toFixed(2) + " \u00b5F"; }, function (v) { p.rcC = v; });
-      addSlider(ctrlList, "Signal Frequency f", 50, 10000, 10, p.rcFreq, function (v) { return v.toFixed(0) + " Hz"; }, function (v) { p.rcFreq = v; });
-      addPresetButtons([
+      addPorcelainDial(dialBank, "Resistance R", 200, 10000, 20, function () { return p.rcR; }, function (v) { return v.toFixed(0) + " Ω"; }, function (v) { p.rcR = v; });
+      addPorcelainDial(dialBank, "Capacitance C", 0.02, 2.0, 0.02, function () { return p.rcC; }, function (v) { return v.toFixed(2) + " µF"; }, function (v) { p.rcC = v; });
+      addPorcelainDial(dialBank, "Frequency f", 50, 10000, 25, function () { return p.rcFreq; }, function (v) { return v.toFixed(0) + " Hz"; }, function (v) { p.rcFreq = v; });
+      setModes([
         { k: "lowpass", label: "Low-Pass (Woofer)" },
         { k: "highpass", label: "High-Pass (Tweeter)" }
       ], p.rcMode, function (k) { p.rcMode = k; });
     } else if (i === 2) {
-      addSlider(ctrlList, "Input Resistor R_in", 1, 10, 0.5, p.oaRin, function (v) { return v.toFixed(1) + " k\u03a9"; }, function (v) { p.oaRin = v; });
-      addSlider(ctrlList, "Feedback Resistor R_f", 1, 25, 0.5, p.oaRf, function (v) { return v.toFixed(1) + " k\u03a9"; }, function (v) { p.oaRf = v; });
-      addSlider(ctrlList, "Input Sine Peak V_in", 0.2, 5.0, 0.1, p.oaVin, function (v) { return v.toFixed(1) + " V"; }, function (v) { p.oaVin = v; });
-      addSlider(ctrlList, "Supply Rails \u00b1V_cc", 5, 18, 1, p.oaVcc, function (v) { return "\u00b1" + v.toFixed(0) + " V"; }, function (v) { p.oaVcc = v; });
-      addPresetButtons([
-        { k: "inverting", label: "Inverting (\u2212Rf/Rin)" },
-        { k: "noninverting", label: "Non-Inverting (1+Rf/Rin)" }
+      addPorcelainDial(dialBank, "Input R_in", 1, 10, 0.5, function () { return p.oaRin; }, function (v) { return v.toFixed(1) + " kΩ"; }, function (v) { p.oaRin = v; });
+      addPorcelainDial(dialBank, "Feedback R_f", 1, 25, 0.5, function () { return p.oaRf; }, function (v) { return v.toFixed(1) + " kΩ"; }, function (v) { p.oaRf = v; });
+      addPorcelainDial(dialBank, "Input Peak", 0.2, 5.0, 0.1, function () { return p.oaVin; }, function (v) { return v.toFixed(1) + " V"; }, function (v) { p.oaVin = v; });
+      addPorcelainDial(dialBank, "Supply ±V_cc", 5, 18, 1, function () { return p.oaVcc; }, function (v) { return "±" + v.toFixed(0) + " V"; }, function (v) { p.oaVcc = v; });
+      setModes([
+        { k: "inverting", label: "Inverting (−R_f/R_in)" },
+        { k: "noninverting", label: "Non-Inverting (1+R_f/R_in)" }
       ], p.oaTopo, function (k) { p.oaTopo = k; });
     } else if (i === 3) {
-      addSlider(ctrlList, "Truck Deck Load F", 20, 260, 5, p.trLoad, function (v) { return v.toFixed(0) + " kN"; }, function (v) { p.trLoad = v; });
-      addSlider(ctrlList, "Load Span Position", 0.2, 0.8, 0.02, p.trPos, function (v) { return Math.round(v * 100) + "% span"; }, function (v) { p.trPos = v; });
-      addSlider(ctrlList, "Truss Strut Angle \u03b8", 20, 65, 1, p.trAngle, function (v) { return v.toFixed(0) + "\u00b0"; }, function (v) { p.trAngle = v; });
-      addPresetButtons([
-        { k: "steel", label: "A36 Steel (250 MPa)" },
-        { k: "aluminum", label: "6061 Aluminum (110)" },
-        { k: "titanium", label: "Ti-6Al-4V (880 MPa)" }
+      addPorcelainDial(dialBank, "Deck Load F", 20, 260, 5, function () { return p.trLoad; }, function (v) { return v.toFixed(0) + " kN"; }, function (v) { p.trLoad = v; });
+      addPorcelainDial(dialBank, "Span Position", 0.2, 0.8, 0.02, function () { return p.trPos; }, function (v) { return Math.round(v * 100) + "%"; }, function (v) { p.trPos = v; });
+      addPorcelainDial(dialBank, "Strut Angle θ", 20, 65, 1, function () { return p.trAngle; }, function (v) { return v.toFixed(0) + "°"; }, function (v) { p.trAngle = v; });
+      setModes([
+        { k: "steel", label: "A36 Steel" },
+        { k: "aluminum", label: "6061 Aluminum" },
+        { k: "titanium", label: "Ti-6Al-4V Titanium" }
       ], p.trMat, function (k) { p.trMat = k; });
     } else if (i === 4) {
-      addSlider(ctrlList, "Proportional Gain K_p", 1, 35, 0.5, p.pidKp, function (v) { return v.toFixed(1); }, function (v) { p.pidKp = v; });
-      addSlider(ctrlList, "Integral Gain K_i", 0, 20, 0.5, p.pidKi, function (v) { return v.toFixed(1); }, function (v) { p.pidKi = v; });
-      addSlider(ctrlList, "Derivative Gain K_d", 0, 16, 0.5, p.pidKd, function (v) { return v.toFixed(1); }, function (v) { p.pidKd = v; });
-      addSlider(ctrlList, "Wind Gust (t = 2.2 s)", 0, 5, 0.25, p.pidWind, function (v) { return v.toFixed(2) + " N"; }, function (v) { p.pidWind = v; });
-      addPresetButtons([
-        { k: "p_only", label: "P-Only (Offset)" },
+      addPorcelainDial(dialBank, "Proportional K_p", 1, 35, 1, function () { return p.pidKp; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKp = v; });
+      addPorcelainDial(dialBank, "Integral K_i", 0, 20, 0.5, function () { return p.pidKi; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKi = v; });
+      addPorcelainDial(dialBank, "Derivative K_d", 0, 16, 0.5, function () { return p.pidKd; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKd = v; });
+      addPorcelainDial(dialBank, "Wind Gust", 0, 5, 0.25, function () { return p.pidWind; }, function (v) { return v.toFixed(2) + " N"; }, function (v) { p.pidWind = v; });
+      setModes([
+        { k: "p_only", label: "P-Only Drift" },
         { k: "ringing", label: "Underdamped Ring" },
-        { k: "tuned", label: "Critically Tuned PID" }
+        { k: "tuned", label: "Critically Tuned" }
       ], "", function (k) {
         if (k === "p_only") { p.pidKp = 10; p.pidKi = 0; p.pidKd = 1.5; p.pidWind = 2.5; }
         else if (k === "ringing") { p.pidKp = 30; p.pidKi = 14; p.pidKd = 0.5; p.pidWind = 2.0; }
         else { p.pidKp = 32; p.pidKi = 5.0; p.pidKd = 15.0; p.pidWind = 2.5; }
       });
     } else {
-      addSlider(ctrlList, "Discharge C-Rate", 0.5, 8.0, 0.25, p.batC, function (v) { return v.toFixed(2) + "C"; }, function (v) { p.batC = v; });
-      addSlider(ctrlList, "Ambient Temp T_amb", -5, 50, 1, p.batAmb, function (v) { return v.toFixed(0) + " \u00b0C"; }, function (v) { p.batAmb = v; });
-      addSlider(ctrlList, "Internal Resistance R_int", 10, 90, 2, p.batR, function (v) { return v.toFixed(0) + " m\u03a9"; }, function (v) { p.batR = v; });
-      addSlider(ctrlList, "Cooling Conductance hA", 0.08, 1.2, 0.04, p.batCool, function (v) { return v.toFixed(2) + " W/K"; }, function (v) { p.batCool = v; });
-      addPresetButtons([
+      addPorcelainDial(dialBank, "Discharge C-Rate", 0.5, 8.0, 0.25, function () { return p.batC; }, function (v) { return v.toFixed(2) + " C"; }, function (v) { p.batC = v; });
+      addPorcelainDial(dialBank, "Ambient Temp", -5, 50, 1, function () { return p.batAmb; }, function (v) { return v.toFixed(0) + " °C"; }, function (v) { p.batAmb = v; });
+      addPorcelainDial(dialBank, "Internal R_int", 10, 90, 2, function () { return p.batR; }, function (v) { return v.toFixed(0) + " mΩ"; }, function (v) { p.batR = v; });
+      addPorcelainDial(dialBank, "Cooling hA", 0.08, 1.2, 0.04, function () { return p.batCool; }, function (v) { return v.toFixed(2) + " W/K"; }, function (v) { p.batCool = v; });
+      setModes([
         { k: "safe", label: "Active EV Cooling" },
-        { k: "aged", label: "Aged Cell Runaway" }
+        { k: "aged", label: "Aged Runaway Stress" }
       ], "", function (k) {
         if (k === "safe") { p.batC = 3.5; p.batAmb = 25; p.batR = 16; p.batCool = 0.85; }
         else { p.batC = 6.5; p.batAmb = 42; p.batR = 72; p.batCool = 0.12; }
@@ -323,128 +328,97 @@
     }
   }
 
-  /* Heirloom antique emerald phosphor CRT glass screen */
-  function drawGrid(w, h) {
-    const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 30, w * 0.5, h * 0.5, w * 0.65);
-    grad.addColorStop(0, "#153829");
-    grad.addColorStop(0.65, "#0d251b");
-    grad.addColorStop(1, "#06130d");
-    ctx.fillStyle = grad;
+  // Warm smoked amber-ebony oscilloscope glass backdrop (zero neon navy!)
+  function drawAmberGlass(w, h) {
+    const g = ctx.createRadialGradient(w * 0.45, h * 0.4, 40, w * 0.5, h * 0.5, w * 0.65);
+    g.addColorStop(0, "#291c11");
+    g.addColorStop(1, "#140c07");
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(216, 178, 76, 0.14)";
+    ctx.strokeStyle = "rgba(230, 192, 104, 0.13)";
     ctx.lineWidth = 1;
-    for (let x = 40; x < w; x += 40) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-    }
-    for (let y = 40; y < h; y += 40) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
+    for (let x = 48; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 48; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
   }
 
-  function drawResistor(x1, y1, x2, y2, label, color) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.hypot(dx, dy);
-    const ux = dx / len, uy = dy / len;
-    const px = -uy, py = ux;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
+  function drawCopperResistor(x1, y1, x2, y2, label, color) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.beginPath();
     ctx.moveTo(x1, y1);
-    const lead = len * 0.22;
+    const lead = len * 0.22, body = len - 2 * lead;
     ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
-    const zigs = 6;
-    const body = len - 2 * lead;
-    for (let k = 1; k <= zigs; k++) {
-      const f = lead + (k - 0.5) * (body / zigs);
-      const s = k % 2 === 0 ? 11 : -11;
+    for (let k = 1; k <= 6; k++) {
+      const f = lead + (k - 0.5) * (body / 6), s = k % 2 === 0 ? 12 : -12;
       ctx.lineTo(x1 + ux * f + px * s, y1 + uy * f + py * s);
     }
-    ctx.lineTo(x2 - ux * lead, y2 - uy * lead);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.fillStyle = "#faf3e3";
-    ctx.font = CANVAS_FONT;
-    if (Math.abs(uy) > 0.5) {
-      ctx.textAlign = "right";
-      ctx.fillText(label, (x1 + x2) / 2 - 20, (y1 + y2) / 2 + 5);
-      ctx.textAlign = "left";
+    ctx.lineTo(x2 - ux * lead, y2 - uy * lead); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.fillStyle = "#f8f1e2"; ctx.font = "italic bold 14px Georgia, serif";
+    if (Math.abs(dx) < Math.abs(dy)) {
+      ctx.fillText(label, (x1 + x2) / 2 - 102, (y1 + y2) / 2 + 5);
     } else {
-      ctx.textAlign = "center";
-      ctx.fillText(label, (x1 + x2) / 2, (y1 + y2) / 2 + 28);
-      ctx.textAlign = "left";
+      ctx.fillText(label, (x1 + x2) / 2 - 36, (y1 + y2) / 2 + 34);
     }
   }
 
   function renderActiveLab() {
-    const w = canvas.width, h = canvas.height;
-    const p = state.params;
-    drawGrid(w, h);
+    const w = canvas.width, h = canvas.height, p = state.params;
+    drawAmberGlass(w, h);
 
     if (state.lab === 0) {
       const r = Core.solveKirchhoff(p.vs, p.r1, p.r2, p.r3, p.fault);
-      const hot = r.pTotal > 1.5;
-      const wireCol = hot ? "#fb7185" : "#f2d16b";
-      ctx.strokeStyle = wireCol;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(95, 110); ctx.lineTo(95, 195);
-      ctx.moveTo(95, 255); ctx.lineTo(95, 360); ctx.lineTo(660, 360);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#f2d16b"; ctx.lineWidth = 5;
+      const wireCol = r.pTotal > 1.5 ? "#e85d52" : "#d9985a";
+      ctx.strokeStyle = wireCol; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(95, 110); ctx.lineTo(95, 195); ctx.moveTo(95, 255); ctx.lineTo(95, 360); ctx.lineTo(660, 360); ctx.stroke();
+      ctx.strokeStyle = "#f7dfa0"; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(68, 205); ctx.lineTo(122, 205); ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(82, 232); ctx.lineTo(108, 232); ctx.stroke();
-      ctx.fillStyle = "#f2d16b"; ctx.font = CANVAS_FONT_LG;
-      ctx.fillText(r.V.toFixed(1) + " V", 30, 224);
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(82, 234); ctx.lineTo(108, 234); ctx.stroke();
+      ctx.fillStyle = "#f7dfa0"; ctx.font = "bold 16px Georgia, serif";
+      ctx.fillText(r.V.toFixed(1) + " V", 28, 224);
 
-      ctx.strokeStyle = wireCol; ctx.lineWidth = 3;
+      ctx.strokeStyle = wireCol; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(95, 110); ctx.lineTo(175, 110); ctx.stroke();
-      drawResistor(175, 110, 370, 110, "R1 = " + r.R1 + " \u03a9", r.pR1 > 0.8 ? "#fb7185" : "#f5a623");
-      ctx.strokeStyle = wireCol; ctx.lineWidth = 3;
+      drawCopperResistor(175, 110, 370, 110, "R₁ = " + r.R1 + " Ω", r.pR1 > 0.8 ? "#e85d52" : "#e6c068");
+      ctx.strokeStyle = wireCol; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(370, 110); ctx.lineTo(660, 110); ctx.stroke();
 
-      ctx.fillStyle = Math.abs(r.vNode - 5.0) <= 0.15 ? "#4ade80" : "#f2d16b";
-      ctx.beginPath(); ctx.arc(460, 110, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.font = CANVAS_FONT_LG;
-      ctx.fillText("V_node = " + r.vNode.toFixed(2) + " V", 408, 86);
+      ctx.fillStyle = Math.abs(r.vNode - 5.0) <= 0.15 ? "#7ce8a8" : "#f7dfa0";
+      ctx.beginPath(); ctx.arc(460, 110, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "bold 15px Georgia, serif";
+      ctx.fillText("Node = " + r.vNode.toFixed(2) + " V", 410, 82);
 
-      drawResistor(460, 110, 460, 360, "R2 = " + r.R2 + " \u03a9", "#f2d16b");
+      drawCopperResistor(460, 110, 460, 360, "R₂ = " + r.R2 + " Ω", "#e6c068");
       if (r.faultMode === "open_r3") {
-        ctx.strokeStyle = "#fb7185"; ctx.setLineDash([7, 7]);
-        ctx.beginPath(); ctx.moveTo(660, 110); ctx.lineTo(660, 360); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = "#fb7185"; ctx.fillText("Open Fault", 596, 235);
+        ctx.strokeStyle = "#e85d52"; ctx.setLineDash([7, 7]);
+        ctx.beginPath(); ctx.moveTo(660, 110); ctx.lineTo(660, 360); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#ff9b92"; ctx.fillText("Open Circuit", 596, 235);
       } else if (r.faultMode === "short_r3") {
-        ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 6;
+        ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.moveTo(660, 110); ctx.lineTo(660, 360); ctx.stroke();
-        ctx.fillStyle = "#fb7185"; ctx.fillText("Dead Short!", 592, 235);
+        ctx.fillStyle = "#ff9b92"; ctx.fillText("Short Fault!", 596, 235);
       } else {
-        drawResistor(660, 110, 660, 360, "R3 = " + r.R3 + " \u03a9", "#4ade80");
+        drawCopperResistor(660, 110, 660, 360, "R₃ = " + r.R3 + " Ω", "#7ce8a8");
       }
 
-      ctx.fillStyle = "rgba(25, 13, 8, 0.88)";
-      ctx.strokeStyle = "#d8b24c"; ctx.lineWidth = 2;
-      ctx.fillRect(92, 392, 588, 44); ctx.strokeRect(92, 392, 588, 44);
-      ctx.fillStyle = "#f2d16b"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Thevenin seen by R3:  V_th = " + r.vTh.toFixed(2) + " V  \u00b7  R_th = " + r.rTh.toFixed(1) + " \u03a9  \u00b7  I_2 = " + (r.i2 * 1000).toFixed(0) + " mA, I_3 = " + (r.i3 * 1000).toFixed(0) + " mA", 108, 419);
+      ctx.fillStyle = "#f3d999"; ctx.font = "italic 14px Georgia, serif";
+      ctx.fillText("Thevenin Equivalent at Load: V_th = " + r.vTh.toFixed(2) + " V, R_th = " + r.rTh.toFixed(1) + " Ω", 110, 418);
 
-      setTelemetry([
-        { k: "Node Voltage", v: r.vNode.toFixed(2) + " V", tone: Math.abs(r.vNode - 5.0) <= 0.15 ? "is-ok" : "" },
-        { k: "Total Current", v: (r.iTotal * 1000).toFixed(1) + " mA", tone: r.iTotal > 0.25 ? "is-warn" : "" },
-        { k: "Equivalent R", v: r.rEq.toFixed(1) + " \u03a9" },
-        { k: "Total Power", v: r.pTotal.toFixed(2) + " W", tone: r.pTotal >= 1.0 ? "is-warn" : "is-ok" }
+      setLiveProse([
+        "The parallel divider currently holds ", { strong: r.vNode.toFixed(2) + " V" },
+        " across R₂ ‖ R₃ (R_eq = ", { strong: r.rEq.toFixed(1) + " Ω" }, "), drawing ",
+        { strong: (r.iTotal * 1000).toFixed(1) + " mA" }, " total and dissipating ",
+        r.pTotal >= 1.0 ? { alert: r.pTotal.toFixed(2) + " W (warm)" } : { safe: r.pTotal.toFixed(2) + " W (cool)" }, "."
       ]);
-      markQuest(0, r.questCleared);
+      updateSeals(0, r.questCleared);
     } else if (state.lab === 1) {
       const r = Core.solveRCFilter(p.rcR, p.rcC, p.rcFreq, p.rcMode);
       const midY = 128, amp = 78;
-      ctx.strokeStyle = "rgba(242, 209, 107, 0.28)"; ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(247, 223, 160, 0.25)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(30, midY); ctx.lineTo(w - 30, midY); ctx.stroke();
-      ctx.fillStyle = "#f2d16b"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Trace A: Reference V_in (Copper)  \u00b7  Trace B: Filtered V_out (Gold, " + r.gainDb.toFixed(1) + " dB, \u03c6 = " + r.phaseDeg.toFixed(1) + "\u00b0)", 34, 28);
+      ctx.fillStyle = "#f7dfa0"; ctx.font = "italic bold 14px Georgia, serif";
+      ctx.fillText("Input Wave (Copper) vs Filtered Output (Gold Phosphor · " + r.gainDb.toFixed(1) + " dB, φ = " + r.phaseDeg.toFixed(1) + "°)", 34, 28);
 
-      ctx.strokeStyle = "#f5a623"; ctx.lineWidth = 2.4; ctx.beginPath();
+      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2.6; ctx.beginPath();
       for (let px = 30; px <= w - 30; px += 3) {
         const th = ((px - 30) / (w - 60)) * 4 * Math.PI;
         const y = midY - Math.sin(th) * amp;
@@ -453,7 +427,7 @@
       ctx.stroke();
 
       const phiRad = (r.phaseDeg * Math.PI) / 180;
-      ctx.strokeStyle = "#fff2a8"; ctx.lineWidth = 3.4; ctx.beginPath();
+      ctx.strokeStyle = "#f7dfa0"; ctx.lineWidth = 3.8; ctx.beginPath();
       for (let px = 30; px <= w - 30; px += 3) {
         const th = ((px - 30) / (w - 60)) * 4 * Math.PI + phiRad;
         const y = midY - Math.sin(th) * amp * r.gainLin;
@@ -461,360 +435,262 @@
       }
       ctx.stroke();
 
-      const bTop = 250, bBot = 425, bL = 55, bR = w - 35;
-      ctx.strokeStyle = "#d8b24c"; ctx.lineWidth = 1.8;
-      ctx.strokeRect(bL, bTop, bR - bL, bBot - bTop);
-      ctx.fillStyle = "#faf3e3"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Bode Magnitude (dB) \u00b7 10 Hz to 100 kHz (Logarithmic)", bL + 8, bTop - 8);
-
+      const bTop = 250, bBot = 425, bL = 58, bR = w - 35;
+      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2; ctx.strokeRect(bL, bTop, bR - bL, bBot - bTop);
+      ctx.fillStyle = "#f3d999"; ctx.fillText("Logarithmic Bode Response (10 Hz to 100 kHz)", bL + 8, bTop - 10);
       const y3db = bTop + ((-3.01 / -40) * (bBot - bTop));
-      ctx.strokeStyle = "rgba(251, 113, 133, 0.7)"; ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.moveTo(bL, y3db); ctx.lineTo(bR, y3db); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#fb7185"; ctx.fillText("\u22123 dB", 12, y3db + 4);
+      ctx.strokeStyle = "rgba(232, 93, 82, 0.7)"; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(bL, y3db); ctx.lineTo(bR, y3db); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#ff9b92"; ctx.fillText("−3 dB", 12, y3db + 4);
 
-      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.strokeStyle = "#7ce8a8"; ctx.lineWidth = 3.2; ctx.beginPath();
       for (let px = bL; px <= bR; px += 4) {
-        const frac = (px - bL) / (bR - bL);
-        const fLog = Math.pow(10, 1 + frac * 4);
+        const frac = (px - bL) / (bR - bL), fLog = Math.pow(10, 1 + frac * 4);
         const pt = Core.solveRCFilter(p.rcR, p.rcC, fLog, p.rcMode);
-        const dbClamped = Math.max(-40, Math.min(0, pt.gainDb));
-        const py = bTop + (dbClamped / -40) * (bBot - bTop);
+        const py = bTop + (Math.max(-40, Math.min(0, pt.gainDb)) / -40) * (bBot - bTop);
         if (px === bL) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
 
       const fFrac = Math.max(0, Math.min(1, (Math.log10(r.freqHz) - 1) / 4));
-      const cx = bL + fFrac * (bR - bL);
-      const cy = bTop + (Math.max(-40, Math.min(0, r.gainDb)) / -40) * (bBot - bTop);
-      ctx.fillStyle = "#fb7185"; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+      const cx = bL + fFrac * (bR - bL), cy = bTop + (Math.max(-40, Math.min(0, r.gainDb)) / -40) * (bBot - bTop);
+      ctx.fillStyle = "#e85d52"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
 
-      setTelemetry([
-        { k: "Cutoff f_c", v: r.fc.toFixed(0) + " Hz", tone: Math.abs(r.fc - 1000) <= 60 ? "is-ok" : "" },
-        { k: "Gain", v: r.gainDb.toFixed(2) + " dB" },
-        { k: "Phase Shift", v: r.phaseDeg.toFixed(1) + "\u00b0", tone: Math.abs(Math.abs(r.phaseDeg) - 45) <= 3 ? "is-ok" : "" },
-        { k: "Time Const \u03c4", v: r.tauMs.toFixed(2) + " ms" }
+      setLiveProse([
+        "This ", { strong: r.mode === "lowpass" ? "Low-Pass" : "High-Pass" },
+        " stage sets its −3 dB cutoff at ", { strong: r.fc.toFixed(0) + " Hz" },
+        " (τ = ", { strong: r.tauMs.toFixed(2) + " ms" }, "). At ", { strong: r.freqHz.toFixed(0) + " Hz" },
+        ", output measures ", { strong: r.gainDb.toFixed(2) + " dB" }, " with a phase shift of ", { strong: r.phaseDeg.toFixed(1) + "°" }, "."
       ]);
-      markQuest(1, r.questCleared);
+      updateSeals(1, r.questCleared);
     } else if (state.lab === 2) {
       const r = Core.solveOpAmp(p.oaRin, p.oaRf, p.oaVin, p.oaVcc, p.oaTopo);
       if (Math.abs(Math.abs(r.gain) - 5.0) <= 0.3 && !r.clipped) state.opAmpCleanSeen = true;
       if (r.clipPct >= 20) state.opAmpClipSeen = true;
       const midY = h / 2 + 12, scaleY = (h * 0.38) / 20;
       const yTop = midY - r.vcc * scaleY, yBot = midY + r.vcc * scaleY;
-      ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
-      ctx.beginPath(); ctx.moveTo(35, yTop); ctx.lineTo(w - 35, yTop);
-      ctx.moveTo(35, yBot); ctx.lineTo(w - 35, yBot); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#fb7185"; ctx.font = CANVAS_FONT;
-      ctx.fillText("+V_cc Rail (+" + r.vcc + " V)", 40, yTop - 6);
-      ctx.fillText("\u2212V_cc Rail (\u2212" + r.vcc + " V)", 40, yBot + 16);
+      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(35, yTop); ctx.lineTo(w - 35, yTop); ctx.moveTo(35, yBot); ctx.lineTo(w - 35, yBot); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#ff9b92"; ctx.font = "italic bold 13px Georgia, serif";
+      ctx.fillText("+V_cc Rail (+" + r.vcc + " V)", 40, yTop - 7);
+      ctx.fillText("−V_cc Rail (−" + r.vcc + " V)", 40, yBot + 16);
 
-      ctx.strokeStyle = "rgba(245, 166, 35, 0.35)"; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.strokeStyle = "rgba(201, 123, 75, 0.38)"; ctx.lineWidth = 2; ctx.beginPath();
       r.samples.forEach(function (s, idx) {
-        const px = 35 + (idx / (r.samples.length - 1)) * (w - 70);
-        const py = Math.max(20, Math.min(h - 20, midY - s.voRaw * scaleY));
+        const px = 35 + (idx / (r.samples.length - 1)) * (w - 70), py = Math.max(20, Math.min(h - 20, midY - s.voRaw * scaleY));
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
 
-      ctx.strokeStyle = "#f5a623"; ctx.lineWidth = 2.2; ctx.beginPath();
+      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2.4; ctx.beginPath();
       r.samples.forEach(function (s, idx) {
-        const px = 35 + (idx / (r.samples.length - 1)) * (w - 70);
-        const py = midY - s.vi * scaleY;
+        const px = 35 + (idx / (r.samples.length - 1)) * (w - 70), py = midY - s.vi * scaleY;
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
 
-      ctx.strokeStyle = r.clipped ? "#fb7185" : "#fff2a8"; ctx.lineWidth = 3.6; ctx.beginPath();
+      ctx.strokeStyle = r.clipped ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 4; ctx.beginPath();
       r.samples.forEach(function (s, idx) {
-        const px = 35 + (idx / (r.samples.length - 1)) * (w - 70);
-        const py = midY - s.vo * scaleY;
+        const px = 35 + (idx / (r.samples.length - 1)) * (w - 70), py = midY - s.vo * scaleY;
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
 
-      ctx.fillStyle = "#faf3e3"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Copper: V_in  \u00b7  " + (r.clipped ? "Crimson: Clipped V_out" : "Gold: Clean V_out") + "  \u00b7  Clean 5\u00d7: " + (state.opAmpCleanSeen ? "\u2713" : "\u2026") + "  Clip > 20%: " + (state.opAmpClipSeen ? "\u2713" : "\u2026"), 36, 26);
-
-      setTelemetry([
-        { k: "Closed Gain", v: r.gain.toFixed(2) + "\u00d7" },
-        { k: "Actual Peak", v: r.actualPeak.toFixed(2) + " V", tone: r.clipped ? "is-warn" : "is-ok" },
-        { k: "Clipped Cycle", v: r.clipPct.toFixed(1) + "%", tone: r.clipped ? "is-warn" : "is-ok" },
-        { k: "Topology", v: r.topology === "inverting" ? "Inverting" : "Non-Inv" }
+      setLiveProse([
+        "Closed-loop gain stands at ", { strong: r.gain.toFixed(2) + "×" },
+        " with output peak ", { strong: r.actualPeak.toFixed(2) + " V" }, " — ",
+        r.clipped ? { alert: r.clipPct.toFixed(1) + "% of each cycle clipped flat at the rails" } : { safe: "clean headroom with 0% clipping" },
+        " (Clean 5× seen: " + (state.opAmpCleanSeen ? "Yes" : "Not yet") + "; Overdrive >20% seen: " + (state.opAmpClipSeen ? "Yes" : "Not yet") + ")."
       ]);
-      markQuest(2, state.opAmpCleanSeen && state.opAmpClipSeen);
+      updateSeals(2, state.opAmpCleanSeen && state.opAmpClipSeen);
     } else if (state.lab === 3) {
       const r = Core.solveTruss(p.trLoad, p.trPos, p.trAngle, p.trMat);
-      const yDeck = 340, spanL = 90, spanR = w - 90, spanW = spanR - spanL;
-      const bayW = spanW / 3;
+      const yDeck = 344, spanL = 90, spanR = w - 90, spanW = spanR - spanL, bayW = spanW / 3;
       const trussH = Math.min(220, Math.max(55, (bayW / 2) * Math.tan((r.angleDeg * Math.PI) / 180)));
       const yTop = yDeck - trussH;
       const nodesB = [spanL, spanL + bayW, spanL + 2 * bayW, spanR];
       const nodesT = [spanL + bayW * 0.5, spanL + bayW * 1.5, spanL + bayW * 2.5];
 
-      ctx.strokeStyle = r.buckled ? "#fb7185" : "#4ade80"; ctx.lineWidth = 6;
+      ctx.strokeStyle = r.buckled ? "#e85d52" : "#7ce8a8"; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(spanL, yDeck); ctx.lineTo(spanR, yDeck); ctx.stroke();
-
-      ctx.strokeStyle = r.buckled ? "#fb7185" : "#f2d16b"; ctx.lineWidth = 6;
+      ctx.strokeStyle = r.buckled ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(nodesT[0], yTop); ctx.lineTo(nodesT[2], yTop); ctx.stroke();
-
-      ctx.strokeStyle = r.fos < 1.5 ? "#fb7185" : "#d4a84f"; ctx.lineWidth = 4.5;
+      ctx.strokeStyle = r.fos < 1.5 ? "#e85d52" : "#c97b4b"; ctx.lineWidth = 4.5;
       for (let b = 0; b < 3; b++) {
-        ctx.beginPath();
-        ctx.moveTo(nodesB[b], yDeck); ctx.lineTo(nodesT[b], yTop); ctx.lineTo(nodesB[b + 1], yDeck);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(nodesB[b], yDeck); ctx.lineTo(nodesT[b], yTop); ctx.lineTo(nodesB[b + 1], yDeck); ctx.stroke();
       }
-      nodesB.forEach(function (nx) { ctx.fillStyle = "#fff2b8"; ctx.beginPath(); ctx.arc(nx, yDeck, 7, 0, Math.PI * 2); ctx.fill(); });
-      nodesT.forEach(function (nx) { ctx.fillStyle = "#fff2b8"; ctx.beginPath(); ctx.arc(nx, yTop, 7, 0, Math.PI * 2); ctx.fill(); });
+      nodesB.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yDeck, 7, 0, Math.PI * 2); ctx.fill(); });
+      nodesT.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yTop, 7, 0, Math.PI * 2); ctx.fill(); });
 
-      const lx = spanL + r.posFrac * spanW;
-      const arrowTop = Math.min(yDeck - 85, yTop - 22);
-      ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 4;
+      const lx = spanL + r.posFrac * spanW, arrowTop = Math.min(yDeck - 85, yTop - 24);
+      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(lx, arrowTop); ctx.lineTo(lx, yDeck - 8); ctx.stroke();
-      ctx.fillStyle = "#fb7185"; ctx.beginPath();
+      ctx.fillStyle = "#e85d52"; ctx.beginPath();
       ctx.moveTo(lx, yDeck - 4); ctx.lineTo(lx - 10, yDeck - 22); ctx.lineTo(lx + 10, yDeck - 22); ctx.closePath(); ctx.fill();
-      ctx.font = CANVAS_FONT_LG;
-      ctx.fillText("Load F = " + r.F.toFixed(0) + " kN", lx - 56, arrowTop - 10);
+      ctx.font = "bold 15px Georgia, serif";
+      ctx.fillText("Load = " + r.F.toFixed(0) + " kN", lx - 48, arrowTop - 10);
+      ctx.fillStyle = "#f7dfa0"; ctx.font = "italic bold 14px Georgia, serif";
+      ctx.fillText("R_A = " + r.rLeft.toFixed(1) + " kN ↑", spanL - 22, yDeck + 36);
+      ctx.fillText("R_B = " + r.rRight.toFixed(1) + " kN ↑", spanR - 100, yDeck + 36);
 
-      ctx.fillStyle = "#4ade80"; ctx.font = CANVAS_FONT;
-      ctx.fillText("R_A = " + r.rLeft.toFixed(1) + " kN \u2191", spanL - 25, yDeck + 38);
-      ctx.fillText("R_B = " + r.rRight.toFixed(1) + " kN \u2191", spanR - 95, yDeck + 38);
-      ctx.fillStyle = r.buckled ? "#fb7185" : "#f2d16b"; ctx.font = CANVAS_FONT_LG;
-      ctx.fillText(r.buckled ? "Structural Buckle! FoS < 1.0" : (r.mat.name + " \u00b7 Safety Factor FoS = " + r.fos.toFixed(2) + "\u00d7"), 36, 36);
-
-      setTelemetry([
-        { k: "Safety Factor", v: r.fos.toFixed(2) + "\u00d7", tone: r.fos >= 2.0 ? "is-ok" : "is-warn" },
-        { k: "Diagonal Comp.", v: r.diagCompKN.toFixed(1) + " kN" },
-        { k: "Chord Tension", v: r.chordTensKN.toFixed(1) + " kN" },
-        { k: "Max Stress", v: r.stressMPa.toFixed(0) + " MPa", tone: r.buckled ? "is-warn" : "" }
+      setLiveProse([
+        "Using ", { strong: r.mat.name }, ", peak diagonal compression reaches ", { strong: r.diagCompKN.toFixed(1) + " kN" },
+        " and bottom chord tension reaches ", { strong: r.chordTensKN.toFixed(1) + " kN" },
+        " (", { strong: r.stressMPa.toFixed(0) + " MPa" }, "), yielding Factor of Safety ",
+        r.fos >= 2.0 ? { safe: r.fos.toFixed(2) + "× (safe)" } : { alert: r.fos.toFixed(2) + "× (" + (r.buckled ? "buckled!" : "marginal") + ")" }, "."
       ]);
-      markQuest(3, r.questCleared);
+      updateSeals(3, r.questCleared);
     } else if (state.lab === 4) {
       const r = Core.solvePID(p.pidKp, p.pidKi, p.pidKd, p.pidWind);
       const padL = 55, padR = w - 30, padT = 48, padB = h - 42;
       const mapX = function (t) { return padL + (t / 6.0) * (padR - padL); };
       const mapY = function (v) { return padB - (Math.max(-0.1, Math.min(1.8, v)) + 0.1) / 1.9 * (padB - padT); };
-
-      const ySet = mapY(1.0);
-      ctx.fillStyle = "rgba(74, 222, 128, 0.14)";
+      ctx.fillStyle = "rgba(124, 232, 168, 0.14)";
       ctx.fillRect(padL, mapY(1.03), padR - padL, mapY(0.97) - mapY(1.03));
-      ctx.strokeStyle = "#4ade80"; ctx.setLineDash([7, 5]); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(padL, ySet); ctx.lineTo(padR, ySet); ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.strokeStyle = "#7ce8a8"; ctx.setLineDash([7, 5]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(padL, mapY(1.0)); ctx.lineTo(padR, mapY(1.0)); ctx.stroke();
+      ctx.strokeStyle = "#e85d52"; ctx.beginPath(); ctx.moveTo(mapX(2.2), padT); ctx.lineTo(mapX(2.2), padB); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#ff9b92"; ctx.font = "italic bold 13px Georgia, serif";
+      ctx.fillText("Wind Gust (" + r.wind.toFixed(1) + " N)", mapX(2.2) + 8, padT + 18);
 
-      const wx = mapX(2.2);
-      ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(wx, padT); ctx.lineTo(wx, padB); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#fb7185"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Wind Gust (" + r.wind.toFixed(1) + " N)", wx + 6, padT + 16);
-
-      ctx.strokeStyle = r.unstable ? "#fb7185" : "#fff2a8"; ctx.lineWidth = 3.5; ctx.beginPath();
+      ctx.strokeStyle = r.unstable ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 3.8; ctx.beginPath();
       r.series.forEach(function (pt, idx) {
         const px = mapX(pt.t), py = mapY(pt.x);
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
 
-      ctx.fillStyle = "#f2d16b"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Quadcopter Altitude Step Response (Target = 1.00 m, 0 to 6.0 s)", padL, 28);
-
-      setTelemetry([
-        { k: "Overshoot", v: r.overshootPct.toFixed(1) + "%", tone: r.overshootPct < 10 ? "is-ok" : "is-warn" },
-        { k: "Steady Error", v: r.ssError.toFixed(3) + " m", tone: r.ssError < 0.025 ? "is-ok" : "is-warn" },
-        { k: "Rise Time", v: r.riseTime.toFixed(2) + " s" },
-        { k: "Settling Time", v: r.settleTime.toFixed(2) + " s" }
+      setLiveProse([
+        "Peak overshoot measures ", r.overshootPct < 10 ? { safe: r.overshootPct.toFixed(1) + "%" } : { alert: r.overshootPct.toFixed(1) + "%" },
+        " with steady-state error ", r.ssError < 0.025 ? { safe: r.ssError.toFixed(3) + " m" } : { alert: r.ssError.toFixed(3) + " m" },
+        " (rise time ", { strong: r.riseTime.toFixed(2) + " s" }, ", settling ", { strong: r.settleTime.toFixed(2) + " s" }, ")."
       ]);
-      markQuest(4, r.questCleared);
+      updateSeals(4, r.questCleared);
     } else {
       const r = Core.solveBatteryThermal(p.batC, p.batAmb, p.batR, p.batCool);
       const padL = 55, padR = w - 30, padT = 48, padB = h - 42;
       const mapX = function (tMin) { return padL + (tMin / 12.0) * (padR - padL); };
       const mapY = function (temp) { return padB - (Math.max(0, Math.min(200, temp)) / 200) * (padB - padT); };
-
-      ctx.fillStyle = "rgba(251, 113, 133, 0.16)";
+      ctx.fillStyle = "rgba(232, 93, 82, 0.16)";
       ctx.fillRect(padL, padT, padR - padL, mapY(130) - padT);
-      ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.moveTo(padL, mapY(130)); ctx.lineTo(padR, mapY(130)); ctx.stroke();
-      ctx.strokeStyle = "#4ade80";
-      ctx.beginPath(); ctx.moveTo(padL, mapY(55)); ctx.lineTo(padR, mapY(55)); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#fb7185"; ctx.font = CANVAS_FONT;
-      ctx.fillText("Thermal Runaway Knee (130 \u00b0C)", padL + 8, mapY(130) - 6);
-      ctx.fillStyle = "#4ade80";
-      ctx.fillText("Safe Target (< 55 \u00b0C)", padL + 8, mapY(55) - 6);
+      ctx.strokeStyle = "#7ce8a8";
+      ctx.beginPath(); ctx.moveTo(padL, mapY(55)); ctx.lineTo(padR, mapY(55)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#ff9b92"; ctx.font = "italic bold 13px Georgia, serif";
+      ctx.fillText("Thermal Runaway Knee (130 °C)", padL + 8, mapY(130) - 7);
+      ctx.fillStyle = "#7ce8a8";
+      ctx.fillText("Safe Operating Ceiling (55 °C)", padL + 8, mapY(55) - 7);
 
-      ctx.strokeStyle = r.runaway ? "#fb7185" : (r.maxTemp < 55 ? "#4ade80" : "#f2d16b");
-      ctx.lineWidth = 3.8; ctx.beginPath();
+      ctx.strokeStyle = r.runaway ? "#e85d52" : (r.maxTemp < 55 ? "#7ce8a8" : "#f7dfa0");
+      ctx.lineWidth = 4; ctx.beginPath();
       r.curve.forEach(function (pt, idx) {
         const px = mapX(pt.tMin), py = mapY(pt.temp);
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
 
-      ctx.fillStyle = "#f2d16b"; ctx.font = CANVAS_FONT;
-      ctx.fillText("21700 Li-Ion Cell Temperature (0 to 12 min) \u00b7 I = " + r.currentA.toFixed(1) + " A \u00b7 V_term = " + r.vTerm.toFixed(2) + " V", padL, 28);
-
-      setTelemetry([
-        { k: "Peak Temp", v: r.maxTemp.toFixed(1) + " \u00b0C", tone: r.maxTemp < 55 ? "is-ok" : "is-warn" },
-        { k: "Voltage Sag", v: r.vTerm.toFixed(2) + " / 3.85 V" },
-        { k: "Joule Heat", v: r.pHeatW.toFixed(1) + " W", tone: r.pHeatW > 12 ? "is-warn" : "" },
-        { k: "Status", v: r.runaway ? "Runaway!" : "Stable", tone: r.runaway ? "is-warn" : "is-ok" }
+      setLiveProse([
+        "At ", { strong: r.currentA.toFixed(1) + " A" }, " discharge, terminal voltage sags to ", { strong: r.vTerm.toFixed(2) + " V" },
+        " while Joule waste heat reaches ", { strong: r.pHeatW.toFixed(1) + " W" }, ", driving peak cell temperature to ",
+        r.runaway ? { alert: r.maxTemp.toFixed(1) + " °C (Thermal Runaway!)" } : (r.maxTemp < 55 ? { safe: r.maxTemp.toFixed(1) + " °C (Stable)" } : { strong: r.maxTemp.toFixed(1) + " °C" }), "."
       ]);
-      markQuest(5, r.questCleared);
+      updateSeals(5, r.questCleared);
     }
   }
 
-  function selectLab(idx, shouldScroll) {
-    state.lab = idx;
-    renderLabTabs();
-    buildControlsForLab();
-    renderActiveLab();
-    if (shouldScroll) {
-      document.getElementById("workbench").scrollIntoView({ behavior: "smooth" });
-    }
-  }
-
-  function renderLabTabs() {
-    clearNode(labRail);
+  function renderTabs() {
+    clear(labRail);
     LABS.forEach(function (l, idx) {
-      const btn = el("button", "lab-tab" + (idx === state.lab ? " is-active" : ""));
-      btn.type = "button";
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", idx === state.lab ? "true" : "false");
-      btn.setAttribute("data-lab", String(idx));
-      btn.appendChild(el("strong", "", l.code));
-      btn.appendChild(el("span", "", l.short));
-      btn.addEventListener("click", function () { selectLab(idx, false); });
-      labRail.appendChild(btn);
+      const cls = "enamel-switch" + (idx === state.lab ? " is-active" : "") + (state.cleared[idx] ? " is-sealed" : "");
+      const b = el("button", cls);
+      b.type = "button"; b.setAttribute("data-lab", String(idx));
+      b.appendChild(el("span", "sw-num", l.num));
+      b.appendChild(el("span", "sw-name", l.short));
+      b.addEventListener("click", function () {
+        state.lab = idx;
+        renderTabs(); buildControls(); renderActiveLab();
+      });
+      labRail.appendChild(b);
     });
   }
 
-  /* Wire Direction C Cinematic Workshop object hotspots directly to the Collector's Cabinet */
-  document.querySelectorAll("[data-workshop-lab]").forEach(function (pin) {
-    pin.addEventListener("click", function () {
-      const idx = parseInt(pin.getAttribute("data-workshop-lab"), 10);
-      if (!isNaN(idx)) selectLab(idx, true);
-    });
-  });
-
+  // Everyday Hardware Folio
   const switchList = document.getElementById("switchList");
   const switchDetail = document.getElementById("switchDetail");
   function renderSwitchboard() {
-    clearNode(switchList);
-    SWITCHBOARD.forEach(function (item, idx) {
-      const b = el("button", "switch-btn" + (idx === state.switchIdx ? " is-active" : ""));
+    clear(switchList);
+    SWITCHBOARD.forEach(function (it, idx) {
+      const b = el("button", "folio-tab" + (idx === state.switchIdx ? " is-active" : ""));
       b.type = "button";
-      b.setAttribute("role", "tab");
-      b.setAttribute("aria-selected", idx === state.switchIdx ? "true" : "false");
-      b.appendChild(el("strong", "", item.device));
-      b.appendChild(el("span", "", item.tag));
-      b.addEventListener("click", function () {
-        state.switchIdx = idx;
-        renderSwitchboard();
-      });
+      b.appendChild(document.createTextNode(it.device));
+      b.appendChild(el("span", "", it.tag));
+      b.addEventListener("click", function () { state.switchIdx = idx; renderSwitchboard(); });
       switchList.appendChild(b);
     });
     const cur = SWITCHBOARD[state.switchIdx];
-    clearNode(switchDetail);
-    switchDetail.appendChild(el("p", "journal-kicker", cur.tag));
+    clear(switchDetail);
     switchDetail.appendChild(el("h3", "", cur.device));
     switchDetail.appendChild(el("p", "", cur.body));
-    switchDetail.appendChild(el("div", "switch-formula", cur.formula));
-    const loadBtn = el("button", "btn-copper", "Load \"" + cur.device + "\" into Cabinet \u2191");
-    loadBtn.type = "button";
-    loadBtn.addEventListener("click", function () {
-      Object.assign(state.params, cur.preset);
-      selectLab(cur.lab, true);
+    switchDetail.appendChild(el("p", "folio-eq", cur.formula));
+    const btn = el("button", "btn-brass", "Load This Preset on the Bench");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      state.lab = cur.lab; Object.assign(state.params, cur.preset);
+      renderTabs(); buildControls(); renderActiveLab();
+      document.getElementById("workbench").scrollIntoView({ behavior: "smooth" });
     });
-    switchDetail.appendChild(loadBtn);
+    switchDetail.appendChild(btn);
   }
 
+  // Synchronized Classroom Seed Exam
   const seedInput = document.getElementById("battleSeedInput");
+  const battleSummary = document.getElementById("battleSummary");
   const battleQuestionBox = document.getElementById("battleQuestionBox");
-  const battleSeedStat = document.getElementById("battleSeedStat");
-  const battleQStat = document.getElementById("battleQStat");
-  const battleScoreStat = document.getElementById("battleScoreStat");
-  const battleStreakStat = document.getElementById("battleStreakStat");
   const teacherKeyBox = document.getElementById("teacherKeyBox");
 
-  function loadBattle(seedVal) {
-    const s = Math.max(1000, Math.min(9999999, parseInt(seedVal, 10) || 777888));
-    state.battleSeed = s;
-    state.battleQs = Core.buildBattle(s);
-    state.battlePos = 0;
-    state.battleScore = 0;
-    state.battleStreak = 0;
-    state.battleAnswered = false;
+  function loadBattle(sVal) {
+    const s = Math.max(1000, Math.min(9999999, parseInt(sVal, 10) || 777888));
+    state.battleSeed = s; state.battleQs = Core.buildBattle(s);
+    state.battlePos = 0; state.battleScore = 0; state.battleAnswered = false;
     seedInput.value = String(s);
     renderBattle();
-    renderTeacherKey();
-  }
-
-  function renderTeacherKey() {
-    clearNode(teacherKeyBox);
-    teacherKeyBox.appendChild(el("strong", "", "Teacher Answer Key \u2014 Seed " + state.battleSeed));
+    clear(teacherKeyBox);
+    teacherKeyBox.appendChild(el("strong", "", "Teacher Answer Key — Seed " + s));
     const ol = document.createElement("ol");
-    state.battleQs.forEach(function (q) {
-      const li = el("li", "", q.topic + ": " + q.choices[q.answerIdx] + " \u2014 " + q.explain);
-      ol.appendChild(li);
-    });
+    state.battleQs.forEach(function (q) { ol.appendChild(el("li", "", q.topic + ": " + q.choices[q.answerIdx] + " — " + q.explain)); });
     teacherKeyBox.appendChild(ol);
   }
 
   function renderBattle() {
-    battleSeedStat.textContent = String(state.battleSeed);
-    battleQStat.textContent = Math.min(state.battlePos + 1, state.battleQs.length) + " / " + state.battleQs.length;
-    battleScoreStat.textContent = state.battleScore + " / " + state.battleQs.length;
-    battleStreakStat.textContent = state.battleStreak + "\u00d7";
-    clearNode(battleQuestionBox);
-
+    battleSummary.textContent = "Seed " + state.battleSeed + " · Question " + Math.min(state.battlePos + 1, state.battleQs.length) + " of " + state.battleQs.length + " · Score " + state.battleScore + " / " + state.battleQs.length;
+    clear(battleQuestionBox);
     if (state.battlePos >= state.battleQs.length) {
-      battleQuestionBox.appendChild(el("h3", "", "Round Complete \u2014 Score " + state.battleScore + " / " + state.battleQs.length));
-      const again = el("button", "btn-copper", "Replay This Seed");
-      again.type = "button";
-      again.addEventListener("click", function () { loadBattle(state.battleSeed); });
-      battleQuestionBox.appendChild(again);
+      battleQuestionBox.appendChild(el("h3", "", "Examination Complete — Final Score " + state.battleScore + " / " + state.battleQs.length));
+      const rep = el("button", "btn-brass", "Replay This Seed"); rep.type = "button";
+      rep.addEventListener("click", function () { loadBattle(state.battleSeed); });
+      battleQuestionBox.appendChild(rep);
       return;
     }
-
     const q = state.battleQs[state.battlePos];
-    battleQuestionBox.appendChild(el("p", "journal-kicker", "Question " + (state.battlePos + 1) + " \u00b7 " + q.topic));
-    battleQuestionBox.appendChild(el("h3", "", q.prompt));
-    const opts = el("div", "battle-opts");
-    const fb = el("div", "battle-fb");
-    fb.hidden = true;
-
+    battleQuestionBox.appendChild(el("h3", "", (state.battlePos + 1) + ". " + q.prompt));
+    const opts = el("div", "exam-choices");
+    const fb = el("div", "exam-fb"); fb.hidden = true;
     q.choices.forEach(function (ch, idx) {
-      const b = el("button", "battle-opt", String.fromCharCode(65 + idx) + ". " + ch);
+      const b = el("button", "exam-choice", String.fromCharCode(65 + idx) + ". " + ch);
       b.type = "button";
       b.addEventListener("click", function () {
         if (state.battleAnswered) return;
         state.battleAnswered = true;
-        const allBtns = opts.querySelectorAll("button");
-        allBtns[q.answerIdx].classList.add("is-right");
-        if (idx === q.answerIdx) {
-          state.battleScore += 1;
-          state.battleStreak += 1;
-          fb.textContent = "Correct \u2014 " + q.explain;
-        } else {
-          b.classList.add("is-wrong");
-          state.battleStreak = 0;
-          fb.textContent = "Explanation \u2014 " + q.explain;
-        }
-        battleScoreStat.textContent = state.battleScore + " / " + state.battleQs.length;
-        battleStreakStat.textContent = state.battleStreak + "\u00d7";
+        opts.querySelectorAll("button")[q.answerIdx].classList.add("is-right");
+        if (idx === q.answerIdx) { state.battleScore += 1; fb.textContent = "Correct — " + q.explain; }
+        else { b.classList.add("is-wrong"); fb.textContent = "Solution — " + q.explain; }
+        battleSummary.textContent = "Seed " + state.battleSeed + " · Question " + (state.battlePos + 1) + " of " + state.battleQs.length + " · Score " + state.battleScore + " / " + state.battleQs.length;
         fb.hidden = false;
-        const nextBtn = el("button", "btn-copper", state.battlePos + 1 < state.battleQs.length ? "Next Question \u2192" : "Finish Round \u2192");
-        nextBtn.type = "button";
-        nextBtn.style.marginTop = "10px";
-        nextBtn.addEventListener("click", function () {
-          state.battlePos += 1;
-          state.battleAnswered = false;
-          renderBattle();
-        });
-        battleQuestionBox.appendChild(nextBtn);
+        const nxt = el("button", "btn-brass", state.battlePos + 1 < state.battleQs.length ? "Next Problem →" : "Finish Exam →");
+        nxt.type = "button"; nxt.style.marginTop = "14px";
+        nxt.addEventListener("click", function () { state.battlePos += 1; state.battleAnswered = false; renderBattle(); });
+        battleQuestionBox.appendChild(nxt);
       });
       opts.appendChild(b);
     });
@@ -823,26 +699,15 @@
   }
 
   document.getElementById("loadSeedBtn").addEventListener("click", function () { loadBattle(seedInput.value); });
-  document.getElementById("rollSeedBtn").addEventListener("click", function () {
-    loadBattle(Math.floor(100000 + Math.random() * 899999));
-  });
-  document.getElementById("toggleKeyBtn").addEventListener("click", function () {
-    teacherKeyBox.hidden = !teacherKeyBox.hidden;
-  });
+  document.getElementById("rollSeedBtn").addEventListener("click", function () { loadBattle(Math.floor(100000 + Math.random() * 899999)); });
+  document.getElementById("toggleKeyBtn").addEventListener("click", function () { teacherKeyBox.hidden = !teacherKeyBox.hidden; });
   document.getElementById("copyClassUrlBtn").addEventListener("click", function () {
     const u = window.location.origin + window.location.pathname + "?battle=" + state.battleSeed;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(u).catch(function () {});
-    }
-    this.textContent = "Copied ?battle=" + state.battleSeed + " \u2713";
-    const btn = this;
-    setTimeout(function () { btn.textContent = "Copy Link"; }, 1800);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).catch(function () {});
+    this.textContent = "Copied ?battle=" + state.battleSeed;
+    const btn = this; setTimeout(function () { btn.textContent = "Copy Class Link"; }, 1800);
   });
 
-  const urlSeed = new URLSearchParams(window.location.search).get("battle");
-  renderLabTabs();
-  buildControlsForLab();
-  renderActiveLab();
-  renderSwitchboard();
-  loadBattle(urlSeed || 777888);
+  renderTabs(); buildControls(); renderActiveLab(); renderSwitchboard();
+  loadBattle(new URLSearchParams(window.location.search).get("battle") || 777888);
 })();

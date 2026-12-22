@@ -27,7 +27,10 @@ def test_wing7_files_assets_and_zero_unsafe_dom() -> None:
 
     css = (ENG / "styles.css").read_text(encoding="utf-8")
     assert "@media (forced-colors: none)" in css
-    for wp in ("engineering_workbench_hero.webp", "engineering_copper_plate.webp"):
+    assert "monospace" not in css.lower(), "Rule 72: no monospace UI fonts"
+    assert "text-transform: uppercase" not in css.lower(), "Rule 72: no uppercase micro-labels"
+    assert 'type="range"' not in html, "Rule 72: use tactile porcelain rotary dials, not native range inputs"
+    for wp in ("engineering_workbench_hero.webp", "atelier_ebony_lacquer.webp"):
         assert (ASSETS / wp).is_file() and (ASSETS / wp).stat().st_size > 15_000
 
 

@@ -23,7 +23,10 @@ def test_wing8_astro_files_assets_and_safe_dom() -> None:
     assert "Zero Tracking" not in html and "Zero Trackers" not in html
     css = (AO / "styles.css").read_text(encoding="utf-8")
     assert "@media (forced-colors: none)" in css
-    for wp in ("astro_dome_hero.webp", "astro_cosmic_plate.webp", "astro_astrolabe_ring.webp"):
+    assert "monospace" not in css.lower(), "Rule 72: no monospace UI fonts"
+    assert "text-transform: uppercase" not in css.lower(), "Rule 72: no uppercase micro-labels"
+    assert 'type="range"' not in html, "Rule 72: use tactile brass/porcelain rotary dials"
+    for wp in ("lapis_gouache_celestial.webp",):
         assert (ASSETS / wp).is_file() and (ASSETS / wp).stat().st_size > 10_000
 
 

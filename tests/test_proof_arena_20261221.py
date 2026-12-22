@@ -23,7 +23,10 @@ def test_proof_arena_files_assets_and_safe_dom() -> None:
     assert "Zero Tracking" not in html and "Zero Trackers" not in html
     css = (PA / "styles.css").read_text(encoding="utf-8")
     assert "@media (forced-colors: none)" in css
-    for wp in ("proof_codex_hero.webp", "proof_codex_plate.webp", "proof_codex_seal.webp"):
+    assert "monospace" not in css.lower(), "Rule 72: no monospace UI fonts"
+    assert "text-transform: uppercase" not in css.lower(), "Rule 72: no uppercase micro-labels"
+    assert 'type="range"' not in html
+    for wp in ("porcelain_kintsugi_folio.webp",):
         assert (ASSETS / wp).is_file() and (ASSETS / wp).stat().st_size > 10_000
 
 

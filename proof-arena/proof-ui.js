@@ -1,4 +1,4 @@
-/* PRISM Interactive Proof & Derivation Arena UI Controller
+/* PRISM Interactive Proof & Derivation Folio UI Controller (Rule 72 Mock A)
  * Strict safe textContent / createElement DOM construction only.
  */
 (function () {
@@ -6,6 +6,7 @@
   const Core = window.NspProofCore;
   if (!Core) return;
 
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
   const STORAGE_KEY = "nsp_proof_arena_seals_v1";
   const state = {
     proofIdx: 0,
@@ -40,7 +41,6 @@
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 
-  // Initialize shuffled step order + unselected rule placeholders for all 8 proofs
   Core.PROOFS.forEach(function (pf) {
     state.orderByProof[pf.id] = pf.initialOrder.map(function (i) { return pf.steps[i].sid; });
     state.rulesByProof[pf.id] = pf.steps.map(function () { return ""; });
@@ -60,21 +60,24 @@
     const cnt = Core.PROOFS.filter(function (p) { return !!state.solved[p.id]; }).length;
     sealNum.textContent = cnt + " / " + Core.PROOFS.length;
     clear(sealPips);
-    Core.PROOFS.forEach(function (pf) {
+    Core.PROOFS.forEach(function (pf, idx) {
       const done = !!state.solved[pf.id];
-      sealPips.appendChild(el("span", "pip" + (done ? " is-done" : ""), pf.code + (done ? " ✓" : "")));
+      const lbl = (ROMAN[idx] || String(idx + 1)) + (done ? " ✓" : "");
+      sealPips.appendChild(el("span", "seal-stamp" + (done ? " is-done" : ""), lbl));
     });
   }
 
   function renderTabs() {
     clear(proofTabs);
     Core.PROOFS.forEach(function (pf, idx) {
-      const cls = "proof-tab" + (idx === state.proofIdx ? " is-active" : "") + (state.solved[pf.id] ? " is-solved" : "");
+      const cls = "silk-ribbon" + (idx === state.proofIdx ? " is-active" : "") + (state.solved[pf.id] ? " is-solved" : "");
       const b = el("button", cls);
       b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", idx === state.proofIdx ? "true" : "false");
       b.setAttribute("data-proof", pf.id);
-      b.appendChild(el("strong", "", pf.code));
-      b.appendChild(el("span", "", pf.short));
+      b.appendChild(el("span", "rib-num", "Folio " + (ROMAN[idx] || String(idx + 1))));
+      b.appendChild(el("span", "rib-short", pf.short));
       b.addEventListener("click", function () {
         state.proofIdx = idx;
         state.lastCheck = null;
@@ -86,16 +89,17 @@
 
   function renderActiveProof() {
     const pf = Core.PROOFS[state.proofIdx];
-    theoremTitle.textContent = pf.code + " · " + pf.title;
+    const rn = ROMAN[state.proofIdx] || String(state.proofIdx + 1);
+    theoremTitle.textContent = "Folio " + rn + " · " + pf.title;
     theoremStmt.textContent = pf.theorem;
     strategyText.textContent = pf.strategy;
 
     clear(ruleBank);
     pf.rules.forEach(function (r, idx) {
-      const chip = el("div", "rule-chip");
-      chip.appendChild(el("strong", "", "AXIOM / RULE " + (idx + 1)));
-      chip.appendChild(el("span", "", r));
-      ruleBank.appendChild(chip);
+      const li = el("li", "axiom-entry");
+      li.appendChild(el("strong", "", "Axiom " + (ROMAN[idx] || String(idx + 1))));
+      li.appendChild(el("span", "", r));
+      ruleBank.appendChild(li);
     });
 
     const curIds = state.orderByProof[pf.id];
@@ -137,7 +141,7 @@
       row.appendChild(body);
 
       const btns = el("div", "step-btns");
-      const up = el("button", "mini-btn", "↑");
+      const up = el("button", "clasp-btn", "↑");
       up.type = "button";
       up.title = "Move step up";
       up.disabled = pos === 0;
@@ -148,7 +152,7 @@
         state.lastCheck = null;
         renderActiveProof();
       });
-      const dn = el("button", "mini-btn", "↓");
+      const dn = el("button", "clasp-btn", "↓");
       dn.type = "button";
       dn.title = "Move step down";
       dn.disabled = pos === curIds.length - 1;
@@ -166,15 +170,15 @@
     });
 
     if (!state.lastCheck) {
-      verifyMsg.className = "verify-msg";
-      verifyMsg.textContent = "Arrange all 4 logical steps in valid deductive order, assign each step's justification rule, then click Verify Proof.";
+      verifyMsg.className = "verdict-note";
+      verifyMsg.textContent = "Arrange all four logical steps in valid deductive order, assign each step's formal axiom, then press Verify Proof.";
     } else if (state.lastCheck.valid) {
-      verifyMsg.className = "verify-msg is-ok";
-      verifyMsg.textContent = "Q.E.D. VERIFIED ✓ — Every deductive step and formal justification holds! Codex Seal unlocked for " + pf.code + ".";
+      verifyMsg.className = "verdict-note is-ok";
+      verifyMsg.textContent = "Q.E.D. Verified — Every deductive step and formal justification holds. Wax seal stamped for Folio " + rn + ".";
     } else {
       const okN = state.lastCheck.stepChecks.filter(function (c) { return c.ok; }).length;
-      verifyMsg.className = "verify-msg is-bad";
-      verifyMsg.textContent = okN + " / 4 steps fully verified. " + (state.lastCheck.orderOk ? "Order is exact — check your justification rules!" : "Check step ordering AND justification rules highlighted in crimson.");
+      verifyMsg.className = "verdict-note is-bad";
+      verifyMsg.textContent = okN + " of 4 steps verified. " + (state.lastCheck.orderOk ? "The sequence order is exact — review your axiom selections." : "Check both the deductive order and the axioms highlighted in crimson.");
     }
   }
 
@@ -205,7 +209,6 @@
 
   document.getElementById("hintProofBtn").addEventListener("click", function () {
     const pf = Core.PROOFS[state.proofIdx];
-    // Lock the first misplaced step into its correct slot as a guided hint
     const curIds = state.orderByProof[pf.id];
     const curRules = state.rulesByProof[pf.id];
     for (let i = 0; i < pf.steps.length; i++) {
@@ -223,7 +226,7 @@
     renderActiveProof();
   });
 
-  // Spot-the-Flaw Red-Team Arena
+  // Spot-the-Flaw Referee Desk
   const flawTabs = document.getElementById("flawTabs");
   const flawClaim = document.getElementById("flawClaim");
   const flawLines = document.getElementById("flawLines");
@@ -242,7 +245,7 @@
       flawTabs.appendChild(b);
     });
     const fl = Core.FLAWS[state.flawIdx];
-    flawClaim.textContent = fl.title + " — " + fl.claim + " (Click the EXACT illegal line!)";
+    flawClaim.textContent = fl.title + " — " + fl.claim;
     clear(flawLines);
     fl.lines.forEach(function (ln, idx) {
       let cls = "flaw-line";
@@ -259,18 +262,18 @@
       flawLines.appendChild(b);
     });
     if (!state.flawResult) {
-      flawFeedback.className = "verify-msg";
-      flawFeedback.textContent = "Inspect every line like a journal referee. Click the single line where an illegal axiom or hidden division sneaks in.";
+      flawFeedback.className = "verdict-note";
+      flawFeedback.textContent = "Inspect every line like a journal referee and click the exact step where an illegal operation sneaks in.";
     } else if (state.flawResult.caught) {
-      flawFeedback.className = "verify-msg is-ok";
-      flawFeedback.textContent = "FALLACY CAUGHT ✓ — " + state.flawResult.explain;
+      flawFeedback.className = "verdict-note is-ok";
+      flawFeedback.textContent = "Fallacy Caught — " + state.flawResult.explain;
     } else {
-      flawFeedback.className = "verify-msg is-bad";
-      flawFeedback.textContent = "That line is actually algebraically valid! Look closely at the next transition for a hidden divide-by-zero, discontinuity, or illegal commutativity.";
+      flawFeedback.className = "verdict-note is-bad";
+      flawFeedback.textContent = "That line is algebraically valid. Look closely at the next transition for a hidden divide-by-zero, discontinuity, or illegal step.";
     }
   }
 
-  // Classroom Proof Sprint (?battle=SEED)
+  // Classroom Proof Sprint
   const seedInp = document.getElementById("seedInp");
   const sprintSeedStat = document.getElementById("sprintSeedStat");
   const sprintQStat = document.getElementById("sprintQStat");
@@ -306,20 +309,20 @@
     clear(sprintBox);
     if (state.sprintPos >= state.sprintQs.length) {
       sprintBox.appendChild(el("h3", "", "Proof Sprint Complete — Score " + state.sprintScore + " / " + state.sprintQs.length));
-      const rep = el("button", "btn-cyan", "Replay This Seed");
+      const rep = el("button", "btn-lapis", "Replay This Seed");
       rep.type = "button";
       rep.addEventListener("click", function () { loadSprint(state.seed); });
       sprintBox.appendChild(rep);
       return;
     }
     const q = state.sprintQs[state.sprintPos];
-    sprintBox.appendChild(el("p", "eyebrow", "QUESTION " + (state.sprintPos + 1) + " · " + q.topic));
+    sprintBox.appendChild(el("p", "sprint-topic", "Question " + (state.sprintPos + 1) + " · " + q.topic));
     sprintBox.appendChild(el("h3", "", q.prompt));
-    const opts = el("div", "battle-opts");
-    const fb = el("div", "verify-msg");
+    const opts = el("div", "choice-grid");
+    const fb = el("div", "verdict-note");
     fb.hidden = true;
     q.choices.forEach(function (ch, idx) {
-      const b = el("button", "battle-opt", String.fromCharCode(65 + idx) + ". " + ch);
+      const b = el("button", "choice-btn", String.fromCharCode(65 + idx) + ". " + ch);
       b.type = "button";
       b.addEventListener("click", function () {
         if (state.sprintAnswered) return;
@@ -328,18 +331,18 @@
         all[q.answerIdx].classList.add("is-right");
         if (idx === q.answerIdx) {
           state.sprintScore += 1; state.sprintStreak += 1;
-          fb.className = "verify-msg is-ok";
-          fb.textContent = "CORRECT — " + q.explain;
+          fb.className = "verdict-note is-ok";
+          fb.textContent = "Correct — " + q.explain;
         } else {
           b.classList.add("is-wrong"); state.sprintStreak = 0;
-          fb.className = "verify-msg is-bad";
-          fb.textContent = "EXPLANATION — " + q.explain;
+          fb.className = "verdict-note is-bad";
+          fb.textContent = "Explanation — " + q.explain;
         }
         sprintScoreStat.textContent = state.sprintScore + " / " + state.sprintQs.length;
         sprintStreakStat.textContent = state.sprintStreak + "×";
         fb.hidden = false;
         const nxt = el("button", "btn-gold", state.sprintPos + 1 < state.sprintQs.length ? "Next Question →" : "Finish Sprint →");
-        nxt.type = "button"; nxt.style.marginTop = "10px";
+        nxt.type = "button"; nxt.style.marginTop = "12px";
         nxt.addEventListener("click", function () { state.sprintPos += 1; state.sprintAnswered = false; renderSprint(); });
         sprintBox.appendChild(nxt);
       });
@@ -355,7 +358,7 @@
   document.getElementById("copyUrlBtn").addEventListener("click", function () {
     const u = window.location.origin + window.location.pathname + "?battle=" + state.seed;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).catch(function () {});
-    this.textContent = "Copied ?battle=" + state.seed + " ✓";
+    this.textContent = "Copied ?battle=" + state.seed;
     const btn = this;
     setTimeout(function () { btn.textContent = "Copy Class Link"; }, 1800);
   });

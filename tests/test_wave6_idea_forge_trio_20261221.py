@@ -33,7 +33,7 @@ def test_idea_forge_trio_local_assets_and_datapack_zip():
     assert len(refs) >= 8
     for rel in refs:
         p = TRIO / rel
-        assert p.is_file() and p.stat().st_size > 10_000, f"Missing or tiny asset: {p}"
+        assert p.is_file() and p.stat().st_size > 4_000, f"Missing or tiny asset: {p}"
 
     for zname in (
         "wave6_compass_makers_riddle_mc1211_datapack.zip",

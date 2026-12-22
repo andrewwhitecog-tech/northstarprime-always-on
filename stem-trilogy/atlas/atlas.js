@@ -1,6 +1,7 @@
 /**
  * NorthStar Visual STEM Formula & Concept Constellation Atlas (/stem-trilogy/atlas/)
  * 24 interconnected STEM equations across 6 Wings rendered in crisp SVG with pure createElementNS/textContent.
+ * Styled for the locked Rule 72 Hybrid C + A + B Atelier, Collector's Cabinet, and Field Journal aesthetic.
  */
 (function () {
   "use strict";
@@ -8,12 +9,54 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const WINGS = {
-    math: { label: "Wing I · Math", color: "#ff2a85", lab: "/math-playground/", poster: "/stem-trilogy/posters/NorthStar_Wing1_Math_11x17_Wall_Poster.pdf" },
-    science: { label: "Wing II · Phys & Chem", color: "#f5c542", lab: "/science-observatory/", poster: "/stem-trilogy/posters/NorthStar_Wing2_Physics_Chem_11x17_Wall_Poster.pdf" },
-    cs: { label: "Wing III · CS & AI", color: "#10f5a8", lab: "/cs-observatory/", poster: "/stem-trilogy/posters/NorthStar_Wing3_CS_AI_11x17_Wall_Poster.pdf" },
-    bio: { label: "Wing IV · Bio & Neuro", color: "#b76eff", lab: "/bio-observatory/", poster: "/stem-trilogy/posters/NorthStar_Wing4_Bio_Neuro_11x17_Wall_Poster.pdf" },
-    econ: { label: "Wing V · Econ & Fin", color: "#ff9f1c", lab: "/econ-observatory/", poster: "/stem-trilogy/posters/NorthStar_Wing5_Econ_Finance_11x17_Wall_Poster.pdf" },
-    stats: { label: "Wing VI · Data & Stats", color: "#00e5ff", lab: "/stats-observatory/", poster: "/stem-trilogy/posters/NorthStar_Wing6_Data_Stats_11x17_Wall_Poster.pdf" },
+    math: {
+      label: "Wing I · Math",
+      color: "#C42847",
+      ink: "#A81D32",
+      lab: "/stem-trilogy/",
+      labLabel: "Open 6-Wing STEM Hub",
+      poster: "/stem-trilogy/posters/NorthStar_Wing1_Math_11x17_Wall_Poster.pdf",
+    },
+    science: {
+      label: "Wing II · Phys & Chem",
+      color: "#E5B946",
+      ink: "#9A6700",
+      lab: "/science-observatory/",
+      labLabel: "Launch Wing II · Phys & Chem Lab",
+      poster: "/stem-trilogy/posters/NorthStar_Wing2_Physics_Chem_11x17_Wall_Poster.pdf",
+    },
+    cs: {
+      label: "Wing III · CS & AI",
+      color: "#1B9E77",
+      ink: "#0E6B4E",
+      lab: "/cs-observatory/",
+      labLabel: "Launch Wing III · CS & AI Lab",
+      poster: "/stem-trilogy/posters/NorthStar_Wing3_CS_AI_11x17_Wall_Poster.pdf",
+    },
+    bio: {
+      label: "Wing IV · Bio & Neuro",
+      color: "#9B5DE5",
+      ink: "#5D218B",
+      lab: "/bio-observatory/",
+      labLabel: "Launch Wing IV · Bio & Neuro Lab",
+      poster: "/stem-trilogy/posters/NorthStar_Wing4_Bio_Neuro_11x17_Wall_Poster.pdf",
+    },
+    econ: {
+      label: "Wing V · Econ & Fin",
+      color: "#E07A22",
+      ink: "#B45309",
+      lab: "/econ-observatory/",
+      labLabel: "Launch Wing V · Econ & Fin Lab",
+      poster: "/stem-trilogy/posters/NorthStar_Wing5_Econ_Finance_11x17_Wall_Poster.pdf",
+    },
+    stats: {
+      label: "Wing VI · Data & Stats",
+      color: "#2E86C1",
+      ink: "#1B4696",
+      lab: "/stats-observatory/",
+      labLabel: "Launch Wing VI · Data & Stats Lab",
+      poster: "/stem-trilogy/posters/NorthStar_Wing6_Data_Stats_11x17_Wall_Poster.pdf",
+    },
   };
 
   // 24 hand-placed constellation stars arranged in 6 clean non-overlapping orbital sectors
@@ -96,6 +139,7 @@
   const searchInput = document.getElementById("atlasSearch");
   const wingPills = Array.from(document.querySelectorAll("#atlasWingPills [data-w]"));
 
+  const folioRibbon = document.getElementById("folioRibbon");
   const inspWing = document.getElementById("inspWing");
   const inspCourse = document.getElementById("inspCourse");
   const inspTitle = document.getElementById("inspTitle");
@@ -124,13 +168,23 @@
   function renderGraph() {
     svg.textContent = "";
 
-    // Decorative astrolabe concentric rings
-    const bgG = elSvg("g", { opacity: "0.28" });
-    [120, 225, 330].forEach((r) => {
-      bgG.appendChild(elSvg("circle", { cx: 460, cy: 310, r, fill: "none", stroke: "#f5c542", "stroke-width": 0.8, "stroke-dasharray": "4 6" }));
+    // Engraved brass astrolabe rings and celestial meridians
+    const bgG = elSvg("g", { opacity: "0.34" });
+    [115, 220, 325].forEach((r) => {
+      bgG.appendChild(
+        elSvg("circle", {
+          cx: 460,
+          cy: 310,
+          r,
+          fill: "none",
+          stroke: "#C59B27",
+          "stroke-width": 1.1,
+          "stroke-dasharray": "5 6",
+        })
+      );
     });
-    bgG.appendChild(elSvg("line", { x1: 460, y1: 20, x2: 460, y2: 600, stroke: "#00e5ff", "stroke-width": 0.6, opacity: "0.45" }));
-    bgG.appendChild(elSvg("line", { x1: 30, y1: 310, x2: 890, y2: 310, stroke: "#00e5ff", "stroke-width": 0.6, opacity: "0.45" }));
+    bgG.appendChild(elSvg("line", { x1: 460, y1: 18, x2: 460, y2: 602, stroke: "#B68016", "stroke-width": 0.8, opacity: "0.5" }));
+    bgG.appendChild(elSvg("line", { x1: 28, y1: 310, x2: 892, y2: 310, stroke: "#B68016", "stroke-width": 0.8, opacity: "0.5" }));
     svg.appendChild(bgG);
 
     const prereqIds = new Set(EDGES.filter(([, to]) => to === selectedId).map(([fr]) => fr));
@@ -151,7 +205,7 @@
     });
     svg.appendChild(edgeG);
 
-    // Draw nodes
+    // Draw nodes as gilded enamel medallions
     const nodeG = elSvg("g");
     NODES.forEach((n) => {
       const w = WINGS[n.wing];
@@ -168,48 +222,48 @@
         "aria-label": `${n.label} (${w.label})`,
       });
 
-      // Full-box transparent hit target covering star + gap + label pill so mouse/touch clicks never miss!
-      const lblW = Math.max(78, n.label.length * 6.8 + 14);
+      const lblW = Math.max(82, n.label.length * 7.1 + 16);
       g.appendChild(
         elSvg("rect", {
           x: n.x - lblW / 2,
-          y: n.y - 16,
+          y: n.y - 18,
           width: lblW,
-          height: 52,
+          height: 56,
           fill: "transparent",
           stroke: "none",
         })
       );
 
       if (isSelected) {
-        g.appendChild(elSvg("circle", { cx: n.x, cy: n.y, r: 22, fill: w.color, opacity: "0.24" }));
+        g.appendChild(elSvg("circle", { cx: n.x, cy: n.y, r: 21, fill: "none", stroke: "#E5B946", "stroke-width": 2.2 }));
+        g.appendChild(elSvg("circle", { cx: n.x, cy: n.y, r: 16.5, fill: w.color, opacity: "0.28" }));
       }
       g.appendChild(
         elSvg("circle", {
           cx: n.x,
           cy: n.y,
-          r: isSelected ? 13 : 9.5,
+          r: isSelected ? 12 : 9,
           fill: w.color,
-          stroke: "#050508",
-          "stroke-width": 2,
+          stroke: "#F5E6B8",
+          "stroke-width": isSelected ? 2.4 : 1.6,
           class: "node-core",
         })
       );
 
-      // Subtle pill backdrop behind label for 100% contrast
+      // Engraved mahogany & brass plaque behind each star name
       g.appendChild(
         elSvg("rect", {
           x: n.x - lblW / 2,
           y: n.y + 15,
           width: lblW,
-          height: 18,
-          rx: 5,
-          fill: isSelected ? "#121836" : "rgba(5,5,8,0.86)",
-          stroke: isSelected ? "#f5c542" : w.color,
-          "stroke-width": isSelected ? 1.4 : 0.7,
+          height: 20,
+          rx: 4,
+          fill: isSelected ? "#4A1224" : "#221226",
+          stroke: isSelected ? "#E5B946" : "#B68016",
+          "stroke-width": isSelected ? 1.8 : 1.1,
         })
       );
-      const txt = elSvg("text", { x: n.x, y: n.y + 27.5 });
+      const txt = elSvg("text", { x: n.x, y: n.y + 28.5 });
       txt.textContent = n.label;
       g.appendChild(txt);
 
@@ -234,12 +288,14 @@
     svg.appendChild(nodeG);
   }
 
-  function renderChips(container, ids, isDown) {
+  function renderLineage(container, ids, isDown) {
     container.textContent = "";
     if (!ids.length) {
       const sp = document.createElement("span");
       sp.className = "conn-none";
-      sp.textContent = isDown ? "Applied capstone concept — launches straight into real-world labs!" : "Foundational building block — zero prerequisites required!";
+      sp.textContent = isDown
+        ? "Applied capstone concept — launches straight into real-world labs."
+        : "Foundational building block — zero prerequisites required.";
       container.appendChild(sp);
       return;
     }
@@ -248,8 +304,8 @@
       if (!node) return;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "conn-chip" + (isDown ? " is-down" : "");
-      btn.textContent = `${node.label} →`;
+      btn.className = "lineage-link" + (isDown ? " is-down" : "");
+      btn.textContent = `${node.label} \u2192`;
       btn.addEventListener("click", () => {
         selectedId = id;
         renderAll();
@@ -261,9 +317,9 @@
   function renderInspector() {
     const n = NODE_MAP[selectedId] || NODES[0];
     const w = WINGS[n.wing];
+    if (folioRibbon) folioRibbon.style.background = w.color;
     inspWing.textContent = w.label;
-    inspWing.style.borderColor = w.color;
-    inspWing.style.color = w.color;
+    inspWing.style.color = w.ink;
     inspCourse.textContent = n.course;
     inspTitle.textContent = n.label;
     inspEq.textContent = n.eq;
@@ -271,11 +327,11 @@
 
     const pre = EDGES.filter(([, to]) => to === n.id).map(([fr]) => fr);
     const down = EDGES.filter(([fr]) => fr === n.id).map(([, to]) => to);
-    renderChips(prereqChips, pre, false);
-    renderChips(downstreamChips, down, true);
+    renderLineage(prereqChips, pre, false);
+    renderLineage(downstreamChips, down, true);
 
     inspLabLink.href = w.lab;
-    inspLabLink.textContent = `Launch ${w.label} Lab →`;
+    inspLabLink.textContent = `${w.labLabel} \u2192`;
     inspAppLink.href = `/stem-trilogy/real-world/?app=${n.app}`;
     inspPosterLink.href = w.poster;
   }

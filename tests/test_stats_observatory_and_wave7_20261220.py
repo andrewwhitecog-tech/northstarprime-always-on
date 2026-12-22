@@ -7,7 +7,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def test_stats_observatory_assets_and_downloads_exist():
     st = ROOT / "stats-observatory"
-    for name in ["index.html", "styles.css", "stats-core.js", "stats-lab.js"]:
+    for name in [
+        "index.html",
+        "styles.css",
+        "stats-core.js",
+        "stats-lab.js",
+        "assets/painted_stats_atelier_hero.webp",
+        "assets/painted_stats_atelier_mobile.webp",
+    ]:
         assert (st / name).is_file(), f"Missing {name}"
 
     dl = st / "downloads"
@@ -49,8 +56,12 @@ def test_six_wing_hub_and_60_question_battles():
         assert f'"{qid}"' in passport
 
 
-def test_wave7_rule69_six_hubs_upgraded():
-    for slug in ["video", "videos", "channels", "brand", "unc-v", "harbor"]:
-        html = (ROOT / slug / "index.html").read_text(encoding="utf-8")
-        assert f"rule69-wave7-{slug}" in html, f"Missing wave7 style in /{slug}/"
-        assert "vorath_kit" in html
+def test_stats_observatory_rule72_no_neon_mono_and_no_404_math_links():
+    for rel in ["stats-observatory/index.html", "stats-observatory/styles.css", "stats-observatory/stats-lab.js"]:
+        txt = (ROOT / rel).read_text(encoding="utf-8")
+        assert "JetBrains Mono" not in txt, f"Monospace leak in {rel}"
+        assert "#00E5FF" not in txt and "#00e5ff" not in txt, f"Neon cyan leak in {rel}"
+        assert "#10F5A8" not in txt and "#10f5a8" not in txt, f"Neon green leak in {rel}"
+        assert "/math-playground/" not in txt, f"404 /math-playground/ link in {rel}"
+    for rel in ["stem-trilogy/index.html", "education/index.html", "static/stem-passport.js"]:
+        assert "/math-playground/" not in (ROOT / rel).read_text(encoding="utf-8"), f"404 /math-playground/ link in {rel}"

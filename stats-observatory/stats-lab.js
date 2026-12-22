@@ -11,7 +11,7 @@
 
   const LAB_META = {
     phack: {
-      code: "STAT 01 · MULTIPLE HYPOTHESIS TESTING",
+      code: "Instrument I · Multiple Hypothesis Testing",
       title: "p-Hacking & The Multiple Comparisons Illusion",
       hint: "Test m independent PURE-NOISE hypotheses (zero true effect!) — watch false discoveries explode past 64% at m = 20, then toggle Bonferroni Correction!",
       questTitle: "Boss Quest 01 · Tame the False Discovery Flood",
@@ -20,7 +20,7 @@
       world: "Viral 'chocolate/wine cures X' clickbait studies, genome-wide association scans (GWAS uses p < 5×10⁻⁸!), and clinical trial subgroup fishing."
     },
     abpower: {
-      code: "STAT 02 · EXPERIMENTAL DESIGN & POWER",
+      code: "Instrument II · Experimental Design & Power",
       title: "A/B Testing, Statistical Power (1 − β) & Sample Size",
       hint: "Tune baseline conversion p₀, target lift (MDE), and sample size n per arm to see why small tests miss real wins — and hit the 80% industry power bar!",
       questTitle: "Boss Quest 02 · Power Up the Experiment",
@@ -29,7 +29,7 @@
       world: "Netflix thumbnail A/B tests, hospital randomized controlled trials (RCTs), vaccine efficacy trials, and checkout conversion optimization."
     },
     simpson: {
-      code: "STAT 03 · CONFOUNDING & AGGREGATION",
+      code: "Instrument III · Confounding & Aggregation",
       title: "Simpson's Paradox — Subgroup Winner vs Pooled Reversal",
       hint: "Slide the case-mix allocation shares (Share of A vs B in Easy cases) while subgroup cure rates stay fixed — watch the overall winner FLIP completely!",
       questTitle: "Boss Quest 03 · Trigger & Resolve Simpson's Paradox",
@@ -38,7 +38,7 @@
       world: "UC Berkeley 1973 graduate admissions paradox, kidney-stone surgery success rates, COVID-19 age-stratified case fatality rates, and baseball batting averages."
     },
     bootstrap: {
-      code: "STAT 04 · RESAMPLING & ROBUST STATISTICS",
+      code: "Instrument IV · Resampling & Robust Statistics",
       title: "Nonparametric Bootstrap Confidence Intervals",
       hint: "Compare the Bootstrap 95% CI of the Mean vs the Median on Right-Skewed Startup Salaries ($420k outlier!) — watch how one billionaire/exec blows up the Mean CI!",
       questTitle: "Boss Quest 04 · Robust Median vs Outlier Mean",
@@ -47,7 +47,7 @@
       world: "Household income & housing price reporting (always Median, never Mean!), machine-learning Bagging/Random Forests, and small-sample biomedical CIs."
     },
     confound: {
-      code: "STAT 05 · CAUSAL INFERENCE & PARTIAL CORRELATION",
+      code: "Instrument V · Causal Inference & Partial Correlation",
       title: "Correlation vs Causation — Hidden Confounder Z",
       hint: "Set Direct Causal Effect X→Y to 0 and boost Hidden Confounder Z (Summer Heat) — watch Ice Cream & Drownings correlate at r > +0.80, then vanish to r_XY·Z ≈ 0 when controlling for Z!",
       questTitle: "Boss Quest 05 · Bust the Spurious Correlation",
@@ -56,7 +56,7 @@
       world: "Observational epidemiology vs RCTs, shoe size vs reading ability (confounded by age!), econometric instrumental variables, and causal DAGs."
     },
     bayes: {
-      code: "STAT 06 · SEQUENTIAL BAYESIAN INFERENCE",
+      code: "Instrument VI · Sequential Bayesian Inference",
       title: "Beta-Binomial Conjugate Updating — Prior vs Evidence",
       hint: "Start with a strongly biased Prior Belief (e.g. 90% optimistic), then dial up experimental trials n from 5 → 150 at a 35% true rate to watch Evidence crush Prior bias!",
       questTitle: "Boss Quest 06 · Evidence Overwhelms Bias",
@@ -69,42 +69,42 @@
   const SWITCHBOARD = [
     {
       id: "headlines",
-      tag: "MULTIPLE TESTING · STAT 01",
+      tag: "Multiple Testing · Instrument I",
       title: "Why Viral '20-Food' Health Headlines Contradict Each Other",
       summary: "If a lab tests 20 random nutrients against cancer at α = 0.05 without multiple-testing correction, probability guarantees a 64% chance of getting at least one 'statistically significant' false discovery by sheer luck.",
       eq: "FWER = 1 − (1 − α)^m  →  m = 20, α = 0.05 gives 64.2% false alarm!  Bonferroni: α_adj = α / m = 0.0025"
     },
     {
       id: "abtests",
-      tag: "EXPERIMENTAL POWER · STAT 02",
+      tag: "Experimental Power · Instrument II",
       title: "Why Tech Companies Need Thousands of Users for Small A/B Lifts",
       summary: "Testing a +5% button improvement on 300 visitors has under 10% statistical power — you'll almost certainly miss a real winner or chase noise. Required sample size grows inversely with the square of the effect size.",
       eq: "n_80 ≈ [z_(α/2)√(2p̄(1−p̄)) + z_0.80√(p₀(1−p₀)+p₁(1−p₁))]² / (p₁ − p₀)²"
     },
     {
       id: "berkeley",
-      tag: "SIMPSON'S PARADOX · STAT 03",
+      tag: "Simpson's Paradox · Instrument III",
       title: "UC Berkeley Admissions & Clinical Trial Reversals",
       summary: "Aggregate percentages can point in the exact OPPOSITE direction of every single subgroup when group membership is confounded with difficulty (e.g., applying to harder departments or assigning sicker patients to a new drug).",
       eq: "Always stratify by confounders or randomize 50/50 before comparing pooled conversion rates!"
     },
     {
       id: "median_pay",
-      tag: "BOOTSTRAP & OUTLIERS · STAT 04",
+      tag: "Bootstrap & Outliers · Instrument IV",
       title: "Why Average (Mean) Salary Misleads — Always Ask for Median",
       summary: "Walk one billionaire into a coffee shop of 20 baristas and the Mean income leaps to $50 million while the Median barely budges. Bootstrap resampling reveals the exact confidence interval for robust Medians too.",
       eq: "Percentile 95% Bootstrap CI = [2.5th percentile, 97.5th percentile] of B resampled statistics"
     },
     {
       id: "icecream",
-      tag: "CAUSAL INFERENCE · STAT 05",
+      tag: "Causal Inference · Instrument V",
       title: "Ice Cream Sales vs Drowning: Stripping Out Hidden Confounders",
       summary: "Correlation r > +0.80 never proves X causes Y when a hidden fork Z (Temperature) drives both. Controlling for Z via partial correlation r_XY·Z collapses spurious associations back to zero.",
       eq: "r_(XY·Z) = (r_XY − r_XZ · r_YZ) / √((1 − r_XZ²)(1 − r_YZ²))"
     },
     {
       id: "bayes_spam",
-      tag: "BAYESIAN UPDATING · STAT 06",
+      tag: "Bayesian Updating · Instrument VI",
       title: "How Spam Filters & Medical Tests Update Beliefs Live",
       summary: "Instead of binary yes/no guesses, Bayesian models track a full probability curve over unknown rates — shrinking uncertainty continuously as every new click, test result, or patient record arrives.",
       eq: "Conjugate Update: Beta(α₀, β₀) + (k wins, n−k losses) → Beta(α₀ + k, β₀ + n − k)"
@@ -301,9 +301,9 @@
   }
 
   function drawGridBg(w, h) {
-    ctx.fillStyle = "#040714";
+    ctx.fillStyle = "#FAF6EE";
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.08)";
+    ctx.strokeStyle = "rgba(182, 128, 22, 0.22)";
     ctx.lineWidth = 1;
     for (let x = 40; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 40; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
@@ -325,7 +325,7 @@
     sim.tests.forEach((t, idx) => {
       const x = padL + idx * (pw / sim.m) + 1;
       const y = mapY(t.pVal);
-      ctx.fillStyle = t.significant ? "#FF2A85" : "#00E5FF";
+      ctx.fillStyle = t.significant ? "#A81D32" : "#1B4696";
       ctx.fillRect(x, y, barW, padT + ph - y);
     });
 
@@ -333,7 +333,7 @@
     const yThr = mapY(sim.effAlpha);
     ctx.save();
     ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = "#FF2A85";
+    ctx.strokeStyle = "#A81D32";
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(padL, yThr); ctx.lineTo(padL + pw, yThr); ctx.stroke();
     ctx.restore();
@@ -342,28 +342,28 @@
     const thrLabel = narrow
       ? `α_eff=${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonf" : "Raw"})`
       : `Threshold α_eff = ${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonferroni" : "Uncorrected"})`;
-    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
     const pillW = Math.min(pw - 8, ctx.measureText(thrLabel).width + 16);
     const pillX = padL + pw - pillW - 4;
     const pillY = padT + 4;
-    ctx.fillStyle = "rgba(4, 7, 20, 0.94)";
-    ctx.strokeStyle = "#FF2A85";
+    ctx.fillStyle = "rgba(255, 253, 248, 0.96)";
+    ctx.strokeStyle = "#A81D32";
     ctx.lineWidth = 1.4;
     ctx.fillRect(pillX, pillY, pillW, 20);
     ctx.strokeRect(pillX, pillY, pillW, 20);
-    ctx.fillStyle = "#FF7AB8";
+    ctx.fillStyle = "#A81D32";
     ctx.textAlign = "left";
     ctx.fillText(thrLabel, pillX + 8, pillY + 14, pillW - 14);
 
-    ctx.strokeStyle = "rgba(245,197,66,0.7)";
+    ctx.strokeStyle = "#8B6214";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
-    ctx.fillStyle = "#F5C542";
-    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "#9A6700";
+    ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
     const topCap = narrow
-      ? `NULL H₀ (Zero Effect) · Pink = False Alarms`
-      : `TRUE NULL H₀ (Zero Real Effect!) · Bars below pink line = FALSE DISCOVERIES`;
+      ? `NULL H₀ (Zero Effect) · Crimson = False Alarms`
+      : `TRUE NULL H₀ (Zero Real Effect!) · Bars below crimson line = FALSE DISCOVERIES`;
     ctx.fillText(topCap, padL, 18, w - padL - 8);
-    ctx.fillStyle = "#C8E6FF";
+    ctx.fillStyle = "#321C3D";
     const botCap = narrow
       ? `Tests #1–#${sim.m} | Min p = ${sim.minP.toFixed(4)}`
       : `Test #1 → #${sim.m}  |  Lowest random p-value = ${sim.minP.toFixed(4)}`;
@@ -397,16 +397,16 @@
     const mapY = (p) => padT + (1 - p) * ph;
 
     // 80% Power Target Line
-    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#10F5A8";
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#0E6B4E";
     ctx.beginPath(); ctx.moveTo(padL, mapY(0.80)); ctx.lineTo(padL + pw, mapY(0.80)); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = "#10F5A8"; ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "#0E6B4E"; ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
     const tgtText = narrow
       ? `80% Target: n* = ${res.requiredN80.toLocaleString()}/arm`
       : `80% Industry Power Target (Need n* = ${res.requiredN80.toLocaleString()} / arm)`;
     ctx.fillText(tgtText, padL + 6, mapY(0.80) - 7, pw - 10);
 
     // Power curve vs sample size n
-    ctx.strokeStyle = "#00E5FF"; ctx.lineWidth = 3.2;
+    ctx.strokeStyle = "#1B4696"; ctx.lineWidth = 3.2;
     ctx.beginPath();
     for (let k = 0; k <= 80; k++) {
       const n = Math.max(50, (k / 80) * maxN);
@@ -417,14 +417,14 @@
     ctx.stroke();
 
     // Current n dot
-    ctx.fillStyle = res.power >= 0.80 ? "#10F5A8" : "#FF2A85";
+    ctx.fillStyle = res.power >= 0.80 ? "#0E6B4E" : "#A81D32";
     ctx.beginPath(); ctx.arc(mapX(state.abpower.nPerArm), mapY(res.power), 7, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = "rgba(245,197,66,0.7)";
+    ctx.strokeStyle = "#8B6214";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
-    ctx.fillStyle = "#F5C542";
+    ctx.fillStyle = "#9A6700";
     ctx.fillText(narrow ? `POWER (1−β) vs SAMPLE SIZE n` : `STATISTICAL POWER (1 − β) vs SAMPLE SIZE PER ARM`, padL, 18, w - padL - 8);
-    ctx.fillStyle = "#C8E6FF";
+    ctx.fillStyle = "#321C3D";
     const botText = narrow
       ? `n: 0→${Math.round(maxN).toLocaleString()} (${(res.p0 * 100).toFixed(0)}%→${(res.p1 * 100).toFixed(1)}%)`
       : `Sample Size n per arm: 0 → ${Math.round(maxN).toLocaleString()}  (Control ${(res.p0 * 100).toFixed(1)}% → Variant ${(res.p1 * 100).toFixed(2)}%)`;
@@ -477,8 +477,8 @@
       const hA = g.a * maxH, hB = g.b * maxH;
 
       if (g.pooled) {
-        const strokeC = res.paradoxActive ? "#FF2A85" : isBalanced ? "#10F5A8" : "#F5C542";
-        const fillC = res.paradoxActive ? "rgba(255, 42, 133, 0.14)" : isBalanced ? "rgba(16, 245, 168, 0.12)" : "rgba(245, 197, 66, 0.10)";
+        const strokeC = res.paradoxActive ? "#A81D32" : isBalanced ? "#0E6B4E" : "#9A6700";
+        const fillC = res.paradoxActive ? "rgba(168, 29, 50, 0.11)" : isBalanced ? "rgba(14, 107, 78, 0.12)" : "rgba(182, 128, 22, 0.12)";
         ctx.fillStyle = fillC;
         ctx.strokeStyle = strokeC;
         ctx.lineWidth = 2;
@@ -486,24 +486,24 @@
         ctx.strokeRect(gx + 3, 24, colW - 6, h - 42);
       }
 
-      ctx.fillStyle = "#00E5FF"; ctx.fillRect(xA, baseY - hA, bw, hA);
-      ctx.fillStyle = "#10F5A8"; ctx.fillRect(xB, baseY - hB, bw, hB);
+      ctx.fillStyle = "#1B4696"; ctx.fillRect(xA, baseY - hA, bw, hA);
+      ctx.fillStyle = "#0E6B4E"; ctx.fillRect(xB, baseY - hB, bw, hB);
 
       ctx.textAlign = "center";
-      ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 12px 'JetBrains Mono', monospace";
+      ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 12px Georgia, 'Palatino Linotype', serif";
       const lblA = narrow ? `A ${(g.a * 100).toFixed(0)}%` : `A ${(g.a * 100).toFixed(1)}%`;
       const lblB = narrow ? `B ${(g.b * 100).toFixed(0)}%` : `B ${(g.b * 100).toFixed(1)}%`;
       const yA = baseY - hA - 7;
       let yB = baseY - hB - 7;
       if (narrow && Math.abs(yA - yB) < 12) yB = yA - 12;
-      ctx.fillStyle = "#00E5FF"; ctx.fillText(lblA, xA + bw / 2, yA, colW * 0.46);
-      ctx.fillStyle = "#10F5A8"; ctx.fillText(lblB, xB + bw / 2, yB, colW * 0.46);
+      ctx.fillStyle = "#1B4696"; ctx.fillText(lblA, xA + bw / 2, yA, colW * 0.46);
+      ctx.fillStyle = "#0E6B4E"; ctx.fillText(lblB, xB + bw / 2, yB, colW * 0.46);
 
-      ctx.fillStyle = g.pooled ? (res.paradoxActive ? "#FF2A85" : isBalanced ? "#10F5A8" : "#F5C542") : "#F5C542";
-      ctx.font = narrow ? "700 9px 'Space Grotesk', sans-serif" : "700 11px 'Space Grotesk', sans-serif";
+      ctx.fillStyle = g.pooled ? (res.paradoxActive ? "#A81D32" : isBalanced ? "#0E6B4E" : "#9A6700") : "#9A6700";
+      ctx.font = narrow ? "700 9px 'Segoe UI', 'Trebuchet MS', sans-serif" : "700 11px 'Segoe UI', 'Trebuchet MS', sans-serif";
       ctx.fillText(g.lbl, gx + colW / 2, baseY + 20, colW - 8);
-      ctx.fillStyle = "#C8E6FF";
-      ctx.font = narrow ? "500 8.5px 'JetBrains Mono', monospace" : "500 10px 'JetBrains Mono', monospace";
+      ctx.fillStyle = "#321C3D";
+      ctx.font = narrow ? "500 8.5px Georgia, 'Palatino Linotype', serif" : "500 10px Georgia, 'Palatino Linotype', serif";
       ctx.fillText(g.sub, gx + colW / 2, baseY + 34, colW - 8);
     });
     ctx.textAlign = "left";
@@ -559,7 +559,7 @@
     const mapX = (v) => padL + ((v - minV) / span) * pw;
 
     // 95% CI shaded band
-    ctx.fillStyle = "rgba(16, 245, 168, 0.16)";
+    ctx.fillStyle = "rgba(14, 107, 78, 0.15)";
     ctx.fillRect(mapX(res.ciLow), padT, mapX(res.ciHigh) - mapX(res.ciLow), ph);
 
     counts.forEach((cnt, idx) => {
@@ -568,22 +568,22 @@
       const bh = (cnt / maxC) * (ph - 12);
       const midVal = minV + ((idx + 0.5) / bins) * span;
       const inCI = midVal >= res.ciLow && midVal <= res.ciHigh;
-      ctx.fillStyle = inCI ? "#00E5FF" : "#A855F7";
+      ctx.fillStyle = inCI ? "#1B4696" : "#5D218B";
       ctx.fillRect(bx + 1, padT + ph - bh, Math.max(2, bw), bh);
     });
 
     // Observed marker
-    ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 2.6;
+    ctx.strokeStyle = "#9A6700"; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(mapX(res.observed), padT); ctx.lineTo(mapX(res.observed), padT + ph); ctx.stroke();
 
-    ctx.strokeStyle = "rgba(245,197,66,0.7)";
+    ctx.strokeStyle = "#8B6214";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
-    ctx.fillStyle = "#F5C542"; ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "#9A6700"; ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
     ctx.fillText(
       narrow ? `BOOTSTRAP (${res.B} · ${res.stat.toUpperCase()})` : `BOOTSTRAP SAMPLING DISTRIBUTION (${res.B} RESAMPLES · ${res.stat.toUpperCase()})`,
       padL, 18, w - padL - 8
     );
-    ctx.fillStyle = "#10F5A8";
+    ctx.fillStyle = "#0E6B4E";
     ctx.fillText(
       narrow ? `95% CI: [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}] (W=${res.ciWidth.toFixed(1)})` : `95% Percentile CI: [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}]  (Width = ${res.ciWidth.toFixed(1)})`,
       padL, h - 14, w - padL - 8
@@ -615,27 +615,27 @@
     const mapX = (x) => padL + ((x - xMin) / Math.max(1e-6, xMax - xMin)) * pw;
     const mapY = (y) => padT + (1 - (y - yMin) / Math.max(1e-6, yMax - yMin)) * ph;
 
-    ctx.strokeStyle = "rgba(245,197,66,0.65)";
+    ctx.strokeStyle = "#8B6214";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
 
     // Color points by hidden confounder Z (Cold Cobalt -> Warm Gold -> Hot Magenta!)
     sim.points.forEach((pt) => {
-      const col = pt.z > 0.7 ? "#FF2A85" : pt.z < -0.7 ? "#00E5FF" : "#F5C542";
+      const col = pt.z > 0.7 ? "#A81D32" : pt.z < -0.7 ? "#1B4696" : "#9A6700";
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(mapX(pt.x), mapY(pt.y), 4.5, 0, Math.PI * 2); ctx.fill();
     });
 
-    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
     if (narrow) {
-      ctx.fillStyle = "#FF2A85"; ctx.fillText("● Hot Z", padL, 18, pw * 0.34);
-      ctx.fillStyle = "#F5C542"; ctx.fillText("● Mid Z", padL + pw * 0.34, 18, pw * 0.32);
-      ctx.fillStyle = "#00E5FF"; ctx.fillText("● Cool Z", padL + pw * 0.66, 18, pw * 0.34);
+      ctx.fillStyle = "#A81D32"; ctx.fillText("● Hot Z", padL, 18, pw * 0.34);
+      ctx.fillStyle = "#9A6700"; ctx.fillText("● Mid Z", padL + pw * 0.34, 18, pw * 0.32);
+      ctx.fillStyle = "#1B4696"; ctx.fillText("● Cool Z", padL + pw * 0.66, 18, pw * 0.34);
     } else {
-      ctx.fillStyle = "#FF2A85"; ctx.fillText("● Hot Z (>+0.7)", padL, 18);
-      ctx.fillStyle = "#F5C542"; ctx.fillText("● Mid Z", padL + 130, 18);
-      ctx.fillStyle = "#00E5FF"; ctx.fillText("● Cool Z (<−0.7)", padL + 210, 18);
+      ctx.fillStyle = "#A81D32"; ctx.fillText("● Hot Z (>+0.7)", padL, 18);
+      ctx.fillStyle = "#9A6700"; ctx.fillText("● Mid Z", padL + 130, 18);
+      ctx.fillStyle = "#1B4696"; ctx.fillText("● Cool Z (<−0.7)", padL + 210, 18);
     }
-    ctx.fillStyle = "#C8E6FF";
+    ctx.fillStyle = "#321C3D";
     ctx.fillText(
       narrow ? `X vs Y · Colored by Confounder Z (Heat)` : `X (Ice Cream) vs Y (Drownings) · Colored by Hidden Confounder Z (Heat)`,
       padL, h - 14, w - padL - 8
@@ -666,7 +666,7 @@
     const mapY = (y) => padT + (1 - y / maxY) * ph;
 
     // 95% Credible Interval fill under posterior
-    ctx.fillStyle = "rgba(16, 245, 168, 0.22)";
+    ctx.fillStyle = "rgba(14, 107, 78, 0.18)";
     ctx.beginPath();
     ctx.moveTo(mapX(res.criLow), padT + ph);
     res.postCurve.forEach((pt) => {
@@ -677,35 +677,35 @@
     ctx.fill();
 
     // Prior curve (dashed magenta)
-    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#FF2A85"; ctx.lineWidth = 2.4;
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#A81D32"; ctx.lineWidth = 2.4;
     ctx.beginPath();
     res.priorCurve.forEach((pt, i) => { const x = mapX(pt.x), y = mapY(pt.y); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
     ctx.stroke(); ctx.restore();
 
     // Posterior curve (solid emerald)
-    ctx.strokeStyle = "#10F5A8"; ctx.lineWidth = 3.2;
+    ctx.strokeStyle = "#0E6B4E"; ctx.lineWidth = 3.2;
     ctx.beginPath();
     res.postCurve.forEach((pt, i) => { const x = mapX(pt.x), y = mapY(pt.y); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
     ctx.stroke();
 
     // True rate vertical line
-    ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "#9A6700"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(mapX(state.bayes.trueRate), padT); ctx.lineTo(mapX(state.bayes.trueRate), padT + ph); ctx.stroke();
 
-    ctx.strokeStyle = "rgba(0,229,255,0.65)";
+    ctx.strokeStyle = "#8B6214";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
 
-    ctx.font = narrow ? "700 9.5px 'JetBrains Mono', monospace" : "700 11px 'JetBrains Mono', monospace";
+    ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
     if (narrow) {
-      ctx.fillStyle = "#FF2A85"; ctx.fillText(`-- Prior Beta(${res.alpha0},${res.beta0})`, padL, 15, pw * 0.54);
-      ctx.fillStyle = "#F5C542"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + pw * 0.58, 15, pw * 0.42);
-      ctx.fillStyle = "#10F5A8"; ctx.fillText(`━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL, 31, pw);
+      ctx.fillStyle = "#A81D32"; ctx.fillText(`-- Prior Beta(${res.alpha0},${res.beta0})`, padL, 15, pw * 0.54);
+      ctx.fillStyle = "#9A6700"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + pw * 0.58, 15, pw * 0.42);
+      ctx.fillStyle = "#0E6B4E"; ctx.fillText(`━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL, 31, pw);
     } else {
-      ctx.fillStyle = "#FF2A85"; ctx.fillText(`--- Prior Beta(${res.alpha0},${res.beta0})`, padL, 18);
-      ctx.fillStyle = "#10F5A8"; ctx.fillText(`━━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL + 175, 18);
-      ctx.fillStyle = "#F5C542"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + 385, 18);
+      ctx.fillStyle = "#A81D32"; ctx.fillText(`--- Prior Beta(${res.alpha0},${res.beta0})`, padL, 18);
+      ctx.fillStyle = "#0E6B4E"; ctx.fillText(`━━ Posterior Beta(${res.alphaPost},${res.betaPost})`, padL + 175, 18);
+      ctx.fillStyle = "#9A6700"; ctx.fillText(`| True ${(state.bayes.trueRate * 100).toFixed(0)}%`, padL + 385, 18);
     }
-    ctx.fillStyle = "#C8E6FF";
+    ctx.fillStyle = "#321C3D";
     ctx.fillText(
       narrow ? `θ ∈ (0,1) | 95% CrI: [${res.criLow.toFixed(2)}, ${res.criHigh.toFixed(2)}]` : `Parameter θ ∈ (0, 1)  |  95% Credible Interval: [${res.criLow.toFixed(2)}, ${res.criHigh.toFixed(2)}]`,
       padL, h - 14, w - padL - 8

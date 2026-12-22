@@ -1,7 +1,7 @@
 /**
  * NorthStar 6-Wing STEM Observatory Shared Student Progress Passport (localStorage, zero server tracking)
  * Tracks cleared Boss Quests across all 6 Observatories (40 hands-on AP & College STEM Boss Quests):
- *   - Wing I:   Math (/math-playground/): 10 labs
+ *   - Wing I:   Math (staged): 10 labs
  *   - Wing II:  Physics & Chemistry (/science-observatory/): 6 labs
  *   - Wing III: CS, Algorithms & AI (/cs-observatory/): 6 engines
  *   - Wing IV:  Biology, Genetics & Neuroscience (/bio-observatory/): 6 labs

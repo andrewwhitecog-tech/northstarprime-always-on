@@ -264,14 +264,15 @@ section[id], header[id] {
 .spot-hat      { left: 77%; top: 59%; width: 20%; height: 34%; }
 
 @media (max-width: 720px) {
-  /* Vertical mobile bench object coordinates matching slang_atlas_hero_mobile.webp (756x1344), zero overlap */
+  /* Vertical mobile bench object coordinates matching slang_atlas_hero_mobile.webp (756x1344):
+     only pin objects actually painted in the mobile canvas (open atlas, globe, gramophone, quill/scroll). */
   .bench-plaque { font-size: 10.5px; padding: 3px 8px; }
   .bench-pin { width: 11px; height: 11px; margin-bottom: 4px; }
-  .spot-ledger   { left: 3%;  top: 63%; width: 46%; height: 19%; }
-  .spot-globe    { left: 45%; top: 53%; width: 28%; height: 15%; }
-  .spot-forge    { left: 66%; top: 65%; width: 32%; height: 13%; }
-  .spot-archway  { left: 50%; top: 77%; width: 47%; height: 13%; }
-  .spot-hat      { left: 4%;  top: 85%; width: 44%; height: 13%; }
+  .spot-archway  { display: none; }
+  .spot-forge    { left: 66%; top: 47%; width: 33%; height: 18%; }
+  .spot-globe    { left: 46%; top: 58%; width: 32%; height: 14%; }
+  .spot-ledger   { left: 4%;  top: 66%; width: 48%; height: 17%; }
+  .spot-hat      { left: 65%; top: 71%; width: 34%; height: 15%; }
 }
 
 .workshop-molding {
@@ -636,12 +637,14 @@ section[id], header[id] {
 .journal-fresco-header {
   position: relative;
   width: 100%;
-  height: clamp(160px, 22vw, 270px);
+  min-height: clamp(190px, 22vw, 270px);
   overflow: hidden;
   border-bottom: 4px solid var(--gold-antique);
 }
 
 .journal-fresco-header img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -650,13 +653,20 @@ section[id], header[id] {
 }
 
 .journal-fresco-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(24, 11, 5, 0.08) 0%, rgba(24, 11, 5, 0.68) 100%);
+  position: relative;
+  z-index: 1;
+  min-height: clamp(190px, 22vw, 270px);
+  background: linear-gradient(180deg, rgba(24, 11, 5, 0.22) 0%, rgba(24, 11, 5, 0.78) 100%);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding: 24px 32px;
+}
+
+@media (max-width: 640px) {
+  .journal-fresco-shade {
+    padding: 22px 18px 20px;
+  }
 }
 
 .journal-fresco-shade h2 {
@@ -1071,7 +1081,7 @@ section[id], header[id] {
       <span class="bench-pin" aria-hidden="true"></span>
       <span class="bench-plaque">31-Tradition Ledger</span>
     </a>
-    <a href="#field-journal" class="bench-hotspot spot-globe" data-jump="region" aria-label="Explore Street Speech by World Region">
+    <a href="#journal-toolbar" class="bench-hotspot spot-globe" data-jump="region" aria-label="Filter Street Speech by World Region">
       <span class="bench-pin" aria-hidden="true"></span>
       <span class="bench-plaque">World Regions</span>
     </a>
@@ -1161,7 +1171,7 @@ section[id], header[id] {
       <div class="ribbon-track" id="eraTrack" role="group" aria-label="Filter by historical era"></div>
     </div>
 
-    <div class="journal-toolbar" aria-label="Search and filter the field journal">
+    <div id="journal-toolbar" class="journal-toolbar" aria-label="Search and filter the field journal">
       <div class="toolbar-field">
         <label for="searchBox">Search the Ledger</label>
         <input id="searchBox" class="journal-input" type="search" maxlength="80" placeholder="Banu Sasan, Louchebem, Sheng, Verlan, Xieyin, bung..." />
@@ -1632,11 +1642,18 @@ document.querySelectorAll(".bench-hotspot").forEach(spot => {
     const jump = spot.dataset.jump;
     if (jump === "E1") {
       activeEra = "E1";
+      activeRegion = "ALL";
+      activeMech = "ALL";
+      document.getElementById("regionSelect").value = "ALL";
+      document.getElementById("mechSelect").value = "ALL";
       syncEraButtons();
       renderFolio();
     } else if (jump === "all") {
       resetAllFilters();
     } else if (jump === "region") {
+      activeEra = "ALL";
+      syncEraButtons();
+      renderFolio();
       setTimeout(() => document.getElementById("regionSelect").focus(), 350);
     } else if (jump === "forge") {
       setTimeout(() => document.getElementById("morphInput").focus(), 350);

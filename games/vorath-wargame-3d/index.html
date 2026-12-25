@@ -13,307 +13,175 @@
   <script src="../../static/games/hq_cabinet_sound.js"></script>
   <style>
     :root {
-      --bg-void: #05060b;
-      --gold: #f0c45a;
-      --gold-dim: rgba(240, 196, 90, 0.34);
-      --brass: #b88738;
-      --cyan: #38e9ff;
-      --crimson: #ff3366;
-      --violet: #b666ff;
-      --emerald: #38f2a6;
-      --solar: #ff7b29;
-      --ink: rgba(8, 11, 20, 0.82);
-      --text: #f6f3eb;
-      --muted: #a6b0c3;
+      --oak: #26140a;
+      --oak-deep: #180c06;
+      --baize: #14402d;
+      --baize-deep: #0e2e20;
+      --vellum: #f5ebd5;
+      --vellum-card: #faf4e4;
+      --vellum-deep: #ead9b8;
+      --ink: #24150b;
+      --ink-muted: #5c422c;
+      --cream: #f8eed9;
+      --gold: #cfa03b;
+      --gold-bright: #ecd07c;
+      --crimson: #8f1d28;
+      --emerald: #195c41;
+      --cobalt: #1f4f73;
+      --rule: #cfb992;
+      --cyan: #1f4f73;
+      --text: #24150b;
+      --muted: #5c422c;
+      --serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
     }
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: var(--bg-void); color: var(--text);
-      font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      overflow: hidden; background-color: var(--baize-deep); color: var(--ink);
+      font-family: var(--serif); font-variant-numeric: lining-nums tabular-nums;
     }
-    #viewport {
-      position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1;
-      touch-action: none; cursor: crosshair;
-    }
+    #viewport { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; touch-action: none; cursor: crosshair; }
+
+    /* Minimal Edge-Anchored War-Room Layout: 85% Unobstructed 3D Cathedral Map Table! */
     .hud-layer {
       position: fixed; inset: 0; z-index: 10; pointer-events: none;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      grid-template-columns: 310px 1fr 295px;
-      gap: 10px; padding: 10px 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .bevel-frame {
-      pointer-events: auto;
-      background: linear-gradient(165deg, rgba(14, 17, 30, 0.86) 0%, rgba(7, 8, 15, 0.90) 100%);
-      border: 1px solid var(--gold-dim);
-      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(240, 196, 90, 0.08);
-      backdrop-filter: blur(8px);
-    }
-    #top-banner {
-      grid-column: 1 / 4; grid-row: 1;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 16px; gap: 12px; flex-wrap: wrap;
-    }
-    .crest-group { display: flex; align-items: center; gap: 12px; }
-    .slit-emblem {
-      width: 28px; height: 34px;
-      background: linear-gradient(180deg, #f5d680, #8a5e1d);
-      clip-path: polygon(50% 0%, 95% 20%, 88% 80%, 50% 100%, 12% 80%, 5% 20%);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 14px rgba(240, 196, 90, 0.5);
-    }
-    .slit-emblem::after {
-      content: ""; width: 3px; height: 22px; background: #05070e;
-      box-shadow: 0 0 6px var(--cyan);
-    }
-    .title-col h1 {
-      margin: 0; font-size: 0.98rem; letter-spacing: 0.12em; text-transform: uppercase;
-      color: var(--gold); text-shadow: 0 0 14px rgba(240, 196, 90, 0.45);
-    }
-    .title-col .sub {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.7rem; color: var(--muted); letter-spacing: 0.06em;
-    }
-    .phase-strip {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    .stat-chip {
-      padding: 4px 10px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
-      background: rgba(240, 196, 90, 0.09); border: 1px solid rgba(240, 196, 90, 0.28);
-      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
-      color: var(--text);
-    }
-    .stat-chip strong { color: var(--gold); }
-    .stat-chip.cyan strong { color: var(--cyan); }
-    .stat-chip.crimson strong { color: var(--crimson); }
+    #top-banner, #bottom-command { pointer-events: auto; }
 
-    #left-drawer {
-      grid-column: 1; grid-row: 2;
-      display: flex; flex-direction: column; gap: 8px;
-      padding: 10px 12px; max-height: calc(100vh - 155px); overflow-y: auto;
-      font-family: system-ui, -apple-system, sans-serif;
+    #top-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 18px; gap: 10px 16px; flex-wrap: wrap;
+      background-color: rgba(38, 20, 10, 0.95); color: var(--cream);
+      border-bottom: 3px solid var(--gold);
     }
-    #right-drawer {
-      grid-column: 3; grid-row: 2;
-      display: flex; flex-direction: column; gap: 8px;
-      padding: 10px 12px; max-height: calc(100vh - 155px); overflow-y: auto;
-      font-family: system-ui, -apple-system, sans-serif;
+    .crest-group { display: flex; align-items: center; gap: 10px; }
+    .slit-emblem {
+      width: 24px; height: 30px; background-color: var(--gold);
+      border: 2px solid #8a5a14; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
+    .slit-emblem::after { content: ""; width: 3px; height: 18px; background-color: var(--oak-deep); }
+    .title-col h1 { margin: 0; font-size: 1.02rem; font-weight: 700; color: #fffaf0; }
+    .title-col .sub { font-size: 0.78rem; font-style: italic; color: var(--gold-bright); }
+
+    .phase-strip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .stat-chip { font-size: 0.85rem; color: var(--cream); }
+    .stat-chip strong { color: var(--gold-bright); }
+    .stat-chip.crimson strong { color: #f28b94; }
+    #top-banner .g-btn, #top-banner .hq-sound-switch {
+      color: var(--gold-bright); border: none; background: transparent;
+      font: 700 0.85rem var(--serif); text-decoration: underline; text-decoration-color: var(--gold);
+      text-underline-offset: 3px; cursor: pointer; padding: 4px 2px;
+    }
+    #top-banner .g-btn:hover { color: #ffffff; }
+    .nsp-hub-return-bar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .nsp-hub-return {
+      display: inline-flex; align-items: center; min-height: 36px; padding: 2px 2px;
+      background: transparent; border: none; color: var(--gold-bright);
+      font: 700 13.5px/1.2 var(--serif); text-decoration: underline;
+      text-decoration-color: var(--gold); text-underline-offset: 3px;
+    }
+    .nsp-hub-return:hover { color: #ffffff; }
+
+    /* Collapsible War-Room Folios (Tucked cleanly at top-left & top-right, closed by default!) */
+    #war-folios {
+      flex: 1; min-height: 0; display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; padding: 10px 18px; pointer-events: none;
+    }
+    details.war-folio {
+      pointer-events: auto; width: min(310px, 92vw);
+      background-color: rgba(245, 235, 213, 0.96); color: var(--ink);
+      border-top: 4px solid var(--gold); border-bottom: 3px solid var(--baize);
+      box-shadow: 0 12px 26px rgba(10, 20, 14, 0.45);
+    }
+    details.war-folio > summary {
+      list-style: none; cursor: pointer; padding: 8px 14px;
+      font-size: 14.5px; font-weight: 700; color: var(--ink);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    details.war-folio > summary::-webkit-details-marker { display: none; }
+    details.war-folio > summary em { color: var(--baize); font-style: italic; font-size: 13px; }
+    #left-drawer, #right-drawer {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 8px 12px 12px; border-top: 1px solid var(--rule);
+      max-height: min(56vh, 450px); overflow-y: auto;
+    }
+
     .sec-head {
-      font-family: "Cinzel", Georgia, serif;
-      font-size: 0.74rem; letter-spacing: 0.13em; text-transform: uppercase;
-      color: var(--gold); border-bottom: 1px solid rgba(240, 196, 90, 0.24);
-      padding-bottom: 4px; margin-bottom: 4px;
+      font-size: 0.86rem; font-style: italic; font-weight: 700; color: var(--baize);
+      border-bottom: 1px solid var(--rule); padding-bottom: 4px; margin-bottom: 4px;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .tab-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .tab-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+    .tab-row .g-btn { flex: 1; text-align: center; padding: 5px 4px; border: none; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-muted); text-decoration: none; }
+    .tab-row .g-btn.active { color: var(--crimson); border-bottom-color: var(--crimson); background: transparent; }
+
     .g-btn {
-      cursor: pointer; font-family: inherit; font-size: 0.71rem; font-weight: 700;
-      letter-spacing: 0.05em; text-transform: uppercase;
-      padding: 6px 8px; color: var(--text);
-      background: linear-gradient(180deg, rgba(36, 44, 70, 0.72), rgba(16, 20, 36, 0.88));
-      border: 1px solid rgba(240, 196, 90, 0.3);
-      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-      transition: all 0.14s ease;
+      cursor: pointer; font-family: var(--serif); font-size: 0.86rem; font-weight: 700;
+      padding: 6px 6px; color: var(--ink); background: transparent; border: none;
+      text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px;
     }
-    .g-btn:hover:not(:disabled) {
-      border-color: var(--gold); color: #fff;
-      box-shadow: 0 0 12px rgba(240, 196, 90, 0.35);
-      transform: translateY(-1px);
+    .g-btn:hover:not(:disabled) { color: var(--crimson); }
+    .g-btn.active, .g-btn.primary {
+      background-color: var(--crimson); color: #fffaf0;
+      border: 2px solid #6b111b; text-decoration: none; padding: 6px 14px;
     }
-    .g-btn.active {
-      background: linear-gradient(180deg, rgba(240, 196, 90, 0.32), rgba(140, 95, 22, 0.48));
-      border-color: var(--gold); color: #fff5d6;
-    }
-    .g-btn.cyan { border-color: rgba(56, 233, 255, 0.5); }
-    .g-btn.cyan:hover:not(:disabled), .g-btn.cyan.active {
-      background: linear-gradient(180deg, rgba(56, 233, 255, 0.28), rgba(14, 74, 102, 0.6));
-      border-color: var(--cyan); box-shadow: 0 0 14px rgba(56, 233, 255, 0.4);
-    }
-    .g-btn.solar { border-color: rgba(255, 123, 41, 0.65); }
-    .g-btn.solar.active {
-      background: linear-gradient(180deg, rgba(255, 123, 41, 0.36), rgba(128, 34, 10, 0.68));
-      border-color: var(--solar); box-shadow: 0 0 14px rgba(255, 123, 41, 0.48);
-    }
-    .g-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .g-btn.active:hover:not(:disabled) { background-color: #6b111b; color: #ffffff; }
+    .g-btn.cyan { color: var(--baize); }
+    .g-btn.cyan.active { background-color: var(--baize); border: 2px solid var(--baize-deep); color: #fffaf0; }
+    .g-btn.solar.active { background-color: #8a4b14; border: 2px solid #592e0a; color: #fffaf0; }
+    .g-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
     .unit-row {
-      padding: 6px 8px; border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(12, 16, 28, 0.68); cursor: pointer;
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      font-size: 0.72rem; transition: border-color 0.14s;
+      padding: 6px 8px; border-bottom: 1px solid var(--rule);
+      background-color: var(--vellum-card); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.84rem;
     }
-    .unit-row:hover { border-color: rgba(240, 196, 90, 0.5); }
-    .unit-row.selected {
-      border-color: var(--cyan);
-      background: linear-gradient(90deg, rgba(56, 233, 255, 0.16), rgba(12, 16, 28, 0.78));
-    }
-    .unit-row.spent { opacity: 0.55; }
-    .cov-dot {
-      width: 9px; height: 14px; display: inline-block; flex-shrink: 0;
-      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-    }
+    .unit-row:hover { background-color: var(--vellum-deep); }
+    .unit-row.selected { background-color: var(--vellum-deep); border-left: 4px solid var(--crimson); font-weight: 700; }
+    .unit-row.spent { opacity: 0.58; }
+    .cov-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; border: 1px solid var(--ink); }
     .hp-pips { display: flex; gap: 2px; margin-top: 2px; }
-    .pip { width: 7px; height: 4px; background: var(--emerald); }
-    .pip.lost { background: rgba(255,255,255,0.14); }
+    .pip { width: 8px; height: 4px; background-color: var(--emerald); }
+    .pip.lost { background-color: var(--rule); }
 
-    .stat-matrix {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center;
-      margin: 4px 0;
-    }
-    .stat-cell {
-      background: rgba(240, 196, 90, 0.07); border: 1px solid rgba(240, 196, 90, 0.2);
-      padding: 3px 2px; font-size: 0.66rem;
-    }
-    .stat-cell span { display: block; color: var(--muted); font-size: 0.58rem; }
-    .stat-cell b { color: var(--gold); font-size: 0.78rem; }
+    .stat-matrix { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; margin: 4px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 4px 0; }
+    .stat-cell { padding: 2px; font-size: 0.78rem; }
+    .stat-cell span { display: block; color: var(--ink-muted); font-size: 0.7rem; font-style: italic; }
+    .stat-cell b { color: var(--ink); font-size: 0.9rem; }
 
-    #dice-readout {
-      padding: 7px 9px; background: rgba(5, 8, 16, 0.8);
-      border: 1px solid rgba(240, 196, 90, 0.28); font-size: 0.72rem;
-    }
-    .dice-faces { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
-    .die-pip-badge {
-      width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 0.8rem;
-      background: linear-gradient(145deg, #2a233d, #120e1c);
-      border: 1px solid var(--gold); color: var(--gold);
-    }
-    .die-pip-badge.hit {
-      background: linear-gradient(145deg, #1b4d3e, #0c261f);
-      border-color: var(--emerald); color: var(--emerald);
-      box-shadow: 0 0 8px rgba(56, 242, 166, 0.4);
-    }
-    .die-pip-badge.crit {
-      background: linear-gradient(145deg, #593b10, #2b1a05);
-      border-color: #ffe07d; color: #ffe07d;
-      box-shadow: 0 0 10px rgba(255, 224, 125, 0.65);
-    }
+    #dice-readout { padding: 8px 10px; background-color: var(--vellum-card); border-top: 2px solid var(--gold); border-bottom: 2px solid var(--baize); font-size: 0.84rem; }
+    .dice-faces { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .die-pip-badge { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.88rem; background-color: var(--vellum); border: 2px solid var(--gold); color: var(--ink); }
+    .die-pip-badge.hit { background-color: var(--baize); border-color: var(--baize-deep); color: #fffaf0; }
+    .die-pip-badge.crit { background-color: var(--crimson); border-color: #6b111b; color: #fffaf0; }
 
-    #combat-log {
-      font-size: 0.68rem; color: #cbd5e1; line-height: 1.38;
-      max-height: 118px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 3px;
-    }
-    .log-entry { border-left: 2px solid var(--gold-dim); padding-left: 6px; }
-    .log-entry.cov5 { border-color: var(--cyan); }
+    #combat-log { font-size: 0.82rem; color: var(--ink-muted); line-height: 1.42; max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .log-entry { border-left: 2px solid var(--gold); padding-left: 6px; }
+    .log-entry.cov5 { border-color: var(--cobalt); }
     .log-entry.enemy { border-color: var(--crimson); }
 
+    /* Slim Bottom Orders Desk */
     #bottom-command {
-      grid-column: 1 / 4; grid-row: 3;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 14px; gap: 8px; flex-wrap: wrap;
-      font-family: system-ui, -apple-system, sans-serif;
+      padding: 8px 18px; gap: 10px; flex-wrap: wrap;
+      background-color: rgba(245, 235, 213, 0.96); color: var(--ink);
+      border-top: 3px solid var(--gold);
     }
-    .action-cluster { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .hint-pill {
-      font-size: 0.71rem; color: var(--cyan); letter-spacing: 0.04em;
-      padding: 4px 10px; border-left: 2px solid var(--cyan);
-      background: rgba(56, 233, 255, 0.07);
-    }
+    .action-cluster { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .hint-pill { font-size: 0.84rem; font-style: italic; color: var(--baize); padding: 2px 8px; border-left: 3px solid var(--baize); }
 
-    /* Responsive Mobile 390x844 Layout */
-    @media (max-width: 900px) {
-      .hud-layer {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto 1fr auto;
-        padding: 6px; gap: 6px;
-      }
-      #top-banner { grid-column: 1; padding: 5px 9px; }
-      .title-col h1 { font-size: 0.78rem; }
-      .title-col .sub { display: none; }
-      #left-drawer {
-        grid-column: 1; grid-row: 2;
-        max-height: 118px; padding: 6px 8px;
-      }
-      #right-drawer {
-        display: none;
-      }
-      #right-drawer.mobile-open {
-        display: flex; position: absolute; grid-column: 1; grid-row: 2 / 4;
-        inset: 0 0 auto; max-height: min(100%, 56vh); z-index: 30;
-      }
-      #bottom-command {
-        grid-column: 1; grid-row: 4; padding: 6px 8px;
-      }
-      .g-btn { padding: 5px 7px; font-size: 0.64rem; }
+    @media (max-width: 760px) {
+      #top-banner { padding: 6px 10px; gap: 6px; }
+      .title-col h1 { font-size: 0.92rem; }
+      .title-col .sub, .hint-pill { display: none; }
+      #war-folios { flex-direction: column; align-items: stretch; padding: 6px 10px; gap: 6px; }
+      details.war-folio { width: 100%; }
+      #bottom-command { padding: 6px 10px; gap: 6px; }
+      .action-cluster { gap: 8px; }
+      .g-btn { font-size: 0.8rem; padding: 5px 6px; }
     }
   </style>
-
-<style data-nsp-vorath="games-zero-flat">
-@media (forced-colors: none) {
-  button, [role="button"], select, a, summary {
-    border-radius: 0 !important;
-    border-style: solid !important;
-    border-color: transparent !important;
-    border-width: 6px 12px !important;
-    border-image: url("/warband/art/vorath_btn_obsidian.webp") 44 66 fill / 6px 12px stretch !important;
-    background-image: none !important;
-    background-color: transparent !important;
-    color: #fef3c7 !important;
-    text-shadow: 0 1px 3px #000 !important;
-    box-shadow: none !important;
-  }
-  button.active, button.primary, .play-btn, .launch-btn, a.nsp-hub-return {
-    border-image-source: url("/warband/art/vorath_btn_primary.webp") !important;
-    color: #fffdf5 !important;
-  }
-  input[type="search"], input[type="text"], input[type="number"], textarea {
-    -webkit-appearance: none !important;
-    appearance: none !important;
-    border-radius: 0 !important;
-    border-style: solid !important;
-    border-color: transparent !important;
-    border-width: 7px 14px !important;
-    border-image: url("/warband/art/vorath_stat_plaque_v01.webp") 18 36 fill / 7px 14px stretch !important;
-    background: none !important;
-    color: #fef3c7 !important;
-  }
-  input[type="range"], input[type="checkbox"], input[type="radio"] {
-    -webkit-appearance: none !important;
-    appearance: none !important;
-    border-radius: 0 !important;
-    border-style: solid !important;
-    border-color: transparent !important;
-    border-width: 4px 8px !important;
-    border-image: url("/warband/art/vorath_stat_plaque_v01.webp") 18 36 fill / 4px 8px stretch !important;
-    background: none !important;
-  }
-  .cw-pill, .xp-pill, .metric-pill, .ns-tag, .brand-pill, .meter-pill, .tier-crest, .star-crest,
-  .cab-medal, .cab-stats-row, .stat-chip, .dmd-cell, .part-chip, #chrono-box {
-    border-radius: 0 !important;
-    border-style: solid !important;
-    border-color: transparent !important;
-    border-width: 5px 10px !important;
-    border-image: url("/warband/art/vorath_stat_plaque_v01.webp") 18 36 fill / 5px 10px stretch !important;
-    background: none !important;
-    clip-path: none !important;
-    color: #fef3c7 !important;
-  }
-}
-.nsp-hub-return-bar {
-  position: fixed;
-  bottom: 10px;
-  right: 12px;
-  z-index: 9999;
-  display: flex;
-  gap: 6px;
-}
-.nsp-hub-return {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 3px 10px;
-  font: 700 12px/1.2 system-ui, sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-</style>
-
 <style id="nsp-ag-7games-3d-fc-320-webgl-20261122">
 .nsp-webgl-fallback {
   position: fixed;
@@ -325,7 +193,7 @@
   justify-content: center;
   text-align: center;
   padding: 20px;
-  background: rgba(6, 9, 18, 0.92);
+  background: rgba(24, 12, 6, 0.94);
   color: #f8fafc;
   gap: 10px;
   pointer-events: auto;
@@ -334,8 +202,8 @@
   margin: 0;
   font-size: 1.05rem;
   color: #f5c85c;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  
+  
 }
 .nsp-webgl-fallback p {
   margin: 0;
@@ -351,18 +219,7 @@
   justify-content: center;
   margin-top: 4px;
 }
-@media (max-width: 560px) {
-  .nsp-hub-return-bar {
-    bottom: 4px;
-    right: 6px;
-    gap: 4px;
-  }
-  .nsp-hub-return {
-    min-height: 28px;
-    padding: 2px 7px;
-    font-size: 10px;
-  }
-}
+
 @media (forced-colors: active) {
   html:not(#__fc0):not(#__fc1):not(#__fc2):not(#__fc3),
   html body:not(#__fc0):not(#__fc1):not(#__fc2):not(#__fc3),
@@ -457,53 +314,44 @@
     outline-offset: 2px !important;
   }
 }
-@media (max-width: 560px) {
-  .hud-layer { grid-template-columns: minmax(0, 1fr); padding: 4px; gap: 4px; }
-  #top-banner, #left-drawer, #bottom-command { max-width: 100%; min-width: 0; }
-  .crest-group { flex-wrap: wrap; gap: 6px; }
-}
-/* Phones: the six orders sit in two even rows. */
-@media (max-width: 620px) {
-  #bottom-command { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px !important; }
-  #bottom-command .action-cluster { display: contents !important; }
-  #bottom-command .g-btn { width: 100%; min-height: 48px; margin: 0 !important; padding: 2px 4px !important; font-size: 12px !important; white-space: normal; line-height: 1.15; }
-}
+
 </style>
 </head>
 <body>
   <div id="viewport"></div>
 
   <div class="hud-layer">
-    <header id="top-banner" class="bevel-frame">
+    <header id="top-banner">
       <div class="crest-group">
         <div class="slit-emblem" title="Canonical Single-Vertical-Slit Mask"></div>
         <div class="title-col">
-          <h1>The Vorathic Procession // Tactical Skirmish 3D</h1>
+          <h1>The Vorathic Procession — War-Room Tabletop 3D</h1>
           <div class="sub">5-Covenant 28mm Cathedral Wargame &bull; Architecture by Andrew White</div>
         </div>
       </div>
       <div class="phase-strip">
-        <div class="stat-chip"><span id="hud-mission">CRUSADE I: BROKEN ROSE</span></div>
-        <div class="stat-chip">ROUND <strong id="hud-round">1 / 5</strong></div>
+        <div class="stat-chip"><span id="hud-mission">Crusade I: Broken Rose</span></div>
+        <div class="stat-chip">Round <strong id="hud-round">1 / 5</strong></div>
         <div class="stat-chip cyan">VP <strong id="hud-vp">0</strong> : <strong id="hud-enemy-vp" style="color:var(--crimson)">0</strong></div>
         <div class="stat-chip">CP <strong id="hud-cp">3</strong></div>
-        <div class="stat-chip">MUSTER <strong id="hud-pts">495 / 500pt</strong></div>
-        <button class="g-btn" id="btn-mobile-inspector" style="padding:4px 8px;">INSPECT</button>
+        <div class="stat-chip">Force <strong id="hud-pts">495 / 500pt</strong></div>
+        <div class="nsp-hub-return-bar"><a class="nsp-hub-return" href="/games/" target="_top">← 3D Games Hub</a><a class="nsp-hub-return" href="/arcade/" target="_top">Arcade (58)</a></div>
       </div>
     </header>
 
+    <div id="war-folios">
     <!-- Left Panel: Roster, 500pt Army Muster & 5-Mission Crusade -->
-    <aside id="left-drawer" class="bevel-frame">
+    <details class="war-folio" id="folio-warband"><summary><span>Warband &amp; Crusade (5)</span> <em>Roster ▾</em></summary><aside id="left-drawer">
       <div class="tab-row">
-        <button class="g-btn active" data-tab="roster" id="tab-btn-roster">WARBAND</button>
-        <button class="g-btn" data-tab="muster" id="tab-btn-muster">500PT MUSTER</button>
-        <button class="g-btn" data-tab="crusade" id="tab-btn-crusade">CRUSADE (5)</button>
+        <button class="g-btn active" data-tab="roster" id="tab-btn-roster">Warband</button>
+        <button class="g-btn" data-tab="muster" id="tab-btn-muster">500pt Muster</button>
+        <button class="g-btn" data-tab="crusade" id="tab-btn-crusade">Crusade (5)</button>
       </div>
 
       <div id="pane-roster">
         <div class="sec-head">
           <span>Procession Strike Force</span>
-          <span id="hud-turn-owner" style="color:var(--emerald)">YOUR ACTIVATION</span>
+          <span id="hud-turn-owner" style="color:var(--emerald)">Your Turn</span>
         </div>
         <div id="unit-list" style="display:flex;flex-direction:column;gap:5px;"></div>
       </div>
@@ -516,7 +364,7 @@
         <div style="font-size:0.68rem;color:var(--muted);">Recruit Single-Slit Masked Miniatures across all 5 Covenants &amp; bind a Relic:</div>
         <div id="muster-catalog" style="display:flex;flex-direction:column;gap:4px;"></div>
         <div class="sec-head" style="margin-top:4px;"><span>Crusade Relic</span></div>
-        <select id="relic-select" style="background:#0d1222;color:var(--gold);border:1px solid var(--gold-dim);padding:5px;font-size:0.72rem;">
+        <select id="relic-select" style="background:#faf4e4;color:#24150b;border:2px solid #cfa03b;padding:5px;font-size:0.84rem;font-family:var(--serif);">
           <option value="zero_kelvin_shard">Shard of Zero-Kelvin (+1 DEF &amp; Free Cryo Toggle)</option>
           <option value="prism_lens">Refracted Saint Lens (+3&quot; Range &amp; Crit on 5+)</option>
           <option value="seventh_thurible">Seventh-Veil Thurible (+2&quot; Move &amp; Shadow Cover)</option>
@@ -532,37 +380,37 @@
         </div>
         <div id="crusade-list" style="display:flex;flex-direction:column;gap:5px;"></div>
       </div>
-    </aside>
+    </aside></details>
 
     <!-- Right Panel: Unit Telemetry, Cov V State, 3D Dice Tray Readout & Log -->
-    <aside id="right-drawer" class="bevel-frame">
+    <details class="war-folio" id="folio-inspector"><summary><span>Unit Ledger &amp; Brass Dice</span> <em>Inspect ▾</em></summary><aside id="right-drawer">
       <div class="sec-head">
         <span id="sel-name">Select Miniature</span>
-        <span id="sel-cov" style="color:var(--cyan);font-size:0.65rem;">COV V</span>
+        <span id="sel-cov" style="color:#1f4f73;font-size:0.78rem;">COV V</span>
       </div>
       <div id="sel-role" style="font-size:0.69rem;color:var(--muted);margin-top:-4px;">Single-Vertical-Slit Masked Operative</div>
       <div class="stat-matrix">
-        <div class="stat-cell"><span>MOVE</span><b id="st-m">6"</b></div>
-        <div class="stat-cell"><span>RNG</span><b id="st-r">12"</b></div>
-        <div class="stat-cell"><span>ATK</span><b id="st-a">4D6</b></div>
-        <div class="stat-cell"><span>DEF</span><b id="st-d">4+</b></div>
-        <div class="stat-cell"><span>WND</span><b id="st-w">5/5</b></div>
+        <div class="stat-cell"><span>Move</span><b id="st-m">6"</b></div>
+        <div class="stat-cell"><span>Range</span><b id="st-r">12"</b></div>
+        <div class="stat-cell"><span>Attack</span><b id="st-a">4D6</b></div>
+        <div class="stat-cell"><span>Defense</span><b id="st-d">4+</b></div>
+        <div class="stat-cell"><span>Wounds</span><b id="st-w">5/5</b></div>
       </div>
       <div id="sel-modifiers" style="font-size:0.68rem;color:var(--emerald);min-height:16px;">Elevation: Ground &bull; Cover: Clear</div>
 
-      <div id="cov5-box" style="display:none;padding:6px;border:1px solid rgba(56,233,255,0.35);background:rgba(12,28,44,0.45);">
+      <div id="cov5-box" style="display:none;padding:8px;border-left:3px solid #1f4f73;background:#ead9b8;">
         <div style="font-size:0.66rem;font-weight:700;letter-spacing:0.06em;margin-bottom:4px;color:var(--cyan);" id="cov5-mode-lbl">
-          QUANTUM STATE: 15 mK COHERENCE
+          Quantum State: 15 mK Coherence
         </div>
         <button class="g-btn cyan" id="btn-cov5-toggle" style="width:100%;">
-          TOGGLE 15 mK &harr; 5,000 K SPARK-GAP
+          Switch 15 mK &harr; 5,000 K
         </button>
       </div>
 
       <div id="dice-readout">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="color:var(--gold);letter-spacing:0.06em;">3D BRASS DICE TRAY</strong>
-          <span id="dice-summary" style="color:var(--cyan);">Awaiting Roll</span>
+          <strong style="color:#8f1d28;">Brass Dice Tray</strong>
+          <span id="dice-summary" style="color:#14402d;font-style:italic;">Awaiting Roll</span>
         </div>
         <div class="dice-faces" id="dice-faces">
           <span class="die-pip-badge">6</span>
@@ -574,20 +422,23 @@
 
       <div class="sec-head" style="margin-top:2px;"><span>Cathedral Vox Chronicle</span></div>
       <div id="combat-log"></div>
-    </aside>
+    </aside></details>
+
+
+    </div>
 
     <!-- Bottom Tactical Order Bar -->
-    <footer id="bottom-command" class="bevel-frame">
+    <footer id="bottom-command">
       <div class="action-cluster">
-        <button class="g-btn active" id="act-move" title="Move miniature within cyan 3D range ring [1]">1. MOVE</button>
-        <button class="g-btn" id="act-shoot" title="Fire Covenant ranged / witchfire attack [2]">2. SHOOT / HEX</button>
-        <button class="g-btn" id="act-charge" title="Charge into melee combat [3]">3. CHARGE MELEE</button>
-        <button class="g-btn cyan" id="act-command" title="Trigger Covenant Command Ability (1 CP) [4]">4. COVENANT ABILITY (1 CP)</button>
-        <button class="g-btn" id="act-end-unit" title="Finish current unit activation [Space]">END ACTIVATION</button>
+        <button class="g-btn active" id="act-move" title="Move miniature within cyan 3D range ring [1]">1. March</button>
+        <button class="g-btn" id="act-shoot" title="Fire Covenant ranged / witchfire attack [2]">2. Volley / Hex</button>
+        <button class="g-btn" id="act-charge" title="Charge into melee combat [3]">3. Charge</button>
+        <button class="g-btn cyan" id="act-command" title="Trigger Covenant Command Ability (1 CP) [4]">4. Covenant Order (1 CP)</button>
+        <button class="g-btn" id="act-end-unit" title="Finish current unit activation [Space]">End Turn</button>
       </div>
       <div class="action-cluster">
-        <span class="hint-pill" id="tactical-hint">Click board inside cyan ring to Move, or click crimson foe to Strike</span>
-        <button class="g-btn" id="btn-cam-preset">CAM: TACTICAL</button>
+        <span class="hint-pill" id="tactical-hint">Click inside the brass movement ring to march, or select a rival piece to engage</span>
+        <button class="g-btn" id="btn-cam-preset">Camera: Map</button>
       </div>
     </footer>
   </div>
@@ -605,7 +456,7 @@
       files: { dice: ['dice_1', 'dice_2', 'dice_3', 'dice_4'], beam: ['shot_prism_rifle_1', 'shot_prism_rifle_2', 'shot_prism_rifle_3', 'shot_prism_rifle_4'], lance: ['shot_plasma_lance_1', 'shot_plasma_lance_2'], hex: ['shot_rainbow_scatter_1', 'shot_rainbow_scatter_2', 'shot_rainbow_scatter_3', 'shot_rainbow_scatter_4'], clash: ['melee_clash_1', 'melee_clash_2', 'melee_clash_3', 'melee_clash_4'], pick: ['pick_unit_1', 'pick_unit_2', 'pick_unit_3', 'pick_unit_4'], march: ['march_1', 'march_2', 'march_3'], shift: ['mode_shift'] },
       vol: { dice: 0.6, beam: 0.55, lance: 0.6, hex: 0.5, clash: 0.6, pick: 0.55, march: 0.7, shift: 0.5 }
     });
-    const hqSound = HQCabinetSound(hq, { into: { row: ':has(> #btn-mobile-inspector)', before: '#btn-mobile-inspector' } });
+    const hqSound = HQCabinetSound(hq, { into: { row: '.phase-strip' } });
     document.querySelectorAll('.hq-sound-switch').forEach(b => b.classList.add('g-btn'));
     function ensureAudio() { hq.unlock(); }
     function sfxDiceClatter() {
@@ -831,7 +682,7 @@
     }
     let renderer = null;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     } catch (err) {
       __nspShowWebGLFallback(container, err);
       return;
@@ -846,22 +697,22 @@
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070913);
-    scene.fog = new THREE.FogExp2(0x090c1a, 0.017);
+    scene.background = new THREE.Color(0x10241a);
+    scene.fog = new THREE.FogExp2(0x12281d, 0.015);
 
     const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 160);
 
     // Procedural HDR-like Cathedral Environment Map via PMREMGenerator
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x0d1224);
+    envScene.background = new THREE.Color(0x1a2b20);
     const addEnvPanel = (col, pos, scl) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(scl[0], scl[1], scl[2]), new THREE.MeshBasicMaterial({ color: col }));
       m.position.set(pos[0], pos[1], pos[2]);
       envScene.add(m);
     };
     addEnvPanel(0xffe09e, [0, 18, 0], [18, 1, 18]);
-    addEnvPanel(0x38e9ff, [-18, 8, -10], [1, 10, 14]);
+    addEnvPanel(0xe6c87a, [-18, 8, -10], [1, 10, 14]);
     addEnvPanel(0xff3870, [18, 8, 10], [1, 10, 14]);
     addEnvPanel(0xb666ff, [0, 10, -20], [14, 10, 1]);
     scene.environment = pmrem.fromScene(envScene, 0.04).texture;
@@ -882,7 +733,7 @@
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimCyan = new THREE.DirectionalLight(0x38e9ff, 0.65);
+    const rimCyan = new THREE.DirectionalLight(0xe6c87a, 0.85);
     rimCyan.position.set(-16, 12, -14);
     scene.add(rimCyan);
 
@@ -1242,7 +1093,7 @@
       // Covenant V State Aura Ring (15 mK Cyan vs 5,000 K Solar)
       const stateRing = new THREE.Mesh(
         new THREE.RingGeometry(0.68, 0.78, 28),
-        new THREE.MeshBasicMaterial({ color: 0x38e9ff, side: THREE.DoubleSide, transparent: true, opacity: unitData.covId === 5 ? 0.75 : 0.0 })
+        new THREE.MeshBasicMaterial({ color: 0xcfa03b, side: THREE.DoubleSide, transparent: true, opacity: unitData.covId === 5 ? 0.75 : 0.0 })
       );
       stateRing.rotation.x = -Math.PI / 2;
       stateRing.position.y = 0.03;
@@ -1258,7 +1109,7 @@
     // --- Dynamic 3D Range Rings & VFX ---
     const moveRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 1.0, 64),
-      new THREE.MeshBasicMaterial({ color: 0x38e9ff, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+      new THREE.MeshBasicMaterial({ color: 0xcfa03b, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
     );
     moveRing.rotation.x = -Math.PI / 2;
     moveRing.visible = false;
@@ -1899,7 +1750,7 @@
             </div>
           </div>
           <span style="font-size:0.65rem;color:${u.w <= 0 ? 'var(--crimson)' : (u.activated ? 'var(--muted)' : 'var(--emerald)')}">
-            ${u.w <= 0 ? 'FALLEN' : (u.activated ? 'DONE' : 'READY')}
+            ${u.w <= 0 ? 'FALLEN' : (u.activated ? 'DONE' : 'Ready')}
           </span>
         `;
         row.onclick = () => { if (u.w > 0) selectUnit(u); };
@@ -1933,7 +1784,7 @@
             lbl.style.color = 'var(--solar)';
             btn.className = 'g-btn solar active';
           } else {
-            lbl.textContent = 'QUANTUM STATE: 15 mK COHERENCE (TUNNEL +1 DEF)';
+            lbl.textContent = 'Quantum State: 15 mK Coherence (TUNNEL +1 DEF)';
             lbl.style.color = 'var(--cyan)';
             btn.className = 'g-btn cyan active';
           }
@@ -2062,7 +1913,7 @@
       document.getElementById('btn-cam-preset').textContent = cm.name;
       updateCamera();
     };
-    document.getElementById('btn-mobile-inspector').onclick = () => {
+    const _nspMobInsp = document.getElementById('btn-mobile-inspector'); if (_nspMobInsp) _nspMobInsp.onclick = () => {
       document.getElementById('right-drawer').classList.toggle('mobile-open');
     };
 
@@ -2195,12 +2046,9 @@
   })();
   </script>
 
-<div class="nsp-hub-return-bar">
-  <a class="nsp-hub-return" href="/games/" target="_top">← 3D Games Hub</a>
-  <a class="nsp-hub-return" href="/arcade/" target="_top">Arcade (58)</a>
-</div>
+
 
 <script src="../../static/games/phone_hud.js"></script>
-<script>PhoneHud({ title: '.crest-group', strip: '.phase-strip', hide: '#tactical-hint' });</script>
+
 </body>
 </html>

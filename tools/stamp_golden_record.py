@@ -90,6 +90,9 @@ def stamp_webp(b: bytes, data: bytes) -> bytes:
 STAMP = {".png", ".jpg", ".jpeg", ".webp"}
 
 
+SIZE_LIMIT = 500_000_000  # same as verify_pages_artifact.py
+
+
 def stamper(b: bytes):
     """Go by what the file is, not by its name: a few .png files are really JPEG or WebP."""
     if b[:8] == b"\x89PNG\r\n\x1a\n":
@@ -141,6 +144,11 @@ def stamp(root: Path) -> dict:
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__); a.add_argument("--artifact", required=True, type=Path)
-    result = stamp(a.parse_args().artifact.resolve()); print(json.dumps(result))
+    root = a.parse_args().artifact.resolve(); result = stamp(root)
+    # verify_pages_artifact.py measured the site before this step, so hold the stamped site to the same limit.
+    result["total_bytes"] = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
+    print(json.dumps(result))
+    if result["total_bytes"] > SIZE_LIMIT:
+        raise SystemExit(f"stamped site is {result['total_bytes']} bytes; limit is {SIZE_LIMIT}")
     if not result["pictures"] + result["already"]:
         raise SystemExit("nothing was stamped")

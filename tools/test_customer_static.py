@@ -155,9 +155,8 @@ class CustomerStaticTests(unittest.TestCase):
         self.assertIn("<loc>https://northstarprime.net/oracle/</loc>", sitemap_xml)
 
     def test_store_and_merch_show_only_verified_live_offers(self):
-        # Owner approved 2026-12-20T03:48Z (make-sell-promo-4waves-dec19) & 2026-12-20T08:05Z (printful-quick-store-terms-and-slug-dec20):
-        # Wire verified live third-party offers (5 Printful Quick Store garments + 54 Zazzle + 2 Amazon KDP books + Ko-fi) onto /store/ & /merch/
-        # while keeping parked Gumroad, private printful.com drafts, and Redbubble strictly off.
+        # Owner approved 2026-12-20T03:48Z & 2026-12-20T08:05Z (Printful Quick Store, Amazon KDP, Ko-fi, Kickstarter);
+        # Fresh start 2026-12-24: all 199 Zazzle products hidden, so Zazzle and Gumroad links stay strictly off.
         repo_root = Path(__file__).resolve().parents[1]
         for rel, title, canonical in (
             ("store/index.html", "Verified Live Store — NorthStar Prime", "https://northstarprime.net/store/"),
@@ -173,7 +172,6 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn('/static/front/nsp-src-attribution.js', html, rel)
             for link in (
                 "https://northstarprime.printful.me/",
-                "https://www.zazzle.com/store/unclevorath420",
                 "https://www.amazon.com/dp/B0HV6Z8Y1C",
                 "https://www.amazon.com/dp/B0HV4Y1M7P",
                 "https://ko-fi.com/northstarprime",
@@ -183,8 +181,8 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn("https://northstarprime.net/static/og/verified-store-1376x720.jpg", html, f"{rel} missing storefront OG cover")
             self.assertTrue((repo_root / "static/og/verified-store-1376x720.jpg").is_file(), "missing static/og/verified-store-1376x720.jpg")
             html_low = html.lower()
-            for gone in ("gumroad", "printful.com", "redbubble", "ItemList", "Add to cart"):
-                self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/unlinked {gone!r}")
+            for gone in ("gumroad", "zazzle", "printful.com", "redbubble", "ItemList", "Add to cart"):
+                self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/hidden {gone!r}")
             self.assertLess(len(html), 8000, f"{rel} must stay short")
         merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
         for sku_url in (

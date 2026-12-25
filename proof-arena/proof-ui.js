@@ -58,13 +58,14 @@
 
   function renderSealGauge() {
     const cnt = Core.PROOFS.filter(function (p) { return !!state.solved[p.id]; }).length;
-    sealNum.textContent = cnt + " / " + Core.PROOFS.length;
-    clear(sealPips);
-    Core.PROOFS.forEach(function (pf, idx) {
-      const done = !!state.solved[pf.id];
-      const lbl = (ROMAN[idx] || String(idx + 1)) + (done ? " ✓" : "");
-      sealPips.appendChild(el("span", "seal-stamp" + (done ? " is-done" : ""), lbl));
-    });
+    sealNum.textContent = cnt + " of " + Core.PROOFS.length;
+    if (sealPips) {
+      clear(sealPips);
+      Core.PROOFS.forEach(function (pf) {
+        const done = !!state.solved[pf.id];
+        sealPips.appendChild(el("span", "seal-dot" + (done ? " is-done" : "")));
+      });
+    }
   }
 
   function renderTabs() {

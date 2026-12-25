@@ -59,8 +59,10 @@ console.log('PROOF_ARENA_NODE_VERIFIED');
 
 def test_proof_arena_ivory_pdfs_and_anki_csv() -> None:
     fg = DL / "PRISM_Proof_Derivation_Codex_Field_Guide_2026.pdf"
-    fc = DL / "PRISM_Proof_Arena_18_Boss_Flashcards_Duplex.pdf"
+    fc = DL / "PRISM_Proof_Arena_18_Study_Flashcards_Duplex.pdf"
+    old_fc = DL / "PRISM_Proof_Arena_18_Boss_Flashcards_Duplex.pdf"
     csv_p = DL / "PRISM_Proof_Arena_Anki_Deck_36_Cards.csv"
+    assert not old_fc.exists(), "Old Boss_Flashcards PDF must be removed"
     assert fg.is_file() and fg.read_bytes().startswith(b"%PDF-") and fg.stat().st_size > 80_000
     assert fc.is_file() and fc.read_bytes().startswith(b"%PDF-") and fc.stat().st_size > 20_000
     with csv_p.open("r", encoding="utf-8") as f:

@@ -43,6 +43,92 @@
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 
+  // Safe DOM math helpers (zero unsafe string parsing)
+  function mVar(sym, sub, sup) {
+    const span = document.createElement("span");
+    const v = document.createElement("var");
+    v.textContent = sym;
+    span.appendChild(v);
+    if (sub) { const s = document.createElement("sub"); s.textContent = sub; span.appendChild(s); }
+    if (sup) { const p = document.createElement("sup"); p.textContent = sup; span.appendChild(p); }
+    return span;
+  }
+  function mTxt(t) { return document.createTextNode(t); }
+  function mFrac(numNodes, denNodes) {
+    const f = el("span", "math-frac");
+    const n = el("span", "num");
+    const d = el("span", "den");
+    numNodes.forEach(function (c) { n.appendChild(c); });
+    denNodes.forEach(function (c) { d.appendChild(c); });
+    f.appendChild(n); f.appendChild(d);
+    return f;
+  }
+  function appendNodes(parent, nodes) {
+    clear(parent);
+    nodes.forEach(function (c) { parent.appendChild(c); });
+  }
+  function buildLabRelation(i) {
+    if (i === 0) {
+      return [
+        mVar("V"), mTxt(" = "), mVar("I"), mTxt(" · "), mVar("R"), mTxt("   ·   "),
+        mVar("R", "eq"), mTxt(" = "), mVar("R", "1"), mTxt(" + ("), mVar("R", "2"), mTxt(" ‖ "), mVar("R", "3"), mTxt(")   ·   "),
+        mVar("P"), mTxt(" = "), mVar("I", "", "2"), mVar("R")
+      ];
+    }
+    if (i === 1) {
+      return [
+        mVar("f", "c"), mTxt(" = "), mFrac([mTxt("1")], [mTxt("2π"), mVar("R"), mVar("C")]),
+        mTxt("   ·   |"), mVar("H"), mTxt("| = "), mFrac([mTxt("1")], [mTxt("√(1 + ("), mVar("f"), mTxt("/"), mVar("f", "c"), mTxt(")"), el("sup", "", "2"), mTxt(")")]),
+        mTxt("   ·   φ = −arctan("), mVar("f"), mTxt("/"), mVar("f", "c"), mTxt(")")
+      ];
+    }
+    if (i === 2) {
+      return [
+        mTxt("Inverting "), mVar("A", "v"), mTxt(" = −"), mFrac([mVar("R", "f")], [mVar("R", "in")]),
+        mTxt("   ·   Non-Inverting "), mVar("A", "v"), mTxt(" = 1 + "), mFrac([mVar("R", "f")], [mVar("R", "in")])
+      ];
+    }
+    if (i === 3) {
+      return [
+        mTxt("Σ"), mVar("F", "y"), mTxt(" = 0   ·   "),
+        mVar("F", "diag"), mTxt(" = "), mFrac([mVar("R")], [mTxt("sin θ")]),
+        mTxt("   ·   FoS = "), mFrac([mTxt("σ"), el("sub", "", "yield")], [mTxt("σ"), el("sub", "", "max")])
+      ];
+    }
+    if (i === 4) {
+      return [
+        mVar("u"), mTxt("(t) = "), mVar("K", "p"), mVar("e"), mTxt("(t) + "),
+        mVar("K", "i"), mTxt(" ∫"), mVar("e"), mTxt(" dτ + "),
+        mVar("K", "d"), mTxt(" "), mFrac([mTxt("d"), mVar("e")], [mTxt("dt")])
+      ];
+    }
+    return [
+      mVar("V", "term"), mTxt(" = "), mVar("V", "ocv"), mTxt(" − "), mVar("I"), mVar("R", "int"),
+      mTxt("   ·   "), mVar("P", "heat"), mTxt(" = "), mVar("I", "", "2"), mVar("R", "int")
+    ];
+  }
+  function buildSwitchFormula(idx) {
+    if (idx === 0) {
+      return [
+        mVar("V", "node"), mTxt(" = "), mVar("V", "s"), mTxt(" · "),
+        mFrac([mVar("R", "2"), mTxt(" ‖ "), mVar("R", "3")], [mVar("R", "1"), mTxt(" + "), mVar("R", "2"), mTxt(" ‖ "), mVar("R", "3")])
+      ];
+    }
+    if (idx === 1) {
+      return [mVar("f", "c"), mTxt(" = "), mFrac([mTxt("1")], [mTxt("2π"), mVar("R"), mVar("C")]), mTxt("   ·   Half power at −3.01 dB")];
+    }
+    if (idx === 2) {
+      return [mVar("V", "out"), mTxt(" = clamp(−"), mFrac([mVar("R", "f")], [mVar("R", "in")]), mVar("V", "in"), mTxt(", −"), mVar("V", "cc"), mTxt(", +"), mVar("V", "cc"), mTxt(")")];
+    }
+    if (idx === 3) {
+      return [mVar("F", "diag"), mTxt(" = "), mFrac([mVar("R", "support")], [mTxt("sin θ")]), mTxt("   ·   Target FoS ≥ 2.0×")];
+    }
+    if (idx === 4) {
+      return [mVar("u"), mTxt("(t) = "), mVar("K", "p"), mVar("e"), mTxt(" + "), mVar("K", "i"), mTxt(" ∫"), mVar("e"), mTxt(" dt + "), mVar("K", "d"), mTxt(" "), mFrac([mTxt("d"), mVar("e")], [mTxt("dt")])];
+    }
+    return [mVar("C", "th"), mTxt(" "), mFrac([mTxt("dT")], [mTxt("dt")]), mTxt(" = "), mVar("I", "", "2"), mVar("R", "int"), mTxt(" + "), mVar("Q", "exo"), mTxt(" − hA(T − "), mVar("T", "amb"), mTxt(")")];
+  }
+
   const LABS = [
     {
       num: "Plate I", short: "Kirchhoff & Thevenin",
@@ -141,6 +227,7 @@
   const noteBody = document.getElementById("noteBody");
   const sealCount = document.getElementById("sealCount");
   const sealCaption = document.getElementById("sealCaption");
+  const sealDots = document.getElementById("sealDots");
 
   function updateSeals(idx, ok) {
     if (ok && !state.cleared[idx]) {
@@ -149,13 +236,19 @@
       renderTabs();
     }
     const cnt = Object.keys(state.cleared).filter(function (k) { return state.cleared[k]; }).length;
-    sealCount.textContent = cnt + " / 6";
+    if (sealDots) {
+      clear(sealDots);
+      LABS.forEach(function (_, k) {
+        sealDots.appendChild(el("span", "seal-dot" + (state.cleared[k] ? " is-stamped" : "")));
+      });
+    }
+    sealCount.textContent = cnt + " of 6";
     sealCaption.textContent = cnt === 6
-      ? "All six crimson workshop seals stamped — Master of the Engineering Atelier."
-      : "Solve each instrument's physical challenge to stamp all six crimson workshop seals.";
+      ? "instruments calibrated — Master of the Engineering Atelier"
+      : "instruments calibrated on this bench";
     const done = !!state.cleared[idx];
     collectorNote.className = "collector-note" + (done ? " is-sealed" : "");
-    noteHeading.textContent = done ? (LABS[idx].num + " · Wax Seal Verified ✦") : (LABS[idx].num + " · Workshop Challenge");
+    noteHeading.textContent = done ? (LABS[idx].num + " · Calibrated ✦") : (LABS[idx].num + " · Workshop Exercise");
     noteBody.textContent = LABS[idx].quest;
   }
 
@@ -259,7 +352,7 @@
   function buildControls() {
     const p = state.params, i = state.lab;
     plateTitle.textContent = LABS[i].title;
-    plateRelation.textContent = LABS[i].relation;
+    appendNodes(plateRelation, buildLabRelation(i));
     intuitionProse.textContent = LABS[i].intuition;
     clear(dialBank); clear(presetBar);
 
@@ -282,13 +375,13 @@
         { k: "highpass", label: "High-Pass (Tweeter)" }
       ], p.rcMode, function (k) { p.rcMode = k; });
     } else if (i === 2) {
-      addPorcelainDial(dialBank, "Input R_in", 1, 10, 0.5, function () { return p.oaRin; }, function (v) { return v.toFixed(1) + " kΩ"; }, function (v) { p.oaRin = v; });
-      addPorcelainDial(dialBank, "Feedback R_f", 1, 25, 0.5, function () { return p.oaRf; }, function (v) { return v.toFixed(1) + " kΩ"; }, function (v) { p.oaRf = v; });
+      addPorcelainDial(dialBank, "Input Resistance", 1, 10, 0.5, function () { return p.oaRin; }, function (v) { return v.toFixed(1) + " kΩ"; }, function (v) { p.oaRin = v; });
+      addPorcelainDial(dialBank, "Feedback Resistance", 1, 25, 0.5, function () { return p.oaRf; }, function (v) { return v.toFixed(1) + " kΩ"; }, function (v) { p.oaRf = v; });
       addPorcelainDial(dialBank, "Input Peak", 0.2, 5.0, 0.1, function () { return p.oaVin; }, function (v) { return v.toFixed(1) + " V"; }, function (v) { p.oaVin = v; });
-      addPorcelainDial(dialBank, "Supply ±V_cc", 5, 18, 1, function () { return p.oaVcc; }, function (v) { return "±" + v.toFixed(0) + " V"; }, function (v) { p.oaVcc = v; });
+      addPorcelainDial(dialBank, "Supply Rails", 5, 18, 1, function () { return p.oaVcc; }, function (v) { return "±" + v.toFixed(0) + " V"; }, function (v) { p.oaVcc = v; });
       setModes([
-        { k: "inverting", label: "Inverting (−R_f/R_in)" },
-        { k: "noninverting", label: "Non-Inverting (1+R_f/R_in)" }
+        { k: "inverting", label: "Inverting Topology" },
+        { k: "noninverting", label: "Non-Inverting Topology" }
       ], p.oaTopo, function (k) { p.oaTopo = k; });
     } else if (i === 3) {
       addPorcelainDial(dialBank, "Deck Load F", 20, 260, 5, function () { return p.trLoad; }, function (v) { return v.toFixed(0) + " kN"; }, function (v) { p.trLoad = v; });
@@ -300,9 +393,9 @@
         { k: "titanium", label: "Ti-6Al-4V Titanium" }
       ], p.trMat, function (k) { p.trMat = k; });
     } else if (i === 4) {
-      addPorcelainDial(dialBank, "Proportional K_p", 1, 35, 1, function () { return p.pidKp; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKp = v; });
-      addPorcelainDial(dialBank, "Integral K_i", 0, 20, 0.5, function () { return p.pidKi; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKi = v; });
-      addPorcelainDial(dialBank, "Derivative K_d", 0, 16, 0.5, function () { return p.pidKd; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKd = v; });
+      addPorcelainDial(dialBank, "Proportional Gain", 1, 35, 1, function () { return p.pidKp; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKp = v; });
+      addPorcelainDial(dialBank, "Integral Gain", 0, 20, 0.5, function () { return p.pidKi; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKi = v; });
+      addPorcelainDial(dialBank, "Derivative Gain", 0, 16, 0.5, function () { return p.pidKd; }, function (v) { return v.toFixed(1); }, function (v) { p.pidKd = v; });
       addPorcelainDial(dialBank, "Wind Gust", 0, 5, 0.25, function () { return p.pidWind; }, function (v) { return v.toFixed(2) + " N"; }, function (v) { p.pidWind = v; });
       setModes([
         { k: "p_only", label: "P-Only Drift" },
@@ -316,7 +409,7 @@
     } else {
       addPorcelainDial(dialBank, "Discharge C-Rate", 0.5, 8.0, 0.25, function () { return p.batC; }, function (v) { return v.toFixed(2) + " C"; }, function (v) { p.batC = v; });
       addPorcelainDial(dialBank, "Ambient Temp", -5, 50, 1, function () { return p.batAmb; }, function (v) { return v.toFixed(0) + " °C"; }, function (v) { p.batAmb = v; });
-      addPorcelainDial(dialBank, "Internal R_int", 10, 90, 2, function () { return p.batR; }, function (v) { return v.toFixed(0) + " mΩ"; }, function (v) { p.batR = v; });
+      addPorcelainDial(dialBank, "Internal Resistance", 10, 90, 2, function () { return p.batR; }, function (v) { return v.toFixed(0) + " mΩ"; }, function (v) { p.batR = v; });
       addPorcelainDial(dialBank, "Cooling hA", 0.08, 1.2, 0.04, function () { return p.batCool; }, function (v) { return v.toFixed(2) + " W/K"; }, function (v) { p.batCool = v; });
       setModes([
         { k: "safe", label: "Active EV Cooling" },
@@ -341,84 +434,88 @@
     for (let y = 48; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
   }
 
-  function drawCopperResistor(x1, y1, x2, y2, label, color) {
+  function drawCopperResistor(x1, y1, x2, y2, label, color, bigFont) {
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
     const ux = dx / len, uy = dy / len, px = -uy, py = ux;
-    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.beginPath();
+    ctx.strokeStyle = color; ctx.lineWidth = bigFont ? 5 : 4; ctx.beginPath();
     ctx.moveTo(x1, y1);
     const lead = len * 0.22, body = len - 2 * lead;
     ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
     for (let k = 1; k <= 6; k++) {
-      const f = lead + (k - 0.5) * (body / 6), s = k % 2 === 0 ? 12 : -12;
+      const f = lead + (k - 0.5) * (body / 6), s = k % 2 === 0 ? 13 : -13;
       ctx.lineTo(x1 + ux * f + px * s, y1 + uy * f + py * s);
     }
     ctx.lineTo(x2 - ux * lead, y2 - uy * lead); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.fillStyle = "#f8f1e2"; ctx.font = "italic bold 14px Georgia, serif";
+    ctx.fillStyle = "#f8f1e2"; ctx.font = bigFont ? "bold 22px Georgia, serif" : "italic bold 16px Georgia, serif";
     if (Math.abs(dx) < Math.abs(dy)) {
-      ctx.fillText(label, (x1 + x2) / 2 - 102, (y1 + y2) / 2 + 5);
+      ctx.fillText(label, (x1 + x2) / 2 - (bigFont ? 138 : 112), (y1 + y2) / 2 + 6);
     } else {
-      ctx.fillText(label, (x1 + x2) / 2 - 36, (y1 + y2) / 2 + 34);
+      ctx.fillText(label, (x1 + x2) / 2 - (bigFont ? 54 : 42), (y1 + y2) / 2 + (bigFont ? 42 : 36));
     }
   }
 
   function renderActiveLab() {
+    const rect = canvas.getBoundingClientRect();
+    const isPhone = (rect.width > 0 && rect.width < 460) || window.innerWidth < 520;
     const w = canvas.width, h = canvas.height, p = state.params;
+    const fLg = isPhone ? "bold 24px Georgia, serif" : "bold 17px Georgia, serif";
+    const fMd = isPhone ? "bold 21px Georgia, serif" : "italic bold 15px Georgia, serif";
     drawAmberGlass(w, h);
 
     if (state.lab === 0) {
       const r = Core.solveKirchhoff(p.vs, p.r1, p.r2, p.r3, p.fault);
       const wireCol = r.pTotal > 1.5 ? "#e85d52" : "#d9985a";
-      ctx.strokeStyle = wireCol; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(95, 110); ctx.lineTo(95, 195); ctx.moveTo(95, 255); ctx.lineTo(95, 360); ctx.lineTo(660, 360); ctx.stroke();
+      ctx.strokeStyle = wireCol; ctx.lineWidth = isPhone ? 5 : 4;
+      ctx.beginPath(); ctx.moveTo(132, 110); ctx.lineTo(132, 195); ctx.moveTo(132, 255); ctx.lineTo(132, 360); ctx.lineTo(665, 360); ctx.stroke();
       ctx.strokeStyle = "#f7dfa0"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(68, 205); ctx.lineTo(122, 205); ctx.stroke();
-      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(82, 234); ctx.lineTo(108, 234); ctx.stroke();
-      ctx.fillStyle = "#f7dfa0"; ctx.font = "bold 16px Georgia, serif";
-      ctx.fillText(r.V.toFixed(1) + " V", 28, 224);
+      ctx.beginPath(); ctx.moveTo(106, 205); ctx.lineTo(158, 205); ctx.stroke();
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(118, 234); ctx.lineTo(146, 234); ctx.stroke();
+      ctx.fillStyle = "#f7dfa0"; ctx.font = isPhone ? "bold 20px Georgia, serif" : fLg;
+      ctx.fillText(r.V.toFixed(1) + " V", 14, 226);
 
-      ctx.strokeStyle = wireCol; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(95, 110); ctx.lineTo(175, 110); ctx.stroke();
-      drawCopperResistor(175, 110, 370, 110, "R₁ = " + r.R1 + " Ω", r.pR1 > 0.8 ? "#e85d52" : "#e6c068");
-      ctx.strokeStyle = wireCol; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(370, 110); ctx.lineTo(660, 110); ctx.stroke();
+      ctx.strokeStyle = wireCol; ctx.lineWidth = isPhone ? 5 : 4;
+      ctx.beginPath(); ctx.moveTo(132, 110); ctx.lineTo(195, 110); ctx.stroke();
+      drawCopperResistor(195, 110, 380, 110, "R₁ = " + r.R1 + " Ω", r.pR1 > 0.8 ? "#e85d52" : "#e6c068", isPhone);
+      ctx.strokeStyle = wireCol; ctx.lineWidth = isPhone ? 5 : 4;
+      ctx.beginPath(); ctx.moveTo(380, 110); ctx.lineTo(665, 110); ctx.stroke();
 
       ctx.fillStyle = Math.abs(r.vNode - 5.0) <= 0.15 ? "#7ce8a8" : "#f7dfa0";
-      ctx.beginPath(); ctx.arc(460, 110, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.font = "bold 15px Georgia, serif";
-      ctx.fillText("Node = " + r.vNode.toFixed(2) + " V", 410, 82);
+      ctx.beginPath(); ctx.arc(465, 110, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.font = fLg;
+      ctx.fillText("Node = " + r.vNode.toFixed(2) + " V", 385, 76);
 
-      drawCopperResistor(460, 110, 460, 360, "R₂ = " + r.R2 + " Ω", "#e6c068");
+      drawCopperResistor(465, 110, 465, 360, "R₂ = " + r.R2 + " Ω", "#e6c068", isPhone);
       if (r.faultMode === "open_r3") {
         ctx.strokeStyle = "#e85d52"; ctx.setLineDash([7, 7]);
-        ctx.beginPath(); ctx.moveTo(660, 110); ctx.lineTo(660, 360); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = "#ff9b92"; ctx.fillText("Open Circuit", 596, 235);
+        ctx.beginPath(); ctx.moveTo(665, 110); ctx.lineTo(665, 360); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#ff9b92"; ctx.font = fMd; ctx.fillText("Open", 585, 235);
       } else if (r.faultMode === "short_r3") {
         ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(660, 110); ctx.lineTo(660, 360); ctx.stroke();
-        ctx.fillStyle = "#ff9b92"; ctx.fillText("Short Fault!", 596, 235);
+        ctx.beginPath(); ctx.moveTo(665, 110); ctx.lineTo(665, 360); ctx.stroke();
+        ctx.fillStyle = "#ff9b92"; ctx.font = fMd; ctx.fillText("Short!", 585, 235);
       } else {
-        drawCopperResistor(660, 110, 660, 360, "R₃ = " + r.R3 + " Ω", "#7ce8a8");
+        drawCopperResistor(665, 110, 665, 360, "R₃ = " + r.R3 + " Ω", "#7ce8a8", isPhone);
       }
 
-      ctx.fillStyle = "#f3d999"; ctx.font = "italic 14px Georgia, serif";
-      ctx.fillText("Thevenin Equivalent at Load: V_th = " + r.vTh.toFixed(2) + " V, R_th = " + r.rTh.toFixed(1) + " Ω", 110, 418);
+      ctx.fillStyle = "#f3d999"; ctx.font = fMd;
+      ctx.fillText("Thevenin: Vth = " + r.vTh.toFixed(2) + " V,  Rth = " + r.rTh.toFixed(1) + " Ω", 105, 424);
 
       setLiveProse([
         "The parallel divider currently holds ", { strong: r.vNode.toFixed(2) + " V" },
-        " across R₂ ‖ R₃ (R_eq = ", { strong: r.rEq.toFixed(1) + " Ω" }, "), drawing ",
+        " across R₂ ‖ R₃ (equivalent ", { strong: r.rEq.toFixed(1) + " Ω" }, "), drawing ",
         { strong: (r.iTotal * 1000).toFixed(1) + " mA" }, " total and dissipating ",
         r.pTotal >= 1.0 ? { alert: r.pTotal.toFixed(2) + " W (warm)" } : { safe: r.pTotal.toFixed(2) + " W (cool)" }, "."
       ]);
       updateSeals(0, r.questCleared);
     } else if (state.lab === 1) {
       const r = Core.solveRCFilter(p.rcR, p.rcC, p.rcFreq, p.rcMode);
-      const midY = 128, amp = 78;
+      const midY = 128, amp = 76;
       ctx.strokeStyle = "rgba(247, 223, 160, 0.25)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(30, midY); ctx.lineTo(w - 30, midY); ctx.stroke();
-      ctx.fillStyle = "#f7dfa0"; ctx.font = "italic bold 14px Georgia, serif";
-      ctx.fillText("Input Wave (Copper) vs Filtered Output (Gold Phosphor · " + r.gainDb.toFixed(1) + " dB, φ = " + r.phaseDeg.toFixed(1) + "°)", 34, 28);
+      ctx.fillStyle = "#f7dfa0"; ctx.font = fMd;
+      ctx.fillText(isPhone ? ("Output: " + r.gainDb.toFixed(1) + " dB,  φ = " + r.phaseDeg.toFixed(1) + "°") : ("Input (Copper) vs Output (Gold · " + r.gainDb.toFixed(1) + " dB, φ = " + r.phaseDeg.toFixed(1) + "°)"), 30, 32);
 
-      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2.6; ctx.beginPath();
+      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2.8; ctx.beginPath();
       for (let px = 30; px <= w - 30; px += 3) {
         const th = ((px - 30) / (w - 60)) * 4 * Math.PI;
         const y = midY - Math.sin(th) * amp;
@@ -427,7 +524,7 @@
       ctx.stroke();
 
       const phiRad = (r.phaseDeg * Math.PI) / 180;
-      ctx.strokeStyle = "#f7dfa0"; ctx.lineWidth = 3.8; ctx.beginPath();
+      ctx.strokeStyle = "#f7dfa0"; ctx.lineWidth = 4; ctx.beginPath();
       for (let px = 30; px <= w - 30; px += 3) {
         const th = ((px - 30) / (w - 60)) * 4 * Math.PI + phiRad;
         const y = midY - Math.sin(th) * amp * r.gainLin;
@@ -435,15 +532,16 @@
       }
       ctx.stroke();
 
-      const bTop = 250, bBot = 425, bL = 58, bR = w - 35;
+      const bTop = 252, bBot = 428, bL = 78, bR = w - 30;
       ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2; ctx.strokeRect(bL, bTop, bR - bL, bBot - bTop);
-      ctx.fillStyle = "#f3d999"; ctx.fillText("Logarithmic Bode Response (10 Hz to 100 kHz)", bL + 8, bTop - 10);
+      ctx.fillStyle = "#f3d999"; ctx.font = fMd;
+      ctx.fillText("Bode Plot (10 Hz to 100 kHz)", bL + 8, bTop - 10);
       const y3db = bTop + ((-3.01 / -40) * (bBot - bTop));
       ctx.strokeStyle = "rgba(232, 93, 82, 0.7)"; ctx.setLineDash([5, 5]);
       ctx.beginPath(); ctx.moveTo(bL, y3db); ctx.lineTo(bR, y3db); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#ff9b92"; ctx.fillText("−3 dB", 12, y3db + 4);
+      ctx.fillStyle = "#ff9b92"; ctx.fillText("−3 dB", 8, y3db + 6);
 
-      ctx.strokeStyle = "#7ce8a8"; ctx.lineWidth = 3.2; ctx.beginPath();
+      ctx.strokeStyle = "#7ce8a8"; ctx.lineWidth = 3.6; ctx.beginPath();
       for (let px = bL; px <= bR; px += 4) {
         const frac = (px - bL) / (bR - bL), fLog = Math.pow(10, 1 + frac * 4);
         const pt = Core.solveRCFilter(p.rcR, p.rcC, fLog, p.rcMode);
@@ -454,7 +552,7 @@
 
       const fFrac = Math.max(0, Math.min(1, (Math.log10(r.freqHz) - 1) / 4));
       const cx = bL + fFrac * (bR - bL), cy = bTop + (Math.max(-40, Math.min(0, r.gainDb)) / -40) * (bBot - bTop);
-      ctx.fillStyle = "#e85d52"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e85d52"; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
 
       setLiveProse([
         "This ", { strong: r.mode === "lowpass" ? "Low-Pass" : "High-Pass" },
@@ -469,11 +567,11 @@
       if (r.clipPct >= 20) state.opAmpClipSeen = true;
       const midY = h / 2 + 12, scaleY = (h * 0.38) / 20;
       const yTop = midY - r.vcc * scaleY, yBot = midY + r.vcc * scaleY;
-      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 2.4; ctx.setLineDash([8, 6]);
       ctx.beginPath(); ctx.moveTo(35, yTop); ctx.lineTo(w - 35, yTop); ctx.moveTo(35, yBot); ctx.lineTo(w - 35, yBot); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#ff9b92"; ctx.font = "italic bold 13px Georgia, serif";
-      ctx.fillText("+V_cc Rail (+" + r.vcc + " V)", 40, yTop - 7);
-      ctx.fillText("−V_cc Rail (−" + r.vcc + " V)", 40, yBot + 16);
+      ctx.fillStyle = "#ff9b92"; ctx.font = fMd;
+      ctx.fillText("+Vcc Rail (+" + r.vcc + " V)", 40, yTop - 8);
+      ctx.fillText("−Vcc Rail (−" + r.vcc + " V)", 40, yBot + 22);
 
       ctx.strokeStyle = "rgba(201, 123, 75, 0.38)"; ctx.lineWidth = 2; ctx.beginPath();
       r.samples.forEach(function (s, idx) {
@@ -482,14 +580,14 @@
       });
       ctx.stroke();
 
-      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2.4; ctx.beginPath();
+      ctx.strokeStyle = "#c97b4b"; ctx.lineWidth = 2.6; ctx.beginPath();
       r.samples.forEach(function (s, idx) {
         const px = 35 + (idx / (r.samples.length - 1)) * (w - 70), py = midY - s.vi * scaleY;
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
 
-      ctx.strokeStyle = r.clipped ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 4; ctx.beginPath();
+      ctx.strokeStyle = r.clipped ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 4.4; ctx.beginPath();
       r.samples.forEach(function (s, idx) {
         const px = 35 + (idx / (r.samples.length - 1)) * (w - 70), py = midY - s.vo * scaleY;
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -519,19 +617,19 @@
       for (let b = 0; b < 3; b++) {
         ctx.beginPath(); ctx.moveTo(nodesB[b], yDeck); ctx.lineTo(nodesT[b], yTop); ctx.lineTo(nodesB[b + 1], yDeck); ctx.stroke();
       }
-      nodesB.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yDeck, 7, 0, Math.PI * 2); ctx.fill(); });
-      nodesT.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yTop, 7, 0, Math.PI * 2); ctx.fill(); });
+      nodesB.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yDeck, 8, 0, Math.PI * 2); ctx.fill(); });
+      nodesT.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yTop, 8, 0, Math.PI * 2); ctx.fill(); });
 
       const lx = spanL + r.posFrac * spanW, arrowTop = Math.min(yDeck - 85, yTop - 24);
       ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(lx, arrowTop); ctx.lineTo(lx, yDeck - 8); ctx.stroke();
       ctx.fillStyle = "#e85d52"; ctx.beginPath();
       ctx.moveTo(lx, yDeck - 4); ctx.lineTo(lx - 10, yDeck - 22); ctx.lineTo(lx + 10, yDeck - 22); ctx.closePath(); ctx.fill();
-      ctx.font = "bold 15px Georgia, serif";
-      ctx.fillText("Load = " + r.F.toFixed(0) + " kN", lx - 48, arrowTop - 10);
-      ctx.fillStyle = "#f7dfa0"; ctx.font = "italic bold 14px Georgia, serif";
-      ctx.fillText("R_A = " + r.rLeft.toFixed(1) + " kN ↑", spanL - 22, yDeck + 36);
-      ctx.fillText("R_B = " + r.rRight.toFixed(1) + " kN ↑", spanR - 100, yDeck + 36);
+      ctx.font = fLg;
+      ctx.fillText("Load = " + r.F.toFixed(0) + " kN", lx - 66, arrowTop - 10);
+      ctx.fillStyle = "#f7dfa0"; ctx.font = fMd;
+      ctx.fillText("RA = " + r.rLeft.toFixed(1) + " kN ↑", spanL - 30, yDeck + 40);
+      ctx.fillText("RB = " + r.rRight.toFixed(1) + " kN ↑", spanR - 140, yDeck + 40);
 
       setLiveProse([
         "Using ", { strong: r.mat.name }, ", peak diagonal compression reaches ", { strong: r.diagCompKN.toFixed(1) + " kN" },
@@ -547,13 +645,13 @@
       const mapY = function (v) { return padB - (Math.max(-0.1, Math.min(1.8, v)) + 0.1) / 1.9 * (padB - padT); };
       ctx.fillStyle = "rgba(124, 232, 168, 0.14)";
       ctx.fillRect(padL, mapY(1.03), padR - padL, mapY(0.97) - mapY(1.03));
-      ctx.strokeStyle = "#7ce8a8"; ctx.setLineDash([7, 5]); ctx.lineWidth = 2;
+      ctx.strokeStyle = "#7ce8a8"; ctx.setLineDash([7, 5]); ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(padL, mapY(1.0)); ctx.lineTo(padR, mapY(1.0)); ctx.stroke();
       ctx.strokeStyle = "#e85d52"; ctx.beginPath(); ctx.moveTo(mapX(2.2), padT); ctx.lineTo(mapX(2.2), padB); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#ff9b92"; ctx.font = "italic bold 13px Georgia, serif";
-      ctx.fillText("Wind Gust (" + r.wind.toFixed(1) + " N)", mapX(2.2) + 8, padT + 18);
+      ctx.fillStyle = "#ff9b92"; ctx.font = fMd;
+      ctx.fillText("Wind Gust (" + r.wind.toFixed(1) + " N)", mapX(2.2) + 8, padT + 22);
 
-      ctx.strokeStyle = r.unstable ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 3.8; ctx.beginPath();
+      ctx.strokeStyle = r.unstable ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 4.2; ctx.beginPath();
       r.series.forEach(function (pt, idx) {
         const px = mapX(pt.t), py = mapY(pt.x);
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -573,17 +671,17 @@
       const mapY = function (temp) { return padB - (Math.max(0, Math.min(200, temp)) / 200) * (padB - padT); };
       ctx.fillStyle = "rgba(232, 93, 82, 0.16)";
       ctx.fillRect(padL, padT, padR - padL, mapY(130) - padT);
-      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = "#e85d52"; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.moveTo(padL, mapY(130)); ctx.lineTo(padR, mapY(130)); ctx.stroke();
       ctx.strokeStyle = "#7ce8a8";
       ctx.beginPath(); ctx.moveTo(padL, mapY(55)); ctx.lineTo(padR, mapY(55)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#ff9b92"; ctx.font = "italic bold 13px Georgia, serif";
-      ctx.fillText("Thermal Runaway Knee (130 °C)", padL + 8, mapY(130) - 7);
+      ctx.fillStyle = "#ff9b92"; ctx.font = fMd;
+      ctx.fillText("Thermal Runaway (130 °C)", padL + 8, mapY(130) - 8);
       ctx.fillStyle = "#7ce8a8";
-      ctx.fillText("Safe Operating Ceiling (55 °C)", padL + 8, mapY(55) - 7);
+      ctx.fillText("Safe Ceiling (55 °C)", padL + 8, mapY(55) - 8);
 
       ctx.strokeStyle = r.runaway ? "#e85d52" : (r.maxTemp < 55 ? "#7ce8a8" : "#f7dfa0");
-      ctx.lineWidth = 4; ctx.beginPath();
+      ctx.lineWidth = 4.4; ctx.beginPath();
       r.curve.forEach(function (pt, idx) {
         const px = mapX(pt.tMin), py = mapY(pt.temp);
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -602,10 +700,10 @@
   function renderTabs() {
     clear(labRail);
     LABS.forEach(function (l, idx) {
-      const cls = "enamel-switch" + (idx === state.lab ? " is-active" : "") + (state.cleared[idx] ? " is-sealed" : "");
+      const cls = "bench-tab" + (idx === state.lab ? " is-active" : "") + (state.cleared[idx] ? " is-sealed" : "");
       const b = el("button", cls);
       b.type = "button"; b.setAttribute("data-lab", String(idx));
-      b.appendChild(el("span", "sw-num", l.num));
+      b.appendChild(el("span", "sw-num", l.num + " ·"));
       b.appendChild(el("span", "sw-name", l.short));
       b.addEventListener("click", function () {
         state.lab = idx;
@@ -632,7 +730,9 @@
     clear(switchDetail);
     switchDetail.appendChild(el("h3", "", cur.device));
     switchDetail.appendChild(el("p", "", cur.body));
-    switchDetail.appendChild(el("p", "folio-eq", cur.formula));
+    const eqP = el("p", "folio-eq");
+    appendNodes(eqP, buildSwitchFormula(state.switchIdx));
+    switchDetail.appendChild(eqP);
     const btn = el("button", "btn-brass", "Load This Preset on the Bench");
     btn.type = "button";
     btn.addEventListener("click", function () {
@@ -708,6 +808,7 @@
     const btn = this; setTimeout(function () { btn.textContent = "Copy Class Link"; }, 1800);
   });
 
+  window.addEventListener("resize", renderActiveLab);
   renderTabs(); buildControls(); renderActiveLab(); renderSwitchboard();
   loadBattle(new URLSearchParams(window.location.search).get("battle") || 777888);
 })();

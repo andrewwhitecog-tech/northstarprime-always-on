@@ -65,8 +65,10 @@ console.log('WING7_NODE_SOLVERS_ALL_VERIFIED');
 
 def test_wing7_ivory_pdfs_and_36card_anki_csv() -> None:
     fg = DL / "PRISM_Engineering_Circuits_Visual_Field_Guide_2026.pdf"
-    fc = DL / "PRISM_Engineering_18_Boss_Flashcards_Duplex.pdf"
+    fc = DL / "PRISM_Engineering_18_Study_Flashcards_Duplex.pdf"
+    old_fc = DL / "PRISM_Engineering_18_Boss_Flashcards_Duplex.pdf"
     csv_p = DL / "PRISM_Engineering_Anki_Deck_36_Cards.csv"
+    assert not old_fc.exists(), "Old Boss_Flashcards PDF must be removed"
     assert fg.is_file() and fg.read_bytes().startswith(b"%PDF-") and fg.stat().st_size > 100_000
     assert fc.is_file() and fc.read_bytes().startswith(b"%PDF-") and fc.stat().st_size > 20_000
     assert csv_p.is_file()

@@ -63,3 +63,17 @@ def test_six_international_portals_have_rule69_and_stem_gateways() -> None:
 def test_atlas_cross_links_live() -> None:
     for rel in ("stem-trilogy/index.html", "education/index.html"):
         assert "/stem-trilogy/atlas/" in (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_atlas_has_no_false_prerequisite_edges() -> None:
+    js = (ATLAS_DIR / "atlas.js").read_text(encoding="utf-8")
+    for bad in (
+        '["fourier", "astar"]',
+        '["astar", "nash"]',
+        '["rsa", "nash"]',
+        '["backprop", "abpower"]',
+        '["gradient", "orbits"]',
+        '["gradient", "taxdwl"]',
+        '["simpson", "crispr"]',
+    ):
+        assert bad not in js, f"False prerequisite edge returned in atlas.js: {bad}"

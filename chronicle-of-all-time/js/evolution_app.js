@@ -254,10 +254,10 @@
         if (x < -10 || x > W + 10) return;
         const grp = svgEl("g", { class: "ch-civ-hit" });
         grp.appendChild(svgEl("rect", { x: x - 9, y: 64, width: 18, height: H - 64, fill: "rgba(255,23,68,0.16)" }));
-        grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: ex.color, "stroke-width": "2.6", "stroke-dasharray": "8 4", filter: "url(#evoGlow)" }));
+        grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: ex.color, "stroke-width": "2.6", "stroke-dasharray": "8 4" }));
         // Top crimson fracture diamond tag
-        grp.appendChild(svgEl("rect", { x: x - 62, y: 68, width: 124, height: 22, rx: 11, fill: "rgba(36,18,11,0.92)", stroke: ex.color, "stroke-width": "1.6" }));
-        const t = svgEl("text", { x, y: 83, fill: "#FFFFFF", "font-size": "10", "font-weight": "900", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
+        grp.appendChild(svgEl("rect", { x: x - 66, y: 84, width: 132, height: 22, rx: 2, fill: "#f6ebd2" })); grp.appendChild(svgEl("rect", { x: x - 66, y: 84, width: 4, height: 22, rx: 1, fill: "#b83238" }));
+        const t = svgEl("text", { x: x + 2, y: 99, fill: "#24140a", "font-size": "10.5", "font-weight": "700", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
         t.textContent = `${formatMaShort(ex.ma)} · Extinction`;
         grp.appendChild(t);
         grp.addEventListener("click", (e) => {
@@ -292,7 +292,7 @@
       const pathD = `M ${x - 28} ${y1} C ${x + 12} ${y1}, ${x - 16} ${y2}, ${x + 12} ${y2}`;
       const grp = svgEl("g", { class: "ch-civ-hit" });
       grp.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: "rgba(36,18,11,0.88)", "stroke-width": "9" }));
-      grp.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: en.color, "stroke-width": "3.2", "stroke-dasharray": "6 4", filter: "url(#evoGlow)" }));
+      grp.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: en.color, "stroke-width": "3.2", "stroke-dasharray": "6 4" }));
       grp.appendChild(svgEl("circle", { cx: x + 12, cy: y2, r: 6.5, fill: "#FFD700", stroke: "#FFFFFF", "stroke-width": "2" }));
       grp.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -316,7 +316,7 @@
         const fxEnd = xStart + forkSpan;
         const forkD = `M ${xStart} ${py} C ${xStart + forkSpan * 0.45} ${py}, ${xStart + forkSpan * 0.55} ${cy}, ${fxEnd} ${cy}`;
         grp.appendChild(svgEl("path", { d: forkD, fill: "none", stroke: "rgba(5,5,8,0.85)", "stroke-width": "13", "stroke-linecap": "round" }));
-        grp.appendChild(svgEl("path", { d: forkD, fill: "none", stroke: c.color, "stroke-width": "5", "stroke-linecap": "round", filter: "url(#evoGlow)" }));
+        grp.appendChild(svgEl("path", { d: forkD, fill: "none", stroke: c.color, "stroke-width": "5", "stroke-linecap": "round" }));
       }
 
       // Main living or extinct branch horizontal organic wave from divergence -> end_ma
@@ -332,7 +332,7 @@
           bd += (i === 0 ? "M " : " L ") + `${px.toFixed(1)} ${(cy + wave).toFixed(1)}`;
         }
         grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "rgba(5,5,8,0.86)", "stroke-width": c.extinct ? "12" : "14", "stroke-linecap": "round" }));
-        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: c.color, "stroke-width": c.extinct ? "4.5" : "5.8", "stroke-linecap": "round", opacity: c.extinct ? "0.92" : "0.95", filter: "url(#evoGlow)" }));
+        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: c.color, "stroke-width": c.extinct ? "4.5" : "5.8", "stroke-linecap": "round", opacity: c.extinct ? "0.92" : "0.95" }));
         grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "#FFD700", "stroke-width": "1.2", opacity: "0.72" }));
       }
 
@@ -418,7 +418,7 @@
     const nowX = maToX(0.0, W);
     const mamY = cladeY(cladeMap["cl_mammals"]);
     if (nowX >= 0 && nowX <= W) {
-      gLabels.appendChild(svgEl("circle", { cx: nowX - 6, cy: mamY, r: 10, fill: "#FFD700", stroke: "#FFFFFF", "stroke-width": "2.5", filter: "url(#evoGlow)" }));
+      gLabels.appendChild(svgEl("circle", { cx: nowX - 6, cy: mamY, r: 10, fill: "#FFD700", stroke: "#FFFFFF", "stroke-width": "2.5" }));
     }
 
     positionEvoCrosshair(false);

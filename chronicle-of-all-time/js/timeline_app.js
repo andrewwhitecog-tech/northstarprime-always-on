@@ -551,11 +551,11 @@
           if (catRowRight[r] < catRowRight[row]) row = r;
         }
         catRowRight[row] = Math.max(catRowRight[row], bx + bw);
-        const badgeY = 66 + row * 21;
+        const badgeY = 82 + row * 22;
 
         const tagGrp = svgEl("g", { class: "ch-civ-hit" });
-        tagGrp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: bw, height: 18, rx: 9, fill: "rgba(36,18,11,0.94)", stroke: "#FF1744", "stroke-width": "1.5" }));
-        const ct = svgEl("text", { x: bx + bw / 2, y: badgeY + 12.5, fill: "#FFFFFF", "font-size": "9.0", "font-weight": "900", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
+        tagGrp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: bw, height: 20, rx: 2, fill: "#f6ebd2" })); tagGrp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: 4, height: 20, rx: 1, fill: "#b83238" }));
+        const ct = svgEl("text", { x: bx + bw / 2 + 2, y: badgeY + 13.5, fill: "#24140a", "font-size": "9.8", "font-weight": "700", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
         ct.textContent = `⚠ ${shortTag}`;
         tagGrp.appendChild(ct);
 
@@ -796,7 +796,7 @@
     const sbTitle = document.getElementById("syncBannerTitle");
     const sbText = document.getElementById("syncBannerText");
     if (slice.nearestSync) {
-      sbTitle.textContent = `LANDMARK SYNCHRONY · ${slice.nearestSync.label}: ${slice.nearestSync.title}`;
+      sbTitle.textContent = `Landmark Synchrony · ${slice.nearestSync.label}: ${slice.nearestSync.title}`;
       sbText.textContent = slice.nearestSync.blurb;
     } else {
       sbTitle.textContent = `${slice.epoch.name} (${formatYear(slice.epoch.start_year)} – ${formatYear(slice.epoch.end_year)})`;
@@ -819,7 +819,7 @@
         head.style.backgroundImage = `url('${reg.lane_mural}')`;
         head.style.backgroundPosition = `${muralPosPct}% 52%`;
       }
-      head.innerHTML = `<h3>${reg.name}</h3><span class="ch-rc-badge">${data.activeCivs.length} Active · ${data.events.length} In Window</span>`;
+      head.innerHTML = `<h3>${reg.name}</h3><span class="ch-rc-badge">${data.activeCivs.length} active &middot; ${data.events.length} in window</span>`;
       card.appendChild(head);
 
       const body = document.createElement("div");
@@ -846,7 +846,7 @@
         el.className = "ch-slice-ev";
         el.style.setProperty("--ev-color", domainColorMap[ev.domain] || "#00F5FF");
         const deltaTxt = ev.is_exact
-          ? "EXACT YEAR"
+          ? "Exact year"
           : (ev.delta_years < 0 ? `${ev.delta_years}y` : `+${ev.delta_years}y`);
         const nearTag = ev.is_nearest_fallback ? " (Nearest)" : "";
         el.innerHTML = `

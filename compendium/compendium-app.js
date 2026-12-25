@@ -666,14 +666,13 @@ function initConstellationCanvas() {
         const tw = ctx.measureText(shortLbl).width;
         const lx = Math.max(tw / 2 + 6, Math.min(width - tw / 2 - 6, n.x));
         const ly = n.group === "core" ? n.y + rad + 15 : n.y - rad - 7;
-        ctx.fillStyle = "rgba(36, 18, 11, 0.92)";
-        ctx.fillRect(lx - tw / 2 - 4, ly - 10, tw + 8, 13);
-        ctx.strokeStyle = isHot ? "#f5ce69" : "rgba(245, 197, 66, 0.45)";
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(lx - tw / 2 - 4, ly - 10, tw + 8, 13);
-        ctx.fillStyle = isHot ? "#f5ce69" : "#ffffff";
+        ctx.save();
+        ctx.shadowColor = "rgba(18, 8, 4, 0.96)";
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = isHot ? "#f5ce69" : "#fbf2de";
         ctx.textAlign = "center";
         ctx.fillText(shortLbl, lx, ly);
+        ctx.restore();
       }
     }
 

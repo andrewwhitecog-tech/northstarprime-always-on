@@ -47,12 +47,12 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
     font_face_count = len(re.findall(r"@font-face\s*\{", html_text))
     assert font_face_count == 28, f"Expected 28 @font-face declarations, found {font_face_count}"
 
-    # Accurate, deduplicated OFL 1.1 license maps all 28 families + 7 upstream bases cleanly
+    # Accurate v2 sculpted OFL 1.1 license maps all 28 original families cleanly
     ofl_text = (ROUTE / "OFL_1_1_LICENSE.txt").read_text(encoding="utf-8")
     assert "SIL OPEN FONT LICENSE Version 1.1" in ofl_text
+    assert "v2 Sculpted Edition" in ofl_text
     assert "Vorath Acid Venom" not in ofl_text
     assert "Crucifix Atelier" not in ofl_text
-    assert ofl_text.count("  - Germania One:") == 1
     for f in fonts:
         assert f["family"] in ofl_text, f"Missing OFL mapping for {f['family']}"
 
@@ -66,10 +66,13 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
         assert "OFL_1_1_LICENSE.txt" in names
         assert zf.read("OFL_1_1_LICENSE.txt").decode("utf-8") == ofl_text
 
-    # All 7 real-font specimen & backdrop assets exist (no orphan hq-merch-lookbook.jpg)
+    # All real-font specimen, Hybrid C+A cathedral hero, and cinema showcase assets exist
     assert not (ROUTE / "assets" / "hq-merch-lookbook.jpg").exists()
     for img_name in (
         "cathedral-plate.jpg",
+        "cathedral-cabinet-hero.jpg",
+        "holiday-foundry-cinema-poster.jpg",
+        "holiday-foundry-v2-cinema-1080p.mp4",
         "creepmas-cursed-treats-6.jpg",
         "festive-baked-treats-8.jpg",
         "christmas-lights-6.jpg",

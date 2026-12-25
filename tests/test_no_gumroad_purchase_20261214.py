@@ -247,11 +247,14 @@ def test_ckd_kitchen_keeps_the_free_renalwise_printable_link():
     assert "/ckd-kitchen/flavor-atlas.html" in page
 
 
-def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists():
+def test_links_page_leads_with_free_play_and_keeps_optional_kickstarter_and_gift_anchor():
+    # Updated 2026-12-21 (Rule 71: Value, Fun & Freedom First): /links/ now leads with free guest play (/play/)
+    # while keeping the optional REFRACTION Kickstarter link quietly accessible in the Game Night section.
     links = (ROOT / "links/index.html").read_text(encoding="utf-8")
     first = links.split('id="start-here-heading"', 1)[1]
     hrefs = re.findall(r'<a class="link [^>]*href="([^"]+)"', first)
-    assert hrefs[0].startswith("https://www.kickstarter.com/projects/vorathicprocession/refraction-")
+    assert hrefs[0] == "/play/"
+    assert any(h.startswith("https://www.kickstarter.com/projects/vorathicprocession/refraction-") for h in hrefs)
     # The frozen home page still links to /store/#store-gift-shelf, so the closed page has to keep that anchor.
     assert 'id="store-gift-shelf"' in (ROOT / "store/index.html").read_text(encoding="utf-8")
 

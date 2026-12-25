@@ -256,9 +256,9 @@
         grp.appendChild(svgEl("rect", { x: x - 9, y: 64, width: 18, height: H - 64, fill: "rgba(255,23,68,0.16)" }));
         grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: ex.color, "stroke-width": "2.6", "stroke-dasharray": "8 4", filter: "url(#evoGlow)" }));
         // Top crimson fracture diamond tag
-        grp.appendChild(svgEl("rect", { x: x - 62, y: 68, width: 124, height: 22, rx: 11, fill: "rgba(5,5,8,0.92)", stroke: ex.color, "stroke-width": "1.6" }));
-        const t = svgEl("text", { x, y: 83, fill: "#FFFFFF", "font-size": "10", "font-weight": "900", "text-anchor": "middle", "font-family": "Cascadia Code, Consolas, monospace" });
-        t.textContent = `☠ ${formatMaShort(ex.ma)} EXTINCTION`;
+        grp.appendChild(svgEl("rect", { x: x - 62, y: 68, width: 124, height: 22, rx: 11, fill: "rgba(36,18,11,0.92)", stroke: ex.color, "stroke-width": "1.6" }));
+        const t = svgEl("text", { x, y: 83, fill: "#FFFFFF", "font-size": "10", "font-weight": "900", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
+        t.textContent = `${formatMaShort(ex.ma)} · Extinction`;
         grp.appendChild(t);
         grp.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -291,7 +291,7 @@
       const y2 = cladeY(toC);
       const pathD = `M ${x - 28} ${y1} C ${x + 12} ${y1}, ${x - 16} ${y2}, ${x + 12} ${y2}`;
       const grp = svgEl("g", { class: "ch-civ-hit" });
-      grp.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: "rgba(5,5,8,0.8)", "stroke-width": "9" }));
+      grp.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: "rgba(36,18,11,0.88)", "stroke-width": "9" }));
       grp.appendChild(svgEl("path", { d: pathD, fill: "none", stroke: en.color, "stroke-width": "3.2", "stroke-dasharray": "6 4", filter: "url(#evoGlow)" }));
       grp.appendChild(svgEl("circle", { cx: x + 12, cy: y2, r: 6.5, fill: "#FFD700", stroke: "#FFFFFF", "stroke-width": "2" }));
       grp.addEventListener("click", (e) => {
@@ -352,7 +352,7 @@
         const pillW = Math.min(visRight - lx, c.name.length * 6.8 + 18);
         if (pillW > 55) {
           gLabels.appendChild(svgEl("rect", { x: lx, y: cy - 22, width: pillW, height: 18, rx: 9, fill: "rgba(5,5,8,0.84)", stroke: c.color, "stroke-width": "1.2" }));
-          const lt = svgEl("text", { x: lx + 8, y: cy - 9.5, fill: "#FFFFFF", "font-size": "10.5", "font-weight": "900", "font-family": "Bahnschrift, Segoe UI, sans-serif" });
+          const lt = svgEl("text", { x: lx + 8, y: cy - 9.5, fill: "#FFFFFF", "font-size": "10.5", "font-weight": "900", "font-family": "'Palatino Linotype', Georgia, serif" });
           const maxCh = Math.max(6, Math.floor((pillW - 14) / 6.3));
           lt.textContent = c.name.length > maxCh ? `${c.name.slice(0, maxCh - 1)}…` : c.name;
           gLabels.appendChild(lt);

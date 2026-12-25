@@ -244,9 +244,9 @@
         grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: cat.color, "stroke-width": "2.4", "stroke-dasharray": "8 4", filter: "url(#cosGlow)" }));
         const by = idx % 2 === 0 ? 68 : 94;
         const bx = Math.min(W - 134, Math.max(8, x - 64));
-        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 128, height: 21, rx: 10.5, fill: "rgba(5,5,8,0.92)", stroke: cat.color, "stroke-width": "1.5" }));
-        const t = svgEl("text", { x: bx + 64, y: by + 14, fill: "#FFFFFF", "font-size": "9.8", "font-weight": "900", "text-anchor": "middle", "font-family": "Cascadia Code, Consolas, monospace" });
-        t.textContent = `✦ ${formatGaShort(cat.ga)} ${cat.severity.split(" ")[0].toUpperCase()}`;
+        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 128, height: 21, rx: 10.5, fill: "rgba(36,18,11,0.92)", stroke: cat.color, "stroke-width": "1.5" }));
+        const t = svgEl("text", { x: bx + 64, y: by + 14, fill: "#FFFFFF", "font-size": "9.8", "font-weight": "900", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
+        const sevWord = cat.severity.split(" ")[0]; t.textContent = `${formatGaShort(cat.ga)} · ${sevWord.charAt(0).toUpperCase() + sevWord.slice(1).toLowerCase()}`;
         grp.appendChild(t);
         grp.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -280,7 +280,7 @@
         const py = branchY(brMap[b.parent_id]);
         const fspan = Math.min(90, Math.max(18, (x1 - x0) * 0.22));
         const fd = `M ${x0} ${py} C ${x0 + fspan * 0.45} ${py}, ${x0 + fspan * 0.55} ${cy}, ${x0 + fspan} ${cy}`;
-        grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: "rgba(5,5,8,0.86)", "stroke-width": "13", "stroke-linecap": "round" }));
+        grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: "rgba(36,18,11,0.88)", "stroke-width": "13", "stroke-linecap": "round" }));
         grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: b.color, "stroke-width": "5", "stroke-linecap": "round", filter: "url(#cosGlow)" }));
       }
 
@@ -293,7 +293,7 @@
           const wave = Math.sin((px / W) * Math.PI * 4.5 + b.y_slot * 11) * 5.2;
           bd += (i === 0 ? "M " : " L ") + `${px.toFixed(1)} ${(cy + wave).toFixed(1)}`;
         }
-        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "rgba(5,5,8,0.86)", "stroke-width": "14", "stroke-linecap": "round" }));
+        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "rgba(36,18,11,0.88)", "stroke-width": "14", "stroke-linecap": "round" }));
         grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: b.color, "stroke-width": "5.8", "stroke-linecap": "round", filter: "url(#cosGlow)" }));
         grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "#FFD700", "stroke-width": "1.2", opacity: "0.75" }));
       }
@@ -308,11 +308,11 @@
       const visL = Math.max(14, x0 + 30);
       const visR = Math.min(W - 14, x1 - 12);
       if (visR - visL > 85) {
-        const pw = Math.min(visR - visL, Math.max(140, b.name.length * 6.8 + 20));
-        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 26, width: pw, height: 20, rx: 10, fill: "rgba(5,5,8,0.88)", stroke: b.color, "stroke-width": "1.3" }));
-        const lt = svgEl("text", { x: visL + 10, y: cy - 12.5, fill: "#FFFFFF", "font-size": "10.5", "font-weight": "900", "font-family": "Bahnschrift, Segoe UI, sans-serif" });
-        const maxC = Math.max(14, Math.floor((pw - 16) / 6.3));
-        lt.textContent = b.name.length > maxC ? b.name.slice(0, maxC - 1) + "…" : b.name;
+        const lblText = b.name.replace("(EXTINCT)", "(Extinct)");
+        const pw = Math.max(185, lblText.length * 6.8 + 24);
+        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 26, width: pw, height: 20, rx: 10, fill: "rgba(36,18,11,0.92)", stroke: b.color, "stroke-width": "1.3" }));
+        const lt = svgEl("text", { x: visL + 10, y: cy - 12.5, fill: "#FFFFFF", "font-size": "10.5", "font-weight": "900", "font-family": "'Palatino Linotype', Georgia, serif" });
+        lt.textContent = lblText;
         gLbl.appendChild(lt);
       }
 

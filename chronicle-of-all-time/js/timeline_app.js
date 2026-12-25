@@ -554,8 +554,8 @@
         const badgeY = 66 + row * 21;
 
         const tagGrp = svgEl("g", { class: "ch-civ-hit" });
-        tagGrp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: bw, height: 18, rx: 9, fill: "rgba(5,5,8,0.95)", stroke: "#FF1744", "stroke-width": "1.5" }));
-        const ct = svgEl("text", { x: bx + bw / 2, y: badgeY + 12.5, fill: "#FFFFFF", "font-size": "9.0", "font-weight": "900", "text-anchor": "middle", "font-family": "Cascadia Code, Consolas, monospace" });
+        tagGrp.appendChild(svgEl("rect", { x: bx, y: badgeY, width: bw, height: 18, rx: 9, fill: "rgba(36,18,11,0.94)", stroke: "#FF1744", "stroke-width": "1.5" }));
+        const ct = svgEl("text", { x: bx + bw / 2, y: badgeY + 12.5, fill: "#FFFFFF", "font-size": "9.0", "font-weight": "900", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
         ct.textContent = `⚠ ${shortTag}`;
         tagGrp.appendChild(ct);
 
@@ -591,7 +591,7 @@
       gConv.appendChild(svgEl("path", { d, fill: "none", stroke: "rgba(5,5,8,0.72)", "stroke-width": "7", "stroke-linecap": "round" }));
       gConv.appendChild(svgEl("path", { d, fill: "none", stroke: cb.color, "stroke-width": "2.6", "stroke-dasharray": "7 5", opacity: "0.78", filter: "url(#branchGlow)" }));
       // Subtle convergence jewel nodes at endpoints
-      gConv.appendChild(svgEl("circle", { cx: x1, cy: y1, r: "3.5", fill: "#FFD700", stroke: "#050508", "stroke-width": "1" }));
+      gConv.appendChild(svgEl("circle", { cx: x1, cy: y1, r: "3.5", fill: "#FFD700", stroke: "#24120b", "stroke-width": "1" }));
       gConv.appendChild(svgEl("circle", { cx: x2, cy: y2, r: "3.5", fill: cb.color, stroke: "#FFFFFF", "stroke-width": "1" }));
     });
 
@@ -647,7 +647,7 @@
             fill: "#FFFFFF",
             "font-size": "10.5",
             "font-weight": "900",
-            "font-family": "Bahnschrift, Segoe UI, sans-serif",
+            "font-family": "'Palatino Linotype', Georgia, serif",
             dy: "3.5",
             style: "text-shadow:0 1px 6px rgba(5,5,8,0.99);pointer-events:none;",
           });
@@ -789,7 +789,7 @@
     });
 
     // Update 6-Continent Simultaneity Matrix Header & Banner
-    document.getElementById("matrixHeading").textContent = `WHAT WAS HAPPENING AROUND THE WORLD IN ${slice.yearLabel.toUpperCase()}`;
+    document.getElementById("matrixHeading").textContent = `What Was Happening Around the World in ${slice.yearLabel.toUpperCase()}`;
     document.getElementById("matrixEpochTag").textContent = `${slice.epoch.id} · ${slice.epoch.name}`;
     document.getElementById("matrixCountsTag").textContent = `${slice.totalActiveCivs} Active Polities · ${slice.totalSliceEvents} Events (±${slice.window}y)`;
 
@@ -906,7 +906,7 @@
     // Oil-and-gold-leaf style World Map Atlas backdrop (with subtle celestial overlay)
     if (state.mapBgReady && state.mapBgImg) {
       ctx.drawImage(state.mapBgImg, 0, 0, W, H);
-      ctx.fillStyle = "rgba(5, 5, 8, 0.24)";
+      ctx.fillStyle = "rgba(36, 18, 11, 0.26)";
       ctx.fillRect(0, 0, W, H);
       // Subtle translucent golden celestial graticule
       ctx.strokeStyle = "rgba(255, 215, 0, 0.14)";
@@ -924,10 +924,10 @@
       const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.45, W * 0.65);
       bg.addColorStop(0, "#140A42");
       bg.addColorStop(0.6, "#09061D");
-      bg.addColorStop(1, "#050508");
+      bg.addColorStop(1, "#24120b");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(30, 16, 94, 0.88)";
+      ctx.fillStyle = "rgba(42, 20, 11, 0.90)";
       ctx.strokeStyle = "rgba(255, 215, 0, 0.62)";
       ctx.lineWidth = 1.4;
       for (const poly of WORLD_POLYGONS) {
@@ -986,7 +986,7 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
 
-        ctx.fillStyle = "#050508";
+        ctx.fillStyle = "#24120b";
         ctx.strokeStyle = rColor;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1029,7 +1029,7 @@
           ly = Math.max(6, Math.min(H - th - 6, ly));
           placedLabels.push({ x: lx, y: ly, w: tw, h: th });
 
-          ctx.fillStyle = "rgba(5, 5, 8, 0.88)";
+          ctx.fillStyle = "rgba(36, 18, 11, 0.92)";
           ctx.strokeStyle = evColor;
           ctx.lineWidth = 1;
           ctx.beginPath();

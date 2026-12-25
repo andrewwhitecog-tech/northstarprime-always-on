@@ -14,7 +14,7 @@
       code: "Instrument I · Multiple Hypothesis Testing",
       title: "p-Hacking & The Multiple Comparisons Illusion",
       hint: "Test m independent PURE-NOISE hypotheses (zero true effect!) — watch false discoveries explode past 64% at m = 20, then toggle Bonferroni Correction!",
-      questTitle: "Boss Quest 01 · Tame the False Discovery Flood",
+      questTitle: "Exercise I · Tame the False Discovery Flood",
       questDesc: "Observe BOTH (1) Uncorrected p-Hacking (m ≥ 20, Bonferroni OFF, FWER > 60% with ≥ 1 false positive) AND (2) Bonferroni Protection ON (m ≥ 20, FWER ≤ 5%)!",
       plain: "Even when there is ZERO real effect (all 20 jellybean colors do nothing!), testing at α = 0.05 gives each test a 1-in-20 chance of looking 'significant' by pure luck. Run 20 tests and your chance of at least ONE false headline jumps to 1 − 0.95²⁰ = 64.2%! Bonferroni divides α by m (0.05/20 = 0.0025) to lock family-wide false alarms back under 5%.",
       world: "Viral 'chocolate/wine cures X' clickbait studies, genome-wide association scans (GWAS uses p < 5×10⁻⁸!), and clinical trial subgroup fishing."
@@ -23,7 +23,7 @@
       code: "Instrument II · Experimental Design & Power",
       title: "A/B Testing, Statistical Power (1 − β) & Sample Size",
       hint: "Tune baseline conversion p₀, target lift (MDE), and sample size n per arm to see why small tests miss real wins — and hit the 80% industry power bar!",
-      questTitle: "Boss Quest 02 · Power Up the Experiment",
+      questTitle: "Exercise II · Power Up the Experiment",
       questDesc: "Witness BOTH (1) an Underpowered Test (Power < 40%) AND (2) a Properly Powered Test (Power ≥ 80% for a realistic lift ≤ 20% at α = 0.05)!",
       plain: "Statistical Power (1 − β) is your radar sensitivity: the probability of actually catching a real improvement instead of throwing away a winning feature as 'inconclusive'. Detecting a subtle +10% lift requires vastly more users per arm than detecting a huge +50% lift because required n scales inversely with (lift)²!",
       world: "Netflix thumbnail A/B tests, hospital randomized controlled trials (RCTs), vaccine efficacy trials, and checkout conversion optimization."
@@ -32,7 +32,7 @@
       code: "Instrument III · Confounding & Aggregation",
       title: "Simpson's Paradox — Subgroup Winner vs Pooled Reversal",
       hint: "Slide the case-mix allocation shares (Share of A vs B in Easy cases) while subgroup cure rates stay fixed — watch the overall winner FLIP completely!",
-      questTitle: "Boss Quest 03 · Trigger & Resolve Simpson's Paradox",
+      questTitle: "Exercise III · Trigger & Resolve Simpson's Paradox",
       questDesc: "Observe BOTH (1) Active Simpson's Paradox (B beats A in BOTH Easy & Hard subgroups, yet A wins the pooled total!) AND (2) Balanced Randomization (50/50 mix where B wins overall)!",
       plain: "How can Treatment B beat Treatment A on mild cases AND beat Treatment A on severe cases, yet lose overall? Easy: if doctors mostly gave Treatment B to the hardest patients and Treatment A to the easiest patients, pooling everyone together averages apples and oranges! Randomization (50/50 split) eliminates the confounding bias instantly.",
       world: "UC Berkeley 1973 graduate admissions paradox, kidney-stone surgery success rates, COVID-19 age-stratified case fatality rates, and baseball batting averages."
@@ -41,7 +41,7 @@
       code: "Instrument IV · Resampling & Robust Statistics",
       title: "Nonparametric Bootstrap Confidence Intervals",
       hint: "Compare the Bootstrap 95% CI of the Mean vs the Median on Right-Skewed Startup Salaries ($420k outlier!) — watch how one billionaire/exec blows up the Mean CI!",
-      questTitle: "Boss Quest 04 · Robust Median vs Outlier Mean",
+      questTitle: "Exercise IV · Robust Median vs Outlier Mean",
       questDesc: "On the Skewed Startup Salaries dataset, inspect BOTH the Mean Bootstrap CI (wide, pulled >$80k by outlier) AND the Robust Median Bootstrap CI (tight, immune to the $420k outlier)!",
       plain: "No textbook bell-curve formula needed: the Bootstrap treats your sample like a mini-universe and draws hundreds of resamples WITH replacement to map the exact uncertainty of ANY statistic — Mean, Median, or Ratio. On skewed income data, a single outlier drags the Mean and explodes its confidence interval while the Median stays rock-solid.",
       world: "Household income & housing price reporting (always Median, never Mean!), machine-learning Bagging/Random Forests, and small-sample biomedical CIs."
@@ -50,8 +50,8 @@
       code: "Instrument V · Causal Inference & Partial Correlation",
       title: "Correlation vs Causation — Hidden Confounder Z",
       hint: "Set Direct Causal Effect X→Y to 0 and boost Hidden Confounder Z (Summer Heat) — watch Ice Cream & Drownings correlate at r > +0.80, then vanish to r_XY·Z ≈ 0 when controlling for Z!",
-      questTitle: "Boss Quest 05 · Bust the Spurious Correlation",
-      questDesc: "Create a Spurious Confounder Illusion (Direct Causal = 0.0, raw Pearson r_XY ≥ 0.75 while controlled partial correlation |r_XY·Z| ≤ 0.18)!",
+      questTitle: "Exercise V · Bust the Spurious Correlation",
+      questDesc: "Create a Spurious Confounder Illusion (Direct Causal = 0.0, raw Pearson r ≥ 0.75 while controlled partial correlation |r·Z| ≤ 0.18)!",
       plain: "Ice cream sales and swimming drownings spike together every July (r > +0.80!) — not because ice cream causes drowning, but because a hidden third variable Z (Summer Temperature) drives BOTH! Partial correlation r_XY·Z mathematically strips out Z's linear effect from X and Y, collapsing spurious illusions back to zero while keeping genuine causal links strong.",
       world: "Observational epidemiology vs RCTs, shoe size vs reading ability (confounded by age!), econometric instrumental variables, and causal DAGs."
     },
@@ -59,7 +59,7 @@
       code: "Instrument VI · Sequential Bayesian Inference",
       title: "Beta-Binomial Conjugate Updating — Prior vs Evidence",
       hint: "Start with a strongly biased Prior Belief (e.g. 90% optimistic), then dial up experimental trials n from 5 → 150 at a 35% true rate to watch Evidence crush Prior bias!",
-      questTitle: "Boss Quest 06 · Evidence Overwhelms Bias",
+      questTitle: "Exercise VI · Evidence Overwhelms Bias",
       questDesc: "Start from a Strongly Biased Prior (α₀ ≥ 14, β₀ ≤ 4 → prior mean ≥ 78%) and collect enough opposite evidence (true rate ≤ 35%, n ≥ 100) to pull Posterior Mean below 45% with tight 95% CrI (< 0.18)!",
       plain: "Bayesian inference updates belief smoothly as new data arrives: Prior Beta(α₀, β₀) + k successes & (n−k) failures = Posterior Beta(α₀+k, β₀+n−k). With only 5 observations, a stubborn prior still dominates; feed in 120 real observations and the likelihood pulls almost ANY reasonable prior straight onto the truth while shrinking the 95% Credible Interval.",
       world: "Email spam filters, medical diagnostic risk calculators, online ad click-through rate estimation, and adaptive clinical trials."
@@ -72,42 +72,42 @@
       tag: "Multiple Testing · Instrument I",
       title: "Why Viral '20-Food' Health Headlines Contradict Each Other",
       summary: "If a lab tests 20 random nutrients against cancer at α = 0.05 without multiple-testing correction, probability guarantees a 64% chance of getting at least one 'statistically significant' false discovery by sheer luck.",
-      eq: "FWER = 1 − (1 − α)^m  →  m = 20, α = 0.05 gives 64.2% false alarm!  Bonferroni: α_adj = α / m = 0.0025"
+      eqHtml: "FWER = 1 &minus; (1 &minus; &alpha;)<sup><var>m</var></sup> &nbsp;&rarr;&nbsp; <var>m</var> = 20, &alpha; = 0.05 gives <strong>64.2%</strong> false alarm; Bonferroni: &alpha;<sub>adj</sub> = &alpha; / <var>m</var> = 0.0025"
     },
     {
       id: "abtests",
       tag: "Experimental Power · Instrument II",
       title: "Why Tech Companies Need Thousands of Users for Small A/B Lifts",
       summary: "Testing a +5% button improvement on 300 visitors has under 10% statistical power — you'll almost certainly miss a real winner or chase noise. Required sample size grows inversely with the square of the effect size.",
-      eq: "n_80 ≈ [z_(α/2)√(2p̄(1−p̄)) + z_0.80√(p₀(1−p₀)+p₁(1−p₁))]² / (p₁ − p₀)²"
+      eqHtml: "<var>n</var><sub>80</sub> &approx; <span class=\"math-frac\"><span class=\"num\">[<var>z</var><sub>&alpha;/2</sub>&radic;(2<var>p&#772;</var>(1&minus;<var>p&#772;</var>)) + <var>z</var><sub>0.80</sub>&radic;(<var>p</var><sub>0</sub>(1&minus;<var>p</var><sub>0</sub>) + <var>p</var><sub>1</sub>(1&minus;<var>p</var><sub>1</sub>))]<sup>2</sup></span><span class=\"den\">(<var>p</var><sub>1</sub> &minus; <var>p</var><sub>0</sub>)<sup>2</sup></span></span>"
     },
     {
       id: "berkeley",
       tag: "Simpson's Paradox · Instrument III",
       title: "UC Berkeley Admissions & Clinical Trial Reversals",
       summary: "Aggregate percentages can point in the exact OPPOSITE direction of every single subgroup when group membership is confounded with difficulty (e.g., applying to harder departments or assigning sicker patients to a new drug).",
-      eq: "Always stratify by confounders or randomize 50/50 before comparing pooled conversion rates!"
+      eqHtml: "Stratify by every confounder <var>Z</var> or randomize 50 / 50 before comparing pooled conversion rates."
     },
     {
       id: "median_pay",
       tag: "Bootstrap & Outliers · Instrument IV",
       title: "Why Average (Mean) Salary Misleads — Always Ask for Median",
       summary: "Walk one billionaire into a coffee shop of 20 baristas and the Mean income leaps to $50 million while the Median barely budges. Bootstrap resampling reveals the exact confidence interval for robust Medians too.",
-      eq: "Percentile 95% Bootstrap CI = [2.5th percentile, 97.5th percentile] of B resampled statistics"
+      eqHtml: "Percentile 95% Bootstrap CI = [2.5th percentile, 97.5th percentile] across <var>B</var> resampled statistics"
     },
     {
       id: "icecream",
       tag: "Causal Inference · Instrument V",
       title: "Ice Cream Sales vs Drowning: Stripping Out Hidden Confounders",
       summary: "Correlation r > +0.80 never proves X causes Y when a hidden fork Z (Temperature) drives both. Controlling for Z via partial correlation r_XY·Z collapses spurious associations back to zero.",
-      eq: "r_(XY·Z) = (r_XY − r_XZ · r_YZ) / √((1 − r_XZ²)(1 − r_YZ²))"
+      eqHtml: "<var>r</var><sub><var>XY</var>&middot;<var>Z</var></sub> = <span class=\"math-frac\"><span class=\"num\"><var>r</var><sub><var>XY</var></sub> &minus; <var>r</var><sub><var>XZ</var></sub>&middot;<var>r</var><sub><var>YZ</var></sub></span><span class=\"den\">&radic;((1 &minus; <var>r</var><sub><var>XZ</var></sub><sup>2</sup>)(1 &minus; <var>r</var><sub><var>YZ</var></sub><sup>2</sup>))</span></span>"
     },
     {
       id: "bayes_spam",
       tag: "Bayesian Updating · Instrument VI",
       title: "How Spam Filters & Medical Tests Update Beliefs Live",
       summary: "Instead of binary yes/no guesses, Bayesian models track a full probability curve over unknown rates — shrinking uncertainty continuously as every new click, test result, or patient record arrives.",
-      eq: "Conjugate Update: Beta(α₀, β₀) + (k wins, n−k losses) → Beta(α₀ + k, β₀ + n − k)"
+      eqHtml: "Conjugate Update: Beta(&alpha;<sub>0</sub>, &beta;<sub>0</sub>) + (<var>k</var> wins, <var>n</var> &minus; <var>k</var> losses) &rarr; Beta(&alpha;<sub>0</sub> + <var>k</var>, &beta;<sub>0</sub> + <var>n</var> &minus; <var>k</var>)"
     }
   ];
 
@@ -156,14 +156,12 @@
 
   function refreshProgressUI() {
     const count = LAB_ORDER.filter((id) => state.cleared[id]).length;
-    if (elClearedCount) elClearedCount.textContent = `${count} / ${LAB_ORDER.length}`;
+    if (elClearedCount) elClearedCount.textContent = `${count} of ${LAB_ORDER.length}`;
     if (elClearedRank) {
       elClearedRank.textContent =
         count === 6
-          ? "Wing VI Principal Statistician · All 6 Cleared!"
-          : count >= 3
-          ? "Causal Analyst · Synced to 40-Quest Passport"
-          : "Bridge Online · Syncs to 40-Quest STEM Passport";
+          ? "field exercises completed — Wing VI Principal Statistician"
+          : "field exercises logged to STEM Passport";
     }
     document.querySelectorAll("[data-done]").forEach((el) => {
       const id = el.getAttribute("data-done");
@@ -173,7 +171,7 @@
 
   function setTelemetry(items) {
     elTelemetry.innerHTML = items
-      .map((it) => `<div class="st-tel-cell"><div class="st-tel-lbl">${it.label}</div><div class="st-tel-val">${it.val}</div></div>`)
+      .map((it) => `<span class="st-ledger-item"><span class="st-ledger-lbl">${it.label}:</span> <span class="st-ledger-val">${it.val}</span></span>`)
       .join("");
   }
 
@@ -197,11 +195,11 @@
   function addButtons(parent, label, items, activeVal, onClick) {
     const f = document.createElement("div"); f.className = "st-ctrl-field";
     const h = document.createElement("div"); h.className = "st-ctrl-head"; h.textContent = label;
-    const row = document.createElement("div"); row.className = "st-btn-row";
+    const row = document.createElement("div"); row.className = "st-mode-row";
     items.forEach((it) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "st-chip" + (it.val === activeVal ? " is-active" : "");
+      b.className = "st-mode-btn" + (it.val === activeVal ? " is-active" : "");
       b.textContent = it.label;
       b.addEventListener("click", () => { onClick(it.val); buildControls(state.activeLab); render(); });
       row.appendChild(b);
@@ -340,9 +338,9 @@
 
     // Threshold label in a high-contrast dark pill badge in the clear upper-right band (NEVER covered by bars!)
     const thrLabel = narrow
-      ? `α_eff=${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonf" : "Raw"})`
-      : `Threshold α_eff = ${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonferroni" : "Uncorrected"})`;
-    ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
+      ? `α = ${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonf." : "Raw"})`
+      : `Threshold α = ${sim.effAlpha.toFixed(4)} (${sim.bonferroni ? "Bonferroni" : "Uncorrected"})`;
+    ctx.font = narrow ? "700 11px Georgia, 'Palatino Linotype', serif" : "700 11.5px Georgia, 'Palatino Linotype', serif";
     const pillW = Math.min(pw - 8, ctx.measureText(thrLabel).width + 16);
     const pillX = padL + pw - pillW - 4;
     const pillY = padT + 4;
@@ -358,10 +356,10 @@
     ctx.strokeStyle = "#8B6214";
     ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
     ctx.fillStyle = "#9A6700";
-    ctx.font = narrow ? "700 9.5px Georgia, 'Palatino Linotype', serif" : "700 11px Georgia, 'Palatino Linotype', serif";
+    ctx.font = narrow ? "700 11px Georgia, 'Palatino Linotype', serif" : "700 11.5px Georgia, 'Palatino Linotype', serif";
     const topCap = narrow
-      ? `NULL H₀ (Zero Effect) · Crimson = False Alarms`
-      : `TRUE NULL H₀ (Zero Real Effect!) · Bars below crimson line = FALSE DISCOVERIES`;
+      ? `True Null H₀ · Crimson = False Alarms`
+      : `True Null H₀ (Zero Real Effect) · Bars below crimson line = False Discoveries`;
     ctx.fillText(topCap, padL, 18, w - padL - 8);
     ctx.fillStyle = "#321C3D";
     const botCap = narrow
@@ -380,7 +378,7 @@
     return {
       questOk,
       questProgress: `Raw p-Hacking False Alarm: ${state.phack.seenRawHigh ? "✓" : "0/1"} · Bonferroni FWER≤5%: ${state.phack.seenBonf ? "✓" : "0/1"}`,
-      formula: `FWER = 1 − (1 − α_eff)^m = ${(sim.fwerActive * 100).toFixed(2)}%\nRaw FWER (${sim.m} tests @ α=0.05) = ${(sim.fwerRaw * 100).toFixed(1)}%  |  Bonferroni α/m = ${(sim.alpha / sim.m).toFixed(4)}`,
+      formulaHtml: `<p class="math-line">FWER = 1 &minus; (1 &minus; &alpha;<sub>eff</sub>)<sup><var>m</var></sup> = <strong>${(sim.fwerActive * 100).toFixed(2)}%</strong></p><p class="math-line">Raw (${sim.m} tests at &alpha; = 0.05): ${(sim.fwerRaw * 100).toFixed(1)}% &nbsp;|&nbsp; Bonferroni &alpha;/<var>m</var> = ${(sim.alpha / sim.m).toFixed(4)}</p>`,
     };
   }
 
@@ -441,7 +439,7 @@
     return {
       questOk,
       questProgress: `Underpowered (<40%): ${state.abpower.seenUnder ? "✓" : "0/1"} · Powered (≥80%, lift≤20%): ${state.abpower.seenPow80 ? "✓" : "0/1"}`,
-      formula: `Power = 1 − β = ${(res.power * 100).toFixed(1)}%  |  Type II Miss Risk β = ${(res.beta * 100).toFixed(1)}%\nRequired n* (80% power, α=0.05) = ${res.requiredN80.toLocaleString()} users per arm`,
+      formulaHtml: `<p class="math-line">Power = 1 &minus; &beta; = <strong>${(res.power * 100).toFixed(1)}%</strong> &nbsp;|&nbsp; Miss risk &beta; = ${(res.beta * 100).toFixed(1)}%</p><p class="math-line">Required <var>n</var><sup>*</sup> (80% power, &alpha; = 0.05) = <strong>${res.requiredN80.toLocaleString()}</strong> users per arm</p>`,
     };
   }
 
@@ -534,7 +532,7 @@
     return {
       questOk,
       questProgress: `Paradox Triggered: ${state.simpson.seenParadox ? "✓" : "0/1"} · Balanced 50/50 Resolved: ${state.simpson.seenBalanced ? "✓" : "0/1"}`,
-      formula: `Within Subgroups: Mild B leads by +${mildGap} pts | Severe B leads by +${hardGap} pts\nPooled: A = ${(res.aggA * 100).toFixed(1)}% vs B = ${(res.aggB * 100).toFixed(1)}% (gap ${poolGap} pts · ${formulaTag})`,
+      formulaHtml: `<p class="math-line">Within subgroups: Mild <var>B</var> leads by +${mildGap} pts &nbsp;|&nbsp; Severe <var>B</var> leads by +${hardGap} pts</p><p class="math-line">Pooled: <var>A</var> = ${(res.aggA * 100).toFixed(1)}% vs <var>B</var> = ${(res.aggB * 100).toFixed(1)}% (gap ${poolGap} pts &middot; ${formulaTag})</p>`,
     };
   }
 
@@ -600,7 +598,7 @@
     return {
       questOk,
       questProgress: `Skewed Mean Inspected: ${state.bootstrap.seenMean ? "✓" : "0/1"} · Robust Median Inspected: ${state.bootstrap.seenMedian ? "✓" : "0/1"}`,
-      formula: `Sample Mean = ${res.obsMean.toFixed(1)}  vs  Sample Median = ${res.obsMedian.toFixed(1)}\n${res.stat.toUpperCase()} 95% Percentile CI = [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}]  (SE = ${res.bootSE.toFixed(2)})`,
+      formulaHtml: `<p class="math-line">Sample Mean = <strong>${res.obsMean.toFixed(1)}</strong> &nbsp;vs&nbsp; Sample Median = <strong>${res.obsMedian.toFixed(1)}</strong></p><p class="math-line">${res.stat === "mean" ? "Mean" : "Median"} 95% Percentile CI = [${res.ciLow.toFixed(1)}, ${res.ciHigh.toFixed(1)}] &nbsp;(SE = ${res.bootSE.toFixed(2)})</p>`,
     };
   }
 
@@ -643,16 +641,16 @@
 
     const questOk = Math.abs(state.confound.directCausal) < 0.05 && Math.abs(sim.rXY) >= 0.75 && Math.abs(sim.rPartial) <= 0.18;
     setTelemetry([
-      { label: "Raw Pearson r_XY", val: sim.rXY.toFixed(3) },
-      { label: "Partial r_XY·Z", val: sim.rPartial.toFixed(3) },
+      { label: "Raw Pearson r", val: sim.rXY.toFixed(3) },
+      { label: "Partial r·Z", val: sim.rPartial.toFixed(3) },
       { label: "True X → Y", val: state.confound.directCausal.toFixed(1) },
-      { label: "Verdict", val: sim.spuriousIllusion ? "SPURIOUS!" : Math.abs(sim.rPartial) > 0.35 ? "CAUSAL LINK" : "WEAK" },
+      { label: "Verdict", val: sim.spuriousIllusion ? "Spurious" : Math.abs(sim.rPartial) > 0.35 ? "Causal link" : "Weak" },
     ]);
 
     return {
       questOk,
       questProgress: `Direct X→Y=${state.confound.directCausal.toFixed(1)} (need 0.0) · Raw r=${sim.rXY.toFixed(2)} (≥0.75) · Partial r·Z=${sim.rPartial.toFixed(2)} (≤0.18)`,
-      formula: `r_XY = ${sim.rXY.toFixed(3)},   r_XZ = ${sim.rXZ.toFixed(3)},   r_YZ = ${sim.rYZ.toFixed(3)}\nControlled Partial r_(XY·Z) = (r_XY − r_XZ·r_YZ) / √((1−r_XZ²)(1−r_YZ²)) = ${sim.rPartial.toFixed(3)}`,
+      formulaHtml: `<p class="math-line"><var>r</var><sub><var>XY</var></sub> = ${sim.rXY.toFixed(3)}, &nbsp; <var>r</var><sub><var>XZ</var></sub> = ${sim.rXZ.toFixed(3)}, &nbsp; <var>r</var><sub><var>YZ</var></sub> = ${sim.rYZ.toFixed(3)}</p><p class="math-line"><var>r</var><sub><var>XY</var>&middot;<var>Z</var></sub> = <span class="math-frac"><span class="num"><var>r</var><sub><var>XY</var></sub> &minus; <var>r</var><sub><var>XZ</var></sub>&middot;<var>r</var><sub><var>YZ</var></sub></span><span class="den\">&radic;((1 &minus; <var>r</var><sub><var>XZ</var></sub><sup>2</sup>)(1 &minus; <var>r</var><sub><var>YZ</var></sub><sup>2</sup>))</span></span> = <strong>${sim.rPartial.toFixed(3)}</strong></p>`,
     };
   }
 
@@ -729,7 +727,7 @@
     return {
       questOk,
       questProgress: `Prior ${(res.priorMean * 100).toFixed(0)}% (≥78%) → Posterior ${(res.postMean * 100).toFixed(1)}% (<45%) · n=${res.trials} (≥100) · CrI width=${res.criWidth.toFixed(2)}`,
-      formula: `Conjugate Update: Beta(${res.alpha0}, ${res.beta0}) + (${res.successes} wins, ${res.trials - res.successes} losses)\n= Posterior Beta(${res.alphaPost}, ${res.betaPost})  |  Mean = ${(res.postMean * 100).toFixed(1)}%,  SD = ${res.postSD.toFixed(3)}`,
+      formulaHtml: `<p class="math-line">Beta(${res.alpha0}, ${res.beta0}) + (${res.successes} wins, ${res.trials - res.successes} losses) &rarr; <strong>Beta(${res.alphaPost}, ${res.betaPost})</strong></p><p class="math-line">Posterior mean = <strong>${(res.postMean * 100).toFixed(1)}%</strong> &nbsp;|&nbsp; SD = ${res.postSD.toFixed(3)}</p>`,
     };
   }
 
@@ -761,7 +759,7 @@
     if (state.explainTab === "plain") elExplainBody.textContent = meta.plain;
     else if (state.explainTab === "math") elExplainBody.textContent = "Live statistical equations updating instantaneously with your parameters:";
     else elExplainBody.textContent = meta.world;
-    elFormula.textContent = out.formula;
+    elFormula.innerHTML = out.formulaHtml;
   }
 
   document.querySelectorAll(".st-tab").forEach((btn) => {
@@ -798,7 +796,7 @@
         swList.appendChild(b);
       });
       const cur = SWITCHBOARD.find((a) => a.id === activeSw) || SWITCHBOARD[0];
-      swDetail.innerHTML = `<div class="st-sw-tag">${cur.tag}</div><h3>${cur.title}</h3><p>${cur.summary}</p><div class="st-sw-eq">${cur.eq}</div>`;
+      swDetail.innerHTML = `<div class="st-sw-tag">${cur.tag}</div><h3>${cur.title}</h3><p>${cur.summary}</p><div class="st-sw-eq">${cur.eqHtml}</div>`;
     }
     renderSw();
   }

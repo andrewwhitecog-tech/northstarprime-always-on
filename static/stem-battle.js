@@ -1,5 +1,5 @@
 /**
- * NorthStar PRISM STEM — Deterministic Seeded Classroom Boss Battle Arena (?battle=SEED)
+ * NorthStar PRISM STEM — Deterministic Seeded Classroom Challenge Arena (?battle=SEED)
  * + Print-Friendly Teacher Answer Key Drawer
  *
  * Mounts automatically into <section id="classroom-arena" data-battle-domain="science|cs|bio">
@@ -46,7 +46,7 @@
 
   const QUESTION_BANK = {
     science: {
-      title: "Physics & Chemistry Classroom Boss Battle",
+      title: "Physics & Chemistry Classroom Challenge",
       subtitle: "AP Physics 1/2/C & AP Chemistry — Share one Seed URL so the entire class races the exact same 6 questions.",
       accent: "#00E5FF",
       questions: [
@@ -210,7 +210,7 @@
     },
 
     cs: {
-      title: "CS, Algorithms & AI Classroom Boss Battle",
+      title: "CS, Algorithms & AI Classroom Challenge",
       subtitle: "AP CS A / Data Structures / Intro ML — Share one Seed URL so every student tackles the exact same 6 problems.",
       accent: "#A855F7",
       questions: [
@@ -374,7 +374,7 @@
     },
 
     bio: {
-      title: "Biology, Genetics & Neuroscience Boss Battle",
+      title: "Biology, Genetics & Neuroscience Classroom Challenge",
       subtitle: "AP Biology, Molecular Genetics & Neurophysiology — Share one Seed URL for synchronous classroom rounds.",
       accent: "#10F5A8",
       questions: [
@@ -538,7 +538,7 @@
     },
 
     econ: {
-      title: "Economics, Game Theory & Finance Boss Battle",
+      title: "Economics, Game Theory & Finance Classroom Challenge",
       subtitle: "AP Micro/Macro, Game Theory & Quantitative Literacy — Share one Seed URL for synchronous class rounds (Educational Sim Only).",
       accent: "#F5C542",
       questions: [
@@ -702,7 +702,7 @@
     },
 
     stats: {
-      title: "Data Science, Statistics & Causal Inference Boss Battle",
+      title: "Data Science, Statistics & Causal Inference Classroom Challenge",
       subtitle: "AP Statistics, Experimental Design & Causal Literacy — Share one Seed URL for synchronous classroom rounds.",
       accent: "#00E5FF",
       questions: [
@@ -895,16 +895,14 @@
     style.id = "nsp-stem-battle-css";
     style.textContent = `
       .nsp-battle-wrap {
-        margin: 38px 0 26px;
-        padding: 26px;
-        border-radius: 22px;
-        border: 2px solid #F5C542;
-        background:
-          linear-gradient(135deg, rgba(6, 12, 26, 0.96), rgba(22, 8, 36, 0.96)),
-          url("/static/vorath_kit/painted_ai_oracle_console.webp") center/cover no-repeat;
-        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 36px rgba(168, 85, 247, 0.14);
-        color: #F4FFF9;
-        font-family: "Space Grotesk", system-ui, sans-serif;
+        margin: 8px 0 4px;
+        padding: 24px 26px;
+        border-radius: 8px;
+        border: 2px solid #B68016;
+        border-top: 5px solid #5E1428;
+        background: #FFFDF8;
+        color: #170C1F;
+        font-family: "Segoe UI", "Trebuchet MS", sans-serif;
       }
       .nsp-battle-head {
         display: flex;
@@ -913,28 +911,27 @@
         align-items: flex-start;
         gap: 16px;
         padding-bottom: 16px;
-        margin-bottom: 18px;
-        border-bottom: 1.5px solid rgba(245, 197, 66, 0.4);
+        margin-bottom: 16px;
+        border-bottom: 2px solid #B68016;
       }
       .nsp-battle-kicker {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.74rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #10F5A8;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-style: italic;
+        font-size: 0.92rem;
+        color: #A81D32;
         font-weight: 700;
         margin-bottom: 4px;
       }
       .nsp-battle-head h2 {
         margin: 0 0 6px;
-        font-family: "Cinzel", Georgia, serif;
-        font-size: clamp(1.3rem, 2.3vw, 1.85rem);
-        color: #F5C542;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+        color: #1B1018;
       }
       .nsp-battle-head p {
         margin: 0;
-        color: #C7ECFF;
-        font-size: 0.92rem;
+        color: #321C3D;
+        font-size: 0.94rem;
       }
       .nsp-battle-controls {
         display: flex;
@@ -943,80 +940,76 @@
         align-items: center;
       }
       .nsp-battle-seed-input {
-        width: 122px;
-        padding: 9px 11px;
-        border-radius: 10px;
-        border: 1.5px solid #00E5FF;
-        background: #040914;
-        color: #F5C542;
-        font-family: "JetBrains Mono", monospace;
+        width: 118px;
+        padding: 8px 11px;
+        border-radius: 5px;
+        border: 2px solid #B68016;
+        background: #FAF6EE;
+        color: #1B1018;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
         font-weight: 700;
-        font-size: 0.92rem;
-        letter-spacing: 0.08em;
+        font-size: 0.96rem;
+        font-variant-numeric: lining-nums tabular-nums;
       }
       .nsp-battle-btn {
-        padding: 9px 14px;
-        border-radius: 10px;
-        border: 1.5px solid #F5C542;
-        background: linear-gradient(135deg, #0d2238, #240e44);
-        color: #FFFFFF;
+        padding: 8px 13px;
+        border-radius: 5px;
+        border: 2px solid #B68016;
+        background: #FAF6EE;
+        color: #1B1018;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
         font-weight: 700;
-        font-size: 0.84rem;
+        font-size: 0.88rem;
         cursor: pointer;
-        transition: transform 0.14s ease, box-shadow 0.14s ease;
       }
       .nsp-battle-btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
-        border-color: #00E5FF;
+        background: #F5E6B8;
+        border-color: #5E1428;
       }
       .nsp-battle-btn-accent {
-        background: linear-gradient(135deg, #10F5A8, #00C4FF);
-        color: #040914;
-        border-color: #FFFFFF;
+        background: #5E1428;
+        color: #F5E6B8;
+        border-color: #5E1428;
       }
-      .nsp-battle-hud {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-        margin-bottom: 18px;
+      .nsp-battle-btn-accent:hover {
+        background: #1B1018;
+        color: #E5B946;
       }
-      .nsp-battle-stat {
-        padding: 10px 12px;
-        border-left: 3px solid #00E5FF;
-        background: rgba(4, 10, 22, 0.86);
-        border-radius: 0 10px 10px 0;
+      .nsp-battle-ledger {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 20px;
+        padding: 10px 0 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #D8C08C;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-size: 0.96rem;
+        color: #321C3D;
       }
-      .nsp-battle-stat-lbl {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.68rem;
-        color: #10F5A8;
-        text-transform: uppercase;
-      }
-      .nsp-battle-stat-val {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 1.02rem;
-        font-weight: 700;
-        color: #FFFFFF;
+      .nsp-battle-ledger-item strong {
+        color: #5E1428;
+        font-variant-numeric: lining-nums tabular-nums;
       }
       .nsp-battle-stage {
         padding: 20px 22px;
-        border-radius: 16px;
-        border: 1.5px solid rgba(0, 229, 255, 0.52);
-        background: rgba(4, 10, 22, 0.92);
+        border-radius: 6px;
+        border: 1px solid #D8C08C;
+        background: #FAF6EE;
       }
       .nsp-battle-qmeta {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.76rem;
-        color: #F5C542;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-style: italic;
+        font-size: 0.92rem;
+        color: #A81D32;
+        font-weight: 700;
         margin-bottom: 8px;
       }
       .nsp-battle-qprompt {
-        font-size: 1.08rem;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        font-size: 1.12rem;
         font-weight: 700;
-        color: #FFFFFF;
+        color: #1B1018;
         margin: 0 0 16px;
         line-height: 1.45;
       }
@@ -1027,38 +1020,44 @@
       }
       .nsp-battle-choice {
         text-align: left;
-        padding: 13px 15px;
-        border-radius: 12px;
-        border: 1.5px solid rgba(168, 85, 247, 0.55);
-        background: rgba(11, 16, 36, 0.95);
-        color: #FFFFFF;
-        font-size: 0.92rem;
+        padding: 12px 15px;
+        border-radius: 6px;
+        border: 2px solid #C9A96E;
+        background: #FFFDF8;
+        color: #170C1F;
+        font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+        font-size: 0.93rem;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.14s ease;
+        line-height: 1.4;
+      }
+      .nsp-battle-choice strong {
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        color: #5E1428;
       }
       .nsp-battle-choice:hover:not(:disabled) {
-        border-color: #F5C542;
-        background: rgba(24, 16, 56, 0.98);
+        border-color: #5E1428;
+        background: #F5E6B8;
       }
       .nsp-battle-choice.is-correct {
-        border-color: #10F5A8;
-        background: rgba(10, 56, 40, 0.95);
-        color: #10F5A8;
+        border-color: #0E6B4E;
+        background: #E6F6EF;
+        color: #094D38;
       }
       .nsp-battle-choice.is-wrong {
-        border-color: #FF2A85;
-        background: rgba(58, 10, 32, 0.95);
-        color: #FF94C2;
+        border-color: #A81D32;
+        background: #FDECEF;
+        color: #7D1223;
       }
       .nsp-battle-feedback {
         margin-top: 14px;
         padding: 13px 15px;
-        border-radius: 12px;
-        border-left: 4px solid #F5C542;
-        background: rgba(12, 20, 42, 0.95);
-        font-size: 0.9rem;
-        color: #E3F6FF;
+        border-radius: 5px;
+        border-left: 5px solid #B68016;
+        background: #FFFDF8;
+        font-size: 0.93rem;
+        color: #170C1F;
+        line-height: 1.5;
         display: none;
       }
       .nsp-battle-feedback.is-shown { display: block; }
@@ -1072,16 +1071,16 @@
       .nsp-teacher-drawer {
         margin-top: 18px;
         padding: 18px 20px;
-        border-radius: 14px;
-        border: 1.5px solid #10F5A8;
-        background: rgba(4, 16, 20, 0.96);
+        border-radius: 6px;
+        border: 2px solid #0E6B4E;
+        background: #F3FAF6;
         display: none;
       }
       .nsp-teacher-drawer.is-open { display: block; }
       .nsp-teacher-drawer h3 {
         margin: 0 0 10px;
-        font-family: "Cinzel", Georgia, serif;
-        color: #F5C542;
+        font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        color: #1B1018;
         font-size: 1.12rem;
       }
       .nsp-teacher-list {
@@ -1092,17 +1091,18 @@
         gap: 10px;
       }
       .nsp-teacher-list li {
-        font-size: 0.88rem;
-        color: #E3F6FF;
+        font-size: 0.9rem;
+        color: #170C1F;
+        line-height: 1.45;
       }
       .nsp-teacher-ans {
-        color: #10F5A8;
+        color: #0E6B4E;
         font-weight: 700;
       }
       @media (max-width: 720px) {
-        .nsp-battle-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .nsp-battle-choices { grid-template-columns: 1fr; }
         .nsp-battle-wrap { padding: 16px; }
+        .nsp-battle-stage { padding: 14px; }
       }
     `;
     document.head.appendChild(style);
@@ -1141,12 +1141,12 @@
         <div class="nsp-battle-wrap">
           <div class="nsp-battle-head">
             <div>
-              <div class="nsp-battle-kicker">SYNCHRONOUS CLASSROOM TOURNAMENT · DETERMINISTIC SEED (?battle=${round.seed})</div>
+              <div class="nsp-battle-kicker">Synchronous Classroom Challenge · Shared Seed (?battle=${round.seed})</div>
               <h2>${round.title}</h2>
               <p>${round.subtitle}</p>
             </div>
             <div class="nsp-battle-controls">
-              <input class="nsp-battle-seed-input" type="text" value="${round.seed}" aria-label="Classroom Battle Seed" maxlength="16" />
+              <input class="nsp-battle-seed-input" type="text" value="${round.seed}" aria-label="Classroom Challenge Seed" maxlength="16" />
               <button type="button" class="nsp-battle-btn" data-act="load">Load Seed</button>
               <button type="button" class="nsp-battle-btn" data-act="roll">Roll New Seed</button>
               <button type="button" class="nsp-battle-btn nsp-battle-btn-accent" data-act="copy">Copy Class Link</button>
@@ -1154,18 +1154,18 @@
             </div>
           </div>
 
-          <div class="nsp-battle-hud">
-            <div class="nsp-battle-stat"><div class="nsp-battle-stat-lbl">Active Seed</div><div class="nsp-battle-stat-val">${round.seed}</div></div>
-            <div class="nsp-battle-stat"><div class="nsp-battle-stat-lbl">Question</div><div class="nsp-battle-stat-val">${Math.min(qIdx + 1, round.questions.length)} / ${round.questions.length}</div></div>
-            <div class="nsp-battle-stat"><div class="nsp-battle-stat-lbl">Score</div><div class="nsp-battle-stat-val">${score} / ${round.questions.length}</div></div>
-            <div class="nsp-battle-stat"><div class="nsp-battle-stat-lbl">Hot Streak</div><div class="nsp-battle-stat-val">${streak}×</div></div>
+          <div class="nsp-battle-ledger" aria-live="polite">
+            <span class="nsp-battle-ledger-item">Seed <strong>${round.seed}</strong></span>
+            <span class="nsp-battle-ledger-item">Question <strong>${Math.min(qIdx + 1, round.questions.length)} of ${round.questions.length}</strong></span>
+            <span class="nsp-battle-ledger-item">Score <strong>${score} / ${round.questions.length}</strong></span>
+            <span class="nsp-battle-ledger-item">Streak <strong>${streak}×</strong></span>
           </div>
 
           <div class="nsp-battle-stage">
             ${
               done
                 ? `
-                  <div class="nsp-battle-qmeta">TOURNAMENT COMPLETE · SEED ${round.seed}</div>
+                  <div class="nsp-battle-qmeta">Round Complete · Seed ${round.seed}</div>
                   <p class="nsp-battle-qprompt">Final Classroom Score: ${score} / ${round.questions.length} (${Math.round((score / round.questions.length) * 100)}%)!</p>
                   <div class="nsp-battle-next-row">
                     <button type="button" class="nsp-battle-btn nsp-battle-btn-accent" data-act="replay">Replay Seed ${round.seed}</button>
@@ -1173,7 +1173,7 @@
                   </div>
                 `
                 : `
-                  <div class="nsp-battle-qmeta">QUESTION ${qIdx + 1} OF ${round.questions.length} · ${curQ.topic}</div>
+                  <div class="nsp-battle-qmeta">Question ${qIdx + 1} of ${round.questions.length} · ${curQ.topic}</div>
                   <p class="nsp-battle-qprompt" data-testid="battle-qprompt">${curQ.prompt}</p>
                   <div class="nsp-battle-choices">
                     ${curQ.choices

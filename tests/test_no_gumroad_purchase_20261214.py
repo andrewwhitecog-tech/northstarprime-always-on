@@ -247,7 +247,7 @@ def test_ckd_kitchen_keeps_the_free_renalwise_printable_link():
     assert "/ckd-kitchen/flavor-atlas.html" in page
 
 
-def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists():
+def test_links_page_leads_with_free_play_and_keeps_optional_kickstarter_and_gift_anchor():
     # Updated 2026-12-21 (Rule 71: Value, Fun & Freedom First): /links/ now leads with free guest play (/play/)
     # while keeping the optional REFRACTION Kickstarter link quietly accessible in the Game Night section.
     links = (ROOT / "links/index.html").read_text(encoding="utf-8")

@@ -58,6 +58,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_abducted_snowman_ufo_5x7_holiday_card-256448818849383240",
     "https://www.zazzle.com/claymation_abducted_snowman_ufo_ceramic_ornament-256147917953975248",
     "https://www.zazzle.com/claymation_abducted_snowman_ufo_lumbar_pillow-256754571532735387",
+    "https://www.zazzle.com/claymation_abducted_snowman_ufo_small_christmas_stocking-256085764211737314",
     "https://www.zazzle.com/claymation_alien_dj_snowbank_party_5x7_card-256336017394050316",
     "https://www.zazzle.com/claymation_alien_krampus_skeletons_5x7_card-256889005287715095",
     "https://www.zazzle.com/claymation_alien_krampus_skeletons_ceramic_ornament-256421637307929155",
@@ -72,11 +73,14 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/claymation_festival_of_lights_hero_sticker-256968607455116173",
     "https://www.zazzle.com/claymation_oil_slick_skeleton_nutcracker_sticker-256025099000749642",
     "https://www.zazzle.com/claymation_party_beaver_holiday_vinyl_sticker-256371527643560456",
+    "https://www.zazzle.com/claymation_santa_alien_tin_foil_ufo_gift_tags-256137702194222194",
     "https://www.zazzle.com/claymation_santa_alien_tin_foil_ufo_sticker-256143751712693451",
     "https://www.zazzle.com/claymation_skeletons_tin_foil_ufo_5x7_card-256217355273410890",
     "https://www.zazzle.com/claymation_three_eyed_tree_alien_vinyl_sticker-256012592841876078",
     "https://www.zazzle.com/claymation_wizard_solstice_alien_5x7_card-256637797665970887",
+    "https://www.zazzle.com/claymation_wizard_solstice_eye_portal_large_gift_bag-256784220648039156",
     "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_ceramic_ornament-256020739650304535",
+    "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_gift_tags-256660624241230623",
     "https://www.zazzle.com/cosmic_candy_cane_eye_portal_wreath_sticker-256695511004423434",
     "https://www.zazzle.com/cosmic_candy_cane_eye_wreath_jigsaw_puzzle-256923007744771613",
     "https://www.zazzle.com/cosmic_candy_cane_eye_wreath_tote_bag-256913712185430257",
@@ -88,17 +92,24 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/cosmic_yule_obsidian_neon_aliens_wrapping_paper-256622892469937499",
     "https://www.zazzle.com/cozy_galaxy_cocoa_alien_cosmic_yule_vinyl_sticker-256920883318453762",
     "https://www.zazzle.com/emerald_crimson_festive_aliens_wrapping_paper-256526411004503659",
+    "https://www.zazzle.com/emerald_crimson_festive_aliens_yule_large_gift_bag-256418560598437053",
+    "https://www.zazzle.com/emerald_crimson_festive_aliens_yule_small_christmas_stocking-256323092683171660",
     "https://www.zazzle.com/fairy_lights_baby_alien_holiday_vinyl_sticker-256695977440315258",
     "https://www.zazzle.com/happy_cosmic_yule_candy_cane_wreath_5x7_card-256702647745131664",
+    "https://www.zazzle.com/obsidian_neon_cosmic_yule_aliens_large_gift_bag-256048678404132641",
+    "https://www.zazzle.com/obsidian_neon_cosmic_yule_aliens_small_christmas_stocking-256987701410219960",
     "https://www.zazzle.com/oil_slick_skeleton_alien_nutcracker_sticker-256551486539159582",
     "https://www.zazzle.com/out_of_this_world_holidays_neon_alien_coffee_mug-256414481392865590",
     "https://www.zazzle.com/out_of_this_world_holidays_neon_alien_t_shirt-256216833965871123",
     "https://www.zazzle.com/party_beaver_alien_new_year_holiday_sticker-256622109444060951",
     "https://www.zazzle.com/peppermint_hoverboard_alien_cosmic_yule_sticker-256937470830988934",
+    "https://www.zazzle.com/psychedelic_gingerbread_alien_cookie_adult_apron-256152252811872404",
     "https://www.zazzle.com/psychedelic_gingerbread_alien_holiday_sticker-256468215515641036",
     "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_ceramic_ornament-256505728113141943",
+    "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_gift_tags-256836077439371965",
     "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_tote_bag-256945779465941004",
     "https://www.zazzle.com/santa_alien_ufo_sleigh_cosmic_yule_vinyl_sticker-256561921290428937",
+    "https://www.zazzle.com/santa_alien_ufo_sleigh_holiday_adult_apron-256475745556548088",
     "https://www.zazzle.com/season_of_wonder_ufo_snowglobe_5x7_holiday_card-256491462971227335",
     "https://www.zazzle.com/solstice_light_keeper_alien_yule_vinyl_sticker-256935250694059575",
     "https://www.zazzle.com/stay_cozy_stay_weird_galaxy_cocoa_alien_5x7_card-256050114267226029",
@@ -113,6 +124,7 @@ APPROVED_ZAZZLE_URLS = frozenset({
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_5x7_card-256040200295703772",
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_ceramic_ornament-256435720868908224",
     "https://www.zazzle.com/vintage_claymation_wizard_aliens_tote_bag-256027070536496590",
+    "https://www.zazzle.com/vintage_claymation_wizard_holiday_adult_apron-256725527465657462",
     "https://www.zazzle.com/vintage_claymation_wizard_workshop_jigsaw_puzzle-256259114713633723",
 })
 ZAZZLE_RAW_URL_RE = re.compile(r"(?:https?:)?//[^\s\"'<>)]*zazzle\.com[^\s\"'<>)]*", re.I)
@@ -222,16 +234,17 @@ def test_no_page_offers_a_gumroad_purchase_except_the_free_health_printable():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for product in GUMROAD_PRODUCT.findall(text):
-            if product == FREE_HEALTH_ID and rel.startswith(HEALTH_PAGES):
-                continue
             offenders.setdefault(rel, set()).add(product)
-    assert not offenders, "Gumroad purchase links still on the site: " + json.dumps({k: sorted(v) for k, v in offenders.items()}, indent=1)
+    assert not offenders, "Gumroad links still on the site: " + json.dumps({k: sorted(v) for k, v in offenders.items()}, indent=1)
 
 
 def test_ckd_kitchen_keeps_the_free_renalwise_printable_link():
+    # Fresh start 2026-12-24: hidden Gumroad link removed; free local HTML readers stay open on /ckd-kitchen/.
     page = (ROOT / "ckd-kitchen/index.html").read_text(encoding="utf-8")
-    assert "andrewcog.gumroad.com/l/hfpzxt" in page, "the free RENALWISE printable link is missing from /ckd-kitchen/"
-    assert "Free RENALWISE Printable Bundle" in page
+    assert "gumroad.com" not in page.lower(), "hidden Gumroad link still present on /ckd-kitchen/"
+    assert "/static/downloads/Digital_MasterCook_Deluxe_Illustrated_Edition.html" in page
+    assert "/static/downloads/Digital_MasterCook_Book_Freeware_v09.html" in page
+    assert "/ckd-kitchen/flavor-atlas.html" in page
 
 
 def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists():
@@ -252,7 +265,6 @@ def test_store_is_one_short_closed_page():
         assert gone not in html, f"/store/ still carries {gone!r}"
     for link in (
         "https://northstarprime.printful.me/",
-        "https://www.zazzle.com/store/unclevorath420",
         "https://www.amazon.com/dp/B0HV6Z8Y1C",
         "https://www.amazon.com/dp/B0HV4Y1M7P",
         "https://ko-fi.com/northstarprime",
@@ -262,6 +274,7 @@ def test_store_is_one_short_closed_page():
         'href="/hire/"',
     ):
         assert link in html, f"/store/ lost its verified live link {link}"
+    assert "zazzle.com" not in html.lower(), "/store/ must not link hidden Zazzle shop"
     assert html.count("<h1") == 1
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert json.loads(m.group(1))["@type"] == "WebPage"
@@ -284,14 +297,9 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         rel = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
-        if rel in VERIFIED_LIVE_SHELF_PAGES:
-            # Allow ONLY registered UncleVorath420 Zazzle destinations on verified live shelf pages.
-            # Any unrelated Zazzle seller URL (including protocol-relative //www.zazzle.com/...) fails.
-            bad_zazzle = _unapproved_zazzle_urls(text, page_url=f"https://northstarprime.net/{rel}")
-            hits = [h for h in hits if h != "zazzle.com"] + bad_zazzle
         if rel in PRINTFUL_QUICK_STORE_PAGES:
-            # Allow ONLY the exact 6 verified https://northstarprime.printful.me URLs (root + 5 Rule-65-PASSED SKUs).
-            # printful.com and any unrelated *.printful.me URL (including protocol-relative or http://) fail.
+            # Allow ONLY the exact 8 verified https://northstarprime.printful.me URLs (root + 7 Rule-65-PASSED SKUs).
+            # printful.com, zazzle.com (all 199 products hidden 2026-12-24), and any unrelated *.printful.me URL fail.
             bad_pf_me = _unapproved_printful_me_urls(text, page_url=f"https://northstarprime.net/{rel}")
             hits = [h for h in hits if h != "printful.me"] + bad_pf_me
         if hits:

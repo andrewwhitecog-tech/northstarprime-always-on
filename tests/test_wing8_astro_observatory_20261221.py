@@ -59,8 +59,10 @@ console.log('WING8_ASTRO_NODE_VERIFIED');
 
 def test_wing8_astro_ivory_pdfs_and_anki_csv() -> None:
     fg = DL / "PRISM_Astrophysics_Relativity_Field_Guide_2026.pdf"
-    fc = DL / "PRISM_Astrophysics_18_Boss_Flashcards_Duplex.pdf"
+    fc = DL / "PRISM_Astrophysics_18_Study_Flashcards_Duplex.pdf"
+    old_fc = DL / "PRISM_Astrophysics_18_Boss_Flashcards_Duplex.pdf"
     csv_p = DL / "PRISM_Astrophysics_Anki_Deck_36_Cards.csv"
+    assert not old_fc.exists(), "Old Boss_Flashcards PDF must be removed"
     assert fg.is_file() and fg.read_bytes().startswith(b"%PDF-") and fg.stat().st_size > 100_000
     assert fc.is_file() and fc.read_bytes().startswith(b"%PDF-") and fc.stat().st_size > 20_000
     with csv_p.open("r", encoding="utf-8") as f:

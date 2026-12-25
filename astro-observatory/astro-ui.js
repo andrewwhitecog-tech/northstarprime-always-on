@@ -43,6 +43,45 @@
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 
+  function mVar(sym, sub, sup) {
+    const sp = document.createElement("span");
+    const v = document.createElement("var");
+    v.textContent = sym;
+    sp.appendChild(v);
+    if (sub) { const s = document.createElement("sub"); s.textContent = sub; sp.appendChild(s); }
+    if (sup) { const p = document.createElement("sup"); p.textContent = sup; sp.appendChild(p); }
+    return sp;
+  }
+  function mTxt(t) { return document.createTextNode(t); }
+  function mFrac(numNodes, denNodes) {
+    const f = el("span", "math-frac");
+    const n = el("span", "num"), d = el("span", "den");
+    numNodes.forEach(function (c) { n.appendChild(c); });
+    denNodes.forEach(function (c) { d.appendChild(c); });
+    f.appendChild(n); f.appendChild(d);
+    return f;
+  }
+  function appendNodes(parent, nodes) {
+    clear(parent);
+    nodes.forEach(function (c) { parent.appendChild(c); });
+  }
+  function buildLabEq(i) {
+    if (i === 0) return [mTxt("Δ"), mVar("v", "tot"), mTxt(" = |"), mVar("v", "t1"), mTxt(" − "), mVar("v", "1"), mTxt("| + |"), mVar("v", "2"), mTxt(" − "), mVar("v", "t2"), mTxt("|  ·  "), mVar("T"), mTxt(" = π√("), mVar("a", "", "3"), mTxt("/μ)")];
+    if (i === 1) return [mTxt("1 + "), mVar("z"), mTxt(" = √("), mFrac([mTxt("1 + β")], [mTxt("1 − β")]), mTxt(")  ·  λ"), el("sub", "", "obs"), mTxt(" = (1 + "), mVar("z"), mTxt(")λ"), el("sub", "", "rest")];
+    if (i === 2) return [mVar("R", "s"), mTxt(" = "), mFrac([mTxt("2"), mVar("G"), mVar("M")], [mVar("c", "", "2")]), mTxt("  ·  "), mVar("r", "ph"), mTxt(" = 1.5"), mVar("R", "s"), mTxt("  ·  "), mVar("b", "crit"), mTxt(" = 2.598"), mVar("R", "s")];
+    if (i === 3) return [mTxt("γ = "), mFrac([mTxt("1")], [mTxt("√(1 − β"), el("sup", "", "2"), mTxt(")")]), mTxt("  ·  Δτ = Δt / γ  ·  "), mVar("L'"), mTxt(" = "), mVar("D"), mTxt(" / γ")];
+    if (i === 4) return [mVar("L"), mTxt(" ∝ "), mVar("M", "", "3.5"), mTxt("  ·  τ ∝ "), mVar("M", "", "−2.5"), mTxt("  ·  "), mVar("L"), mTxt(" = 4π"), mVar("R", "", "2"), mTxt("σ"), mVar("T", "", "4")];
+    return [mTxt("δ = ("), mFrac([mVar("R", "p")], [mVar("R", "*")]), mTxt(")"), el("sup", "", "2"), mTxt("  ·  "), mVar("T", "eq"), mTxt(" = "), mVar("T", "*"), mTxt("√("), mVar("R", "*"), mTxt("/2"), mVar("a"), mTxt(")(1 − "), mVar("A"), mTxt(")"), el("sup", "", "0.25")];
+  }
+  function buildSwitchEq(idx) {
+    if (idx === 0) return [mTxt("Δ"), mVar("v", "Earth→Mars"), mTxt(" ≈ 5.59 km/s  ·  Cruise ≈ 259 days")];
+    if (idx === 1) return [mTxt("λ"), el("sub", "", "obs"), mTxt(" = (1 + "), mVar("z"), mTxt(")λ"), el("sub", "", "rest"), mTxt("  ·  1 + "), mVar("z"), mTxt(" = √((1 + β)/(1 − β))")];
+    if (idx === 2) return [mVar("R", "shadow"), mTxt(" = (3√3 / 2)"), mVar("R", "s"), mTxt(" ≈ 2.598 "), mVar("R", "s")];
+    if (idx === 3) return [mTxt("γ = 1 / √(1 − "), mVar("v", "", "2"), mTxt("/"), mVar("c", "", "2"), mTxt(")  ·  GPS net drift = +38.6 µs/day")];
+    if (idx === 4) return [mTxt("τ"), el("sub", "", "MS"), mTxt(" ≈ 10 Gyr · ("), mVar("M"), mTxt(" / "), mVar("M", "☉"), mTxt(")"), el("sup", "", "−2.5")];
+    return [mTxt("δ = ("), mVar("R", "p"), mTxt(" / "), mVar("R", "*"), mTxt(")"), el("sup", "", "2"), mTxt("  (Earth across Sun ≈ 84 ppm)")];
+  }
+
   const LABS = [
     {
       code: "Plate I", short: "Hohmann Orbits",
@@ -160,11 +199,13 @@
       saveCleared();
     }
     const cnt = Object.keys(state.cleared).filter(function (k) { return state.cleared[k]; }).length;
-    dialNum.textContent = cnt + " / 6";
-    clear(pipRow);
-    LABS.forEach(function (l, i) {
-      pipRow.appendChild(el("span", "chapter-stamp" + (state.cleared[i] ? " is-cleared" : ""), ROMAN[i] + (state.cleared[i] ? " ✓" : "")));
-    });
+    dialNum.textContent = cnt + " of 6";
+    if (pipRow) {
+      clear(pipRow);
+      LABS.forEach(function (_, i) {
+        pipRow.appendChild(el("span", "atlas-dot" + (state.cleared[i] ? " is-cleared" : "")));
+      });
+    }
     const done = !!state.cleared[idx];
     questCard.className = "challenge-plaque" + (done ? " is-cleared" : "");
     questTag.textContent = done ? (LABS[idx].code + " · Target Verified ✓") : (LABS[idx].code + " · Observatory Challenge");
@@ -266,7 +307,7 @@
   function buildControls() {
     const p = state.params, i = state.lab;
     scopeTitle.textContent = LABS[i].title;
-    scopeEq.textContent = LABS[i].eq;
+    appendNodes(scopeEq, buildLabEq(i));
     intuitionBox.textContent = LABS[i].intuition;
     clear(ctrlList); clear(presetBar);
     ctrlList.className = i === 1 ? "dial-tray single-dial" : "dial-tray";
@@ -616,7 +657,9 @@
     switchDetail.appendChild(el("p", "switch-tag", cur.tag));
     switchDetail.appendChild(el("h3", "", cur.device));
     switchDetail.appendChild(el("p", "", cur.body));
-    switchDetail.appendChild(el("div", "editorial-eq", cur.formula));
+    const eqBox = el("div", "editorial-eq");
+    appendNodes(eqBox, buildSwitchEq(state.switchIdx));
+    switchDetail.appendChild(eqBox);
     const btn = el("button", "btn-lapis", "Load \"" + cur.device + "\" in Atlas ↑");
     btn.type = "button";
     btn.addEventListener("click", function () {

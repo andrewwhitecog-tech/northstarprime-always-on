@@ -48,7 +48,7 @@ function setBeacon(text, tone = "emerald") {
   if (els.beacon) {
     els.beacon.style.borderColor =
       tone === "gold" ? "rgba(245,197,66,0.75)" : "rgba(16,245,155,0.65)";
-    els.beacon.style.color = tone === "gold" ? "#ffe066" : "#10f59b";
+    els.beacon.style.color = tone === "gold" ? "#f5ce69" : "#7ae2a8";
   }
 }
 
@@ -340,7 +340,7 @@ function renderSynthesis(syn, neural) {
 
   const expNote =
     syn.expandedTerms && syn.expandedTerms.length
-      ? `<p class="canvas-caption" style="margin:0 0 14px;border:1px solid rgba(192,132,252,0.35);">AI Semantic Concept Expansion: ${esc(syn.expandedTerms.slice(0, 10).join(" · "))}</p>`
+      ? `<p class="canvas-caption expansion-note">AI Semantic Concept Expansion: ${esc(syn.expandedTerms.slice(0, 10).join(" · "))}</p>`
       : "";
 
   els.dossierStage.innerHTML = `
@@ -649,7 +649,7 @@ function initConstellationCanvas() {
 
       ctx.beginPath();
       ctx.arc(n.x, n.y, rad + 4, 0, Math.PI * 2);
-      ctx.fillStyle = isHot ? "rgba(0, 240, 255, 0.32)" : "rgba(245, 197, 66, 0.14)";
+      ctx.fillStyle = isHot ? "rgba(245, 206, 105, 0.36)" : "rgba(245, 197, 66, 0.14)";
       ctx.fill();
 
       ctx.beginPath();
@@ -662,18 +662,17 @@ function initConstellationCanvas() {
 
       if (n.group !== "motif" || isHot) {
         const shortLbl = shortMap[n.id] || n.label.split("(")[0].trim();
-        ctx.font = isHot ? "700 10.5px 'Cascadia Code', monospace" : "700 9.5px 'Cascadia Code', monospace";
+        ctx.font = isHot ? "700 12px 'Palatino Linotype', Georgia, serif" : "700 11px 'Palatino Linotype', Georgia, serif";
         const tw = ctx.measureText(shortLbl).width;
         const lx = Math.max(tw / 2 + 6, Math.min(width - tw / 2 - 6, n.x));
         const ly = n.group === "core" ? n.y + rad + 15 : n.y - rad - 7;
-        ctx.fillStyle = "rgba(5, 5, 14, 0.88)";
-        ctx.fillRect(lx - tw / 2 - 4, ly - 10, tw + 8, 13);
-        ctx.strokeStyle = isHot ? "#00f0ff" : "rgba(245, 197, 66, 0.45)";
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(lx - tw / 2 - 4, ly - 10, tw + 8, 13);
-        ctx.fillStyle = isHot ? "#00f0ff" : "#ffffff";
+        ctx.save();
+        ctx.shadowColor = "rgba(18, 8, 4, 0.96)";
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = isHot ? "#f5ce69" : "#fbf2de";
         ctx.textAlign = "center";
         ctx.fillText(shortLbl, lx, ly);
+        ctx.restore();
       }
     }
 

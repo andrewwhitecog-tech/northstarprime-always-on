@@ -1,24 +1,25 @@
 /**
- * NorthStar 6-Wing STEM Observatory Shared Student Progress Passport (localStorage, zero server tracking)
- * Tracks cleared Boss Quests across all 6 Observatories (40 hands-on AP & College STEM Boss Quests):
- *   - Wing I:   Math (staged): 10 labs
- *   - Wing II:  Physics & Chemistry (/science-observatory/): 6 labs
- *   - Wing III: CS, Algorithms & AI (/cs-observatory/): 6 engines
- *   - Wing IV:  Biology, Genetics & Neuroscience (/bio-observatory/): 6 labs
- *   - Wing V:   Economics, Game Theory & Personal Finance (/econ-observatory/): 6 labs
- *   - Wing VI:  Data Science, Statistics & Causal Inference (/stats-observatory/): 6 labs
+ * NorthStar 6-Wing STEM Observatory Shared Field Passport (localStorage, zero server tracking)
+ * Tracks self-logged and lab-recorded milestones across all 6 Observatories (40 milestones total):
+ *   - Wing I:   Math (10)
+ *   - Wing II:  Physics & Chemistry (6)
+ *   - Wing III: CS, Algorithms & AI (6)
+ *   - Wing IV:  Biology, Genetics & Neuroscience (6)
+ *   - Wing V:   Economics, Game Theory & Personal Finance (6)
+ *   - Wing VI:  Data Science, Statistics & Causal Inference (6)
  *
- * Durable Reset Semantics:
- *   resetAll() clears BOTH the shared passport store AND all contributing legacy
- *   per-wing mastery stores (e.g. nsp_prism_math_mastery_v1) so revisiting any wing
- *   after a reset never resurrects previously cleared quests.
+ * One-Time Legacy Migration & Durable Un-Stamp Semantics (fixed 2026-12-27):
+ *   Legacy nsp_prism_math_mastery_v1 entries are migrated ONCE (gated by legacyMathMigrated: true).
+ *   toggleCleared() removes any un-stamped math id from both the shared passport AND the legacy
+ *   math mastery key, so un-stamping never resurrects on subsequent load() or summary() calls.
  */
 (function (root) {
   "use strict";
 
   const KEY = "nsp_stem_trilogy_passport_v1";
+  const LEGACY_MATH_KEY = "nsp_prism_math_mastery_v1";
   const LEGACY_KEYS = [
-    "nsp_prism_math_mastery_v1",
+    LEGACY_MATH_KEY,
     "nsp_prism_math_speedrun_best_v1",
   ];
 
@@ -36,44 +37,44 @@
       { id: "quantum", name: "Quantum Bloch Qubit" },
     ],
     science: [
-      { id: "orbit", name: "EXP 01 · Orbital Slingshot" },
-      { id: "emfield", name: "EXP 02 · Electric Field Sculptor" },
-      { id: "optics", name: "EXP 03 · Snell Optics & TIR" },
-      { id: "gas", name: "EXP 04 · Ideal Gas & Maxwell" },
-      { id: "chem", name: "EXP 05 · Le Chatelier Reactor" },
-      { id: "decay", name: "EXP 06 · Carbon-14 Decay Vault" },
+      { id: "orbit", name: "Orbital Slingshot" },
+      { id: "emfield", name: "Electric Field Sculptor" },
+      { id: "optics", name: "Snell Optics & Total Internal Reflection" },
+      { id: "gas", name: "Ideal Gas & Maxwell Distribution" },
+      { id: "chem", name: "Le Chatelier Reactor" },
+      { id: "decay", name: "Carbon-14 Decay Vault" },
     ],
     cs: [
-      { id: "path", name: "BUS 01 · A* & Dijkstra Maze" },
-      { id: "sort", name: "BUS 02 · Sorting Symphony" },
-      { id: "nn", name: "BUS 03 · 2-6-1 Neural Backprop" },
-      { id: "crypto", name: "BUS 04 · RSA & Hash Vault" },
-      { id: "bigo", name: "BUS 05 · Big-O Race Track" },
-      { id: "logic", name: "BUS 06 · CPU Full-Adder" },
+      { id: "path", name: "A* & Dijkstra Maze" },
+      { id: "sort", name: "Sorting Symphony" },
+      { id: "nn", name: "2-6-1 Neural Backprop" },
+      { id: "crypto", name: "RSA & Avalanche Hash Vault" },
+      { id: "bigo", name: "Big-O Race Track" },
+      { id: "logic", name: "CPU Full-Adder Circuit" },
     ],
     bio: [
-      { id: "dna", name: "BIO 01 · DNA & Ribosome" },
-      { id: "hwe", name: "BIO 02 · Hardy-Weinberg Selection" },
-      { id: "neuron", name: "BIO 03 · Hodgkin-Huxley Neuron" },
-      { id: "enzyme", name: "BIO 04 · Enzyme Kinetics & Drugs" },
-      { id: "crispr", name: "BIO 05 · CRISPR SpCas9 Scanner" },
-      { id: "ecosystem", name: "BIO 06 · Lotka-Volterra Food Web" },
+      { id: "dna", name: "DNA & Ribosome" },
+      { id: "hwe", name: "Hardy-Weinberg Selection" },
+      { id: "neuron", name: "Hodgkin-Huxley Neuron" },
+      { id: "enzyme", name: "Enzyme Kinetics & Drugs" },
+      { id: "crispr", name: "CRISPR SpCas9 Scanner" },
+      { id: "ecosystem", name: "Lotka-Volterra Food Web" },
     ],
     econ: [
-      { id: "nash", name: "ECON 01 · Nash Game Matrix" },
-      { id: "market", name: "ECON 02 · Tax & Deadweight Loss" },
-      { id: "compound", name: "ECON 03 · Compound & Fee Drag" },
-      { id: "inflation", name: "ECON 04 · Inflation & Fisher Law" },
-      { id: "kelly", name: "ECON 05 · Kelly Criterion Risk" },
-      { id: "bubble", name: "ECON 06 · Bubbles & Leverage" },
+      { id: "nash", name: "Nash Game Matrix" },
+      { id: "market", name: "Tax & Deadweight Loss" },
+      { id: "compound", name: "Compound & Fee Drag" },
+      { id: "inflation", name: "Inflation & Fisher Law" },
+      { id: "kelly", name: "Kelly Criterion Risk" },
+      { id: "bubble", name: "Bubbles & Leverage" },
     ],
     stats: [
-      { id: "phack", name: "STAT 01 · p-Hacking & Bonferroni" },
-      { id: "abpower", name: "STAT 02 · A/B Test Power" },
-      { id: "simpson", name: "STAT 03 · Simpson's Paradox" },
-      { id: "bootstrap", name: "STAT 04 · Bootstrap Confidence Int." },
-      { id: "confound", name: "STAT 05 · Confounder Partial r" },
-      { id: "bayes", name: "STAT 06 · Sequential Bayes Update" },
+      { id: "phack", name: "p-Hacking & Bonferroni" },
+      { id: "abpower", name: "A/B Test Power" },
+      { id: "simpson", name: "Simpson's Paradox" },
+      { id: "bootstrap", name: "Bootstrap Confidence Interval" },
+      { id: "confound", name: "Confounder Partial r" },
+      { id: "bayes", name: "Sequential Bayes Update" },
     ],
   };
 
@@ -98,7 +99,7 @@
   function readLegacyMathIds() {
     const out = [];
     try {
-      const raw = root.localStorage.getItem("nsp_prism_math_mastery_v1");
+      const raw = root.localStorage.getItem(LEGACY_MATH_KEY);
       if (!raw) return out;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
@@ -110,8 +111,24 @@
     return out;
   }
 
+  function removeLegacyMathId(questId) {
+    try {
+      const raw = root.localStorage.getItem(LEGACY_MATH_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && Object.prototype.hasOwnProperty.call(parsed, questId)) {
+        delete parsed[questId];
+        root.localStorage.setItem(LEGACY_MATH_KEY, JSON.stringify(parsed));
+      }
+    } catch (_) {}
+  }
+
+  function emptyStore() {
+    return { math: [], science: [], cs: [], bio: [], econ: [], stats: [], legacyMathMigrated: true };
+  }
+
   function load() {
-    let base = { math: [], science: [], cs: [], bio: [], econ: [], stats: [] };
+    let base = { math: [], science: [], cs: [], bio: [], econ: [], stats: [], legacyMathMigrated: false };
     try {
       const raw = root.localStorage.getItem(KEY);
       if (raw) {
@@ -124,20 +141,22 @@
             bio: sanitizeList("bio", parsed.bio),
             econ: sanitizeList("econ", parsed.econ),
             stats: sanitizeList("stats", parsed.stats),
+            legacyMathMigrated: Boolean(parsed.legacyMathMigrated),
           };
         }
       }
     } catch (_) {}
 
-    const legacyMath = readLegacyMathIds();
-    let changed = false;
-    legacyMath.forEach((id) => {
-      if (!base.math.includes(id)) {
-        base.math.push(id);
-        changed = true;
-      }
-    });
-    if (changed) save(base);
+    if (!base.legacyMathMigrated) {
+      const legacyMath = readLegacyMathIds();
+      legacyMath.forEach((id) => {
+        if (!base.math.includes(id)) {
+          base.math.push(id);
+        }
+      });
+      base.legacyMathMigrated = true;
+      save(base);
+    }
     return base;
   }
 
@@ -157,8 +176,25 @@
     return data;
   }
 
+  function toggleCleared(domain, questId) {
+    if (!CATALOG[domain] || !validIds(domain).includes(questId)) return false;
+    const data = load();
+    const idx = data[domain].indexOf(questId);
+    let added = false;
+    if (idx >= 0) {
+      data[domain].splice(idx, 1);
+      if (domain === "math") removeLegacyMathId(questId);
+    } else {
+      data[domain].push(questId);
+      added = true;
+    }
+    data.legacyMathMigrated = true;
+    save(data);
+    return added;
+  }
+
   function resetAll() {
-    const empty = { math: [], science: [], cs: [], bio: [], econ: [], stats: [] };
+    const empty = emptyStore();
     LEGACY_KEYS.forEach((k) => {
       try {
         root.localStorage.removeItem(k);
@@ -176,20 +212,24 @@
     const b = data.bio.length;
     const e = data.econ.length;
     const st = data.stats.length;
+    const trilogyTotal = m + s + c;
+    const trilogyMax = CATALOG.math.length + CATALOG.science.length + CATALOG.cs.length;
     const total = m + s + c + b + e + st;
     const maxTotal =
-      CATALOG.math.length +
-      CATALOG.science.length +
-      CATALOG.cs.length +
+      trilogyMax +
       CATALOG.bio.length +
       CATALOG.econ.length +
       CATALOG.stats.length;
-    let rank = "Observatory Apprentice";
-    if (total >= 40) rank = "Grand 6-Wing STEM Polymath";
-    else if (total >= 26) rank = "Senior Research Fellow";
-    else if (total >= 12) rank = "Field Navigator";
-    return { data, counts: { math: m, science: s, cs: c, bio: b, econ: e, stats: st, total, maxTotal }, rank };
+    let rank = "Field Apprentice";
+    if (trilogyTotal >= 22) rank = "Full Field Scholar";
+    else if (trilogyTotal >= 14) rank = "Senior Field Fellow";
+    else if (trilogyTotal >= 6) rank = "Field Navigator";
+    return {
+      data,
+      counts: { math: m, science: s, cs: c, bio: b, econ: e, stats: st, trilogyTotal, trilogyMax, total, maxTotal },
+      rank,
+    };
   }
 
-  root.NspStemPassport = { CATALOG, LEGACY_KEYS, load, save, recordCleared, resetAll, summary };
+  root.NspStemPassport = { CATALOG, LEGACY_KEYS, load, save, recordCleared, toggleCleared, resetAll, summary };
 })(typeof window !== "undefined" ? window : globalThis);

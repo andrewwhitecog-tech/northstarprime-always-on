@@ -902,66 +902,106 @@
     const H = cv.height;
     const slice = state.currentSlice;
 
-    // Antique warm oil-and-parchment cartographic pigment palette (ZERO neon lime/cyan/magenta!)
+    // Antique warm oil-and-parchment cartographic pigment palette
     const warmRegColor = (id) => ({
-      africa_nile: "#cfa03b",
-      middle_east: "#b85c28",
+      africa_nile: "#b57c1c",
+      middle_east: "#a84a1e",
       europe: "#7d1522",
-      south_central_asia: "#9e3b52",
-      east_se_asia: "#2a6e4c",
-      americas_oceania: "#3a628c",
-    }[id] || "#cfa03b");
+      south_central_asia: "#8f2c44",
+      east_se_asia: "#1e6140",
+      americas_oceania: "#2b527a",
+    }[id] || "#b57c1c");
 
-    // 1. Painted World Atlas backdrop warmed with antique cartographer's sepia-amber wash
+    // Clean, untruncated cartographic label normalizer (zero '...' ellipses!)
+    const cleanCartoTitle = (rawTitle) => {
+      const s = String(rawTitle || "").trim();
+      const mapShort = [
+        [/thirty years/i, "Thirty Years' War"],
+        [/peace of westphalia/i, "Peace of Westphalia"],
+        [/galileo/i, "Galileo's Telescope"],
+        [/hooke\s*(&|and)\s*leeuwenhoek/i, "Hooke & Leeuwenhoek"],
+        [/taj mahal/i, "Taj Mahal & Harvard"],
+        [/tokugawa/i, "Tokugawa Edo Japan"],
+        [/trans-?atlantic slave/i, "Trans-Atlantic Trade"],
+        [/epidemic collapse|great dying/i, "Great Dying (Americas)"],
+        [/ottoman conquest/i, "Fall of Constantinople"],
+        [/cleisthenes/i, "Athenian Democracy"],
+        [/cyrus the great/i, "Cyrus Takes Babylon"],
+        [/nok culture/i, "Nok Iron Smelting"],
+        [/axial age/i, "Axial Age Convergence"],
+        [/warring states/i, "Warring States & Sun Tzu"],
+        [/chavin de huantar/i, "Chavin & Paracas"],
+      ];
+      for (const [rx, label] of mapShort) {
+        if (rx.test(s)) return label;
+      }
+      // Fallback: pick clean leading clause before colon, parenthesis, or & without cutting mid-word
+      let base = s.split(/[:(—–]/)[0].trim();
+      if (base.length > 26) {
+        const words = base.split(/\s+/);
+        let acc = "";
+        for (const w of words) {
+          if ((acc + " " + w).trim().length > 24) break;
+          acc = (acc + " " + w).trim();
+        }
+        if (acc) base = acc;
+      }
+      return base;
+    };
+
+    // 1. Warm Antique Illuminated Parchment & Sepia Cartography (replaces dark charcoal/purple base!)
+    const oceanGrad = ctx.createRadialGradient(W * 0.5, H * 0.48, 30, W * 0.5, H * 0.48, W * 0.68);
+    oceanGrad.addColorStop(0, "#ebd9b4");
+    oceanGrad.addColorStop(0.65, "#dfc79a");
+    oceanGrad.addColorStop(1, "#cdb180");
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle texture blend from the painted atlas artwork at warm sepia opacity
     if (state.mapBgReady && state.mapBgImg) {
       ctx.save();
-      ctx.filter = "sepia(0.45) saturate(0.88) brightness(0.92)";
+      ctx.globalAlpha = 0.24;
+      ctx.filter = "sepia(1) saturate(1.1) brightness(1.15)";
       ctx.drawImage(state.mapBgImg, 0, 0, W, H);
       ctx.restore();
-      ctx.fillStyle = "rgba(56, 32, 14, 0.26)";
-      ctx.fillRect(0, 0, W, H);
-      // Fine antique brass latitude/longitude graticule
-      ctx.strokeStyle = "rgba(229, 190, 83, 0.20)";
-      ctx.lineWidth = 1;
-      for (let lon = -150; lon <= 150; lon += 30) {
-        const [gx] = lonLatToXY(lon, 0, W, H);
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
-      }
-      for (let lat = -60; lat <= 60; lat += 30) {
-        const [, gy] = lonLatToXY(0, lat, W, H);
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-      }
-    } else {
-      const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.45, W * 0.65);
-      bg.addColorStop(0, "#4a2c18");
-      bg.addColorStop(0.6, "#341d10");
-      bg.addColorStop(1, "#24120b");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(214, 184, 134, 0.24)";
-      ctx.strokeStyle = "rgba(229, 190, 83, 0.55)";
-      ctx.lineWidth = 1.4;
-      for (const poly of WORLD_POLYGONS) {
-        ctx.beginPath();
-        poly.forEach(([lon, lat], idx) => {
-          const [x, y] = lonLatToXY(lon, lat, W, H);
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
     }
 
-    // 2. Antique 24K Gold & Burnished Copper Cartographic Trade Arcs (ZERO neon glow!)
+    // Engraved warm copper-sepia graticule & compass rose lines
+    ctx.strokeStyle = "rgba(92, 62, 36, 0.20)";
+    ctx.lineWidth = 1;
+    for (let lon = -150; lon <= 150; lon += 30) {
+      const [gx] = lonLatToXY(lon, 0, W, H);
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const [, gy] = lonLatToXY(0, lat, W, H);
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // Hand-inked warm parchment landmasses with sepia coastlines
+    ctx.fillStyle = "#c8a46e";
+    ctx.strokeStyle = "#5c3b1e";
+    ctx.lineWidth = 1.4;
+    for (const poly of WORLD_POLYGONS) {
+      ctx.beginPath();
+      poly.forEach(([lon, lat], idx) => {
+        const [x, y] = lonLatToXY(lon, lat, W, H);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 2. Engraved Venetian Crimson & Antique Bronze Trade Routes
     slice.activeRoutes.forEach((route, rIdx) => {
       const pts = route.points.map(([lat, lon]) => lonLatToXY(lon, lat, W, H));
       ctx.save();
-      ctx.strokeStyle = rIdx % 2 === 0 ? "#e5be53" : "#d98a42";
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = rIdx % 2 === 0 ? "#8c2618" : "#1f5a4a";
+      ctx.lineWidth = 2.2;
       ctx.setLineDash([7, 5]);
-      ctx.lineDashOffset = -state.mapAnimPhase * 14;
+      ctx.lineDashOffset = -state.mapAnimPhase * 12;
       ctx.beginPath();
       for (let i = 0; i < pts.length - 1; i++) {
         const [x1, y1] = pts[i];
@@ -976,7 +1016,7 @@
       ctx.restore();
     });
 
-    // 3. Brass Compass Pins & Cream-Vellum Cartographic Callout Tags (ZERO neon lime/cyan!)
+    // 3. Brass & Crimson Map Pins + Generously Spaced Untruncated Ivory Callout Plaques
     const beacons = [];
     const placedLabels = [];
 
@@ -986,7 +1026,7 @@
       rb.activeCivs.forEach((civ) => {
         const [x, y] = lonLatToXY(civ.lon, civ.lat, W, H);
         beacons.push({ x, y, r: 9, kind: "civ", item: civ, color: rColor });
-        ctx.fillStyle = "#f6ebd2";
+        ctx.fillStyle = "#fbf4e3";
         ctx.strokeStyle = rColor;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -997,7 +1037,7 @@
 
       rb.events.forEach((ev) => {
         const [x, y] = lonLatToXY(ev.lon, ev.lat, W, H);
-        const pinColor = ev.is_exact ? "#9c1a28" : "#cfa03b";
+        const pinColor = ev.is_exact ? "#7d1522" : "#9c6b16";
         beacons.push({ x, y, r: 11, kind: "event", item: ev, color: pinColor });
 
         ctx.save();
@@ -1005,36 +1045,80 @@
         ctx.beginPath();
         ctx.arc(x, y, ev.is_exact ? 6 : 4.8, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#f6ebd2";
+        ctx.strokeStyle = "#fbf4e3";
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
 
-        // Warm illuminated cream-vellum cartographic plaque with anti-overlap placement
         if (ev.is_exact || ev.importance === 3) {
           ctx.font = "700 12px 'Palatino Linotype', Georgia, serif";
-          const shortTitle = ev.title.length > 28 ? `${ev.title.slice(0, 26)}…` : ev.title;
-          const tw = ctx.measureText(shortTitle).width + 16;
-          const th = 21;
-          let lx = x + 10;
-          if (lx + tw > W - 8) lx = x - tw - 10;
-          let ly = y - th / 2;
-          for (let attempt = 0; attempt < 6; attempt++) {
-            const collides = placedLabels.some((b) => !(lx + tw + 4 < b.x || lx > b.x + b.w + 4 || ly + th + 3 < b.y || ly > b.y + b.h + 3));
-            if (!collides) break;
-            ly += (attempt % 2 === 0 ? 1 : -1) * (th + 4) * (Math.floor(attempt / 2) + 1);
+          const shortTitle = cleanCartoTitle(ev.title);
+          const tw = ctx.measureText(shortTitle).width + 18;
+          const th = 22;
+
+          // Multi-candidate placement with generous 10px margin so dense Europe tags never crowd or touch!
+          const candidates = [
+            [x + 14, y - th / 2],
+            [x - tw - 14, y - th / 2],
+            [x + 14, y - th - 10],
+            [x - tw - 14, y - th - 10],
+            [x + 14, y + 12],
+            [x - tw - 14, y + 12],
+            [x - tw / 2, y - th - 14],
+            [x - tw / 2, y + 16],
+            [x + 20, y - th * 2 - 14],
+            [x - tw - 20, y + th + 16],
+            [x + 20, y + th + 18],
+            [x - tw - 20, y - th * 2 - 14],
+          ];
+          let lx = candidates[0][0];
+          let ly = candidates[0][1];
+          const marginX = 10;
+          const marginY = 9;
+          for (const [cx0, cy0] of candidates) {
+            const tx = Math.max(8, Math.min(W - tw - 8, cx0));
+            const ty = Math.max(8, Math.min(H - th - 8, cy0));
+            const collides = placedLabels.some(
+              (b) => !(tx + tw + marginX < b.x || tx > b.x + b.w + marginX || ty + th + marginY < b.y || ty > b.y + b.h + marginY)
+            );
+            if (!collides) {
+              lx = tx;
+              ly = ty;
+              break;
+            }
           }
+          lx = Math.max(8, Math.min(W - tw - 8, lx));
           ly = Math.max(8, Math.min(H - th - 8, ly));
           placedLabels.push({ x: lx, y: ly, w: tw, h: th });
 
-          ctx.fillStyle = "#f6ebd2";
+          // Subtle leader hairline from pin to plaque when displaced
+          const anchorX = lx > x ? lx : lx + tw;
+          const anchorY = ly + th / 2;
+          if (Math.hypot(anchorX - x, anchorY - y) > 16) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(92, 59, 30, 0.55)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(anchorX, anchorY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Illuminated ivory cartographic label plaque with subtle drop shadow & crimson tab
+          ctx.save();
+          ctx.shadowColor = "rgba(42, 24, 10, 0.28)";
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetY = 2;
+          ctx.fillStyle = "#fbf4e3";
           ctx.fillRect(lx, ly, tw, th);
+          ctx.restore();
           ctx.fillStyle = pinColor;
           ctx.fillRect(lx, ly, 4, th);
 
           ctx.textAlign = "left";
           ctx.fillStyle = "#24140a";
-          ctx.fillText(shortTitle, lx + 9, ly + 14.5);
+          ctx.fillText(shortTitle, lx + 9, ly + 15);
         }
       });
     });

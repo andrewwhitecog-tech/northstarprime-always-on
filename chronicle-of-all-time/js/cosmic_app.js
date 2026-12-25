@@ -245,22 +245,36 @@
 
     const brMap = Object.fromEntries(d.branches.map((b) => [b.id, b]));
 
-    // 3A. Cosmic Cataclysms
+    // 3A. Cosmic Cataclysms (dashed vertical lines in gCat; plaques in gLbl TOP layer so NO line crosses any plaque!)
     if (cosState.showCataclysms) {
+      const catShortTitle = (name) => {
+        const s = String(name || "");
+        if (/big bang/i.test(s)) return "Big Bang";
+        if (/hypernova|pair-instability/i.test(s)) return "First Hypernovae";
+        if (/gaia-enceladus/i.test(s)) return "Gaia-Enceladus Merger";
+        if (/kilonova/i.test(s)) return "Kilonova Trigger";
+        if (/theia/i.test(s)) return "Theia Moon Impact";
+        return s.split("&")[0].trim();
+      };
       d.cataclysms.forEach((cat, idx) => {
         const x = gaToX(cat.ga, W);
         if (x < -10 || x > W + 10) return;
-        const grp = svgEl("g", { class: "ch-civ-hit" });
-        grp.appendChild(svgEl("rect", { x: x - 8, y: 64, width: 16, height: H - 64, fill: "rgba(184,50,56,0.14)" }));
-        grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: oilPigment(cat.color), "stroke-width": "2.4", "stroke-dasharray": "8 4" }));
-        const by = idx % 2 === 0 ? 84 : 112;
-        const bx = Math.min(W - 138, Math.max(8, x - 66));
-        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 148, height: 24, rx: 2, fill: "#f6ebd2" }));
-        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 4, height: 24, rx: 1, fill: oilPigment(cat.color) }));
-        const t = svgEl("text", { x: bx + 76, y: by + 16, fill: "#24140a", "font-size": "12", "font-weight": "700", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
-        const sevWord = cat.severity.split(" ")[0]; t.textContent = `${formatGaShort(cat.ga)} · ${sevWord.charAt(0).toUpperCase() + sevWord.slice(1).toLowerCase()}`;
-        grp.appendChild(t);
-        grp.addEventListener("click", (e) => {
+        const lineGrp = svgEl("g", { class: "ch-civ-hit" });
+        lineGrp.appendChild(svgEl("rect", { x: x - 6, y: 76, width: 12, height: H - 76, fill: "rgba(184,50,56,0.10)" }));
+        lineGrp.appendChild(svgEl("line", { x1: x, y1: 76, x2: x, y2: H, stroke: oilPigment(cat.color), "stroke-width": "1.8", "stroke-dasharray": "6 5", opacity: "0.78" }));
+
+        const lblTxt = `${formatGaShort(cat.ga)} · ${catShortTitle(cat.name)}`;
+        const pw = Math.max(152, lblTxt.length * 7.2 + 24);
+        const by = idx % 2 === 0 ? 84 : 114;
+        const bx = Math.min(W - pw - 8, Math.max(8, x + 6));
+        const lblGrp = svgEl("g", { class: "ch-civ-hit" });
+        lblGrp.appendChild(svgEl("rect", { x: bx, y: by, width: pw, height: 24, rx: 2, fill: "#f6ebd2" }));
+        lblGrp.appendChild(svgEl("rect", { x: bx, y: by, width: 4, height: 24, rx: 1, fill: oilPigment(cat.color) }));
+        const t = svgEl("text", { x: bx + 12, y: by + 16, fill: "#24140a", "font-size": "12", "font-weight": "700", "text-anchor": "start", "font-family": "'Palatino Linotype', Georgia, serif" });
+        t.textContent = lblTxt;
+        lblGrp.appendChild(t);
+
+        const onCatClick = (e) => {
           e.stopPropagation();
           setCosmicGa(cat.ga, false);
           openCosmicInspector(
@@ -268,15 +282,18 @@
             [
               { text: formatGa(cat.ga), cls: "gold" },
               { text: cat.severity, cls: "magenta" },
-              { text: "COSMIC CATACLYSM", cls: "lime" },
+              { text: "Cosmic Cataclysm", cls: "lime" },
             ],
             cat.cause,
             cat.primary_source,
             "Why It Made Life Possible",
             "Without supernovae, kilonovae, and Theia's giant impact, Earth would lack carbon, iron, oxygen, radioactive heat, and a tide-driving stabilizing Moon."
           );
-        });
-        gCat.appendChild(grp);
+        };
+        lineGrp.addEventListener("click", onCatClick);
+        lblGrp.addEventListener("click", onCatClick);
+        gCat.appendChild(lineGrp);
+        gLbl.appendChild(lblGrp);
       });
     }
 
@@ -317,7 +334,8 @@
         grp.appendChild(xm);
       }
 
-      const visL = Math.max(14, x0 + 30);
+      const forkClear = b.parent_id ? Math.min(90, Math.max(18, (x1 - x0) * 0.22)) + 16 : 36;
+      const visL = Math.max(14, x0 + forkClear);
       const visR = Math.min(W - 14, x1 - 12);
       if (visR - visL > 85) {
         const lblText = b.name.replace("EXTINCT", "Extinct");

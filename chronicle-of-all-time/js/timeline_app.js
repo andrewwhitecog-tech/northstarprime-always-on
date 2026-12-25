@@ -901,15 +901,27 @@
     const W = cv.width;
     const H = cv.height;
     const slice = state.currentSlice;
-    const regColorMap = Object.fromEntries(state.dataset.regions.map((r) => [r.id, r.color]));
 
-    // Oil-and-gold-leaf style World Map Atlas backdrop (with subtle celestial overlay)
+    // Antique warm oil-and-parchment cartographic pigment palette (ZERO neon lime/cyan/magenta!)
+    const warmRegColor = (id) => ({
+      africa_nile: "#cfa03b",
+      middle_east: "#b85c28",
+      europe: "#7d1522",
+      south_central_asia: "#9e3b52",
+      east_se_asia: "#2a6e4c",
+      americas_oceania: "#3a628c",
+    }[id] || "#cfa03b");
+
+    // 1. Painted World Atlas backdrop warmed with antique cartographer's sepia-amber wash
     if (state.mapBgReady && state.mapBgImg) {
+      ctx.save();
+      ctx.filter = "sepia(0.45) saturate(0.88) brightness(0.92)";
       ctx.drawImage(state.mapBgImg, 0, 0, W, H);
-      ctx.fillStyle = "rgba(36, 18, 11, 0.26)";
+      ctx.restore();
+      ctx.fillStyle = "rgba(56, 32, 14, 0.26)";
       ctx.fillRect(0, 0, W, H);
-      // Subtle translucent golden celestial graticule
-      ctx.strokeStyle = "rgba(255, 215, 0, 0.14)";
+      // Fine antique brass latitude/longitude graticule
+      ctx.strokeStyle = "rgba(229, 190, 83, 0.20)";
       ctx.lineWidth = 1;
       for (let lon = -150; lon <= 150; lon += 30) {
         const [gx] = lonLatToXY(lon, 0, W, H);
@@ -920,15 +932,14 @@
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
       }
     } else {
-      // Fallback deep obsidian-lapis celestial ocean + coastlines before image loads
       const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.45, W * 0.65);
-      bg.addColorStop(0, "#140A42");
-      bg.addColorStop(0.6, "#09061D");
+      bg.addColorStop(0, "#4a2c18");
+      bg.addColorStop(0.6, "#341d10");
       bg.addColorStop(1, "#24120b");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(42, 20, 11, 0.90)";
-      ctx.strokeStyle = "rgba(255, 215, 0, 0.62)";
+      ctx.fillStyle = "rgba(214, 184, 134, 0.24)";
+      ctx.strokeStyle = "rgba(229, 190, 83, 0.55)";
       ctx.lineWidth = 1.4;
       for (const poly of WORLD_POLYGONS) {
         ctx.beginPath();
@@ -943,23 +954,21 @@
       }
     }
 
-    // Active Historical Trade & Connectivity Arcs
-    slice.activeRoutes.forEach((route) => {
+    // 2. Antique 24K Gold & Burnished Copper Cartographic Trade Arcs (ZERO neon glow!)
+    slice.activeRoutes.forEach((route, rIdx) => {
       const pts = route.points.map(([lat, lon]) => lonLatToXY(lon, lat, W, H));
       ctx.save();
-      ctx.strokeStyle = route.color;
+      ctx.strokeStyle = rIdx % 2 === 0 ? "#e5be53" : "#d98a42";
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = route.color;
-      ctx.shadowBlur = 12;
-      ctx.setLineDash([8, 6]);
-      ctx.lineDashOffset = -state.mapAnimPhase * 22;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -state.mapAnimPhase * 14;
       ctx.beginPath();
       for (let i = 0; i < pts.length - 1; i++) {
         const [x1, y1] = pts[i];
         const [x2, y2] = pts[i + 1];
-        if (Math.abs(x2 - x1) > W * 0.55) continue; // avoid ugly wrap lines
+        if (Math.abs(x2 - x1) > W * 0.55) continue;
         const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2 - Math.min(46, Math.hypot(x2 - x1, y2 - y1) * 0.16);
+        const my = (y1 + y2) / 2 - Math.min(44, Math.hypot(x2 - x1, y2 - y1) * 0.16);
         ctx.moveTo(x1, y1);
         ctx.quadraticCurveTo(mx, my, x2, y2);
       }
@@ -967,28 +976,19 @@
       ctx.restore();
     });
 
-    // Plot active Civilizations & Events as glowing interactive beacons
+    // 3. Brass Compass Pins & Cream-Vellum Cartographic Callout Tags (ZERO neon lime/cyan!)
     const beacons = [];
     const placedLabels = [];
-    const pulse = 0.5 + 0.5 * Math.sin(state.mapAnimPhase * 3.2);
 
     Object.values(slice.byRegion).forEach((rb) => {
-      const rColor = regColorMap[rb.region.id] || "#e5be53";
+      const rColor = warmRegColor(rb.region.id);
 
       rb.activeCivs.forEach((civ) => {
         const [x, y] = lonLatToXY(civ.lon, civ.lat, W, H);
         beacons.push({ x, y, r: 9, kind: "civ", item: civ, color: rColor });
-        ctx.beginPath();
+        ctx.fillStyle = "#f6ebd2";
         ctx.strokeStyle = rColor;
-        ctx.lineWidth = 1.6;
-        ctx.globalAlpha = 0.45 + 0.35 * pulse;
-        ctx.arc(x, y, 7 + pulse * 5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-
-        ctx.fillStyle = "#24120b";
-        ctx.strokeStyle = rColor;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(x, y, 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -997,49 +997,44 @@
 
       rb.events.forEach((ev) => {
         const [x, y] = lonLatToXY(ev.lon, ev.lat, W, H);
-        const evColor = ev.is_exact ? "#B8FF00" : rColor;
-        beacons.push({ x, y, r: 11, kind: "event", item: ev, color: evColor });
+        const pinColor = ev.is_exact ? "#9c1a28" : "#cfa03b";
+        beacons.push({ x, y, r: 11, kind: "event", item: ev, color: pinColor });
 
         ctx.save();
-        ctx.fillStyle = evColor;
-        ctx.shadowColor = evColor;
-        ctx.shadowBlur = 14;
+        ctx.fillStyle = pinColor;
         ctx.beginPath();
-        ctx.arc(x, y, ev.is_exact ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.arc(x, y, ev.is_exact ? 6 : 4.8, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#FFFFFF";
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = "#f6ebd2";
+        ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
 
-        // Crisp dark-halo pill label with anti-overlap offset
+        // Warm illuminated cream-vellum cartographic plaque with anti-overlap placement
         if (ev.is_exact || ev.importance === 3) {
-          ctx.font = "800 11px Bahnschrift, Segoe UI, sans-serif";
-          const shortTitle = ev.title.length > 24 ? `${ev.title.slice(0, 22)}…` : ev.title;
-          const tw = ctx.measureText(shortTitle).width + 10;
-          const th = 17;
+          ctx.font = "700 12px 'Palatino Linotype', Georgia, serif";
+          const shortTitle = ev.title.length > 28 ? `${ev.title.slice(0, 26)}…` : ev.title;
+          const tw = ctx.measureText(shortTitle).width + 16;
+          const th = 21;
           let lx = x + 10;
           if (lx + tw > W - 8) lx = x - tw - 10;
           let ly = y - th / 2;
-          for (let attempt = 0; attempt < 5; attempt++) {
-            const collides = placedLabels.some((b) => !(lx + tw < b.x || lx > b.x + b.w || ly + th < b.y || ly > b.y + b.h));
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const collides = placedLabels.some((b) => !(lx + tw + 4 < b.x || lx > b.x + b.w + 4 || ly + th + 3 < b.y || ly > b.y + b.h + 3));
             if (!collides) break;
-            ly += (attempt % 2 === 0 ? 1 : -1) * (th + 3) * (Math.floor(attempt / 2) + 1);
+            ly += (attempt % 2 === 0 ? 1 : -1) * (th + 4) * (Math.floor(attempt / 2) + 1);
           }
-          ly = Math.max(6, Math.min(H - th - 6, ly));
+          ly = Math.max(8, Math.min(H - th - 8, ly));
           placedLabels.push({ x: lx, y: ly, w: tw, h: th });
 
-          ctx.fillStyle = "rgba(36, 18, 11, 0.92)";
-          ctx.strokeStyle = evColor;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.roundRect(lx, ly, tw, th, 4);
-          ctx.fill();
-          ctx.stroke();
+          ctx.fillStyle = "#f6ebd2";
+          ctx.fillRect(lx, ly, tw, th);
+          ctx.fillStyle = pinColor;
+          ctx.fillRect(lx, ly, 4, th);
 
           ctx.textAlign = "left";
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillText(shortTitle, lx + 5, ly + 12);
+          ctx.fillStyle = "#24140a";
+          ctx.fillText(shortTitle, lx + 9, ly + 14.5);
         }
       });
     });

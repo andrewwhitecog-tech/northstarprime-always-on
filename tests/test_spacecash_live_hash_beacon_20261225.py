@@ -72,3 +72,9 @@ def test_forge_beacon_cryptographic_sha256d_merkle_and_seed_match():
         f"{anchors['vorath_merkle_root']}|{anchors['conservation_proof_commitment']}"
     ).encode("utf-8")
     assert _sha256d(canonical).hex() == out["beacon_seed_sha256d"]
+
+    motif = out["minecraft_daily_beacon"]["motif"]
+    for banned in ("obsidian prism", "velvet clockwork", "solar loom", "echoes of the"):
+        assert banned not in motif.lower(), f"Rule 70 banned title fragment found: {motif}"
+    assert doc.get("treasury_summary", {}).get("cash_redemption_value") == 0
+

@@ -149,36 +149,41 @@
     #borescope-card { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
     #borescope-canvas { width: 132px; height: 132px; border-radius: 50%; border: 4px solid var(--gold); background-color: #170b06; }
 
-    /* Bottom Bench Strip: One Primary Step Action + Jeweler's Tool Rack */
+    /* Bottom Bench Strip: One Primary Action + Collapsible Bench Tools Drawer (zero tab-strip look!) */
     #bottom-bench-bar {
       display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 12px 10px;
       pointer-events: none;
     }
     .bench-step-bar {
-      pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px;
-      padding: 6px 16px; background-color: rgba(245, 235, 213, 0.96);
-      border-top: 2px solid var(--gold); border-bottom: 2px solid var(--rule);
-    }
-    #tool-dock {
-      pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-      padding: 6px 12px; max-width: 100%;
-      background-color: rgba(245, 235, 213, 0.96);
+      pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px;
+      padding: 8px 18px; background-color: rgba(245, 235, 213, 0.96);
       border-top: 3px solid var(--gold); border-bottom: 3px solid var(--crimson);
+      box-shadow: 0 10px 24px rgba(16, 8, 4, 0.45);
+      max-width: min(860px, 96vw);
+    }
+    details.tool-drawer { position: relative; }
+    details.tool-drawer > summary {
+      list-style: none; cursor: pointer; padding: 6px 4px;
+      font: 700 14px var(--serif); color: var(--ink);
+      text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px;
+    }
+    details.tool-drawer > summary::-webkit-details-marker { display: none; }
+    details.tool-drawer > summary:hover { color: var(--crimson); }
+    #tool-dock {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); width: min(680px, 88vw);
     }
     .tool-slot {
-      min-width: 96px; padding: 5px 8px; background: transparent;
-      border: none; border-bottom: 3px solid transparent;
-      display: flex; flex-direction: column; align-items: center; gap: 1px;
-      cursor: pointer; position: relative; color: var(--ink);
+      padding: 6px 8px; background: transparent;
+      border: none; border-bottom: 1px solid var(--rule);
+      display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+      cursor: pointer; color: var(--ink); text-align: left;
     }
-    .tool-slot:hover, .tool-slot.active { background-color: var(--vellum-deep); border-bottom-color: var(--crimson); }
-    .tool-slot.recommended::after {
-      content: "Next"; position: absolute; top: -8px; right: 2px;
-      background-color: var(--crimson); color: #fffaf0; font-size: 11px; font-weight: 700; padding: 1px 6px;
-    }
-    .tool-icon { font-size: 1.05rem; }
-    .tool-name { font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.15; }
-    .tool-sub { font-size: 11px; color: var(--ink-muted); font-style: italic; text-align: center; }
+    .tool-slot:hover, .tool-slot.active { background-color: var(--vellum-deep); border-left: 3px solid var(--crimson); }
+    .tool-slot.recommended .tool-name::after { content: " (Next)"; color: var(--crimson); font-style: italic; font-size: 11.5px; }
+    .tool-icon { display: none; }
+    .tool-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
+    .tool-sub { font-size: 11.5px; color: var(--ink-muted); font-style: italic; }
 
     #toast-banner {
       position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 25;
@@ -201,13 +206,17 @@
     }
 
     @media (max-width: 760px) {
-      #top-hud { padding: 6px 10px; gap: 6px; }
-      .title-stack h1 { font-size: 14.5px; }
-      #drawer-dock { flex-direction: column; align-items: stretch; padding: 6px 10px; gap: 6px; }
-      details.bench-folio { max-width: 100%; width: 100%; }
-      #tool-dock { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; }
-      .tool-slot { flex: 0 0 auto; min-width: 78px; }
-      .tool-sub { display: none; }
+      #top-hud { padding: 6px 10px; gap: 4px; }
+      .rainbow-badge { display: none; }
+      .title-stack h1 { font-size: 14px; }
+      .top-links { gap: 10px; }
+      .nsp-hub-return, #top-hud .hq-sound-switch { font-size: 13px; min-height: 28px; }
+      #drawer-dock { flex-direction: row; align-items: flex-start; padding: 6px 10px; gap: 8px; }
+      details.bench-folio { flex: 1; min-width: 0; width: auto; }
+      details.bench-folio > summary { padding: 7px 10px; font-size: 13px; }
+      details.bench-folio > summary em { display: none; }
+      .bench-step-bar { padding: 7px 12px; gap: 8px 12px; }
+      .sim-btn { font-size: 13px; }
     }
   </style>
 <style id="nsp-ag-7games-3d-fc-320-webgl-20261122">
@@ -451,17 +460,20 @@
       <button class="sim-btn" id="btn-auto-step" onclick="performGuidedAutoStep()">Auto-Step</button>
       <button class="sim-btn boss" onclick="loadWeaponTier(6)">Final Relic</button>
       <button class="sim-btn warn" onclick="completeEntireCurrentWeapon()">Quick Restore</button>
+      <details class="tool-drawer">
+        <summary>Bench Tools (8) ▾</summary>
+        <nav id="tool-dock" aria-label="Armorer tools">
+          <div class="tool-slot active recommended" data-tool="air" onclick="selectTool('air')"><div class="tool-icon">◆</div><div class="tool-name">Air Duster</div><div class="tool-sub">Blast Dry Grit</div></div>
+          <div class="tool-slot" data-tool="clp" onclick="selectTool('clp')"><div class="tool-icon">◆</div><div class="tool-name">Lucas CLP</div><div class="tool-sub">Dissolve Crust</div></div>
+          <div class="tool-slot" data-tool="polypick" onclick="selectTool('polypick')"><div class="tool-icon">◆</div><div class="tool-name">Polymer Pick</div><div class="tool-sub">Safe Descale</div></div>
+          <div class="tool-slot" data-tool="brush" onclick="selectTool('brush')"><div class="tool-icon">◆</div><div class="tool-name">Nylon Brush</div><div class="tool-sub">Swab Crevices</div></div>
+          <div class="tool-slot" data-tool="rod" onclick="selectTool('rod')"><div class="tool-icon">◆</div><div class="tool-name">Bronze Bore Rod</div><div class="tool-sub">Breech-to-Muzzle</div></div>
+          <div class="tool-slot" data-tool="grease" onclick="selectTool('grease')"><div class="tool-icon">◈</div><div class="tool-name">Gun Grease</div><div class="tool-sub">Rails &amp; Pivots</div></div>
+          <div class="tool-slot" data-tool="silicone" onclick="selectTool('silicone')"><div class="tool-icon">✦</div><div class="tool-name">Silicone Cloth</div><div class="tool-sub">Mirror Buff</div></div>
+          <div class="tool-slot danger-tool" data-tool="steelpick" onclick="selectTool('steelpick')" title="Warning: Metal picks gouge finishes"><div class="tool-icon">⚠</div><div class="tool-name">Steel Pick</div><div class="tool-sub">Gouges Finish</div></div>
+        </nav>
+      </details>
     </div>
-    <nav id="tool-dock" aria-label="Armorer tools">
-      <div class="tool-slot active recommended" data-tool="air" onclick="selectTool('air')"><div class="tool-icon">◆</div><div class="tool-name">Air Duster</div><div class="tool-sub">Blast Dry Grit</div></div>
-      <div class="tool-slot" data-tool="clp" onclick="selectTool('clp')"><div class="tool-icon">◆</div><div class="tool-name">Lucas CLP</div><div class="tool-sub">Dissolve Crust</div></div>
-      <div class="tool-slot" data-tool="polypick" onclick="selectTool('polypick')"><div class="tool-icon">◆</div><div class="tool-name">Polymer Pick</div><div class="tool-sub">Safe Descale</div></div>
-      <div class="tool-slot" data-tool="brush" onclick="selectTool('brush')"><div class="tool-icon">◆</div><div class="tool-name">Nylon Brush</div><div class="tool-sub">Swab Crevices</div></div>
-      <div class="tool-slot" data-tool="rod" onclick="selectTool('rod')"><div class="tool-icon">◆</div><div class="tool-name">Bronze Bore Rod</div><div class="tool-sub">Breech-to-Muzzle</div></div>
-      <div class="tool-slot" data-tool="grease" onclick="selectTool('grease')"><div class="tool-icon">◈</div><div class="tool-name">Gun Grease</div><div class="tool-sub">Rails &amp; Pivots</div></div>
-      <div class="tool-slot" data-tool="silicone" onclick="selectTool('silicone')"><div class="tool-icon">✦</div><div class="tool-name">Silicone Cloth</div><div class="tool-sub">Mirror Buff</div></div>
-      <div class="tool-slot danger-tool" data-tool="steelpick" onclick="selectTool('steelpick')" title="Warning: Metal picks gouge finishes"><div class="tool-icon">⚠</div><div class="tool-name">Steel Pick</div><div class="tool-sub">Gouges Finish</div></div>
-    </nav>
   </div>
 </div><!-- /#ui-shell -->
 
@@ -509,7 +521,7 @@
         shortBadge: "Tier 1 · SIG P239 .40",
         incident: "Dropped in Pacific Beach Quartz Sand & Saltwater Surf",
         layer1Name: "Quartz Sand",
-        layer1Color: 0xeab308,
+        layer1Color: 0xc4a678,
         layer2Name: "Salt Crust",
         layer2Color: 0xe2e8f0,
         finishName: "PVD Finish",
@@ -692,7 +704,7 @@
     scene.fog = new THREE.FogExp2(0x211109, 0.022);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(0, 6.2, 10.5);
+    camera.position.set(4.2, 5.2, window.innerWidth < 680 ? 18.0 : 9.2);
 
     function __nspShowWebGLFallback(hostEl, err) {
       if (!hostEl || hostEl.querySelector('.nsp-webgl-fallback')) return;
@@ -1299,11 +1311,11 @@
     const lubeBeads = [];
     const flyingParticles = [];
 
-    const sandGeo = new THREE.DodecahedronGeometry(0.055, 0);
+    const sandGeo = new THREE.DodecahedronGeometry(0.022, 0);
     const sandMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.9, metalness: 0.05 });
 
-    const saltGeo = new THREE.DodecahedronGeometry(0.075, 1);
-    const saltMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.95, transparent: true, opacity: 0.84 });
+    const saltGeo = new THREE.DodecahedronGeometry(0.030, 1);
+    const saltMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.95, transparent: true, opacity: 0.50 });
 
     const lubeGeo = new THREE.SphereGeometry(0.058, 10, 10);
     const lubeMat = new THREE.MeshStandardMaterial({
@@ -1420,7 +1432,7 @@
     let isPointerDown = false;
     let isOrbitDragging = false;
     let prevPointer = { x: 0, y: 0 };
-    let camYaw = 0.0, camPitch = 0.48, camDist = 11.2;
+    let camYaw = 0.46, camPitch = 0.36, camDist = window.innerWidth < 680 ? 19.5 : 10.2;
     let camTarget = new THREE.Vector3(0, 1.0, 0);
 
     function spawnToolParticles(pos, colorHex, count = 5) {
@@ -1608,7 +1620,7 @@
     });
 
     container.addEventListener('wheel', (e) => {
-      camDist = Math.max(4.8, Math.min(16.5, camDist + e.deltaY * 0.005));
+      camDist = Math.max(4.8, Math.min(26.0, camDist + e.deltaY * 0.005));
     });
 
     // =========================================================================
@@ -1722,7 +1734,7 @@
       });
       if (partKey === 'all') {
         camTarget.set(0.2, state.stripped ? 0.8 : 1.35, 0);
-        camDist = state.stripped ? 12.4 : 9.6;
+        camDist = (state.stripped ? 12.4 : 9.6) * (window.innerWidth < 680 ? 1.95 : 1.0);
       } else {
         const targetGroup = parts[partKey];
         if (targetGroup) {

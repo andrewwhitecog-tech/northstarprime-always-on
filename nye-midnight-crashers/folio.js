@@ -1,4 +1,5 @@
 (function () {
+  const pageWrap = document.getElementById("pageWrap");
   const lb = document.getElementById("lightbox");
   const lbImg = document.getElementById("lightboxImg");
   const lbCap = document.getElementById("lightboxCaption");
@@ -11,6 +12,10 @@
     lbImg.setAttribute("alt", caption);
     lbCap.textContent = caption;
     lb.classList.add("open");
+    if (pageWrap) {
+      pageWrap.setAttribute("aria-hidden", "true");
+      pageWrap.inert = true;
+    }
     lbClose.focus();
   }
 
@@ -18,6 +23,10 @@
     lb.classList.remove("open");
     lbImg.removeAttribute("src");
     lbImg.setAttribute("alt", "");
+    if (pageWrap) {
+      pageWrap.removeAttribute("aria-hidden");
+      pageWrap.inert = false;
+    }
     if (lastTrigger && typeof lastTrigger.focus === "function") {
       lastTrigger.focus();
     }
@@ -45,40 +54,50 @@
   const audio = document.getElementById("galaAudio");
   const playBtn = document.getElementById("galaPlayBtn");
   const statusEl = document.getElementById("galaStatus");
-  const fillEl = document.getElementById("galaFill");
-  const scrubber = document.getElementById("galaScrubber");
+  const rangeEl = document.getElementById("galaRange");
+
+  function syncRangeVisual(pct) {
+    if (!rangeEl) return;
+    const clamped = Math.max(0, Math.min(100, pct));
+    rangeEl.value = String(Math.round(clamped));
+    rangeEl.style.setProperty("--pct", clamped.toFixed(1) + "%");
+  }
 
   if (audio && playBtn) {
     playBtn.addEventListener("click", () => {
       if (audio.paused) {
         audio.play().then(() => {
           playBtn.innerHTML = "&#10074;&#10074;";
-          statusEl.textContent = "Playing gala soundtrack";
+          playBtn.setAttribute("aria-label", "Pause Penthouse Countdown Theme");
+          statusEl.textContent = "Playing studio theme";
         }).catch(() => {
           statusEl.textContent = "Tap again to start audio";
         });
       } else {
         audio.pause();
         playBtn.innerHTML = "&#9654;";
+        playBtn.setAttribute("aria-label", "Play Penthouse Countdown Theme");
         statusEl.textContent = "Paused";
       }
     });
     audio.addEventListener("timeupdate", () => {
       if (audio.duration > 0) {
-        fillEl.style.width = ((audio.currentTime / audio.duration) * 100).toFixed(1) + "%";
+        syncRangeVisual((audio.currentTime / audio.duration) * 100);
       }
     });
     audio.addEventListener("ended", () => {
       playBtn.innerHTML = "&#9654;";
-      statusEl.textContent = "Replay gala soundtrack";
-      fillEl.style.width = "0%";
+      playBtn.setAttribute("aria-label", "Play Penthouse Countdown Theme");
+      statusEl.textContent = "Replay studio theme";
+      syncRangeVisual(0);
     });
-    if (scrubber) {
-      scrubber.addEventListener("click", (ev) => {
-        if (!audio.duration) return;
-        const rect = scrubber.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-        audio.currentTime = ratio * audio.duration;
+    if (rangeEl) {
+      rangeEl.addEventListener("input", () => {
+        const pct = parseFloat(rangeEl.value || "0");
+        syncRangeVisual(pct);
+        if (audio.duration > 0) {
+          audio.currentTime = (pct / 100) * audio.duration;
+        }
       });
     }
   }

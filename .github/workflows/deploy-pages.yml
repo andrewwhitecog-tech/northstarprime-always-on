@@ -35,6 +35,8 @@ jobs:
           python tools/verify_home_static.py
           python tools/verify_localized_alternates.py
           python -m unittest discover -s tools -p test_public_availability.py
+      - name: Rule 72 - no neon dashboard page look (quarantine may only shrink)
+        run: python tools/check_dashboard_look.py
       - name: Verify links directory and source attribution
         run: |
           python tools/verify_links_static.py
@@ -97,6 +99,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Verify MIDNIGHT LOOM mature bumper
         run: python tools/verify_midnight_loom_static.py
+      # Last on purpose: every check above sees the files exactly as built.
+      - name: Stamp the Golden Record into every picture and page
+        run: |
+          python -m unittest discover -s tools -p test_stamp_golden_record.py
+          python tools/stamp_golden_record.py --artifact "$GITHUB_WORKSPACE/output/pages-artifact"
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5

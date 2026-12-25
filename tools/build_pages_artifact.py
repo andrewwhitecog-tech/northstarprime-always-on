@@ -114,6 +114,9 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("acid-voxel-halloween", "assets"),
     ("acid-voxel-halloween", "downloads"),
     ("brick-alchemy", "assets"),
+    ("holiday-foundry", "assets"),
+    ("holiday-foundry", "fonts"),
+    ("holiday-foundry", "downloads"),
 }
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),
@@ -241,6 +244,12 @@ OMITTED_UNLINKED_ASSET_PREFIXES_2 = frozenset({
 })
 OMITTED_UNLINKED_ASSET_PREFIXES_3 = frozenset({
     ("static", "campaigns", "social_202610"),
+    # Cover pictures of the retired app's game library: only ARCADE_FREEZE_MANIFEST.json names them,
+    # no live page does (checked 2026-12-24). Kept in git.
+    ("static", "idg", "itch"),
+    ("static", "idg", "pico8"),
+    ("static", "idg", "homebrew"),
+    ("static", "idg", "demoscene"),
 })
 
 

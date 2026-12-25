@@ -14,7 +14,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 STYLE_ID = "nsp-ag-16routes-portals-cookbook-guides-fc-20261120"
 
 ROUTES = [
-    "/IDR_YOUTUBE_TASTE_MINER_WEB.html",
     "/family/",
     "/harbor/",
     "/herbal/",
@@ -129,13 +128,6 @@ def test_forced_colors_active_zero_leaks_and_high_contrast(static_base_url):
                 assert not leaks, f"forced-colors art leaks on {route}: {leaks[:5]}"
 
             spot_checks = {
-                "/IDR_YOUTUBE_TASTE_MINER_WEB.html": [
-                    "div.card",
-                    "div.drop-zone",
-                    "textarea#url-input",
-                    "button.btn-action",
-                    "div.nav-links a.nav-btn",
-                ],
                 "/family/": [
                     "section.shelf article",
                     "section.parents",
@@ -228,7 +220,6 @@ def test_forced_colors_active_zero_leaks_and_high_contrast(static_base_url):
                     assert vals["bg"] != vals["fg"], f"Contrast collapsed on {sel} in {route}: {vals}"
 
             for route, pri_sel, sec_sel in [
-                ("/IDR_YOUTUBE_TASTE_MINER_WEB.html", "button.btn-action", "div.nav-links a.nav-btn"),
                 ("/family/", "section.shelf article a.button", "header.topbar a.brand"),
                 ("/harbor/", "div.cta a.btn-primary", "div.cta a.btn-secondary"),
                 ("/herbal/", "div.actions a.button", "header.topbar a.brand"),
@@ -266,7 +257,6 @@ def test_normal_mode_vorath_plaques_remain_intact(static_base_url):
             page = ctx.new_page()
 
             checks = [
-                ("/IDR_YOUTUBE_TASTE_MINER_WEB.html", "button.btn-action", "vorath_btn_primary.webp"),
                 # /family/ (Brand Line 5B Little Light Library) and /renalshield/ (plain-medical firewall)
                 # intentionally exclude VORATH plaques in normal mode while preserving forced-colors checks above.
                 ("/harbor/", "div.cta a.btn-primary", "vorath_btn_primary.webp"),

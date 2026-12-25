@@ -45,8 +45,9 @@ def test_refraction_and_games_static_links_truthful():
     games_html = (ROOT / "games" / "index.html").read_text(encoding="utf-8")
     warband_html = (ROOT / "warband" / "index.html").read_text(encoding="utf-8")
     links_html = (ROOT / "links" / "index.html").read_text(encoding="utf-8")
+    home_html = (ROOT / "index.html").read_text(encoding="utf-8")
 
-    for name, html in [("refraction", ref_html), ("games", games_html), ("warband", warband_html), ("links", links_html)]:
+    for name, html in [("home", home_html), ("refraction", ref_html), ("games", games_html), ("warband", warband_html), ("links", links_html)]:
         assert LIVE_KS in html, f"{name} missing live Kickstarter slug"
         assert CANCELED_KS not in html, f"{name} contains canceled Kickstarter slug"
         assert "843500534" not in html, f"{name} contains canceled Kickstarter id"
@@ -63,6 +64,10 @@ def test_refraction_and_games_static_links_truthful():
     assert "not yet physically test-printed" in links_html.lower()
     assert 'id="links-printables-trio-cta"' in links_html
     assert 'id="links-refraction-hub-cta"' in links_html
+    assert PRINTABLES_TRIO in home_html
+    assert "not yet physically test-printed" in home_html.lower()
+    assert 'id="home-printables-trio-cta"' in home_html
+    assert 'id="home-refraction-hub-cta"' in home_html
     assert 'rel="canonical" href="https://northstarprime.net/refraction/"' in ref_html
     assert "/warband/REFRACTION_V2_FIVE_COVENANTS_ZINE.pdf" in ref_html
     assert "/warband/REFRACTION_V2_PRINTABLE_STANDEES.pdf" in ref_html
@@ -82,7 +87,7 @@ def test_refraction_and_games_browser_responsive_zero_overflow(base_url):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, args=["--mute-audio", "--no-sandbox"])
         try:
-            for route in ("/refraction/", "/games/", "/warband/", "/links/"):
+            for route in ("/", "/refraction/", "/games/", "/warband/", "/links/"):
                 for width, height in ((320, 680), (390, 844), (1280, 900)):
                     ctx = browser.new_context(viewport={"width": width, "height": height})
                     page = ctx.new_page()
@@ -116,6 +121,13 @@ def test_refraction_and_games_browser_responsive_zero_overflow(base_url):
                         assert r_cta.get_attribute("href") == "/refraction/"
                         assert p_cta.is_visible()
                         assert r_cta.is_visible()
+                    if route == "/" and width in (390, 1280):
+                        hp_cta = page.locator("#home-printables-trio-cta")
+                        hr_cta = page.locator("#home-refraction-hub-cta")
+                        assert hp_cta.get_attribute("href") == PRINTABLES_TRIO
+                        assert hr_cta.get_attribute("href") == "/refraction/"
+                        assert hp_cta.is_visible()
+                        assert hr_cta.is_visible()
                     ctx.close()
         finally:
             browser.close()

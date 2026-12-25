@@ -15,27 +15,27 @@
 
   // Verified cross-continental historical convergence & split veins connecting the 6 organic branches
   const CONVERGENCE_BRANCHES = [
-    { name: "Bronze Lapis & Tin Vein", year1: -2500, r1: 3, year2: -1750, r2: 1, color: "#FFD700" },
+    { name: "Bronze Lapis & Tin Vein", year1: -2500, r1: 3, year2: -1750, r2: 1, color: "#e5be53" },
     { name: "Nile–Levant Diplomacy", year1: -1550, r1: 0, year2: -1259, r2: 1, color: "#FF6B00" },
-    { name: "Phoenician–Greek Alphabet", year1: -1050, r1: 1, year2: -776, r2: 2, color: "#00F5FF" },
-    { name: "Hellenistic Synthesis", year1: -331, r1: 2, year2: -240, r2: 0, color: "#00F5FF" },
+    { name: "Phoenician–Greek Alphabet", year1: -1050, r1: 1, year2: -776, r2: 2, color: "#4f8cc9" },
+    { name: "Hellenistic Synthesis", year1: -331, r1: 2, year2: -240, r2: 0, color: "#4f8cc9" },
     { name: "Alexander → Maurya Bridge", year1: -326, r1: 1, year2: -268, r2: 3, color: "#FF00CC" },
     { name: "Silk Road East–Central Vein", year1: -138, r1: 4, year2: 105, r2: 3, color: "#FF00CC" },
-    { name: "Silk Road Persia–Rome Vein", year1: 50, r1: 3, year2: 200, r2: 2, color: "#FFD700" },
-    { name: "Indian Ocean Monsoon Arc", year1: 150, r1: 0, year2: 500, r2: 3, color: "#00FF9C" },
-    { name: "Trans-Saharan Gold Artery", year1: 450, r1: 0, year2: 859, r2: 1, color: "#FFD700" },
-    { name: "Papermaking Westward Vein", year1: 751, r1: 4, year2: 820, r2: 1, color: "#00F5FF" },
+    { name: "Silk Road Persia–Rome Vein", year1: 50, r1: 3, year2: 200, r2: 2, color: "#e5be53" },
+    { name: "Indian Ocean Monsoon Arc", year1: 150, r1: 0, year2: 500, r2: 3, color: "#3ca874" },
+    { name: "Trans-Saharan Gold Artery", year1: 450, r1: 0, year2: 859, r2: 1, color: "#e5be53" },
+    { name: "Papermaking Westward Vein", year1: 751, r1: 4, year2: 820, r2: 1, color: "#4f8cc9" },
     { name: "Viking Atlantic Crossing", year1: 985, r1: 2, year2: 1021, r2: 5, color: "#B8FF00" },
     { name: "Pax Mongolica Eurasian Braid", year1: 1206, r1: 3, year2: 1279, r2: 4, color: "#FF6B00" },
     { name: "Pax Mongolica Westward Braid", year1: 1240, r1: 3, year2: 1325, r2: 2, color: "#FF6B00" },
-    { name: "Zheng He Indian Ocean Arc", year1: 1405, r1: 4, year2: 1418, r2: 0, color: "#00FF9C" },
+    { name: "Zheng He Indian Ocean Arc", year1: 1405, r1: 4, year2: 1418, r2: 0, color: "#3ca874" },
     { name: "1492 Columbian Transatlantic Union", year1: 1492, r1: 2, year2: 1521, r2: 5, color: "#B8FF00" },
-    { name: "Atlantic African–Americas Crossing", year1: 1526, r1: 0, year2: 1620, r2: 5, color: "#FFD700" },
-    { name: "1571 Manila Galleon Transpacific", year1: 1571, r1: 5, year2: 1610, r2: 4, color: "#00FF9C" },
-    { name: "Global Steam & Telegraph Web", year1: 1858, r1: 2, year2: 1876, r2: 5, color: "#00F5FF" },
-    { name: "Meiji–Global Industrial Braid", year1: 1868, r1: 4, year2: 1905, r2: 2, color: "#00FF9C" },
-    { name: "Space & Digital Global Convergence", year1: 1969, r1: 5, year2: 2022, r2: 3, color: "#00F5FF" },
-    { name: "Global Fiber Mesh Union", year1: 1989, r1: 2, year2: 2024, r2: 0, color: "#FFD700" },
+    { name: "Atlantic African–Americas Crossing", year1: 1526, r1: 0, year2: 1620, r2: 5, color: "#e5be53" },
+    { name: "1571 Manila Galleon Transpacific", year1: 1571, r1: 5, year2: 1610, r2: 4, color: "#3ca874" },
+    { name: "Global Steam & Telegraph Web", year1: 1858, r1: 2, year2: 1876, r2: 5, color: "#4f8cc9" },
+    { name: "Meiji–Global Industrial Braid", year1: 1868, r1: 4, year2: 1905, r2: 2, color: "#3ca874" },
+    { name: "Space & Digital Global Convergence", year1: 1969, r1: 5, year2: 2022, r2: 3, color: "#4f8cc9" },
+    { name: "Global Fiber Mesh Union", year1: 1989, r1: 2, year2: 2024, r2: 0, color: "#e5be53" },
   ];
 
   /**
@@ -539,7 +539,7 @@
         const x = yearToX(cat.year);
         const lineGrp = svgEl("g", { class: "ch-civ-hit" });
         lineGrp.appendChild(svgEl("rect", { x: x - 6, y: 64, width: 12, height: H - 64, fill: "rgba(255,23,68,0.14)" }));
-        lineGrp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: "#FF1744", "stroke-width": "2.1", "stroke-dasharray": "6 4", opacity: "0.86" }));
+        lineGrp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: "#b83238", "stroke-width": "2.1", "stroke-dasharray": "6 4", opacity: "0.86" }));
 
         const shortName = CAT_SHORT_NAMES[String(cat.year)] || cat.title.replace(new RegExp("^" + Math.abs(cat.year) + "\\s*((?:BCE|CE)\\b)?\\s*", "i"), "").slice(0, 22);
         const shortTag = `${formatYear(cat.year)} ${shortName}`;
@@ -591,7 +591,7 @@
       gConv.appendChild(svgEl("path", { d, fill: "none", stroke: "rgba(5,5,8,0.72)", "stroke-width": "7", "stroke-linecap": "round" }));
       gConv.appendChild(svgEl("path", { d, fill: "none", stroke: cb.color, "stroke-width": "2.6", "stroke-dasharray": "7 5", opacity: "0.78", filter: "url(#branchGlow)" }));
       // Subtle convergence jewel nodes at endpoints
-      gConv.appendChild(svgEl("circle", { cx: x1, cy: y1, r: "3.5", fill: "#FFD700", stroke: "#24120b", "stroke-width": "1" }));
+      gConv.appendChild(svgEl("circle", { cx: x1, cy: y1, r: "3.5", fill: "#e5be53", stroke: "#24120b", "stroke-width": "1" }));
       gConv.appendChild(svgEl("circle", { cx: x2, cy: y2, r: "3.5", fill: cb.color, stroke: "#FFFFFF", "stroke-width": "1" }));
     });
 
@@ -600,7 +600,7 @@
     const byzX2 = yearToX(1453);
     const byzD = buildBranchPathD(2, byzX1, byzX2, W, -28, 22);
     gConv.appendChild(svgEl("path", { d: byzD, fill: "none", stroke: "rgba(5,5,8,0.75)", "stroke-width": "8", "stroke-linecap": "round" }));
-    gConv.appendChild(svgEl("path", { d: byzD, fill: "none", stroke: "#FFD700", "stroke-width": "2.4", opacity: "0.86" }));
+    gConv.appendChild(svgEl("path", { d: byzD, fill: "none", stroke: "#e5be53", "stroke-width": "2.4", opacity: "0.86" }));
 
     // 3B. Draw the 6 Main Continuous Hand-Inked Organic Continental Branches
     const regIdxMap = {};
@@ -612,7 +612,7 @@
       // Luminous continental jewel river
       gRivers.appendChild(svgEl("path", { d, fill: "none", stroke: reg.color, "stroke-width": "6", "stroke-linecap": "round", opacity: "0.88", filter: "url(#branchGlow)" }));
       // Inner 24K hammered-gold filigree filament
-      gRivers.appendChild(svgEl("path", { d, fill: "none", stroke: "#FFD700", "stroke-width": "1.3", "stroke-linecap": "round", opacity: "0.75" }));
+      gRivers.appendChild(svgEl("path", { d, fill: "none", stroke: "#e5be53", "stroke-width": "1.3", "stroke-linecap": "round", opacity: "0.75" }));
     });
 
     // 3C. Draw Curved Gilded Civilization Sheaths hugging each organic branch with SVG <textPath>!
@@ -684,7 +684,7 @@
       const dir = idxInReg % 2 === 0 ? 1 : -1;
       const stemLen = ev.importance === 3 ? 34 : 26;
       const ey = Math.max(76, Math.min(H - 18, by + dir * stemLen));
-      const color = domainColorMap[ev.domain] || "#00F5FF";
+      const color = domainColorMap[ev.domain] || "#4f8cc9";
 
       // Curved golden botanical stem connecting branch -> event jewel
       const ctrlX = x + dir * 6;
@@ -692,7 +692,7 @@
       gStems.appendChild(svgEl("path", {
         d: `M ${x} ${by} Q ${ctrlX} ${ctrlY}, ${x} ${ey}`,
         fill: "none",
-        stroke: "#FFD700",
+        stroke: "#e5be53",
         "stroke-width": "1.5",
         opacity: "0.82",
       }));
@@ -782,7 +782,7 @@
     });
     document.querySelectorAll(".ch-civ-hit").forEach((bar) => {
       const isAct = activeCivIds.has(bar.getAttribute("data-civ-id"));
-      bar.style.filter = isAct ? "brightness(1.38) drop-shadow(0 0 8px #FFD700)" : "";
+      bar.style.filter = isAct ? "brightness(1.38) drop-shadow(0 0 8px #e5be53)" : "";
     });
     document.querySelectorAll(".ch-event-node").forEach((node) => {
       node.classList.toggle("in-slice", inSliceEvIds.has(node.dataset.eventId));
@@ -844,7 +844,7 @@
       list.forEach((ev) => {
         const el = document.createElement("div");
         el.className = "ch-slice-ev";
-        el.style.setProperty("--ev-color", domainColorMap[ev.domain] || "#00F5FF");
+        el.style.setProperty("--ev-color", domainColorMap[ev.domain] || "#4f8cc9");
         const deltaTxt = ev.is_exact
           ? "Exact year"
           : (ev.delta_years < 0 ? `${ev.delta_years}y` : `+${ev.delta_years}y`);
@@ -973,7 +973,7 @@
     const pulse = 0.5 + 0.5 * Math.sin(state.mapAnimPhase * 3.2);
 
     Object.values(slice.byRegion).forEach((rb) => {
-      const rColor = regColorMap[rb.region.id] || "#FFD700";
+      const rColor = regColorMap[rb.region.id] || "#e5be53";
 
       rb.activeCivs.forEach((civ) => {
         const [x, y] = lonLatToXY(civ.lon, civ.lat, W, H);
@@ -1118,7 +1118,7 @@
       const reg = regMap[ev.region];
       const card = document.createElement("div");
       card.className = "ch-slice-ev";
-      card.style.setProperty("--ev-color", reg ? reg.color : "#00F5FF");
+      card.style.setProperty("--ev-color", reg ? reg.color : "#4f8cc9");
       card.innerHTML = `
         <div class="se-top">
           <span class="se-date">${ev.date_display} &middot; ${reg ? reg.short : ""}</span>
@@ -1154,7 +1154,7 @@
     [s1, s2].forEach((sl, idx) => {
       const col = document.createElement("div");
       col.className = "vp-glass-card";
-      const accent = idx === 0 ? "#FFD700" : "#00F5FF";
+      const accent = idx === 0 ? "#e5be53" : "#4f8cc9";
       col.style.borderColor = accent;
       let html = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1271,7 +1271,7 @@
       card.innerHTML = `
         <img src="${p.mural}" alt="${p.title}" loading="lazy" />
         <div class="gi-cap">
-          <div class="ch-num" style="font-size:0.72rem;color:#FFD700;font-weight:900;">${p.span}</div>
+          <div class="ch-num" style="font-size:0.72rem;color:#e5be53;font-weight:900;">${p.span}</div>
           <div style="font-family:var(--ch-serif);font-weight:900;color:#FFFFFF;margin:2px 0;">${p.title}</div>
           <div style="font-size:0.74rem;color:#B5FAFF;line-height:1.35;">${p.tagline}</div>
         </div>
@@ -1631,7 +1631,7 @@
       const civFrac = Math.min(1, sl.totalActiveCivs / 14);
       const spanFrac = Math.max(0, Math.min(1, (sl.year - SPAN_START) / (SPAN_END - SPAN_START)));
       return [
-        { label: "WORLD POP", value: formatPop(sl.popMillions), frac: popFrac, color: "#00F5FF" },
+        { label: "WORLD POP", value: formatPop(sl.popMillions), frac: popFrac, color: "#4f8cc9" },
         { label: "POLITIES", value: `${sl.totalActiveCivs} ACTIVE`, frac: civFrac, color: "#FF00CC" },
         { label: "SPAN", value: `${Math.round(spanFrac * 100)}%`, frac: spanFrac, color: "#B8FF00" },
       ];

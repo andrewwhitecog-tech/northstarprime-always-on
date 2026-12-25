@@ -58,7 +58,7 @@
   }
 
   function branchY(br) {
-    return 72 + br.y_slot * (COS_HEIGHT - 102);
+    return 146 + br.y_slot * (COS_HEIGHT - 178);
   }
 
   function interpolateCosmicState(ga) {
@@ -255,9 +255,9 @@
         grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: oilPigment(cat.color), "stroke-width": "2.4", "stroke-dasharray": "8 4" }));
         const by = idx % 2 === 0 ? 84 : 112;
         const bx = Math.min(W - 138, Math.max(8, x - 66));
-        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 132, height: 22, rx: 2, fill: "#f6ebd2" }));
-        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 4, height: 22, rx: 1, fill: oilPigment(cat.color) }));
-        const t = svgEl("text", { x: bx + 68, y: by + 14.5, fill: "#24140a", "font-size": "10.5", "font-weight": "700", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
+        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 148, height: 24, rx: 2, fill: "#f6ebd2" }));
+        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 4, height: 24, rx: 1, fill: oilPigment(cat.color) }));
+        const t = svgEl("text", { x: bx + 76, y: by + 16, fill: "#24140a", "font-size": "12", "font-weight": "700", "text-anchor": "middle", "font-family": "'Palatino Linotype', Georgia, serif" });
         const sevWord = cat.severity.split(" ")[0]; t.textContent = `${formatGaShort(cat.ga)} · ${sevWord.charAt(0).toUpperCase() + sevWord.slice(1).toLowerCase()}`;
         grp.appendChild(t);
         grp.addEventListener("click", (e) => {
@@ -321,10 +321,10 @@
       const visR = Math.min(W - 14, x1 - 12);
       if (visR - visL > 85) {
         const lblText = b.name.replace("EXTINCT", "Extinct");
-        const pw = Math.max(185, lblText.length * 6.8 + 26);
-        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 27, width: pw, height: 22, rx: 2, fill: "#f6ebd2" }));
-        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 27, width: 4, height: 22, rx: 1, fill: oilPigment(b.color) }));
-        const lt = svgEl("text", { x: visL + 12, y: cy - 12.5, fill: "#24140a", "font-size": "11", "font-weight": "700", "font-family": "'Palatino Linotype', Georgia, serif" });
+        const pw = Math.max(210, lblText.length * 7.4 + 28);
+        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 29, width: pw, height: 25, rx: 2, fill: "#f6ebd2" }));
+        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 29, width: 4, height: 25, rx: 1, fill: oilPigment(b.color) }));
+        const lt = svgEl("text", { x: visL + 12, y: cy - 12.5, fill: "#24140a", "font-size": "12", "font-weight": "700", "font-family": "'Palatino Linotype', Georgia, serif" });
         lt.textContent = lblText;
         gLbl.appendChild(lt);
       }

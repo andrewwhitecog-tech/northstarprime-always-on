@@ -234,16 +234,17 @@ def test_no_page_offers_a_gumroad_purchase_except_the_free_health_printable():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         for product in GUMROAD_PRODUCT.findall(text):
-            if product == FREE_HEALTH_ID and rel.startswith(HEALTH_PAGES):
-                continue
             offenders.setdefault(rel, set()).add(product)
-    assert not offenders, "Gumroad purchase links still on the site: " + json.dumps({k: sorted(v) for k, v in offenders.items()}, indent=1)
+    assert not offenders, "Gumroad links still on the site: " + json.dumps({k: sorted(v) for k, v in offenders.items()}, indent=1)
 
 
 def test_ckd_kitchen_keeps_the_free_renalwise_printable_link():
+    # Fresh start 2026-12-24: hidden Gumroad link removed; free local HTML readers stay open on /ckd-kitchen/.
     page = (ROOT / "ckd-kitchen/index.html").read_text(encoding="utf-8")
-    assert "andrewcog.gumroad.com/l/hfpzxt" in page, "the free RENALWISE printable link is missing from /ckd-kitchen/"
-    assert "Free RENALWISE Printable Bundle" in page
+    assert "gumroad.com" not in page.lower(), "hidden Gumroad link still present on /ckd-kitchen/"
+    assert "/static/downloads/Digital_MasterCook_Deluxe_Illustrated_Edition.html" in page
+    assert "/static/downloads/Digital_MasterCook_Book_Freeware_v09.html" in page
+    assert "/ckd-kitchen/flavor-atlas.html" in page
 
 
 def test_links_page_opens_with_the_kickstarter_and_the_gift_anchor_still_exists():
@@ -264,7 +265,6 @@ def test_store_is_one_short_closed_page():
         assert gone not in html, f"/store/ still carries {gone!r}"
     for link in (
         "https://northstarprime.printful.me/",
-        "https://www.zazzle.com/store/unclevorath420",
         "https://www.amazon.com/dp/B0HV6Z8Y1C",
         "https://www.amazon.com/dp/B0HV4Y1M7P",
         "https://ko-fi.com/northstarprime",
@@ -274,6 +274,7 @@ def test_store_is_one_short_closed_page():
         'href="/hire/"',
     ):
         assert link in html, f"/store/ lost its verified live link {link}"
+    assert "zazzle.com" not in html.lower(), "/store/ must not link hidden Zazzle shop"
     assert html.count("<h1") == 1
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert json.loads(m.group(1))["@type"] == "WebPage"
@@ -296,14 +297,9 @@ def test_no_print_on_demand_or_marketplace_buy_links():
         rel = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore")
         hits = sorted({m.group(0).lower() for m in POD_HOSTS.finditer(text)})
-        if rel in VERIFIED_LIVE_SHELF_PAGES:
-            # Allow ONLY registered UncleVorath420 Zazzle destinations on verified live shelf pages.
-            # Any unrelated Zazzle seller URL (including protocol-relative //www.zazzle.com/...) fails.
-            bad_zazzle = _unapproved_zazzle_urls(text, page_url=f"https://northstarprime.net/{rel}")
-            hits = [h for h in hits if h != "zazzle.com"] + bad_zazzle
         if rel in PRINTFUL_QUICK_STORE_PAGES:
-            # Allow ONLY the exact 6 verified https://northstarprime.printful.me URLs (root + 5 Rule-65-PASSED SKUs).
-            # printful.com and any unrelated *.printful.me URL (including protocol-relative or http://) fail.
+            # Allow ONLY the exact 8 verified https://northstarprime.printful.me URLs (root + 7 Rule-65-PASSED SKUs).
+            # printful.com, zazzle.com (all 199 products hidden 2026-12-24), and any unrelated *.printful.me URL fail.
             bad_pf_me = _unapproved_printful_me_urls(text, page_url=f"https://northstarprime.net/{rel}")
             hits = [h for h in hits if h != "printful.me"] + bad_pf_me
         if hits:

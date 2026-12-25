@@ -16,8 +16,6 @@ STYLE_ID = "nsp-ag-11routes-core-player-xbla-realm-fc-20261120"
 
 ROUTES = [
     "/404.html",
-    "/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE12.html",
-    "/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE13.html",
     "/comics/",
     "/contact/",
     "/literature/",
@@ -138,18 +136,6 @@ def test_forced_colors_active_zero_leaks_and_high_contrast(static_base_url):
 
             spot_checks = {
                 "/404.html": ["div.error-card", "a.btn-home", "a.recovery-link"],
-                "/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE12.html": [
-                    "div.deck-card",
-                    "button#btn-toggle-play",
-                    "button.btn-tab.active",
-                    "button.btn-tab:not(.active)",
-                ],
-                "/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE13.html": [
-                    "div.deck-card",
-                    "a.nav-btn.active",
-                    "button#btnPreviewLoop",
-                    "button#btnStopSynth",
-                ],
                 "/comics/": [
                     "div.comic-card",
                     "button.filter-btn.active",
@@ -187,8 +173,6 @@ def test_forced_colors_active_zero_leaks_and_high_contrast(static_base_url):
 
             for route, pri_sel, sec_sel in [
                 ("/404.html", "a.btn-home", "a.recovery-link"),
-                ("/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE12.html", "button#btn-toggle-play", "button.btn-tab:not(.active)"),
-                ("/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE13.html", "button#btnPreviewLoop", "button#btnStopSynth"),
                 ("/comics/", "button.filter-btn.active", "a.btn-action.btn-secondary"),
                 ("/contact/", "a#draft-link.button", "button#copy-email-btn.button.secondary"),
                 ("/literature/", "a.btn-gold", "a.shelf-pill:not(.active)"),
@@ -223,8 +207,6 @@ def test_normal_mode_vorath_plaques_remain_intact(static_base_url):
 
             checks = [
                 ("/404.html", "a.btn-home", "vorath_btn_primary.webp"),
-                ("/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE12.html", "button#btn-toggle-play", "vorath_btn_primary.webp"),
-                ("/NORTHSTAR_IDR_SUNO_MASTER_PLAYER_WAVE13.html", "button#btnPreviewLoop", "vorath_btn_primary.webp"),
                 ("/comics/", "button.filter-btn.active", "vorath_btn_primary.webp"),
                 ("/contact/", "a#draft-link.button", "vorath_btn_primary.webp"),
                 ("/literature/", "a.shelf-pill.active", "vorath_btn_active.webp"),

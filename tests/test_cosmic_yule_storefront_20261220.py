@@ -49,11 +49,14 @@ def test_cosmic_yule_static_integrity_and_rule28():
     assert data["counts"]["stockings"] == 3
     assert data["counts"]["gifttags"] == 3
 
-    # Count consistency across /cosmic-yule/, /store/, and /merch/ (zero stale Cosmic Yule counts)
+    # Gallery mode (2026-12-24 fresh start): zero Zazzle links or buy buttons on /cosmic-yule/, /store/, /merch/
+    assert data.get("mode") == "gallery_only"
+    assert "zazzle" not in html.lower()
+    assert "zazzle" not in CATALOG_JSON.read_text(encoding="utf-8").lower()
     for rel in ("cosmic-yule/index.html", "store/index.html", "merch/index.html"):
         page_txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert not re.search(r"\b(?:38|46|54|62|65|68|71|74|76)\s+(?:live\s+)?Cosmic Yule", page_txt, re.I), f"Stale count in {rel}"
-        assert "77" in page_txt, f"Missing live 77 count in {rel}"
+        assert "zazzle.com" not in page_txt.lower(), f"Hidden Zazzle link still in {rel}"
+        assert "77" in page_txt, f"Missing 77 artwork count in {rel}"
     if data["counts"].get("blankets", 0) == 0:
         assert "fleece blankets" not in html.lower(), "Hero must not advertise fleece blankets when count == 0"
 
@@ -61,12 +64,12 @@ def test_cosmic_yule_static_integrity_and_rule28():
     for bad in ("app.northstarprime.net", "Digital_MasterCook", "/support/", "astrology"):
         assert bad.lower() not in html.lower(), f"Forbidden legacy string found: {bad}"
 
-    # Verify every catalog thumbnail exists & every Zazzle URL is clean
+    # Verify every catalog thumbnail exists & zero Zazzle URLs remain
     seen_skus = set()
     for it in items:
         assert it["sku"] not in seen_skus
         seen_skus.add(it["sku"])
-        assert re.match(r"^https://www\.zazzle\.com/[a-z0-9_]+-\d{15,22}$", it["url"]), it["url"]
+        assert "url" not in it, f"Unexpected external shop url on gallery item: {it['sku']}"
         img_p = PAGE_DIR / it["img"]
         assert img_p.is_file(), f"Missing item asset: {img_p}"
         assert img_p.stat().st_size <= 550_000, f"Oversized asset: {img_p}"
@@ -102,18 +105,19 @@ def test_cosmic_yule_interactive_behavior_and_zero_overflow(width: int):
             overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth")
             assert not overflow, f"Horizontal overflow at {width}px"
 
-            # Check Plate I Holiday Card Folio interaction
+            # Check Plate I Holiday Card Folio interaction (pure gallery, zero buy links)
             before_sku = page.locator("#folio-sku").inner_text()
             page.locator(".strip-btn").nth(0).click()
             after_sku = page.locator("#folio-sku").inner_text()
             assert before_sku != after_sku
-            assert "zazzle.com/" in (page.locator("#folio-buy").get_attribute("href") or "")
+            assert page.locator("#folio-buy").count() == 0
 
             # Check Plate II Seamless Wrapping Paper Bench toggle
-            before_wrap = page.locator("#wrap-buy").get_attribute("href")
+            before_tag = page.locator("#wrap-tag").inner_text()
             page.locator(".roll-switch").nth(1).click()
-            after_wrap = page.locator("#wrap-buy").get_attribute("href")
-            assert before_wrap != after_wrap
+            after_tag = page.locator("#wrap-tag").inner_text()
+            assert before_tag != after_tag
+            assert page.locator("#wrap-buy").count() == 0
 
             # Check Plate III Collector Specimen Ledger filter + search + loupe update
             page.locator("#ledger-search").fill("krampus")
@@ -121,7 +125,8 @@ def test_cosmic_yule_interactive_behavior_and_zero_overflow(width: int):
             assert rows.count() >= 1
             rows.first.click()
             assert "krampus" in page.locator("#loupe-title").inner_text().lower()
-            assert "zazzle.com/" in (page.locator("#loupe-buy").get_attribute("href") or "")
+            assert page.locator("#loupe-buy").count() == 0
+            assert page.locator('a[href*="zazzle.com"]').count() == 0
 
             browser.close()
     finally:

@@ -19,9 +19,11 @@
     lbClose.focus();
   }
 
+  const DEFAULT_LB_SRC = (lbImg && lbImg.getAttribute("src")) || "assets/plate-08-golden-egg-eye.webp";
+
   function closeLightbox() {
     lb.classList.remove("open");
-    lbImg.removeAttribute("src");
+    lbImg.setAttribute("src", DEFAULT_LB_SRC);
     lbImg.setAttribute("alt", "");
     if (pageWrap) {
       pageWrap.removeAttribute("aria-hidden");
@@ -68,7 +70,7 @@
       if (audio.paused) {
         audio.play().then(() => {
           playBtn.innerHTML = "&#10074;&#10074;";
-          playBtn.setAttribute("aria-label", "Pause Bad Eggs Heist Theme");
+          playBtn.setAttribute("aria-label", "Pause Bad Eggs Brass Caper");
           statusEl.textContent = "Playing studio theme";
         }).catch(() => {
           statusEl.textContent = "Tap again to start audio";
@@ -76,7 +78,7 @@
       } else {
         audio.pause();
         playBtn.innerHTML = "&#9654;";
-        playBtn.setAttribute("aria-label", "Play Bad Eggs Heist Theme");
+        playBtn.setAttribute("aria-label", "Play Bad Eggs Brass Caper");
         statusEl.textContent = "Paused";
       }
     });
@@ -87,7 +89,7 @@
     });
     audio.addEventListener("ended", () => {
       playBtn.innerHTML = "&#9654;";
-      playBtn.setAttribute("aria-label", "Play Bad Eggs Heist Theme");
+      playBtn.setAttribute("aria-label", "Play Bad Eggs Brass Caper");
       statusEl.textContent = "Replay studio theme";
       syncRangeVisual(0);
     });

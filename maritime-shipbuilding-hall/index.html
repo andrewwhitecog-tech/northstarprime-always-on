@@ -800,51 +800,40 @@ function updateShipStage() {
   stage.appendChild(copy);
 }
 
+function appendCard(grid, item, cls) {
+  const card = el("article", cls);
+  if (item.id) card.id = item.id;
+  card.appendChild(el("p", "entry-meta", `${item.discipline} · ${item.region} (${item.period})`));
+  card.appendChild(el("h3", "", item.name));
+  card.appendChild(el("p", "entry-quote", item.specimen));
+  card.appendChild(el("p", "entry-note", item.note));
+  grid.appendChild(card);
+}
+
 function renderWing() {
   const q = fold(document.getElementById("maritimeSearch").value.trim());
   const grid = document.getElementById("maritimeGrid");
   grid.replaceChildren();
   let shown = 0;
 
-  if (activeWing === "ships") {
-    for (const s of MAR.ships) {
-      const hay = fold(`${s.name} ${s.region} ${s.period} ${s.discipline} ${s.specimen} ${s.note}`);
+  const sections = [
+    ["ships", MAR.ships, "folio-entry"],
+    ["navs", MAR.navs, "folio-entry nav-card"],
+    ["crafts", MAR.crafts, "folio-entry crf-card"],
+  ];
+
+  for (const [key, list, cls] of sections) {
+    if (!q && activeWing !== key) continue;
+    for (const item of list) {
+      const hay = fold(`${item.name} ${item.region} ${item.period} ${item.discipline} ${item.specimen} ${item.note}`);
       if (q && !hay.includes(q)) continue;
       shown++;
-      const card = el("article", "folio-entry");
-      card.appendChild(el("p", "entry-meta", `${s.discipline} · ${s.region} (${s.period})`));
-      card.appendChild(el("h3", "", s.name));
-      card.appendChild(el("p", "entry-quote", s.specimen));
-      card.appendChild(el("p", "entry-note", s.note));
-      grid.appendChild(card);
-    }
-  } else if (activeWing === "navs") {
-    for (const n of MAR.navs) {
-      const hay = fold(`${n.name} ${n.region} ${n.period} ${n.discipline} ${n.specimen} ${n.note}`);
-      if (q && !hay.includes(q)) continue;
-      shown++;
-      const card = el("article", "folio-entry nav-card");
-      card.appendChild(el("p", "entry-meta", `${n.discipline} · ${n.region} (${n.period})`));
-      card.appendChild(el("h3", "", n.name));
-      card.appendChild(el("p", "entry-quote", n.specimen));
-      card.appendChild(el("p", "entry-note", n.note));
-      grid.appendChild(card);
-    }
-  } else {
-    for (const c of MAR.crafts) {
-      const hay = fold(`${c.name} ${c.region} ${c.period} ${c.discipline} ${c.specimen} ${c.note}`);
-      if (q && !hay.includes(q)) continue;
-      shown++;
-      const card = el("article", "folio-entry crf-card");
-      card.appendChild(el("p", "entry-meta", `${c.discipline} · ${c.region} (${c.period})`));
-      card.appendChild(el("h3", "", c.name));
-      card.appendChild(el("p", "entry-quote", c.specimen));
-      card.appendChild(el("p", "entry-note", c.note));
-      grid.appendChild(card);
+      appendCard(grid, item, cls);
     }
   }
 
-  document.getElementById("maritimeCount").textContent = `Showing ${shown} ${shown === 1 ? "entry" : "entries"}`;
+  const scope = q ? " across all chapters" : "";
+  document.getElementById("maritimeCount").textContent = `Showing ${shown} ${shown === 1 ? "entry" : "entries"}${scope}`;
   if (!shown) {
     const empty = el("div", "folio-entry");
     empty.style.gridColumn = "1 / -1";
@@ -857,6 +846,7 @@ function renderWing() {
 document.getElementById("wingTabs").addEventListener("click", ev => {
   const btn = ev.target.closest(".silk-ribbon");
   if (!btn) return;
+  document.getElementById("maritimeSearch").value = "";
   activeWing = btn.dataset.wing;
   document.querySelectorAll("#wingTabs .silk-ribbon").forEach(b => {
     const on = b.dataset.wing === activeWing;

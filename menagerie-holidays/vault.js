@@ -62,6 +62,7 @@
       const isCur = i === idx;
       b.classList.toggle("active", isCur);
       b.setAttribute("aria-checked", isCur ? "true" : "false");
+      b.setAttribute("tabindex", isCur ? "0" : "-1");
     });
 
     document.documentElement.style.setProperty("--active-accent", accent);
@@ -89,7 +90,25 @@
   }
 
   dials.forEach((dial, i) => {
+    dial.setAttribute("tabindex", i === activeIndex ? "0" : "-1");
     dial.addEventListener("click", () => selectTrack(i, true));
+    dial.addEventListener("keydown", (e) => {
+      let nextIdx = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        nextIdx = (i + 1) % dials.length;
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        nextIdx = (i - 1 + dials.length) % dials.length;
+      } else if (e.key === "Home") {
+        nextIdx = 0;
+      } else if (e.key === "End") {
+        nextIdx = dials.length - 1;
+      }
+      if (nextIdx !== null) {
+        e.preventDefault();
+        selectTrack(nextIdx, true);
+        dials[nextIdx].focus();
+      }
+    });
   });
 
   volumeBtns.forEach((btn) => {

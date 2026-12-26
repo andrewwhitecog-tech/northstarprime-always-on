@@ -19,9 +19,11 @@
     lbClose.focus();
   }
 
+  const DEFAULT_LB_SRC = (lbImg && lbImg.getAttribute("src")) || "assets/plate-05-midnight-eye-ball-drop.webp";
+
   function closeLightbox() {
     lb.classList.remove("open");
-    lbImg.removeAttribute("src");
+    lbImg.setAttribute("src", DEFAULT_LB_SRC);
     lbImg.setAttribute("alt", "");
     if (pageWrap) {
       pageWrap.removeAttribute("aria-hidden");
@@ -68,7 +70,7 @@
       if (audio.paused) {
         audio.play().then(() => {
           playBtn.innerHTML = "&#10074;&#10074;";
-          playBtn.setAttribute("aria-label", "Pause Penthouse Countdown Theme");
+          playBtn.setAttribute("aria-label", "Pause Midnight Crashers Countdown");
           statusEl.textContent = "Playing studio theme";
         }).catch(() => {
           statusEl.textContent = "Tap again to start audio";
@@ -76,7 +78,7 @@
       } else {
         audio.pause();
         playBtn.innerHTML = "&#9654;";
-        playBtn.setAttribute("aria-label", "Play Penthouse Countdown Theme");
+        playBtn.setAttribute("aria-label", "Play Midnight Crashers Countdown");
         statusEl.textContent = "Paused";
       }
     });
@@ -87,7 +89,7 @@
     });
     audio.addEventListener("ended", () => {
       playBtn.innerHTML = "&#9654;";
-      playBtn.setAttribute("aria-label", "Play Penthouse Countdown Theme");
+      playBtn.setAttribute("aria-label", "Play Midnight Crashers Countdown");
       statusEl.textContent = "Replay studio theme";
       syncRangeVisual(0);
     });

@@ -66,11 +66,24 @@
 
   let lastTrigger = null;
 
+  function resolveAlt(trigger, caption) {
+    if (trigger) {
+      const explicit = trigger.getAttribute("data-alt");
+      if (explicit) return explicit;
+      const ownImg = trigger.querySelector("img");
+      if (ownImg && ownImg.alt) return ownImg.alt;
+      const scope = trigger.closest(".spread, .hero-medallion");
+      const scopeImg = scope && scope.querySelector("img");
+      if (scopeImg && scopeImg.alt) return scopeImg.alt;
+    }
+    return caption || "";
+  }
+
   function openLightbox(src, caption, trigger) {
     if (!lightbox || !lbImg) return;
     lastTrigger = trigger || document.activeElement;
     lbImg.src = src;
-    lbImg.alt = caption || "";
+    lbImg.alt = resolveAlt(trigger, caption);
     if (lbCap) lbCap.textContent = caption || "";
     if (pageWrap) {
       pageWrap.inert = true;

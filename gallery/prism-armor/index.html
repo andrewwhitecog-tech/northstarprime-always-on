@@ -2670,9 +2670,16 @@
       if (!band) return true;
       var vl = spreadEl.querySelector('.voltage-line');
       var txt = (vl ? vl.textContent : '') + ' ' + spreadEl.textContent;
-      var nums = txt.match(/(\d{2})V/g) || [];
       var rng = voltRanges[band];
       if (rng) {
+        var ivRe = /(\d{2,3})V?\s*[–—-]\s*(\d{2,3})V/g;
+        var im;
+        while ((im = ivRe.exec(txt)) !== null) {
+          var lo = Math.min(parseInt(im[1], 10), parseInt(im[2], 10));
+          var hi = Math.max(parseInt(im[1], 10), parseInt(im[2], 10));
+          if (lo <= rng[1] && hi >= rng[0]) return true;
+        }
+        var nums = txt.match(/(\d{2,3})V/g) || [];
         for (var i = 0; i < nums.length; i++) {
           var v = parseInt(nums[i], 10);
           if (v >= rng[0] && v <= rng[1]) return true;

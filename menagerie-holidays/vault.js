@@ -14,7 +14,8 @@
     "Volume II — Heart of the Prism Locket",
     "Volume III — Clover of the Prism Locket",
     "Volume IV — Golden Egg Reliquary Eye",
-    "Volume V — Starburst of the Prism Locket"
+    "Volume V — Starburst of the Prism Locket",
+    "Volume VI — Lantern of the Prism Locket"
   ];
 
   let activeIndex = 0;

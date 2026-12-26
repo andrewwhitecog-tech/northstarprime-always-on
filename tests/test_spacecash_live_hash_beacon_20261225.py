@@ -78,3 +78,18 @@ def test_forge_beacon_cryptographic_sha256d_merkle_and_seed_match():
         assert banned not in motif.lower(), f"Rule 70 banned title fragment found: {motif}"
     assert doc.get("treasury_summary", {}).get("cash_redemption_value") == 0
 
+
+def test_spacecash_root_links_to_forge_beacon_and_keeps_rule72_hygiene():
+    root_html = (ROOT / "spacecash" / "index.html").read_text(encoding="utf-8")
+    low = root_html.lower()
+    assert 'href="/spacecash/beacon/"' in root_html
+    assert "/spacecash/beacon/beacon_latest.json" in root_html
+    assert "closed-loop, non-monetary" in low
+    assert "apache-2.0" in low
+    style_blocks = re.findall(r"<style[^>]*>(.*?)</style>", root_html, flags=re.DOTALL | re.IGNORECASE)
+    combined_css = "\n".join(style_blocks).lower()
+    assert "monospace" not in combined_css, "Rule 72: zero monospace UI typography on /spacecash/"
+    for pat in _SECRET_PATTERNS:
+        assert not pat.search(root_html), f"Sensitive token matched {pat.pattern} in spacecash/index.html"
+
+

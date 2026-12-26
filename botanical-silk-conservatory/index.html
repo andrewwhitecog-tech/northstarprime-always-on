@@ -483,35 +483,60 @@ function renderWeavePlate() {
   svg.appendChild(svgEl("text", { x: 270, y: 26, "text-anchor": "middle", "font-family": "Cinzel, Georgia, serif", "font-size": 15, "font-weight": 700, fill: "#63131b" }, info.title));
 
   if (activeWeave === "double") {
-    // True two-layer Paracas double-cloth: top face view + bottom 2-plane cross-section showing Layer A & Layer B swapping faces
-    svg.appendChild(svgEl("rect", { x: 76, y: 42, width: 388, height: 10, rx: 3, fill: "url(#walnutBeam)", stroke: "#3e220d", "stroke-width": 1.4 }));
+    // True two-layer Paracas double-cloth: two independently interlaced plain-weave warp+weft systems (Layer A & Layer B)
+    // exchanging faces cleanly across the central stepped motif boundary, plus side cross-section below.
+    svg.appendChild(svgEl("rect", { x: 76, y: 40, width: 388, height: 10, rx: 3, fill: "url(#walnutBeam)", stroke: "#3e220d", "stroke-width": 1.4 }));
     const cols = 8, rows = 6;
-    const x0 = 114, y0 = 58, cellW = 39, cellH = 21;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const inMotif = (r >= 1 && r <= 4 && c >= 2 && c <= 5);
-        const topColor = inMotif ? yp.weft : yp.warp;
-        const underColor = inMotif ? yp.warp : yp.weft;
-        const x = x0 + c * cellW;
+    const x0 = 114, y0 = 56, cellW = 39, cellH = 22;
+    const isMotif = (r, c) => (r >= 1 && r <= 4 && c >= 2 && c <= 5);
+
+    // 1. Draw the submerged (back) interlaced warp+weft fabric plane offset slightly behind so both independent systems are visible
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + c * cellW;
+      for (let r = 0; r < rows; r++) {
         const y = y0 + r * cellH;
-        // Back layer peeking slightly beneath
-        svg.appendChild(svgEl("rect", { x: x + 3, y: y + 3, width: 33, height: 15, rx: 1.5, fill: underColor, opacity: "0.45" }));
-        // Active top fabric plane (plain weave of its own warp + weft)
-        svg.appendChild(svgEl("rect", { x: x + 1, y: y + 1, width: 33, height: 15, rx: 1.5, fill: topColor, stroke: "#2d160b", "stroke-width": 0.9 }));
+        const backCol = isMotif(r, c) ? yp.warp : yp.weft;
+        svg.appendChild(svgEl("rect", { x: x + 16, y: y + 2, width: 12, height: cellH, fill: backCol, opacity: "0.42", stroke: "#2d160b", "stroke-width": 0.6 }));
+        svg.appendChild(svgEl("rect", { x: x + 2, y: y + 10, width: cellW, height: 10, fill: backCol, opacity: "0.38", stroke: "#2d160b", "stroke-width": 0.6 }));
+      }
+    }
+
+    // 2. Draw the surface (front) interlaced warp+weft fabric plane: Layer A outside motif, Layer B inside motif
+    //    Each layer weaves its own vertical warp threads and horizontal weft picks in true 1/1 over-under plain weave.
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + c * cellW;
+      for (let r = 0; r < rows; r++) {
+        const y = y0 + r * cellH;
+        const frontCol = isMotif(r, c) ? yp.weft : yp.warp;
+        // Vertical warp thread segment belonging to active front layer
+        svg.appendChild(svgEl("rect", { x: x + 10, y: y, width: 14, height: cellH, fill: frontCol, stroke: "#2d160b", "stroke-width": 0.9 }));
+        svg.appendChild(svgEl("line", { x1: x + 14, y1: y + 1, x2: x + 14, y2: y + cellH - 1, stroke: "#ffffff", "stroke-width": 0.9, opacity: "0.22" }));
+      }
+    }
+    for (let r = 0; r < rows; r++) {
+      const y = y0 + r * cellH;
+      for (let c = 0; c < cols; c++) {
+        const x = x0 + c * cellW;
+        const frontCol = isMotif(r, c) ? yp.weft : yp.warp;
+        // Horizontal weft pick segment belonging to active front layer
+        svg.appendChild(svgEl("rect", { x: x, y: y + 5, width: cellW, height: 11, rx: 1, fill: frontCol, stroke: "#2d160b", "stroke-width": 0.9 }));
+        svg.appendChild(svgEl("line", { x1: x + 1, y1: y + 8, x2: x + cellW - 1, y2: y + 8, stroke: "#ffffff", "stroke-width": 0.9, opacity: "0.2" }));
+        // Over-under interlacement: warp passes over weft on alternating intersections (r + c) % 2 === 0
         if ((r + c) % 2 === 0) {
-          svg.appendChild(svgEl("line", { x1: x + 10, y1: y + 2, x2: x + 10, y2: y + 15, stroke: "#ffffff", "stroke-width": 1.1, opacity: "0.24" }));
+          svg.appendChild(svgEl("rect", { x: x + 10, y: y + 2, width: 14, height: 17, rx: 1, fill: frontCol, stroke: "#2d160b", "stroke-width": 0.9 }));
+          svg.appendChild(svgEl("line", { x1: x + 14, y1: y + 3, x2: x + 14, y2: y + 18, stroke: "#ffffff", "stroke-width": 0.9, opacity: "0.26" }));
         }
       }
     }
-    svg.appendChild(svgEl("rect", { x: 76, y: 190, width: 388, height: 10, rx: 3, fill: "url(#walnutBeam)", stroke: "#3e220d", "stroke-width": 1.4 }));
+    // Crisp layer-exchange seam marker showing where Layer A and Layer B physically cross planes
+    svg.appendChild(svgEl("rect", { x: x0 + 2 * cellW, y: y0 + 1 * cellH, width: 4 * cellW, height: 4 * cellH, fill: "none", stroke: "#2d160b", "stroke-width": 1.6, "stroke-dasharray": "4 3" }));
+    svg.appendChild(svgEl("rect", { x: 76, y: 192, width: 388, height: 10, rx: 3, fill: "url(#walnutBeam)", stroke: "#3e220d", "stroke-width": 1.4 }));
 
-    // Side cross-section illustrating two distinct fabric planes trading places at motif boundaries
+    // Side cross-section illustrating two distinct interlaced fabric planes trading faces at motif boundaries
     svg.appendChild(svgEl("text", { x: 270, y: 224, "text-anchor": "middle", "font-family": "Cinzel, Georgia, serif", "font-size": 12.5, "font-weight": 700, fill: "#63131b" }, "Side Cross-Section: Two Separate Warp/Weft Layers Trading Faces"));
-    // Layer A path: top left -> dips down at motif -> rises right
     svg.appendChild(svgEl("path", { d: "M84,244 L182,244 C202,244 202,272 222,272 L318,272 C338,272 338,244 358,244 L456,244", fill: "none", stroke: yp.warp, "stroke-width": 6, "stroke-linecap": "round" }));
-    // Layer B path: bottom left -> rises to top inside motif -> dips right
     svg.appendChild(svgEl("path", { d: "M84,272 L182,272 C202,272 202,244 222,244 L318,244 C338,244 338,272 358,272 L456,272", fill: "none", stroke: yp.weft, "stroke-width": 6, "stroke-linecap": "round" }));
-    svg.appendChild(svgEl("text", { x: 270, y: 298, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 15, "font-style": "italic", fill: "#5a3c26" }, "Layer A & Layer B exchange faces cleanly along motif borders (100% reversible)"));
+    svg.appendChild(svgEl("text", { x: 270, y: 298, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 15, "font-style": "italic", fill: "#5a3c26" }, "Layer A & Layer B each weave independent warp/weft planes & swap cleanly at motif borders"));
   } else {
     // Carved walnut loom beams with brass end-pins
     svg.appendChild(svgEl("rect", { x: 76, y: 46, width: 388, height: 11, rx: 3, fill: "url(#walnutBeam)", stroke: "#3e220d", "stroke-width": 1.6 }));

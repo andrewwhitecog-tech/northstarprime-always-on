@@ -493,36 +493,17 @@
       for (const v of seq) if (!dedup.length || dedup[dedup.length-1] !== v) dedup.push(v);
       lastTrace = dedup;
 
-      // Cell numerals (lining figures)
-      ctx.font = n <= 5 ? '700 13px "Palatino Linotype", serif' : '700 10px "Palatino Linotype", serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          const val = k.grid[r][c];
-          const pt = coords[val];
-          const active = dedup.includes(val);
-          ctx.fillStyle = active ? '#9a6f20' : 'rgba(22, 44, 89, 0.52)';
-          ctx.fillText(String(val), pt.x, pt.y - (n <= 5 ? 11 : 8));
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, active ? 3.5 : 1.7, 0, Math.PI*2);
-          ctx.fill();
-        }
-      }
-
-      // Rainbow-Anodized Titanium Sigil Stroke
+      // Sigil Stroke drawn FIRST in archival ink beneath all cell numerals
       const grad = ctx.createLinearGradient(pad, pad, W-pad, H-pad);
       grad.addColorStop(0, '#162c59');
-      grad.addColorStop(0.28, '#10B981');
-      grad.addColorStop(0.52, '#9a6f20');
-      grad.addColorStop(0.76, '#8b1f27');
-      grad.addColorStop(1, '#9D4EDD');
+      grad.addColorStop(0.32, '#175c45');
+      grad.addColorStop(0.64, '#9a6f20');
+      grad.addColorStop(1, '#8b1f27');
 
       ctx.save();
-      ctx.shadowColor = k.accent_hex;
-      ctx.shadowBlur = 14;
+      ctx.globalAlpha = 0.72;
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -531,11 +512,32 @@
         if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
       });
       ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = '#9a6f20';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
       ctx.restore();
+
+      // Cell vertices & numerals drawn ON TOP with warm vellum knock-out halo so every number stays 100% legible
+      ctx.font = n <= 5 ? '700 13px "Palatino Linotype", serif' : '700 11px "Palatino Linotype", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const val = k.grid[r][c];
+          const pt = coords[val];
+          const active = dedup.includes(val);
+          ctx.fillStyle = active ? '#8b1f27' : 'rgba(22, 44, 89, 0.55)';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, active ? 3.2 : 1.6, 0, Math.PI*2);
+          ctx.fill();
+          const ty = pt.y - (n <= 5 ? 14 : 11);
+          ctx.save();
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 4.2;
+          ctx.strokeStyle = '#faf3e0';
+          ctx.strokeText(String(val), pt.x, ty);
+          ctx.fillStyle = active ? '#7e1c25' : '#162c59';
+          ctx.fillText(String(val), pt.x, ty);
+          ctx.restore();
+        }
+      }
 
       // Origin ring (000) & Terminal Bar (999)
       const p0 = coords[dedup[0]];

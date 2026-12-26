@@ -7,6 +7,7 @@
   const lbImg = document.getElementById("lightboxImg");
   const lbCap = document.getElementById("lightboxCaption");
   const lbClose = document.getElementById("lightboxClose");
+  const pageWrap = document.getElementById("pageWrap");
 
   function syncRange(pct) {
     if (!rangeEl) return;
@@ -71,6 +72,10 @@
     lbImg.src = src;
     lbImg.alt = caption || "";
     if (lbCap) lbCap.textContent = caption || "";
+    if (pageWrap) {
+      pageWrap.inert = true;
+      pageWrap.setAttribute("aria-hidden", "true");
+    }
     lightbox.classList.add("open");
     if (lbClose) lbClose.focus();
   }
@@ -78,6 +83,10 @@
   function closeLightbox() {
     if (!lightbox) return;
     lightbox.classList.remove("open");
+    if (pageWrap) {
+      pageWrap.inert = false;
+      pageWrap.removeAttribute("aria-hidden");
+    }
     if (lastTrigger && typeof lastTrigger.focus === "function") {
       lastTrigger.focus();
     }
@@ -96,8 +105,12 @@
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && lightbox && lightbox.classList.contains("open")) {
+    if (!lightbox || !lightbox.classList.contains("open")) return;
+    if (e.key === "Escape") {
       closeLightbox();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      if (lbClose) lbClose.focus();
     }
   });
 })();

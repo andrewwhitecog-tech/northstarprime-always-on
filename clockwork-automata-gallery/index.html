@@ -1079,7 +1079,15 @@ function activateWingTab(key) {
   });
 }
 
-function applyDeepLink(preferHash = false) {
+function findWingForEntry(id) {
+  if (!id) return null;
+  if (CLK.mechanisms.some(x => x.id === id)) return "mechanisms";
+  if (CLK.arts.some(x => x.id === id)) return "arts";
+  if (CLK.automata.some(x => x.id === id)) return "automata";
+  return null;
+}
+
+function applyDeepLink() {
   const params = new URLSearchParams(window.location.search);
   let hashId = "";
   try {
@@ -1087,14 +1095,13 @@ function applyDeepLink(preferHash = false) {
   } catch (_) {
     hashId = "";
   }
-  const entryId = preferHash ? (hashId || params.get("entry")) : (params.get("entry") || hashId);
-  const reqWing = preferHash ? null : params.get("wing");
-  let matchedWing = null;
-  if (entryId) {
-    if (CLK.mechanisms.some(x => x.id === entryId)) matchedWing = "mechanisms";
-    else if (CLK.arts.some(x => x.id === entryId)) matchedWing = "arts";
-    else if (CLK.automata.some(x => x.id === entryId)) matchedWing = "automata";
-  }
+  const hashWing = findWingForEntry(hashId);
+  const hasValidHash = Boolean(hashWing || (hashId && document.getElementById(hashId)));
+  const queryEntry = params.get("entry") || "";
+  const targetId = hasValidHash ? hashId : queryEntry;
+  const matchedWing = hasValidHash ? hashWing : findWingForEntry(queryEntry);
+  const reqWing = params.get("wing");
+
   if (matchedWing) {
     document.getElementById("clockSearch").value = "";
     activateWingTab(matchedWing);
@@ -1103,16 +1110,25 @@ function applyDeepLink(preferHash = false) {
     activateWingTab(reqWing);
   }
   renderWing();
-  if (entryId) {
+  document.querySelectorAll(".folio-entry[data-deeplink-highlight]").forEach(node => {
+    node.style.boxShadow = "";
+    node.removeAttribute("data-deeplink-highlight");
+  });
+  if (targetId) {
     const scrollTarget = () => {
-      const target = document.getElementById(entryId);
+      const target = document.getElementById(targetId);
       if (target) {
-        target.style.boxShadow = "0 0 0 3px #d7a645";
+        if (target.classList.contains("folio-entry")) {
+          target.style.boxShadow = "0 0 0 3px #d7a645";
+          target.setAttribute("data-deeplink-highlight", "true");
+        }
         target.scrollIntoView({ behavior: "instant", block: "start" });
       }
     };
     scrollTarget();
-    window.addEventListener("load", scrollTarget, { once: true });
+    if (document.readyState !== "complete") {
+      window.addEventListener("load", scrollTarget, { once: true });
+    }
   }
 }
 
@@ -1124,12 +1140,13 @@ document.getElementById("wingTabs").addEventListener("click", ev => {
   renderWing();
 });
 document.getElementById("clockSearch").addEventListener("input", renderWing);
-window.addEventListener("hashchange", () => applyDeepLink(true));
+window.addEventListener("hashchange", applyDeepLink);
+window.addEventListener("popstate", applyDeepLink);
 
 initAutButtons();
 updateAutStage();
 initClockworkLabs();
-applyDeepLink(false);
+applyDeepLink();
 </script>
 </body>
 </html>

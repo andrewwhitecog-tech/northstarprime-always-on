@@ -864,11 +864,11 @@
   }
 
   // ---------------------------------------------------------------------------
-  // TELEMETRY & EXPLANATION PANEL UPDATER
+  // LIVE FIGURE NOTES & EXPLANATION UPDATER
   // ---------------------------------------------------------------------------
   function setTelemetry(items) {
     elTelemetry.innerHTML = items.map((it) =>
-      `<div class="pm-metric"><span class="pm-metric-label">${it.label}</span><span class="pm-metric-val">${it.val}</span></div>`
+      `<span class="pm-note-item"><strong class="pm-note-label">${it.label}:</strong> <span class="pm-note-val">${it.val}</span></span>`
     ).join("");
   }
 
@@ -2008,7 +2008,7 @@
     hidPos.forEach((n, j) => drawNode(n, "#F5C542", `h${j + 1}`));
     drawNode(outPos, "#10F5A8", outPos.label);
 
-    // RIGHT BOTTOM: Live Loss Curve Oscilloscope
+    // RIGHT BOTTOM: Live Loss Curve Plot
     const lTop = gTop + gH + 26;
     const lH = h - lTop - 18;
     ctx.fillStyle = "#0A0618";

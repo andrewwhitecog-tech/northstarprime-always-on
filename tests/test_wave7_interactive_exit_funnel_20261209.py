@@ -132,7 +132,6 @@ def test_obsidian_manor_tarot_oracle_and_logic_foundry_static_contracts():
     assert not re.search(r"seventh.guest|7th.guest", om, re.I)
     assert 'id="nsp-corner-nav"' in om
     assert 'href="/play/"' in om
-    assert 'href="/play/"' in om
     assert "body:has(#top-hud:not(.hidden)) #nsp-corner-nav" in om
     assert "@media (forced-colors: active)" in om
     assert "@media (prefers-reduced-motion: reduce)" in om

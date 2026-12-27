@@ -87,7 +87,8 @@ def test_void_siege_touch_arena_controls_fit_and_rotate(site_url, sequence) -> N
                 page.set_viewport_size({"width": vw, "height": vh})
                 page.wait_for_timeout(250)
             _assert_arena_and_controls_fit(page, vw, vh, f"step{step} {vw}x{vh}")
-        # Deterministic Pulse activation check: pulseCount increments at the tap event regardless of frame timing
+        # Restart into a guaranteed-live frame (invulnerable=60, cooldown=0) so slow CI/host runs never end before the tap
+        page.locator("#session-restart").click()
         before = page.evaluate("() => window.__voidSiegeTest()")
         page.locator(".seal-trigger.pulse").tap()
         after = page.evaluate("() => window.__voidSiegeTest()")

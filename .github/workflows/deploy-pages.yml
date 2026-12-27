@@ -37,6 +37,15 @@ jobs:
           python -m unittest discover -s tools -p test_public_availability.py
       - name: Rule 72 - no neon dashboard page look (quarantine may only shrink)
         run: python tools/check_dashboard_look.py
+      - name: Rule 74 - creative human naming and non-robotic copy (quarantine may only shrink)
+        run: |
+          python -m unittest discover -s tools -p test_check_human_copy.py
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            python tools/check_human_copy.py --base-ref "origin/${{ github.base_ref }}"
+          else
+            python tools/check_human_copy.py
+          fi
       - name: Verify links directory and source attribution
         run: |
           python tools/verify_links_static.py

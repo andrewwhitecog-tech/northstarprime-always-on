@@ -105,3 +105,14 @@ def test_forge_beacon_uses_domain_separated_pseudonyms_not_mac_lookalikes():
     root_html = (ROOT / "spacecash" / "index.html").read_text(encoding="utf-8")
     assert "Published Accepted Shares" in root_html
     assert "offline fallback" in root_html
+
+
+def test_minecraft_and_beacon_pages_document_live_forge_altar():
+    beacon_html = (BEACON_DIR / "index.html").read_text(encoding="utf-8")
+    mc_html = (ROOT / "minecraft" / "index.html").read_text(encoding="utf-8")
+    assert "450, 67, -98" in beacon_html
+    assert "450, 67, -98" in mc_html
+    assert 'href="/spacecash/beacon/"' in mc_html
+    assert "/trigger nsp_beacon set 1" in mc_html
+    for pat in _SECRET_PATTERNS:
+        assert not pat.search(mc_html), f"Sensitive token matched {pat.pattern} in minecraft/index.html"

@@ -172,8 +172,6 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn('/static/front/nsp-src-attribution.js', html, rel)
             for link in (
                 "https://northstarprime.printful.me/",
-                "https://www.amazon.com/dp/B0HV6Z8Y1C",
-                "https://www.amazon.com/dp/B0HV4Y1M7P",
                 "https://ko-fi.com/northstarprime",
             ):
                 self.assertIn(link, html, f"{rel} missing verified live offer {link}")
@@ -181,8 +179,8 @@ class CustomerStaticTests(unittest.TestCase):
             self.assertIn("https://northstarprime.net/static/og/verified-store-1376x720.jpg", html, f"{rel} missing storefront OG cover")
             self.assertTrue((repo_root / "static/og/verified-store-1376x720.jpg").is_file(), "missing static/og/verified-store-1376x720.jpg")
             html_low = html.lower()
-            for gone in ("gumroad", "zazzle", "printful.com", "redbubble", "ItemList", "Add to cart"):
-                self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/hidden {gone!r}")
+            for gone in ("gumroad", "zazzle", "printful.com", "redbubble", "ItemList", "Add to cart", "b0hv6z8y1c", "b0hv4y1m7p", "2 amazon kdp"):
+                self.assertNotIn(gone.lower(), html_low, f"{rel} still mentions parked/hidden/unpublished {gone!r}")
             self.assertLess(len(html), 8000, f"{rel} must stay short")
         merch_html = (repo_root / "merch" / "index.html").read_text(encoding="utf-8")
         for sku_url in (

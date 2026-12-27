@@ -260,16 +260,14 @@ def test_links_page_leads_with_free_play_and_keeps_optional_kickstarter_and_gift
 
 
 def test_store_is_one_short_closed_page():
-    # Updated 2026-12-20T03:48Z (make-sell-promo-4waves-dec19) & 2026-12-20T08:05Z (printful-quick-store-terms-and-slug-dec20):
-    # /store/ and /merch/ carry ONLY verified live third-party offers (Printful Quick Store 5 SKUs, Zazzle 54, Amazon KDP 2, Ko-fi, Kickstarter, Hire).
+    # Updated 2026-12-25: Amazon KDP logbooks B0HV6Z8Y1C & B0HV4Y1M7P unpublished by Andrew -> removed from /store/ and /merch/.
+    # /store/ and /merch/ carry ONLY verified live third-party offers (Printful Quick Store 7 garments, Ko-fi, Kickstarter, Hire).
     html = (ROOT / "store/index.html").read_text(encoding="utf-8")
     assert "The shop is closed." not in html
-    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product", "printful.com", "redbubble"):
+    for gone in ("ItemList", "numberOfItems", "store-filter", "store-search-input", "card-", "gumroad", "Buy ", "Product", "printful.com", "redbubble", "B0HV6Z8Y1C", "B0HV4Y1M7P", "2 Amazon KDP"):
         assert gone not in html, f"/store/ still carries {gone!r}"
     for link in (
         "https://northstarprime.printful.me/",
-        "https://www.amazon.com/dp/B0HV6Z8Y1C",
-        "https://www.amazon.com/dp/B0HV4Y1M7P",
         "https://ko-fi.com/northstarprime",
         'href="/arcade/"',
         "kickstarter.com/projects/vorathicprocession/",
@@ -278,6 +276,9 @@ def test_store_is_one_short_closed_page():
     ):
         assert link in html, f"/store/ lost its verified live link {link}"
     assert "zazzle.com" not in html.lower(), "/store/ must not link hidden Zazzle shop"
+    merch_html = (ROOT / "merch/index.html").read_text(encoding="utf-8")
+    for gone in ("B0HV6Z8Y1C", "B0HV4Y1M7P", "2 Amazon KDP"):
+        assert gone not in merch_html, f"/merch/ still carries unpublished paperback {gone!r}"
     assert html.count("<h1") == 1
     for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
         assert json.loads(m.group(1))["@type"] == "WebPage"

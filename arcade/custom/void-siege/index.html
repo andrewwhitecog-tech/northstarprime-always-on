@@ -136,23 +136,25 @@
       width: 100%;
       max-width: 520px;
       margin-top: 12px;
-      padding: 8px 6px;
+      padding: 8px 2px;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      gap: clamp(6px, 2.5vw, 14px);
     }
     .dpad-cross {
+      --dp: clamp(44px, 12.6vw, 50px);
       display: grid;
-      grid-template-columns: repeat(3, 52px);
-      grid-template-rows: repeat(3, 52px);
-      gap: 4px;
+      grid-template-columns: repeat(3, var(--dp));
+      grid-template-rows: repeat(3, var(--dp));
+      gap: 3px;
       align-items: center;
       justify-items: center;
+      flex: 0 0 auto;
     }
     .dpad-btn {
-      width: 50px;
-      height: 50px;
-      border-radius: 12px;
+      width: var(--dp);
+      height: var(--dp);
+      border-radius: 11px;
       background: radial-gradient(circle at 35% 30%, #3b1d62 0%, #190b2c 100%);
       border: 2px solid var(--gold-soft);
       color: var(--ivory);
@@ -182,11 +184,12 @@
     .action-seals {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: clamp(6px, 2.4vw, 12px);
+      flex: 0 0 auto;
     }
     .seal-trigger {
-      width: 72px;
-      height: 72px;
+      width: clamp(56px, 18vw, 72px);
+      height: clamp(56px, 18vw, 72px);
       border-radius: 50%;
       font-family: 'Cinzel', 'Palatino Linotype', Georgia, serif;
       font-size: 0.88rem;
@@ -505,13 +508,27 @@
     restartBtn.addEventListener('click', () => restartSession());
     document.getElementById('btn-audio').addEventListener('click', () => { initAudio(); toggleSound(); });
 
-    // Bind unified touch D-pad & circular Fire/Pulse triggers
+    // Bind unified touch D-pad & circular Fire/Pulse triggers (instant response on sub-frame taps!)
     document.querySelectorAll('.touch-deck button[data-key]').forEach(btn => {
       const key = btn.dataset.key, code = btn.dataset.code;
       const fire = type => window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true }));
-      btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); initAudio(); fire('keydown'); });
-      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, () => fire('keyup'));
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        initAudio();
+        if (code === 'KeyE') { triggerShockwave(); return; }
+        if (code === 'Space') { aimNearest(); fireBullet(); }
+        fire('keydown');
+      });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        btn.addEventListener(ev, () => { if (code !== 'KeyE') fire('keyup'); });
+      }
     });
+
+    function aimNearest() {
+      const target = enemies.reduce((best, en) => !best || Math.hypot(en.x - player.x, en.y - player.y) < Math.hypot(best.x - player.x, best.y - player.y) ? en : best, null);
+      if (target) player.angle = Math.atan2(target.y - player.y, target.x - player.x);
+    }
 
     window.addEventListener('keydown', e => {
       initAudio();
@@ -520,6 +537,7 @@
       if (e.code === 'KeyR' && !e.repeat) { restartSession(); return; }
       if (e.code === 'KeyM' && !e.repeat) { toggleSound(); return; }
       if (paused || ended) return;
+      if (e.code === 'KeyE' && !e.repeat) { triggerShockwave(); }
       keys[e.key.toLowerCase()] = true;
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -958,6 +976,7 @@
       }
     }
 
+    window.__voidSiegeTest = () => ({ cooldown: player.shockwaveCooldown, shockwaves: shockwaves.length, bullets: bullets.length });
     function loop() { update(); draw(); requestAnimationFrame(loop); }
     requestAnimationFrame(loop);
 

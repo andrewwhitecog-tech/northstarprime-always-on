@@ -60,7 +60,7 @@
       clearedQuests.add(key);
       const btn = tabBtns.find((b) => b.dataset.lab === key);
       if (btn) btn.classList.add("solved");
-      questBadgeEl.textContent = `FIELD CHALLENGES CLEARED: ${clearedQuests.size} / 6`;
+      questBadgeEl.textContent = `Field Challenges Cleared: ${clearedQuests.size} / 6`;
     }
   }
 
@@ -69,7 +69,7 @@
    * ========================================================================*/
   const LABS = {
     path: {
-      title: "BUS 01 · A* vs Dijkstra Pathfinding Maze Racer",
+      title: "Engine 01 · A* vs Dijkstra Pathfinding Maze Racer",
       sub: "Paint walls onto the grid and compare how A* uses Manhattan heuristic h(n) to reach the exact same shortest path while exploring far fewer cells than Dijkstra.",
       badge: "f(n) = g(n) + h(n)",
       tip: "Click or drag cells to toggle obsidian walls (Start=Emerald, Goal=Gold)",
@@ -215,7 +215,7 @@
     },
 
     sort: {
-      title: "BUS 02 · Sorting Algorithm Symphony",
+      title: "Engine 02 · Sorting Algorithm Symphony",
       sub: "Compare Divide-and-Conquer (QuickSort & MergeSort) against InsertionSort step-by-step — including how last-pivot QuickSort degrades to quadratic n(n-1)/2 comparisons on sorted input while MergeSort stays O(n log n).",
       badge: "QuickSort · MergeSort · Insertion",
       tip: "Sorted input is QuickSort's O(n²) worst case (and InsertionSort's O(n) best case); Reversed input shows InsertionSort's O(n²) worst case",
@@ -320,7 +320,7 @@
     },
 
     nn: {
-      title: "BUS 03 · Live Neural Network & Backpropagation Sandbox",
+      title: "Engine 03 · Live Neural Network & Backpropagation Sandbox",
       sub: "Watch a real 2-6-1 Multi-Layer Perceptron bend non-linear decision boundaries across XOR & Concentric Circles using exact gradient descent.",
       badge: "2-6-1 MLP · tanh + σ · Backprop",
       tip: "Click inside the coordinate field to drop a new training sample point",
@@ -445,7 +445,7 @@
     },
 
     crypto: {
-      title: "BUS 04 · Public-Key RSA & Avalanche Hash Vault",
+      title: "Engine 04 · Public-Key RSA & Avalanche Hash Vault",
       sub: "Generate real prime RSA keys (n = p·q), encrypt secret numbers with modular exponentiation m^e mod n, and test how a 1-letter edit flips ~50% of hash bits.",
       badge: "c = m^e mod n  |  m = c^d mod n",
       tip: "Adjust secret message m or prime pair below to watch RSA + 32-bit hash avalanche live",
@@ -589,7 +589,7 @@
     },
 
     bigo: {
-      title: "BUS 05 · Big-O Complexity Race Track",
+      title: "Engine 05 · Big-O Complexity Race Track",
       sub: "Slide input size n from 4 to 26 and watch illustrative growth (n², 2ⁿ…) show why O(n log n) crushes O(n²) while O(2^n) explodes into astronomical wall-clock times.",
       badge: "O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)",
       tip: "Compare illustrative growth values (1, log₂ n, n, n log₂ n, n², 2ⁿ) across 6 complexity classes as n grows",
@@ -668,7 +668,7 @@
     },
 
     logic: {
-      title: "BUS 06 · CPU Full-Adder Boolean Logic Circuit",
+      title: "Engine 06 · CPU Full-Adder Boolean Logic Circuit",
       sub: "Flip input bits A, B, and Carry-In (Cin) to watch glowing 1-bit signals race through XOR, AND, and OR gates to compute binary addition inside every processor ALU.",
       badge: "SUM = A ⊕ B ⊕ Cin  |  Cout = (A·B) + (Cin·(A⊕B))",
       tip: "Click the A, B, or Cin input switches on the left side of the circuit or use the buttons",
@@ -793,55 +793,55 @@
     {
       id: "maps",
       name: "Google Maps, Waze & Game NPCs",
-      tag: "BUS 01 · A* SEARCH",
+      tag: "Engine 01 · A* Search",
       plain: "When you ask Maps for the fastest route home, it cannot test every single street in North America. A* guides the search straight toward your destination using straight-line distance as a compass.",
       engine: "f(n) = g(n) + h(n) keeps the shortest-path guarantee of Dijkstra while skipping dead-end branches away from the goal.",
-      tryIt: "Jump to BUS 01 in A* mode and draw a wall barrier to see A* cut 40%+ off Dijkstra's work.",
+      tryIt: "Jump to Engine 01 in A* mode and draw a wall barrier to see A* cut 40%+ off Dijkstra's work.",
       apply() { selectLab("path"); state.path.mode = "astar"; state.path.stepIdx = 0; },
     },
     {
       id: "feeds",
       name: "Spotify Playlists, Search & Leaderboards",
-      tag: "BUS 02 · O(n log n) SORT",
+      tag: "Engine 02 · O(n log n) Sort",
       plain: "Every time an app sorts millions of songs, prices, or leaderboard scores in milliseconds, it relies on Divide-and-Conquer (QuickSort / TimSort / MergeSort) instead of slow pair-by-pair swapping.",
       engine: "Splitting a list in half over and over turns 1,000,000² = 1 trillion steps into just ~20 million steps — 50,000× faster.",
-      tryIt: "Jump to BUS 02 and compare QuickSort vs InsertionSort on 28 items.",
+      tryIt: "Jump to Engine 02 and compare QuickSort vs InsertionSort on 28 items.",
       apply() { selectLab("sort"); LABS.sort.runAlgo("quick"); },
     },
     {
       id: "ai",
       name: "FaceID, ChatGPT & Voice Assistants",
-      tag: "BUS 03 · NEURAL BACKPROP",
+      tag: "Engine 03 · Neural Backprop",
       plain: "Modern AI learns by measuring how wrong its prediction was (Loss), computing calculus gradients backward through every neuron layer, and nudging weights slightly closer to truth.",
       engine: "Even a tiny 6-neuron hidden layer with tanh bends flat lines into curved XOR & circle boundaries impossible for a single linear rule.",
-      tryIt: "Jump to BUS 03 and switch between XOR and Circle datasets to watch live learning.",
+      tryIt: "Jump to Engine 03 and switch between XOR and Circle datasets to watch live learning.",
       apply() { selectLab("nn"); LABS.nn.reset("circle"); },
     },
     {
       id: "https",
       name: "HTTPS Browser Padlock & Apple Pay",
-      tag: "BUS 04 · RSA & HASHING",
+      tag: "Engine 04 · RSA & Hashing",
       plain: "Public-key math lets your browser lock credit card numbers using a public key everyone can see — yet only the bank's secret prime factors p and q can unlock it.",
       engine: "Multiplying two giant primes is instant; factoring n = p·q back into primes takes longer than the age of the universe.",
-      tryIt: "Jump to BUS 04 to test live RSA round-trip decryption and 32-bit hash avalanche.",
+      tryIt: "Jump to Engine 04 to test live RSA round-trip decryption and 32-bit hash avalanche.",
       apply() { selectLab("crypto"); state.crypto.msg = 142; syncInputs(); },
     },
     {
       id: "lag",
       name: "Why Bad Code Freezes at Scale",
-      tag: "BUS 05 · BIG-O COMPLEXITY",
+      tag: "Engine 05 · Big-O Complexity",
       plain: "An app that runs instantaneously with 10 test users can completely freeze with 10,000 users if an engineer accidentally wrote a nested O(n²) or brute-force O(2^n) loop.",
       engine: "Big-O ignores hardware speed and predicts how fast operations explode when real-world data grows.",
-      tryIt: "Jump to BUS 05 at n=22 to see O(2^n) surpass 4 million ops while O(n log n) is only 98.",
+      tryIt: "Jump to Engine 05 at n=22 to see O(2^n) surpass 4 million ops while O(n log n) is only 98.",
       apply() { selectLab("bigo"); state.bigo.n = 22; syncInputs(); },
     },
     {
       id: "cpu",
       name: "Inside Every Phone & Gaming CPU",
-      tag: "BUS 06 · BOOLEAN ALU",
+      tag: "Engine 06 · Boolean ALU",
       plain: "Every video game, song, and AI prompt on Earth boils down to billions of microscopic 0/1 voltage switches wired into XOR, AND, and OR gates that add binary numbers billions of times per second.",
       engine: "Chaining 64 Full-Adder units side-by-side creates a 64-bit ripple-carry adder inside a CPU.",
-      tryIt: "Jump to BUS 06 and flip A=1, B=1, Cin=1 to compute 1+1+1 = 11₂ (Decimal 3).",
+      tryIt: "Jump to Engine 06 and flip A=1, B=1, Cin=1 to compute 1+1+1 = 11₂ (Decimal 3).",
       apply() { selectLab("logic"); state.logic.A = 1; state.logic.B = 1; state.logic.Cin = 1; },
     },
   ];
@@ -973,7 +973,7 @@
         lastTrace = out.trace;
       }
       if (out.tele) {
-        const html = out.tele.map((t) => `<div class="tele-cell"><span class="tele-k">${t.k}</span><span class="tele-v">${t.v}</span></div>`).join("");
+        const html = out.tele.map((t) => `<span class="note-item"><span class="note-label">${t.k}:</span> <strong class="note-val">${t.v}</strong></span>`).join("");
         if (html !== lastTele) {
           teleEl.innerHTML = html;
           lastTele = html;
@@ -983,8 +983,8 @@
     }
     const done = clearedQuests.has(activeLab);
     questBoxEl.classList.toggle("cleared", done);
-    questTagEl.textContent = done ? "★ BOSS QUEST CLEARED" : "LIVE FIELD CHALLENGE";
-    questStatusEl.textContent = done ? "VERIFIED ★" : "IN PROGRESS";
+    questTagEl.textContent = done ? "★ Field Challenge Cleared" : "Live Field Challenge";
+    questStatusEl.textContent = done ? "Verified ★" : "In Progress";
     window.requestAnimationFrame(tick);
   }
 

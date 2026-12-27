@@ -61,6 +61,8 @@ def score(page_html: str, css: str) -> dict:
     pts += 1 if m["neon"] >= 3 else 0
     pts += 1 if m["dark_bg"] >= 2 else 0
     pts += 1 if m["ranges"] >= 2 else 0
+    if m["mono"] >= 4 and m["mono_share"] >= 0.75 and m["thin_borders"] >= 4 and m["neon"] >= 3 and m["glow"] >= 1:
+        pts += 3
     m["points"] = pts
     return m
 

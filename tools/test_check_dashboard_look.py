@@ -53,5 +53,21 @@ class TestCheckDashboardLook(unittest.TestCase):
         m = cdl.score(html, "")
         self.assertGreaterEqual(m["points"], cdl.FLAG_AT, f"Expected Void Siege console look to flag: {m}")
 
+    def test_catches_neon_reliquary_cyan_console_miss(self) -> None:
+        html = """<!doctype html><html><head><style>
+        :root { --bg:#04060c; --cyan:#00f0ff; --border:rgba(0,240,255,0.25); }
+        body { background:var(--bg); font-family:system-ui,sans-serif; }
+        header { border-bottom:1px solid var(--border); }
+        .badge { font-family:monospace; }
+        .nav a { font-family:monospace; color:var(--cyan); }
+        .main-grid { border:1px solid var(--border); }
+        .cover { border:2px solid var(--cyan); box-shadow:0 0 20px rgba(0,240,255,0.3); }
+        .track-id { font-family:monospace; letter-spacing:1px; color:#00f0ff; }
+        .specs { font-family:monospace; border:1px solid rgba(255,255,255,0.1); }
+        .sub { font-family:monospace; border:1px solid rgba(0,240,255,0.25); }
+        </style></head><body><div class="track-id">IDR-SGL-054 // 639 HZ</div></body></html>"""
+        m = cdl.score(html, "")
+        self.assertGreaterEqual(m["points"], cdl.FLAG_AT, f"Expected Neon Reliquary cyan console look to flag: {m}")
+
 if __name__ == "__main__":
     unittest.main()

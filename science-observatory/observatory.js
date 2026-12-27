@@ -62,7 +62,7 @@
       clearedQuests.add(labKey);
       const btn = tabBtns.find((b) => b.dataset.lab === labKey);
       if (btn) btn.classList.add("solved");
-      questBadgeEl.textContent = `FIELD CHALLENGES CLEARED: ${clearedQuests.size} / 6`;
+      questBadgeEl.textContent = `Field Challenges Cleared: ${clearedQuests.size} / 6`;
     }
   }
 
@@ -1163,7 +1163,7 @@
 
     if (out && out.ledger) {
       const html = out.ledger
-        .map((c) => `<div class="ledger-cell"><span class="ledger-label">${c.label}</span><span class="ledger-val">${c.val}</span></div>`)
+        .map((c) => `<span class="note-item"><span class="note-label">${c.label}:</span> <strong class="note-val">${c.val}</strong></span>`)
         .join("");
       if (html !== lastLedgerHtml) {
         ledgerEl.innerHTML = html;
@@ -1175,8 +1175,8 @@
     }
     const isCleared = clearedQuests.has(activeLab);
     questBarEl.classList.toggle("cleared", isCleared);
-    questTagEl.textContent = isCleared ? "★ BOSS QUEST CLEARED" : "LIVE FIELD CHALLENGE";
-    questStatusEl.textContent = isCleared ? "VERIFIED ★" : "IN PROGRESS";
+    questTagEl.textContent = isCleared ? "★ Field Challenge Cleared" : "Live Field Challenge";
+    questStatusEl.textContent = isCleared ? "Verified ★" : "In Progress";
 
     window.requestAnimationFrame(tick);
   }

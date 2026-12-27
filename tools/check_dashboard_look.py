@@ -8,11 +8,9 @@ The look: monospace UI type, nested 1px neon boxes with glow, tiny tab/chip stri
 letter-spaced labels, readout tiles, HUD panels on a flat navy/black background.
 
 This check scores every index.html in the repo from its inline and local CSS.
-  * A page scoring FLAG_AT or more fails the build, unless it is on the quarantine list
-    (tools/rule72_dashboard_quarantine.json: pages already live in the look on 2026-12-21,
-    waiting to be rebuilt).
-  * A quarantined page that no longer scores FLAG_AT fails too, so its entry gets removed
-    and the list can only shrink.
+  * Rule 72 quarantine (tools/rule72_dashboard_quarantine.json) is permanently locked at 0:
+    any page scoring FLAG_AT or more fails the build, and any non-empty quarantine entry
+    fails immediately (the writer also refuses to re-quarantine flagged pages).
 A pass here is NOT clearance. Measured on 227 judged live pages, FLAG_AT=8 caught 27 of the 47
 pages judges banned. A second seat still looks at every page.
 

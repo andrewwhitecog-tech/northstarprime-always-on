@@ -1,12 +1,14 @@
-"""Touch viewport & rotation regression tests for /arcade/custom/void-siege/."""
+"""Touch viewport, rotation, Pulse activation, and forced-colors visibility tests for /arcade/custom/void-siege/."""
 from __future__ import annotations
 
 import functools
 import http.server
+import io
 import pathlib
 import threading
 
 import pytest
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -85,9 +87,31 @@ def test_void_siege_touch_arena_controls_fit_and_rotate(site_url, sequence) -> N
                 page.set_viewport_size({"width": vw, "height": vh})
                 page.wait_for_timeout(250)
             _assert_arena_and_controls_fit(page, vw, vh, f"step{step} {vw}x{vh}")
-        # Verify instant sub-frame Pulse tap triggers shockwave
+        # Deterministic Pulse activation check: pulseCount increments at the tap event regardless of frame timing
+        before = page.evaluate("() => window.__voidSiegeTest()")
         page.locator(".seal-trigger.pulse").tap()
-        st = page.evaluate("() => window.__voidSiegeTest()")
-        assert st["cooldown"] > 0 and st["shockwaves"] > 0, f"Quick Pulse tap failed: {st}"
+        after = page.evaluate("() => window.__voidSiegeTest()")
+        assert after["pulseCount"] == before["pulseCount"] + 1, f"Quick Pulse tap did not fire: before={before} after={after}"
+        ctx.close()
+        br.close()
+
+
+def test_void_siege_forced_colors_keeps_arena_visible(site_url) -> None:
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(headless=True, args=["--mute-audio"])
+        ctx = br.new_context(viewport={"width": 720, "height": 540}, is_mobile=True, has_touch=True, forced_colors="active")
+        page = ctx.new_page()
+        page.goto(f"{site_url}/arcade/custom/void-siege/", wait_until="load", timeout=20000)
+        page.wait_for_timeout(450)
+        after_bg = page.evaluate("() => getComputedStyle(document.querySelector('main.stage-vessel'), '::after').backgroundColor")
+        assert after_bg == "transparent" or after_bg.endswith(", 0)"), f"Stage ::after must stay transparent in forced-colors, got {after_bg}"
+        box = page.locator("#gameCanvas").bounding_box()
+        assert box and box["width"] > 200 and box["height"] > 200
+        # Inspect actual rendered screen pixels over the arena (catches any opaque CSS overlay covering the canvas)
+        png_bytes = page.screenshot(clip={"x": box["x"] + 8, "y": box["y"] + 8, "width": box["width"] - 16, "height": box["height"] - 16})
+        img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+        # PIL getcolors(maxcolors=256) returns None when >256 unique colors are present (rich visible canvas)
+        colors = img.getcolors(maxcolors=256)
+        assert colors is None or len(colors) > 40, f"Forced-colors arena appears obscured/monochrome (only {len(colors)} unique colors)"
         ctx.close()
         br.close()

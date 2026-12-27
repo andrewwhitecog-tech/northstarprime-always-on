@@ -564,17 +564,17 @@
         <div class="spec-spread">
           <figure class="spec-media">
             <img src="/spacecash/beacon/assets/conservation_dome_hero.webp" width="1376" height="768" loading="lazy" alt="Hand-painted emerald-glass Conservation Dome holding balanced 24K gold ingots beneath an illuminated eye portal">
-            <figcaption class="beacon-caption" id="bridge-epoch-caption">Epoch 2026-12-26 &middot; Zero-PII Public Proof Seal (NSP-POW-2026-12-26-1ECACB3A)</figcaption>
+            <figcaption class="beacon-caption" id="bridge-epoch-caption">Saved epoch snapshot (2026-12-27 &middot; NSP-POW-2026-12-27-8364F7DD)</figcaption>
           </figure>
           <div class="spec-copy">
             <p class="hero-kicker" style="text-align:left;">Article III &middot; Live Bitcoin Proof-of-Hash Bridge</p>
             <h2 id="beacon-bridge-heading">The Forge Beacon &amp; Daily Realm Seal</h2>
-            <p>Two physical SHA-256 ASIC miners anchor live Bitcoin mainnet block headers and accepted share commitments into closed-loop SpaceScript conservation proofs, lossless <span class="spec-id">SCZ1</span> archives, and the daily beacon inside the NorthStar Minecraft realm &mdash; verifiable bit-for-bit in your browser.</p>
+            <p>Two physical SHA-256 ASIC miners publish Bitcoin mainnet block headers and accepted share telemetry into closed-loop SpaceScript conservation proofs, lossless <span class="spec-id">SCZ1</span> archives, and the daily beacon inside the NorthStar Minecraft realm. Open the Forge Beacon folio to verify the published SHA-256d Merkle &amp; epoch-seed commitments client-side in your browser.</p>
             <ul class="beacon-bridge-list" aria-label="Latest sanitized Forge Beacon summary">
-              <li><span class="b-label">Bitcoin Mainnet Tip</span><span class="b-val" id="bridge-btc-tip">#981,753</span></li>
-              <li><span class="b-label">Verified Accepted Shares</span><span class="b-val" id="bridge-fleet-work">4,192,314 shares &middot; 174.19 TH/s</span></li>
-              <li><span class="b-label">Today&rsquo;s Realm Motif</span><span class="b-val" id="bridge-realm-motif">Winter Hearth &middot; Note F# &middot; Tier 2/5</span></li>
-              <li><span class="b-label">Conserved Epoch Seal</span><span class="b-val" id="bridge-treasury-seal">7,851 SPACE &middot; Cash value $0 &middot; SCZ1 2.117&times;</span></li>
+              <li><span class="b-label">Bitcoin Mainnet Tip</span><span class="b-val" id="bridge-btc-tip">#981,768</span></li>
+              <li><span class="b-label">Published Accepted Shares</span><span class="b-val" id="bridge-fleet-work">4,225,647 shares &middot; 174.18 TH/s</span></li>
+              <li><span class="b-label">Today&rsquo;s Realm Motif</span><span class="b-val" id="bridge-realm-motif">Cobalt Spire &middot; Note C# &middot; Tier 2/5</span></li>
+              <li><span class="b-label">Conserved Epoch Seal</span><span class="b-val" id="bridge-treasury-seal">7,851 SPACE &middot; Cash value $0 &middot; SCZ1 2.119&times;</span></li>
             </ul>
             <div style="display:flex;flex-wrap:wrap;gap:0.9rem 1.4rem;align-items:center;">
               <a class="btn-mint" href="/spacecash/beacon/">Open Live Forge Beacon &#8594;</a>
@@ -839,9 +839,15 @@
     }
 
     (async function hydrateForgeBeaconPreview() {
+      var elCap = document.getElementById('bridge-epoch-caption');
+      var markFallback = function() {
+        if (elCap) {
+          elCap.textContent = 'Saved epoch snapshot (offline fallback · 2026-12-27 · NSP-POW-2026-12-27-8364F7DD)';
+        }
+      };
       try {
         var resp = await fetch('/spacecash/beacon/beacon_latest.json', { cache: 'no-store' });
-        if (!resp.ok) return;
+        if (!resp.ok) { markFallback(); return; }
         var doc = await resp.json();
         var fmt = function(n) { return new Intl.NumberFormat('en-US').format(Number(n)); };
         var btc = doc.bitcoin_anchor || {};
@@ -850,14 +856,13 @@
         var tr = doc.treasury_summary || {};
         var alloc = tr.allocations_sats_equiv || {};
 
-        var elCap = document.getElementById('bridge-epoch-caption');
         var elTip = document.getElementById('bridge-btc-tip');
         var elWork = document.getElementById('bridge-fleet-work');
         var elMotif = document.getElementById('bridge-realm-motif');
         var elSeal = document.getElementById('bridge-treasury-seal');
 
         if (elCap && doc.epoch_id && mc.epoch_tag) {
-          elCap.textContent = 'Epoch ' + doc.epoch_id + ' · Zero-PII Public Proof Seal (' + mc.epoch_tag + ')';
+          elCap.textContent = 'Live published epoch ' + doc.epoch_id + ' · Zero-PII Seal (' + mc.epoch_tag + ') · Verify commitments on Forge Beacon';
         }
         if (elTip && btc.height != null) {
           elTip.textContent = '#' + fmt(btc.height);
@@ -872,7 +877,7 @@
           elSeal.textContent = fmt(alloc.total) + ' SPACE · Cash value $0 · SCZ1 ' + tr.scz1_ratio + '×';
         }
       } catch (_err) {
-        // Static server-rendered fallback stays visible if offline
+        markFallback();
       }
     })();
   })();

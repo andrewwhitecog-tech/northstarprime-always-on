@@ -93,3 +93,15 @@ def test_spacecash_root_links_to_forge_beacon_and_keeps_rule72_hygiene():
         assert not pat.search(root_html), f"Sensitive token matched {pat.pattern} in spacecash/index.html"
 
 
+
+
+def test_forge_beacon_uses_domain_separated_pseudonyms_not_mac_lookalikes():
+    doc = json.loads((BEACON_DIR / "beacon_latest.json").read_text(encoding="utf-8"))
+    unit_leaves = [lf for lf in doc["merkle_anchors"]["leaves"] if lf.startswith("UNIT|")]
+    assert unit_leaves, "Expected sanitized UNIT leaves"
+    for lf in unit_leaves:
+        parts = lf.split("|")
+        assert parts[2].startswith("pseudonym:") and len(parts[2].split(":", 1)[1]) == 16
+    root_html = (ROOT / "spacecash" / "index.html").read_text(encoding="utf-8")
+    assert "Published Accepted Shares" in root_html
+    assert "offline fallback" in root_html

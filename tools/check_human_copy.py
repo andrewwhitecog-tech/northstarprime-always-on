@@ -25,8 +25,10 @@ from __future__ import annotations
 import argparse
 import html as H
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -139,7 +141,7 @@ def check_copy(text: str) -> list[str]:
 def _meta_contents(page_html: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for m in _META_TAG_RE.finditer(page_html):
-        attrs = {k.lower(): (v1 if v1 is not None else v2) for k, v1, v2 in _ATTR_RE.findall(m.group(0))}
+        attrs = {k.lower(): (v1 or v2) for k, v1, v2 in _ATTR_RE.findall(m.group(0))}
         key = (attrs.get("name") or attrs.get("property") or "").strip().lower()
         val = (attrs.get("content") or "").strip()
         if key and val and key not in out:
@@ -154,6 +156,10 @@ def audit_html(page_html: str) -> list[str]:
         for fl in check_title(m_t.group(1)):
             findings.append(f"<title>: {fl}")
     metas = _meta_contents(page_html)
+    for key in ("og:title", "twitter:title"):
+        if key in metas:
+            for fl in check_title(metas[key]):
+                findings.append(f"meta[{key}]: {fl}")
     for key in ("description", "og:description", "twitter:description"):
         if key in metas:
             for fl in check_copy(metas[key]):
@@ -168,7 +174,7 @@ def audit_html(page_html: str) -> list[str]:
         m_img = _IMG_RE.search(block)
         if not (m_cap and m_img):
             continue
-        attrs = {k.lower(): (v1 if v1 is not None else v2) for k, v1, v2 in _ATTR_RE.findall(m_img.group(0))}
+        attrs = {k.lower(): (v1 or v2) for k, v1, v2 in _ATTR_RE.findall(m_img.group(0))}
         alt_w = _norm_words(attrs.get("alt", ""))
         cap_w = _norm_words(m_cap.group(1))
         if len(alt_w) >= 5 and len(cap_w) >= 5 and alt_w == cap_w:
@@ -191,10 +197,49 @@ def audit_page(p: pathlib.Path) -> list[str]:
     return audit_html(p.read_text(encoding="utf-8", errors="replace"))
 
 
+def load_base_quarantine(base_ref: str) -> set[str] | None:
+    """Load tools/rule74_copy_quarantine.json from a base git ref (e.g. origin/main), or None if absent on base."""
+    ref = str(base_ref or "").strip()
+    if not ref:
+        return None
+    try:
+        p = subprocess.run(
+            ["git", "-C", str(ROOT), "show", f"{ref}:tools/rule74_copy_quarantine.json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=15,
+        )
+    except Exception:
+        return None
+    if p.returncode != 0 or not p.stdout.strip():
+        return None
+    try:
+        data = json.loads(p.stdout)
+        return set(data.get("pages") or [])
+    except Exception:
+        return None
+
+
+def evaluate_quarantine(
+    results: dict[str, list[str]],
+    current_q: set[str],
+    base_q: set[str] | None = None,
+) -> dict[str, list[str]]:
+    """Return dict of violation buckets: new (unquarantined), stale, gone, and added (quarantine growth)."""
+    flagged = sorted(k for k, v in results.items() if v)
+    new = [k for k in flagged if k not in current_q]
+    stale = sorted(k for k in current_q if k in results and not results[k])
+    gone = sorted(k for k in current_q if k not in results)
+    added = sorted(current_q - base_q) if base_q is not None else []
+    return {"flagged": flagged, "new": new, "stale": stale, "gone": gone, "added": added}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-quarantine", action="store_true")
     ap.add_argument("--page", action="append")
+    ap.add_argument("--base-ref", default="", help="Git ref to enforce non-growing quarantine against (default: origin/main if present)")
     a = ap.parse_args()
     if a.page:
         rc = 0
@@ -220,15 +265,20 @@ def main() -> int:
         print(f"wrote {len(flagged)} quarantined pages")
         return 0
     q = set(json.loads(QUARANTINE.read_text(encoding="utf-8"))["pages"]) if QUARANTINE.exists() else set()
-    new = [k for k in flagged if k not in q]
-    stale = sorted(k for k in q if k in results and not results[k])
-    gone = sorted(k for k in q if k not in results)
-    for k in new:
+    base_ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") else "origin/main")
+    base_q = load_base_quarantine(base_ref)
+    ev = evaluate_quarantine(results, q, base_q=base_q)
+    for k in ev["new"]:
         print(f"RULE74 FAIL {k}: {results[k]}")
-    for k in stale + gone:
+    for k in ev["added"]:
+        print(f"RULE74 QUARANTINE GROWTH {k}: cannot add a new page to tools/rule74_copy_quarantine.json (quarantine may only shrink)")
+    for k in ev["stale"] + ev["gone"]:
         print(f"RULE74 STALE {k}: no longer flagged or gone; remove it from tools/rule74_copy_quarantine.json")
-    print(f"Rule 74 check: {len(results)} pages, {len(flagged)} flagged, {len(q)} quarantined, {len(new)} new, {len(stale) + len(gone)} stale")
-    return 1 if new or stale or gone else 0
+    print(
+        f"Rule 74 check: {len(results)} pages, {len(ev['flagged'])} flagged, {len(q)} quarantined, "
+        f"{len(ev['new'])} new, {len(ev['added'])} added, {len(ev['stale']) + len(ev['gone'])} stale"
+    )
+    return 1 if (ev["new"] or ev["added"] or ev["stale"] or ev["gone"]) else 0
 
 
 if __name__ == "__main__":

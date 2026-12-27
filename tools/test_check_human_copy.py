@@ -71,6 +71,58 @@ class TestCheckHumanCopy(unittest.TestCase):
         </figure></body></html>"""
         self.assertEqual(chc.audit_html(html), [])
 
+    def test_single_quoted_meta_and_img_alt_attributes(self) -> None:
+        html = """<!doctype html><html><head>
+        <title>Late Shift — NorthStar Prime</title>
+        <meta name='description' content='Dive into the world of our crafted with precision showcase.'>
+        <meta property='og:title' content='The Opal Observatory | StickerForge'>
+        </head><body>
+        <figure>
+          <img src='forge.jpg' alt='Two rainbow titanium skeletons clinking golden cocoa mugs beside a forge'>
+          <figcaption>Two rainbow titanium skeletons clinking golden cocoa mugs beside a forge</figcaption>
+        </figure></body></html>"""
+        findings = chc.audit_html(html)
+        self.assertTrue(any("meta[description]" in f for f in findings), findings)
+        self.assertTrue(any("meta[og:title]" in f for f in findings), findings)
+        self.assertTrue(any("figcaption" in f for f in findings), findings)
+
+    def test_rejects_bad_og_title_and_twitter_title(self) -> None:
+        html = """<!doctype html><html><head>
+        <title>Clean Human Title — NorthStar Prime</title>
+        <meta property="og:title" content="Sugar on the Signal — NorthStar Prime">
+        <meta name="twitter:title" content="VOID SIEGE: METATRON OVERDRIVE">
+        </head><body><h1>Clean Human Title</h1></body></html>"""
+        findings = chc.audit_html(html)
+        self.assertTrue(any("meta[og:title]" in f for f in findings), findings)
+        self.assertTrue(any("meta[twitter:title]" in f for f in findings), findings)
+
+    def test_quarantine_growth_is_rejected(self) -> None:
+        results = {"old/index.html": ["<title>: bad"], "brand-new/index.html": ["<title>: bad"]}
+        ev = chc.evaluate_quarantine(
+            results,
+            current_q={"old/index.html", "brand-new/index.html"},
+            base_q={"old/index.html"},
+        )
+        self.assertEqual(ev["added"], ["brand-new/index.html"])
+        self.assertEqual(ev["new"], [])
+
+    def test_quarantine_shrink_allowed_and_stale_rejected(self) -> None:
+        results = {"old/index.html": [], "still-bad/index.html": ["<title>: bad"]}
+        ev_shrunk = chc.evaluate_quarantine(
+            results,
+            current_q={"still-bad/index.html"},
+            base_q={"old/index.html", "still-bad/index.html"},
+        )
+        self.assertEqual(ev_shrunk["added"], [])
+        self.assertEqual(ev_shrunk["stale"], [])
+        self.assertEqual(ev_shrunk["new"], [])
+        ev_stale = chc.evaluate_quarantine(
+            results,
+            current_q={"old/index.html", "still-bad/index.html"},
+            base_q={"old/index.html", "still-bad/index.html"},
+        )
+        self.assertEqual(ev_stale["stale"], ["old/index.html"])
+
 
 if __name__ == "__main__":
     unittest.main()

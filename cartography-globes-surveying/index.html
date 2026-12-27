@@ -190,11 +190,15 @@ body {
 @media (max-width: 900px) {
   .lab-plates-grid { grid-template-columns: 1fr; padding-left: 16px; padding-right: 16px; }
 }
-@media (max-width: 560px) {
+@media (max-width: 1024px) {
   .plate-box, .lab-svg-wrap { padding-bottom: 6px; }
+  .plate-box svg { min-width: 480px; }
+  .lab-svg-wrap svg { min-width: 500px; }
+  .plate-scroll-hint { display: block; }
+}
+@media (max-width: 560px) {
   .plate-box svg { min-width: 520px; }
   .lab-svg-wrap svg { min-width: 560px; }
-  .plate-scroll-hint { display: block; }
 }
 
 .ribbon-bar {
@@ -800,9 +804,9 @@ const GEO_LABS = [
   {
     id: "mercator",
     label: "Mercator Scale Growth",
-    title: "Conformal Parallel Spacing Stretching by sec(latitude) (1569)",
-    desc: "Horizontal latitude bands growing progressively taller from Equator (0°) through 30°, 60° (2x scale), and 75° (3.86x scale) so constant compass bearings remain straight lines.",
-    note: "Preserving local compass angles required stretching north-south latitude spacing in proportion to sec(φ) — doubling linear scale at 60° and inflating polar regions dramatically.",
+    title: "Conformal Parallel Spacing Stretching by ln(tan(π/4 + φ/2)) (1569)",
+    desc: "Horizontal latitude lines computed directly from the Mercator projection at 0°, 20°, 40°, 60°, and 75°, forming progressively taller bands (25, 28, 39, and 50 SVG units) crossed by a straight diagonal constant-bearing rhumb line.",
+    note: "Preserving local compass angles required spacing parallels by ln(tan(π/4 + φ/2)) so north-south scale grows as sec(φ) — doubling linear scale at 60° and inflating polar regions dramatically.",
     cite: "Gerardus Mercator, Nova et Aucta Orbis Terrae Descriptio ad Usum Navigantium (Duisburg, 1569)."
   },
   {
@@ -843,18 +847,18 @@ const SUR_LABS = [
   {
     id: "gores",
     label: "12 Globe Gores",
-    title: "Tapered Engraved Lune Gores Wrapped Onto a Sphere",
+    title: "Tapered Lune Gores Wrapped Onto a Sphere",
     desc: "Six side-by-side pointed leaf-shaped paper gores (representing 30-degree longitude strips from a twelve-gore set) beside a mounted sphere meridian.",
-    note: "Master globe makers like Martin Behaim and Vincenzo Coronelli engraved twelve or eighteen tapered lune strips on dampened paper that stretched smoothly around plaster-coated spheres without creasing.",
-    cite: "Martin Behaim's Erdapfel (Nuremberg, 1492); Vincenzo Coronelli, Libro dei Globi (Venice, 1697)."
+    note: "Martin Behaim's 1492 Erdapfel used hand-painted vellum gores, while later makers from Martin Waldseemüller (1507) to Vincenzo Coronelli printed woodcut and copperplate-engraved tapered lune strips that stretched smoothly around plaster spheres.",
+    cite: "Martin Behaim's painted Erdapfel (Nuremberg, 1492); Martin Waldseemüller's woodcut gores (1507); Vincenzo Coronelli, Libro dei Globi (Venice, 1697)."
   },
   {
     id: "sonar",
     label: "Sonar Rift Profile",
     title: "Mid-Atlantic Echo-Sounding Profile (Marie Tharp, 1957)",
     desc: "Research vessel sending acoustic pulses down to a jagged submerged mountain ridge bisected by a deep V-shaped central axial rift valley.",
-    note: "Translating thousands of discontinuous trans-Atlantic sonar depth strips into continuous physiographic profiles, Marie Tharp uncovered the V-shaped axial rift valley proving seafloor spreading.",
-    cite: "Bruce Heezen, Marie Tharp & Maurice Ewing, The Floors of the Oceans: I. The North Atlantic (GSA Special Paper 65, 1959)."
+    note: "Translating thousands of discontinuous trans-Atlantic sonar depth strips into continuous physiographic profiles, Marie Tharp uncovered the V-shaped axial rift valley that provided important evidence for seafloor spreading.",
+    cite: "Bruce Heezen, Marie Tharp & Maurice Ewing, The Floors of the Oceans: I. The North Atlantic (GSA Special Paper 65, 1959); USGS Developing the Theory."
   },
 ];
 
@@ -882,13 +886,19 @@ function drawCartoLabSvg(container, item) {
     lbl(144, 52, "Alexandria 7.2° = 1/50 Circle", "middle", "#841c27");
     lbl(280, 194, "Angle exaggerated to 28° for legibility · 5,000 × 50 = 250,000 stadia");
   } else if (item.id === "mercator") {
-    const ys = [178, 154, 118, 66, 36];
-    const tags = ["0° (1.0x)", "30° (1.15x)", "60° (2.0x)", "75° (3.86x)"];
-    for (let x = 88; x <= 472; x += 64) svg.appendChild(svgEl("line", { x1: x, y1: 36, x2: x, y2: 178, stroke: "#6490d9", "stroke-width": 1.3 }));
-    for (let i = 0; i < ys.length; i++) svg.appendChild(svgEl("line", { x1: 88, y1: ys[i], x2: 472, y2: ys[i], stroke: "#1c3f73", "stroke-width": 1.8 }));
-    for (let i = 0; i < tags.length; i++) lbl(508, (ys[i] + ys[i + 1]) / 2 + 4, tags[i], "middle", "#1c3f73");
-    svg.appendChild(svgEl("line", { x1: 112, y1: 174, x2: 444, y2: 44, stroke: "#841c27", "stroke-width": 3 }));
-    lbl(280, 196, "Constant Compass Rhumb Line Stays Straight as Latitude Scale Stretches");
+    // Exact Mercator y(phi) = ln(tan(pi/4 + phi/2)) for 0°, 20°, 40°, 60°, 75° mapped onto y=[178..36]
+    const lats = [0, 20, 40, 60, 75];
+    const mercY = deg => Math.log(Math.tan(Math.PI / 4 + (deg * Math.PI) / 360));
+    const maxM = mercY(75);
+    const ys = lats.map(d => Number((178 - (mercY(d) / maxM) * 142).toFixed(1)));
+    for (let x = 76; x <= 444; x += 61.33) svg.appendChild(svgEl("line", { x1: x.toFixed(1), y1: 36, x2: x.toFixed(1), y2: 178, stroke: "#6490d9", "stroke-width": 1.3 }));
+    for (let i = 0; i < ys.length; i++) {
+      svg.appendChild(svgEl("line", { x1: 76, y1: ys[i], x2: 444, y2: ys[i], stroke: "#1c3f73", "stroke-width": 1.8 }));
+      const sc = (1 / Math.cos((lats[i] * Math.PI) / 180)).toFixed(2);
+      lbl(454, ys[i] + 4, `${lats[i]}° (${sc}×)`, "start", "#1c3f73");
+    }
+    svg.appendChild(svgEl("line", { x1: 100, y1: 174, x2: 422, y2: 42, stroke: "#841c27", "stroke-width": 3 }));
+    lbl(280, 196, "Exact Mercator Parallels & Straight Rhumb Line");
   } else if (item.id === "triangulation") {
     const pts = [[88, 168], [186, 168], [156, 78], [286, 152], [312, 62], [438, 134], [462, 54]];
     const edges = [[0,1],[0,2],[1,2],[1,3],[2,3],[2,4],[3,4],[3,5],[4,5],[4,6],[5,6]];

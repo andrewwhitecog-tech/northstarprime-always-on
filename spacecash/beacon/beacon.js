@@ -106,8 +106,8 @@
       if (merkleOk && seedOk) {
         statusBox.className = 'verify-status';
         statusBox.innerHTML =
-          '<strong>Verified bit-for-bit in your browser</strong>' +
-          `Bitcoin SHA-256d Merkle root (${leaves.length} leaves) and canonical Proof-of-Work beacon digest both match exact published seals. Zero private IPs, zero credentials, zero trackers.`;
+          '<strong>Published commitment verified in your browser</strong>' +
+          `Bitcoin SHA-256d Merkle root (${leaves.length} leaves) and canonical epoch digest match the published commitment bit-for-bit (operator-published telemetry; zero private IPs, zero raw MACs, zero trackers).`;
       } else {
         statusBox.className = 'verify-status is-err';
         statusBox.innerHTML =

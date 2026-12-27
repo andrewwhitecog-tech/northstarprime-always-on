@@ -124,9 +124,10 @@
     btn.addEventListener("click", () => {
       const idx = parseInt(btn.getAttribute("data-select-index") || "0", 10);
       selectTrack(idx, true);
-      const deck = document.getElementById("soundtrack-deck");
-      if (deck) deck.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (playBtn) playBtn.focus({ preventScroll: true });
+      if (playBtn) {
+        playBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+        playBtn.focus({ preventScroll: true });
+      }
     });
   });
 

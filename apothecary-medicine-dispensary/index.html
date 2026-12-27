@@ -592,7 +592,10 @@ function buildOptLabSvg(item) {
     svg.appendChild(svgEl("polygon", { points: "204,171 192,165 192,177", fill: "#7a1c28" }));
     svg.appendChild(svgEl("line", { x1: 204, y1: 162, x2: 204, y2: 180, stroke: "#7a1c28", "stroke-width": 2.6 }));
     svg.appendChild(svgEl("text", { x: 280, y: 140, "text-anchor": "middle", "font-family": "Lora, Georgia, serif", "font-size": 11.5, "font-weight": 700, fill: "#7a1c28" }, "2. Closed State — Cusps Seal Shut to Block Reverse Flow"));
-    svg.appendChild(svgEl("text", { x: 280, y: 226, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 14, "font-style": "italic", fill: "#4a301e" }, "The emptied segment stays empty while the lower vein is compressed and the valve seals shut"));
+    const vCap = svgEl("text", { x: 280, y: 222, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 13.8, "font-style": "italic", fill: "#4a301e" });
+    vCap.appendChild(svgEl("tspan", { x: 280, dy: "0" }, "The emptied segment stays empty while the lower vein is compressed"));
+    vCap.appendChild(svgEl("tspan", { x: 280, dy: "17" }, "and the upper venous valve seals shut"));
+    svg.appendChild(vCap);
   }
   return svg;
 }
@@ -1054,17 +1057,23 @@ function activateWingTab(key) {
   });
 }
 
-function applyDeepLink() {
+function applyDeepLink(preferHash = false) {
   const params = new URLSearchParams(window.location.search);
-  const hashId = (window.location.hash || "").replace(/^#/, "");
-  const entryId = params.get("entry") || hashId;
-  const reqWing = params.get("wing");
-  if (reqWing && ["meds", "instruments", "crafts"].includes(reqWing)) {
+  const hashId = decodeURIComponent((window.location.hash || "").replace(/^#/, ""));
+  const entryId = preferHash ? (hashId || params.get("entry")) : (params.get("entry") || hashId);
+  const reqWing = preferHash ? null : params.get("wing");
+  let matchedWing = null;
+  if (entryId) {
+    if (DISP.instruments.some(x => x.id === entryId)) matchedWing = "instruments";
+    else if (DISP.crafts.some(x => x.id === entryId)) matchedWing = "crafts";
+    else if (DISP.meds.some(x => x.id === entryId)) matchedWing = "meds";
+  }
+  if (matchedWing) {
+    document.getElementById("dispSearch").value = "";
+    activateWingTab(matchedWing);
+  } else if (reqWing && ["meds", "instruments", "crafts"].includes(reqWing)) {
+    document.getElementById("dispSearch").value = "";
     activateWingTab(reqWing);
-  } else if (entryId) {
-    if (DISP.instruments.some(x => x.id === entryId)) activateWingTab("instruments");
-    else if (DISP.crafts.some(x => x.id === entryId)) activateWingTab("crafts");
-    else if (DISP.meds.some(x => x.id === entryId)) activateWingTab("meds");
   }
   renderWing();
   if (entryId) {
@@ -1088,11 +1097,12 @@ document.getElementById("wingTabs").addEventListener("click", ev => {
   renderWing();
 });
 document.getElementById("dispSearch").addEventListener("input", renderWing);
+window.addEventListener("hashchange", () => applyDeepLink(true));
 
 initMedButtons();
 updateMedStage();
 initApothecaryLabs();
-applyDeepLink();
+applyDeepLink(false);
 </script>
 </body>
 </html>

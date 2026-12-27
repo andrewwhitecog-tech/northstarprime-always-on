@@ -528,7 +528,21 @@ function buildMapPlate(cur) {
     lbl(260, 224, "Mid-Atlantic Ridge bathymetric cross-section (Tharp & Heezen)");
   }
 
-  svg.appendChild(svgEl("text", { x: 260, y: 264, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 16, "font-style": "italic", fill: "#5a3c26" }, cur.map_caption));
+  const capText = svgEl("text", { x: 260, y: 262, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 15, "font-style": "italic", fill: "#5a3c26" });
+  const capStr = cur.map_caption || "";
+  if (capStr.length > 52) {
+    const mid = capStr.lastIndexOf(" ", Math.floor(capStr.length / 2) + 8);
+    if (mid > 12) {
+      capText.setAttribute("y", "256");
+      capText.appendChild(svgEl("tspan", { x: 260, dy: "0" }, capStr.slice(0, mid)));
+      capText.appendChild(svgEl("tspan", { x: 260, dy: "18" }, capStr.slice(mid + 1)));
+    } else {
+      capText.textContent = capStr;
+    }
+  } else {
+    capText.textContent = capStr;
+  }
+  svg.appendChild(capText);
   wrap.appendChild(svg);
   return wrap;
 }
@@ -625,17 +639,23 @@ function activateWingTab(key) {
   });
 }
 
-function applyDeepLink() {
+function applyDeepLink(preferHash = false) {
   const params = new URLSearchParams(window.location.search);
-  const hashId = (window.location.hash || "").replace(/^#/, "");
-  const entryId = params.get("entry") || hashId;
-  const reqWing = params.get("wing");
-  if (reqWing && ["maps", "instruments", "arts"].includes(reqWing)) {
+  const hashId = decodeURIComponent((window.location.hash || "").replace(/^#/, ""));
+  const entryId = preferHash ? (hashId || params.get("entry")) : (params.get("entry") || hashId);
+  const reqWing = preferHash ? null : params.get("wing");
+  let matchedWing = null;
+  if (entryId) {
+    if (CRT.instruments.some(x => x.id === entryId)) matchedWing = "instruments";
+    else if (CRT.arts.some(x => x.id === entryId)) matchedWing = "arts";
+    else if (CRT.maps.some(x => x.id === entryId)) matchedWing = "maps";
+  }
+  if (matchedWing) {
+    document.getElementById("mapSearch").value = "";
+    activateWingTab(matchedWing);
+  } else if (reqWing && ["maps", "instruments", "arts"].includes(reqWing)) {
+    document.getElementById("mapSearch").value = "";
     activateWingTab(reqWing);
-  } else if (entryId) {
-    if (CRT.instruments.some(x => x.id === entryId)) activateWingTab("instruments");
-    else if (CRT.arts.some(x => x.id === entryId)) activateWingTab("arts");
-    else if (CRT.maps.some(x => x.id === entryId)) activateWingTab("maps");
   }
   renderWing();
   if (entryId) {
@@ -659,10 +679,11 @@ document.getElementById("wingTabs").addEventListener("click", ev => {
   renderWing();
 });
 document.getElementById("mapSearch").addEventListener("input", renderWing);
+window.addEventListener("hashchange", () => applyDeepLink(true));
 
 initMapButtons();
 updateMapStage();
-applyDeepLink();
+applyDeepLink(false);
 </script>
 </body>
 </html>

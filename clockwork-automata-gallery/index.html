@@ -360,7 +360,7 @@ const ESCAPEMENT_LAB_DATA = [
     id: "verge",
     label: "Verge & Foliot",
     title: "Medieval Verge-and-Foliot Escapement (Schematic)",
-    desc: "Schematic horological diagram showing a vertical iron verge rod topped by a horizontal weighted foliot crossbar with two hanging regulating weights; upper and lower steel pallets mounted on the verge engage opposite sides of a toothed brass crown wheel, alternately arresting and recoiling each tooth.",
+    desc: "Schematic horological diagram showing a vertical iron verge rod topped by a horizontal weighted foliot crossbar with two hanging regulating weights; upper and lower steel pallets mounted on the verge engage teeth anchored along the elliptical brass crown wheel rim, with the upper crimson pallet arresting the top tooth while the lower blue pallet stands clear of the bottom tooth to illustrate alternating engagement.",
     note: "Adopted in late-medieval European tower clocks, the verge-and-foliot converted continuous gravity drive into rhythmic back-and-forth beats. Sliding the two small weights outward along the foliot notched bar increased rotational inertia and slowed the clock, though recoil made it sensitive to friction changes.",
     cite: "Source: David Landes (1983), Revolution in Time; Salisbury Cathedral late-medieval wrought-iron clock."
   },
@@ -368,7 +368,7 @@ const ESCAPEMENT_LAB_DATA = [
     id: "deadbeat",
     label: "Graham Deadbeat",
     title: "George Graham's Deadbeat Anchor Escapement (1715 Schematic)",
-    desc: "Precision escapement diagram showing a 16-tooth brass escape wheel engaged from above by a curved steel anchor whose concentric locking faces hold the escape tooth stationary during pendulum overswing, eliminating backward wheel recoil and delivering impulse only on the angled lift faces.",
+    desc: "Precision escapement diagram showing a 14-tooth brass escape wheel spanned across 3.5 tooth pitches by a curved steel anchor: one tooth locks dead on the left concentric locking face centered on the anchor pivot while the right exit pallet sits cleanly in the gap between adjacent teeth, eliminating backward wheel recoil and delivering impulse only on the angled lift faces.",
     note: "George Graham's 1715 deadbeat anchor replaced recoil faces with concentric locking arcs centered on the anchor pivot. Because the escape wheel stops dead instead of being pushed backward on every swing, astronomical regulator clocks jumped to seconds-per-week stability.",
     cite: "Source: George Graham (1715), Royal Society & Royal Observatory Greenwich regulator clocks."
   },
@@ -439,20 +439,27 @@ function buildEscLabSvg(item) {
       svg.appendChild(svgEl("line", { x1: wx, y1: 74, x2: wx, y2: 102, stroke: "#4a301e", "stroke-width": 2 }));
       svg.appendChild(svgEl("rect", { x: wx - 9, y: 102, width: 18, height: 22, rx: 3, fill: "#9d6f22", stroke: "#4a2c0e", "stroke-width": 1.6 }));
     }
-    // Crown wheel ring on right side with pallets engaging top & bottom rims
+    // Crown wheel ring on right side with teeth anchored directly on the ellipse rim (cx=318, cy=162, rx=28, ry=44)
     svg.appendChild(svgEl("ellipse", { cx: 318, cy: 162, rx: 28, ry: 44, fill: "none", stroke: "#c6993d", "stroke-width": 6 }));
+    const rimX = ty => 318 - 28 * Math.sqrt(Math.max(0, 1 - Math.pow((ty - 162) / 44, 2)));
     for (const ty of [126, 144, 162, 180, 198]) {
-      svg.appendChild(svgEl("polygon", { points: `290,${ty} 278,${ty - 5} 278,${ty + 5}`, fill: "#b88a32", stroke: "#4a2c0e", "stroke-width": 1.1 }));
+      const rx = rimX(ty);
+      svg.appendChild(svgEl("polygon", { points: `${(rx + 1.5).toFixed(1)},${ty - 5} ${(rx + 1.5).toFixed(1)},${ty + 5} ${(rx - 13).toFixed(1)},${ty}`, fill: "#b88a32", stroke: "#4a2c0e", "stroke-width": 1.1 }));
     }
-    svg.appendChild(svgEl("polygon", { points: "264,128 282,120 282,134", fill: "#7a1c28" }));
-    svg.appendChild(svgEl("polygon", { points: "264,196 282,188 282,202", fill: "#1d3d73" }));
+    // Alternating pallets: upper crimson pallet engaging top tooth tip (x=288.9, y=126), lower blue pallet cleared back from bottom tooth
+    const topTipX = rimX(126) - 13;
+    const botTipX = rimX(198) - 13;
+    svg.appendChild(svgEl("polygon", { points: `264,122 ${(topTipX + 2).toFixed(1)},126 264,132`, fill: "#7a1c28" }));
+    svg.appendChild(svgEl("polygon", { points: `264,192 ${(botTipX - 10).toFixed(1)},198 264,204`, fill: "#1d3d73" }));
+    svg.appendChild(svgEl("circle", { cx: topTipX.toFixed(1), cy: 126, r: 2.8, fill: "#7a1c28", stroke: "#fbf4e2", "stroke-width": 1 }));
     svg.appendChild(svgEl("text", { x: 260, y: 54, "text-anchor": "middle", "font-family": "Lora, Georgia, serif", "font-size": 12, "font-weight": 600, fill: "#4a301e" }, "Weighted Foliot Bar"));
     svg.appendChild(svgEl("text", { x: 424, y: 162, "text-anchor": "middle", "font-family": "Lora, Georgia, serif", "font-size": 12, "font-weight": 600, fill: "#8f5414" }, "Crown Wheel"));
     svg.appendChild(svgEl("text", { x: 166, y: 166, "text-anchor": "middle", "font-family": "Lora, Georgia, serif", "font-size": 11.5, fill: "#7a1c28" }, "Alternating Pallets"));
     svg.appendChild(svgEl("text", { x: 280, y: 248, "text-anchor": "middle", "font-family": "Cormorant Garamond, Georgia, serif", "font-size": 14.5, "font-style": "italic", fill: "#4a301e" }, "Sliding weights outward slows the foliot's alternating recoil beats"));
   } else if (item.id === "deadbeat") {
-    // Escape wheel centered at (280,168), r=46, 16 teeth (tip r=51.5); phase=PI/4 places tooth tip cleanly at 225 deg (243.6, 131.6)
-    drawGear(svg, 280, 168, 46, 16, "#d4a644", "#5c3e12", Math.PI / 4);
+    // Escape wheel centered at (280,168), r=46, 14 teeth (pitch=25.71 deg -> 90 deg pallet span = exact 3.5 pitches!)
+    // phase=5*PI/4 (225 deg) locks tooth #0 cleanly at (243.6,131.6) on left locking arc while right pallet (315 deg) sits midway between teeth at 302.1 deg and 327.9 deg!
+    drawGear(svg, 280, 168, 46, 14, "#d4a644", "#5c3e12", (5 * Math.PI) / 4);
     // Anchor pivoted at O=(280,82) with TRUE concentric locking faces at exact radius R=61.5 from O=(280,82)
     // Left locking arc R=61.5 from 136 deg (235.8,124.7) to 120 deg (249.2,135.3), touching tooth tip (243.6,131.6) + angled impulse face
     svg.appendChild(svgEl("path", {

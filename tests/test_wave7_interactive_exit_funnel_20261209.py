@@ -127,7 +127,7 @@ def test_chronosphere_csp_clean_and_manifest_matches():
 
 def test_obsidian_manor_tarot_oracle_and_logic_foundry_static_contracts():
     om = (ROOT / "games" / "vorath-obsidian-manor" / "index.html").read_text(encoding="utf-8")
-    assert "VORATH: THE OBSIDIAN MANOR — Seven Seals Overdrive" in om
+    assert "VORATH: The Obsidian Manor — House of Seven Seals" in om
     assert '<span class="t-sub">THE OBSIDIAN MANOR</span>' in om
     assert not re.search(r"seventh.guest|7th.guest", om, re.I)
     assert 'id="nsp-corner-nav"' in om

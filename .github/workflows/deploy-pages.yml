@@ -36,7 +36,14 @@ jobs:
           python tools/verify_localized_alternates.py
           python -m unittest discover -s tools -p test_public_availability.py
       - name: Rule 72 - no neon dashboard page look (quarantine may only shrink)
-        run: python tools/check_dashboard_look.py
+        run: |
+          python -m unittest discover -s tools -p test_check_dashboard_look.py
+          if [ -n "${{ github.base_ref }}" ]; then
+            git fetch origin "${{ github.base_ref }}" --depth=1
+            python tools/check_dashboard_look.py --base-ref "origin/${{ github.base_ref }}"
+          else
+            python tools/check_dashboard_look.py
+          fi
       - name: Rule 74 - creative human naming and non-robotic copy (quarantine may only shrink)
         run: |
           python -m unittest discover -s tools -p test_check_human_copy.py

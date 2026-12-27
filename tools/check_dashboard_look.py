@@ -22,7 +22,7 @@ Canonical scorer: F:/NORTHSTAR_OS/Projects/NSP_HARSH_QA_GATEKEEPER/qa_gate/page_
 Usage: python tools/check_dashboard_look.py [--write-quarantine] [--page path/index.html ...]
 """
 from __future__ import annotations
-import argparse, html as H, json, pathlib, re, sys
+import argparse, html as H, json, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QUARANTINE = ROOT / "tools" / "rule72_dashboard_quarantine.json"
@@ -100,34 +100,87 @@ def score_page(p: pathlib.Path) -> dict:
     return score(page, local_css(p, page))
 
 
+def load_base_quarantine(base_ref: str) -> set[str] | None:
+    """Load tools/rule72_dashboard_quarantine.json from a base git ref (e.g. origin/main), or None if absent."""
+    ref = str(base_ref or "").strip()
+    if not ref:
+        return None
+    try:
+        p = subprocess.run(
+            ["git", "-C", str(ROOT), "show", f"{ref}:tools/rule72_dashboard_quarantine.json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=15,
+        )
+    except Exception:
+        return None
+    if p.returncode != 0 or not p.stdout.strip():
+        return None
+    try:
+        data = json.loads(p.stdout)
+        return set(data.get("pages") or [])
+    except Exception:
+        return None
+
+
+def evaluate_quarantine(
+    scores: dict[str, dict],
+    current_q: set[str],
+    base_q: set[str] | None = None,
+    *,
+    enforce_zero_lock: bool = True,
+) -> dict[str, list[str]]:
+    """Evaluate Rule 72 quarantine state; enforces permanent zero-quarantine lock once cleared."""
+    flagged = sorted(k for k, v in scores.items() if v["points"] >= FLAG_AT)
+    new = [k for k in flagged if k not in current_q]
+    stale = sorted(k for k in current_q if k in scores and scores[k]["points"] < FLAG_AT)
+    gone = sorted(k for k in current_q if k not in scores)
+    added = sorted(current_q - base_q) if base_q is not None else []
+    locked = sorted(current_q) if (enforce_zero_lock and current_q) else []
+    return {"flagged": flagged, "new": new, "stale": stale, "gone": gone, "added": added, "locked": locked}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-quarantine", action="store_true")
     ap.add_argument("--page", action="append")
+    ap.add_argument("--base-ref", default="", help="Git ref to enforce non-growing quarantine against (default: origin/main if present)")
     a = ap.parse_args()
     if a.page:
+        rc = 0
         for p in a.page:
-            print(p, json.dumps(score_page(ROOT / p)))
-        return 0
+            s = score_page(ROOT / p)
+            print(p, json.dumps(s))
+            if s["points"] >= FLAG_AT:
+                rc = 1
+        return rc
     scores = {p.relative_to(ROOT).as_posix(): score_page(p) for p in pages()}
     flagged = sorted(k for k, v in scores.items() if v["points"] >= FLAG_AT)
     if a.write_quarantine:
+        if flagged:
+            print(f"RULE72 LOCK REFUSED: quarantine is permanently locked at 0; fix {len(flagged)} flagged page(s) instead of re-quarantining: {flagged}")
+            return 1
         QUARANTINE.write_text(json.dumps({
-            "rule": "Rule 72 (Andrew, 2026-12-21): pages already live in the neon dashboard look, waiting to be rebuilt. Remove an entry when its page is rebuilt; never add one.",
+            "rule": "Rule 72 (Andrew, 2026-12-21): cleared to 0 across the entire site. Permanently locked at 0; never add an entry.",
             "flag_at": FLAG_AT,
-            "pages": flagged}, indent=1) + "\n", encoding="utf-8")
-        print(f"wrote {len(flagged)} quarantined pages")
+            "pages": []}, indent=2) + "\n", encoding="utf-8")
+        print("wrote 0 quarantined pages (Rule 72 permanently locked at 0)")
         return 0
     q = set(json.loads(QUARANTINE.read_text(encoding="utf-8"))["pages"]) if QUARANTINE.exists() else set()
-    new = [k for k in flagged if k not in q]
-    stale = sorted(k for k in q if k in scores and scores[k]["points"] < FLAG_AT)
-    gone = sorted(k for k in q if k not in scores)
-    for k in new:
+    base_ref = a.base_ref or (f"origin/{os.environ['GITHUB_BASE_REF']}" if os.environ.get("GITHUB_BASE_REF") else "origin/main")
+    base_q = load_base_quarantine(base_ref)
+    ev = evaluate_quarantine(scores, q, base_q=base_q, enforce_zero_lock=True)
+    for k in ev["new"]:
         print(f"RULE72 FAIL {k}: {scores[k]['points']} points {json.dumps({x: scores[k][x] for x in ('mono','thin_borders','glow','upper','neon','dark_bg')})}")
-    for k in stale + gone:
+    for k in ev["locked"]:
+        print(f"RULE72 ZERO-LOCK FAIL {k}: tools/rule72_dashboard_quarantine.json is permanently locked at 0; rebuild the page instead of re-quarantining it")
+    for k in ev["added"]:
+        print(f"RULE72 QUARANTINE GROWTH {k}: cannot add a page to tools/rule72_dashboard_quarantine.json")
+    for k in ev["stale"] + ev["gone"]:
         print(f"RULE72 STALE {k}: no longer flagged or gone; remove it from tools/rule72_dashboard_quarantine.json")
-    print(f"Rule 72 check: {len(scores)} pages, {len(flagged)} flagged, {len(q)} quarantined, {len(new)} new, {len(stale) + len(gone)} stale")
-    return 1 if new or stale or gone else 0
+    print(f"Rule 72 check: {len(scores)} pages, {len(ev['flagged'])} flagged, {len(q)} quarantined, {len(ev['new'])} new, {len(ev['added'])} added, {len(ev['locked'])} locked, {len(ev['stale']) + len(ev['gone'])} stale")
+    return 1 if (ev["new"] or ev["added"] or ev["locked"] or ev["stale"] or ev["gone"]) else 0
 
 
 if __name__ == "__main__":

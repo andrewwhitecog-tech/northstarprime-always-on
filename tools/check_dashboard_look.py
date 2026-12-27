@@ -35,7 +35,7 @@ THIN = re.compile(r'border(-(top|bottom|left|right))?\s*:\s*1px\s+solid', re.I)
 GLOW = re.compile(r'box-shadow\s*:[^;}{]*0\s+0\s+\d+px', re.I)
 UPPER = re.compile(r'text-transform\s*:\s*uppercase', re.I)
 SPACING = re.compile(r'letter-spacing\s*:\s*(0?\.\d+|[1-9][\d.]*)(em|px|rem)', re.I)
-NEON = re.compile(r'#(0ff|00f0ff|00e5ff|00e0ff|22d3ee|00ffff|5ef2ff|67e8f9|39f|00d4ff|0ef)\b|rgba?\(\s*0\s*,\s*(2[0-5]\d|1[89]\d)\s*,\s*255', re.I)
+NEON = re.compile(r'#(0ff|00f0ff|00e5ff|00e0ff|22d3ee|00ffff|5ef2ff|67e8f9|39f|00d4ff|0ef|ff0077|f07|ff00aa|ff00ff)\b|rgba?\(\s*0\s*,\s*(2[0-5]\d|1[89]\d)\s*,\s*255|rgba?\(\s*255\s*,\s*0\s*,\s*(1[0-9]\d|2[0-5]\d)', re.I)
 HEX = re.compile(r'#([0-9a-f]{6}|[0-9a-f]{3})\b', re.I)
 RANGE = re.compile(r'type\s*=\s*["\']?range', re.I)
 def dark_bg(css):

@@ -34,5 +34,24 @@ class TestCheckDashboardLook(unittest.TestCase):
         self.assertEqual(ev["new"], ["neon/index.html"])
 
 
+    def test_catches_void_siege_magenta_console_miss(self) -> None:
+        html = """<!doctype html><html><head><style>
+        :root { --bg:#07060e; --cyan:#00f0ff; --magenta:#ff0077; }
+        body { background:#07060e; font-family:system-ui,sans-serif; } main { background:#000000; }
+        .sub { font-family:monospace; }
+        .hud { font-family:'Consolas',monospace; text-shadow:0 0 8px rgba(0,0,0,0.9); }
+        .bar { font-family:monospace; border:1px solid rgba(255,255,255,0.08); }
+        .key { border:1px solid rgba(0,240,255,0.3); }
+        .btn { font-family:monospace; border:1px solid #00f0ff; }
+        .box { border:1px solid rgba(255,0,119,0.3); box-shadow:0 0 30px rgba(255,0,119,0.3); }
+        .a { border:1px solid #fff; letter-spacing:2px; }
+        .b { border:1px solid #fff; letter-spacing:1px; }
+        .c { border:1px solid #fff; letter-spacing:1px; }
+        .d { border:1px solid #fff; letter-spacing:1px; }
+        .e { border:1px solid #fff; letter-spacing:1px; }
+        </style></head><body><div class="hud">SHIELD: 100%</div></body></html>"""
+        m = cdl.score(html, "")
+        self.assertGreaterEqual(m["points"], cdl.FLAG_AT, f"Expected Void Siege console look to flag: {m}")
+
 if __name__ == "__main__":
     unittest.main()

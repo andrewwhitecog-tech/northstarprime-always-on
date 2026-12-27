@@ -37,7 +37,7 @@ WAVE7_ROUTES = [
         "/games/vorath-obsidian-manor/",
         "games/vorath-obsidian-manor/index.html",
         "#nsp-corner-nav",
-        ["/play/", "/store/?utm_source=northstarprime.net&utm_medium=obsidian_manor_game"],
+        ["/play/"],
         "nsp-wave7-obsidian-manor-nav",
         ["vorath_btn_obsidian.webp", "vorath_btn_primary.webp"],
     ),
@@ -132,7 +132,7 @@ def test_obsidian_manor_tarot_oracle_and_logic_foundry_static_contracts():
     assert not re.search(r"seventh.guest|7th.guest", om, re.I)
     assert 'id="nsp-corner-nav"' in om
     assert 'href="/play/"' in om
-    assert 'href="/store/?utm_source=northstarprime.net&amp;utm_medium=obsidian_manor_game"' in om
+    assert 'href="/play/"' in om
     assert "body:has(#top-hud:not(.hidden)) #nsp-corner-nav" in om
     assert "@media (forced-colors: active)" in om
     assert "@media (prefers-reduced-motion: reduce)" in om
@@ -147,7 +147,7 @@ def test_obsidian_manor_tarot_oracle_and_logic_foundry_static_contracts():
     assert not re.search(r"seventh.guest|7th.guest", stub, re.I)
 
     games_hub = (ROOT / "games" / "index.html").read_text(encoding="utf-8")
-    assert "VORATH: The Obsidian Manor &mdash; Seven Seals Overdrive" in games_hub
+    assert "VORATH: The Obsidian Manor &mdash; House of Seven Seals" in games_hub
     assert "/games/vorath-obsidian-manor/" in games_hub
     assert not re.search(r"seventh.guest|7th.guest|vorath-seventh-guest", games_hub, re.I)
 

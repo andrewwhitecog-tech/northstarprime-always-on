@@ -20,6 +20,7 @@
   ];
 
   let activeIndex = 0;
+  let selectSeq = 0;
 
   function syncRange(pct) {
     if (!rangeEl) return;
@@ -53,6 +54,7 @@
 
   function selectTrack(idx, autoPlay) {
     if (!dials[idx] || !audio) return;
+    const mySeq = ++selectSeq;
     activeIndex = idx;
     const dial = dials[idx];
     const src = dial.getAttribute("data-track-src") || "";
@@ -86,7 +88,11 @@
     if (statusEl) statusEl.textContent = season + " · Ready";
 
     if (autoPlay) {
-      audio.play().then(() => setPlayingUi(true)).catch(() => {
+      audio.play().then(() => {
+        if (mySeq !== selectSeq) return;
+        setPlayingUi(true);
+      }).catch(() => {
+        if (mySeq !== selectSeq) return;
         if (statusEl) statusEl.textContent = season + " · Tap play to start audio";
       });
     }
@@ -120,6 +126,7 @@
       selectTrack(idx, true);
       const deck = document.getElementById("soundtrack-deck");
       if (deck) deck.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (playBtn) playBtn.focus({ preventScroll: true });
     });
   });
 

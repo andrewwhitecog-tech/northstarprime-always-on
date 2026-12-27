@@ -8,6 +8,9 @@
   const lbCap = document.getElementById("lightboxCaption");
   const lbClose = document.getElementById("lightboxClose");
   const pageWrap = document.getElementById("pageWrap");
+  const cipherStatus = document.getElementById("cipherStatus");
+  const cipherReveal = document.getElementById("cipherReveal");
+  const sealButtons = Array.from(document.querySelectorAll("[data-seal]"));
 
   function syncRange(pct) {
     if (!rangeEl) return;
@@ -21,7 +24,7 @@
     if (playing) {
       playBtn.innerHTML = "&#10074;&#10074;";
       playBtn.setAttribute("aria-label", "Pause Harvest Vault Caper");
-      if (statusEl) statusEl.textContent = "Playing bespoke studio theme";
+      if (statusEl) statusEl.textContent = "Playing Harvest Vault Caper";
     } else {
       playBtn.innerHTML = "&#9654;";
       playBtn.setAttribute("aria-label", "Play Harvest Vault Caper");
@@ -49,7 +52,7 @@
 
     audio.addEventListener("ended", () => {
       setPlayingUi(false);
-      if (statusEl) statusEl.textContent = "Replay bespoke studio theme";
+      if (statusEl) statusEl.textContent = "Replay Harvest Vault Caper";
       syncRange(0);
     });
 
@@ -64,6 +67,42 @@
     }
   }
 
+  /* Interactive Three-Seal Midnight Pantry ARG Cipher */
+  const unlockedSeals = new Set();
+
+  function refreshCipher() {
+    const count = unlockedSeals.size;
+    sealButtons.forEach((btn) => {
+      const id = btn.getAttribute("data-seal");
+      const active = unlockedSeals.has(id);
+      btn.classList.toggle("unlocked", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    if (cipherStatus) {
+      if (count >= 3) {
+        cipherStatus.textContent = "Pantry Cipher Unlocked — All 3 heist seals turned";
+      } else {
+        cipherStatus.textContent = "Pantry Cipher: " + count + " of 3 heist seals uncovered";
+      }
+    }
+    if (cipherReveal) {
+      cipherReveal.hidden = count < 3;
+    }
+  }
+
+  sealButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-seal");
+      if (!id) return;
+      if (unlockedSeals.has(id)) {
+        unlockedSeals.delete(id);
+      } else {
+        unlockedSeals.add(id);
+      }
+      refreshCipher();
+    });
+  });
+
   let lastTrigger = null;
 
   function resolveAlt(trigger, caption) {
@@ -72,7 +111,7 @@
       if (explicit) return explicit;
       const ownImg = trigger.querySelector("img");
       if (ownImg && ownImg.alt) return ownImg.alt;
-      const scope = trigger.closest(".spread, .hero-medallion");
+      const scope = trigger.closest(".storybook-hero, .folio-card, .storybook-spread, .reliquary-shell");
       const scopeImg = scope && scope.querySelector("img");
       if (scopeImg && scopeImg.alt) return scopeImg.alt;
     }

@@ -18,11 +18,11 @@
       shortTitle: "Derivative & Integral Surf",
       title: "Calculus — Derivative Speedometer & Integral Area Surf",
       level: "AP Calculus AB / BC · Calc I–II",
-      hint: "DRAG directly on the graph to surf the curve and watch the tangent laser, slope f'(x), and Riemann area respond live!",
+      hint: "DRAG directly on the graph to surf the curve and watch the tangent line, slope f'(x), and Riemann area respond live!",
       questTitle: "Field Challenge 01 · Peak Hunter & Riemann Lock",
       questDesc: "Find a flat peak or valley where |slope f'(x)| < 0.12 AND boost Riemann rectangles until Integration Error < 0.03.",
       explain: {
-        plain: "A derivative is just your instant speedometer (how steep the hill is right under your feet). An integral is your odometer (adding up all the tiny slices of height × width to get total area). Drag the glowing cyan surfer to feel the Fundamental Theorem of Calculus in your hands.",
+        plain: "A derivative is just your instant speedometer (how steep the hill is right under your feet). An integral is your odometer (adding up all the tiny slices of height × width to get total area). Drag the tangent probe to feel the Fundamental Theorem of Calculus in your hands.",
         math: (s, res) =>
           `${s.curve.formula}\n` +
           `At x = ${fmt(s.x)}:  f(x) = ${fmt(s.curve.f(s.x))},   f'(x) = ${fmt(s.curve.df(s.x))}\n` +
@@ -35,7 +35,7 @@
       shortTitle: "Matrix Space Warper",
       title: "Linear Algebra — Live Matrix Warper & Eigenvector Hunter",
       level: "College Linear Algebra · 3D Graphics & AI",
-      hint: "DRAG the glowing cyan î and magenta ĵ arrow tips directly on the grid! Watch space warp, area scale by det(A), and golden eigenvectors lock in.",
+      hint: "DRAG the cobalt î and crimson ĵ arrow tips directly on the grid! Watch space warp, area scale by det(A), and golden eigenvectors lock in.",
       questTitle: "Field Challenge 02 · Dimension Crusher",
       questDesc: "Drag î and ĵ onto a single nonzero 1D line (near-Rank-1 collinearity: |det(A)| / (‖î‖·‖ĵ‖) < 0.06 with a nonzero column — zero matrix & small full-rank matrices do not count)!",
       explain: {
@@ -72,11 +72,11 @@
       shortTitle: "Vector Field Drift",
       title: "Differential Equations — Live Phase Portraits & RK4 Flows",
       level: "AP Calc BC · College ODEs & Chaos Theory",
-      hint: "CLICK or DRAG anywhere inside the vector field to release glowing RK4 probes and watch orbits, sinks, limit cycles, and bifurcations unfold live!",
+      hint: "CLICK or DRAG anywhere inside the vector field to release RK4 trajectory probes and watch orbits, sinks, limit cycles, and bifurcations unfold live!",
       questTitle: "Field Challenge 04 · Bifurcation Flip",
       questDesc: "Select 'Spiral Bifurcation Dial', drop at least 3 probes, and slide Stability τ from negative (Sink) past 0 into positive (Unstable Source)!",
       explain: {
-        plain: "A differential equation doesn't tell you WHERE you are — it gives you a compass at every point telling you which way to move next. Drop a boat anywhere on the arrow map and follow the current: that glowing trail IS the solution curve!",
+        plain: "A differential equation doesn't tell you WHERE you are — it gives you a compass at every point telling you which way to move next. Drop a boat anywhere on the arrow map and follow the current: that solution trail IS the solution curve!",
         math: (s) =>
           `${s.sys.formula}\n` +
           `${s.sys.paramLabel} = ${fmt(s.param)}   |   Active RK4 Probes: ${s.particles.length}\n` +
@@ -108,7 +108,7 @@
       shortTitle: "Galton CLT & Bayes",
       title: "Probability — Galton Chaos Board (CLT) & Visual Bayes Paradox",
       level: "AP Statistics · College Probability & Data Science",
-      hint: "DROP 150+ glowing orbs on the left to watch this 10-row board settle onto its Binomial(10, p) shape (with the gold Normal Bell Curve overlay as its CLT approximation), then slide Bayes' Base Rate on the right to see why rare-event tests fool people!",
+      hint: "DROP 150+ falling marbles on the left to watch this 10-row board settle onto its Binomial(10, p) shape (with the gold Normal Bell Curve overlay as its CLT approximation), then slide Bayes' Base Rate on the right to see why rare-event tests fool people!",
       questTitle: "Field Challenge 06 · Paradox Breaker",
       questDesc: "Drop at least 150 orbs into the Galton Board AND discover a Bayes Paradox setting where a ≥95% accurate test still has < 25% real probability!",
       explain: {
@@ -124,7 +124,7 @@
       shortTitle: "Taylor Series Sculptor",
       title: "Taylor Series — Sculpting Any Curve from a Single Point",
       level: "AP Calculus BC · Numerical Analysis",
-      hint: "DRAG horizontally to move the magenta error probe x, and slide Degree N or Center a to watch the 24K gold polynomial hug f(x) inside its emerald Radius of Convergence!",
+      hint: "DRAG horizontally to move the crimson error probe x, and slide Degree N or Center a to watch the 24K gold polynomial hug f(x) inside its emerald Radius of Convergence!",
       questTitle: "Field Challenge 07 · Polynomial Precision Lock",
       questDesc: "Set Target to sin(x) or e^x, place Probe near x = 2.0 (±0.35), and boost Degree N or shift Center a until Taylor Error < 0.0100!",
       explain: {
@@ -141,7 +141,7 @@
       shortTitle: "Live Neural Net Lab",
       title: "Neural Networks — Live 2→6→1 Backpropagation & Decision Boundaries",
       level: "College Machine Learning · Multivariable Chain Rule",
-      hint: "CLICK on the 2D boundary heatmap (left) to drop new Cyan or Magenta training points, and watch live Backpropagation warp the decision surface and synapse weights at 60fps!",
+      hint: "CLICK on the 2D boundary heatmap (left) to drop new peacock or crimson training points, and watch live Backpropagation warp the decision surface and synapse weights at 60fps!",
       questTitle: "Field Challenge 08 · Crack the Non-Linear XOR",
       questDesc: "Train the live 2→6→1 neural net on the non-linear XOR or Concentric Circle dataset until Accuracy ≥ 95% AND Loss < 0.15!",
       explain: {
@@ -423,7 +423,7 @@
     const cy = (y0 + y1) / 2;
     const rx = (x1 - x0) * 0.28;
     const ry = (y1 - y0) * 0.28;
-    const colors = ["#00E5FF", "#FF2A85", "#10F5A8", "#F5C542", "#9D4EDD"];
+    const colors = ["#163E7A", "#8F1D24", "#116149", "#B47A14", "#5A3A7A"];
     state.ode.particles = [];
     for (let i = 0; i < 5; i++) {
       const ang = (i * 2 * Math.PI) / 5 + 0.35;
@@ -440,7 +440,7 @@
   }
 
   function dropGaltonOrbs(count) {
-    const colors = ["#00E5FF", "#F5C542", "#FF2A85", "#10F5A8"];
+    const colors = ["#163E7A", "#B47A14", "#8F1D24", "#116149"];
     for (let i = 0; i < count; i++) {
       if (state.prob.orbs.length < 180) {
         state.prob.orbs.push({
@@ -521,7 +521,7 @@
   function updateMasteryUI() {
     const clearedCount = LAB_ORDER.filter((id) => state.mastery[id]).length;
     if (elMasteryBadge) {
-      elMasteryBadge.textContent = `Field Challenges: ${clearedCount} / ${LAB_ORDER.length} Cleared`;
+      elMasteryBadge.textContent = `Practice goals cleared in this session: ${clearedCount} of ${LAB_ORDER.length}.`;
     }
     const elBest = document.getElementById("speedrun-best-badge");
     if (elBest) {
@@ -805,8 +805,8 @@
         }
       });
       addButtons("Click-to-Add Point Class", [
-        { id: "c1", label: "Add Cyan (Class 1)" },
-        { id: "c0", label: "Add Magenta (Class 0)" }
+        { id: "c1", label: "Add Cobalt (Class 1)" },
+        { id: "c0", label: "Add Crimson (Class 0)" }
       ], state.neural.paintLabel === 1 ? "c1" : "c0", (id) => {
         state.neural.paintLabel = id === "c1" ? 1 : 0;
       });
@@ -867,9 +867,8 @@
   // LIVE FIGURE NOTES & EXPLANATION UPDATER
   // ---------------------------------------------------------------------------
   function setTelemetry(items) {
-    elTelemetry.innerHTML = items.map((it) =>
-      `<span class="pm-note-item"><strong class="pm-note-label">${it.label}:</strong> <span class="pm-note-val">${it.val}</span></span>`
-    ).join("");
+    if (!elTelemetry) return;
+    elTelemetry.textContent = items.map((it) => `${it.label} ${it.val}`).join(" — ") + ".";
   }
 
   function updateSideText() {
@@ -1074,7 +1073,7 @@
   // ---------------------------------------------------------------------------
   function drawGrid(w, h, mapX, mapY, xMin, xMax, yMin, yMax) {
     ctx.save();
-    ctx.strokeStyle = "rgba(157, 78, 221, 0.22)";
+    ctx.strokeStyle = "rgba(140, 91, 11, 0.16)";
     ctx.lineWidth = 1;
     for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
       const px = mapX(x);
@@ -1085,7 +1084,7 @@
       ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
     }
     // Axes
-    ctx.strokeStyle = "rgba(245, 197, 66, 0.65)";
+    ctx.strokeStyle = "rgba(36, 20, 14, 0.45)";
     ctx.lineWidth = 1.6;
     const ox = mapX(0), oy = mapY(0);
     ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
@@ -1111,8 +1110,8 @@
       const x0p = mapX(bar.x0);
       const x1p = mapX(bar.x1);
       const positive = bar.height >= 0;
-      ctx.fillStyle = positive ? "rgba(16, 245, 168, 0.25)" : "rgba(255, 42, 133, 0.25)";
-      ctx.strokeStyle = positive ? "rgba(16, 245, 168, 0.85)" : "rgba(255, 42, 133, 0.85)";
+      ctx.fillStyle = positive ? "rgba(17, 97, 73, 0.22)" : "rgba(143, 29, 36, 0.20)";
+      ctx.strokeStyle = positive ? "rgba(17, 97, 73, 0.78)" : "rgba(143, 29, 36, 0.78)";
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       if (state.calc.method === "trapezoid") {
@@ -1132,7 +1131,7 @@
     // Optional Derivative Curve f'(x)
     if (state.calc.showDeriv) {
       ctx.save();
-      ctx.strokeStyle = "#FF2A85";
+      ctx.strokeStyle = "#8F1D24";
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 5]);
       ctx.beginPath();
@@ -1148,10 +1147,8 @@
 
     // Main Function Curve f(x)
     ctx.save();
-    ctx.strokeStyle = "#00E5FF";
+    ctx.strokeStyle = "#163E7A";
     ctx.lineWidth = 3.2;
-    ctx.shadowColor = "#00E5FF";
-    ctx.shadowBlur = 12;
     ctx.beginPath();
     for (let i = 0; i <= 240; i++) {
       const x = xMin + (i / 240) * (xMax - xMin);
@@ -1172,10 +1169,8 @@
     const ty2 = sy + slope * (tx2 - sx);
 
     ctx.save();
-    ctx.strokeStyle = "#F5C542";
+    ctx.strokeStyle = "#B47A14";
     ctx.lineWidth = 2.8;
-    ctx.shadowColor = "#F5C542";
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.moveTo(mapX(tx1), mapY(ty1));
     ctx.lineTo(mapX(tx2), mapY(ty2));
@@ -1184,33 +1179,32 @@
     // Surfer point
     const spx = mapX(sx);
     const spy = mapY(sy);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath(); ctx.arc(spx, spy, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#F5C542";
+    ctx.fillStyle = "#8F1D24";
+    ctx.beginPath(); ctx.arc(spx, spy, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#FFFDF8";
     ctx.lineWidth = 3;
     ctx.stroke();
 
     // Slope callout badge
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#050508";
-    ctx.strokeStyle = "#F5C542";
+    ctx.fillStyle = "#FFFDF8";
+    ctx.strokeStyle = "#C88A16";
     ctx.lineWidth = 1.5;
     const tag = `slope = ${fmt(slope)}`;
     const tw = ctx.measureText(tag).width + 24;
     const bx = Math.min(w - tw - 12, Math.max(12, spx + 12));
     const by = Math.max(14, Math.min(h - 36, spy - 34));
     ctx.beginPath(); ctx.roundRect(bx, by, tw, 26, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#F5C542";
-    ctx.font = "800 12px monospace";
+    ctx.fillStyle = "#24140E";
+    ctx.font = "700 12px Georgia, serif";
     ctx.fillText(tag, bx + 10, by + 17);
     ctx.restore();
 
     // Legend
-    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
+    ctx.fillStyle = "#163E7A"; ctx.font = "800 12px Georgia, serif";
     ctx.fillText("— f(x)", 16, 20);
-    ctx.fillStyle = "#FF2A85";
+    ctx.fillStyle = "#8F1D24";
     ctx.fillText("-- f'(x) Slope", 74, 20);
-    ctx.fillStyle = "#10F5A8";
+    ctx.fillStyle = "#116149";
     ctx.fillText("■ ∫ Area", 174, 20);
   }
 
@@ -1225,7 +1219,7 @@
 
     // Background faint original reference grid
     ctx.save();
-    ctx.strokeStyle = "rgba(157, 78, 221, 0.16)";
+    ctx.strokeStyle = "rgba(140, 91, 11, 0.14)";
     ctx.lineWidth = 1;
     for (let k = -5; k <= 5; k++) {
       const p1 = toScr(k, -5), p2 = toScr(k, 5);
@@ -1239,14 +1233,14 @@
       const v1 = M.applyMatrix2x2(a, b, c, d, k, -4);
       const v2 = M.applyMatrix2x2(a, b, c, d, k, 4);
       const s1 = toScr(v1.x, v1.y), s2 = toScr(v2.x, v2.y);
-      ctx.strokeStyle = k === 0 ? "rgba(255, 42, 133, 0.7)" : "rgba(0, 229, 255, 0.34)";
+      ctx.strokeStyle = k === 0 ? "rgba(143, 29, 36, 0.75)" : "rgba(22, 62, 122, 0.28)";
       ctx.lineWidth = k === 0 ? 2 : 1.1;
       ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
 
       const h1 = M.applyMatrix2x2(a, b, c, d, -4, k);
       const h2 = M.applyMatrix2x2(a, b, c, d, 4, k);
       const r1 = toScr(h1.x, h1.y), r2 = toScr(h2.x, h2.y);
-      ctx.strokeStyle = k === 0 ? "rgba(0, 229, 255, 0.7)" : "rgba(255, 42, 133, 0.3)";
+      ctx.strokeStyle = k === 0 ? "rgba(22, 62, 122, 0.75)" : "rgba(143, 29, 36, 0.24)";
       ctx.lineWidth = k === 0 ? 2 : 1.1;
       ctx.beginPath(); ctx.moveTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.stroke();
     }
@@ -1257,8 +1251,8 @@
       const pi = toScr(a, c);
       const pj = toScr(b, d);
       const pij = toScr(a + b, c + d);
-      ctx.fillStyle = info.det >= 0 ? "rgba(245, 197, 66, 0.24)" : "rgba(255, 51, 85, 0.28)";
-      ctx.strokeStyle = info.det >= 0 ? "#F5C542" : "#FF3355";
+      ctx.fillStyle = info.det >= 0 ? "rgba(200, 138, 22, 0.22)" : "rgba(143, 29, 36, 0.22)";
+      ctx.strokeStyle = info.det >= 0 ? "#B47A14" : "#8F1D24";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(o.x, o.y); ctx.lineTo(pi.x, pi.y); ctx.lineTo(pij.x, pij.y); ctx.lineTo(pj.x, pj.y);
@@ -1270,7 +1264,7 @@
       info.eigenvectors.forEach((ev, idx) => {
         const p1 = toScr(-4.5 * ev.x, -4.5 * ev.y);
         const p2 = toScr(4.5 * ev.x, 4.5 * ev.y);
-        ctx.strokeStyle = idx === 0 ? "#10F5A8" : "#F5C542";
+        ctx.strokeStyle = idx === 0 ? "#116149" : "#B47A14";
         ctx.lineWidth = 2.4;
         ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
@@ -1278,7 +1272,7 @@
 
         // Scaled eigenvector arrow
         const tip = toScr(ev.x * ev.lambda, ev.y * ev.lambda);
-        drawArrow(toScr(0, 0), tip, idx === 0 ? "#10F5A8" : "#F5C542", 2.5);
+        drawArrow(toScr(0, 0), tip, idx === 0 ? "#116149" : "#B47A14", 2.5);
       });
     }
 
@@ -1286,17 +1280,17 @@
     const origin = toScr(0, 0);
     const iTip = toScr(a, c);
     const jTip = toScr(b, d);
-    drawArrow(origin, iTip, "#00E5FF", 3.6);
-    drawArrow(origin, jTip, "#FF2A85", 3.6);
+    drawArrow(origin, iTip, "#163E7A", 3.6);
+    drawArrow(origin, jTip, "#8F1D24", 3.6);
 
-    drawHandle(iTip.x, iTip.y, "#00E5FF", "î");
-    drawHandle(jTip.x, jTip.y, "#FF2A85", "ĵ");
+    drawHandle(iTip.x, iTip.y, "#163E7A", "î");
+    drawHandle(jTip.x, jTip.y, "#8F1D24", "ĵ");
 
-    ctx.fillStyle = info.det < 0 ? "#FF3355" : "#F5C542";
-    ctx.font = "800 13px monospace";
+    ctx.fillStyle = info.det < 0 ? "#8F1D24" : "#B47A14";
+    ctx.font = "800 13px Georgia, serif";
     const statusLabel = info.orientation === "collapsed"
-      ? "COLLAPSED TO 1D LINE (det = 0!)"
-      : (info.orientation === "flipped" ? `ORIENTATION FLIPPED · det = ${fmt(info.det)}` : `AREA SCALE · det = ${fmt(info.det)}`);
+      ? "Collapsed to 1D line (det = 0)"
+      : (info.orientation === "flipped" ? `Orientation flipped · det = ${fmt(info.det)}` : `Area scale · det = ${fmt(info.det)}`);
     ctx.fillText(statusLabel, 16, 24);
     ctx.restore();
   }
@@ -1308,8 +1302,6 @@
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = width;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(to.x, to.y);
@@ -1321,12 +1313,12 @@
 
   function drawHandle(x, y, color, label) {
     ctx.save();
-    ctx.fillStyle = "#050508";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "#FFFDF8";
+    ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "900 12px sans-serif";
+    ctx.fillStyle = "#FFFDF8";
+    ctx.font = "900 12px Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, x, y + 1);
@@ -1341,7 +1333,7 @@
 
     // Subtle polar radar rings & crosshairs so spatial phase is immediately legible
     ctx.save();
-    ctx.strokeStyle = "rgba(157, 78, 221, 0.2)";
+    ctx.strokeStyle = "rgba(140, 91, 11, 0.18)";
     ctx.lineWidth = 1;
     [0.5, 1.0, 1.45].forEach((r) => {
       ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2); ctx.stroke();
@@ -1357,11 +1349,11 @@
       ctx.setLineDash([8, 6]);
       ctx.strokeRect(18, 18, w - 36, h - 36);
       ctx.setLineDash([]);
-      ctx.fillStyle = "#F5C542";
-      ctx.font = "800 14px sans-serif";
+      ctx.fillStyle = "#B47A14";
+      ctx.font = "800 14px Georgia, serif";
       ctx.fillText("FREEHAND DFT MODE: Click & drag a closed shape anywhere — release to compute epicycles!", 28, 42);
       if (state.fourier.rawDraw.length > 1) {
-        ctx.strokeStyle = "#00E5FF";
+        ctx.strokeStyle = "#163E7A";
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         state.fourier.rawDraw.forEach((p, idx) => {
@@ -1395,21 +1387,19 @@
       const rad = curr.amp * scale;
 
       if (rad > 1.2) {
-        ctx.strokeStyle = i <= 4 ? "rgba(245, 197, 66, 0.72)" : "rgba(0, 229, 255, 0.38)";
+        ctx.strokeStyle = i <= 4 ? "rgba(200, 138, 22, 0.68)" : "rgba(17, 94, 89, 0.35)";
         ctx.lineWidth = i <= 4 ? 1.8 : 1.1;
         ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+      ctx.strokeStyle = "rgba(36, 20, 14, 0.62)";
       ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
     }
 
     // Glowing Reconstructed Trace
     if (state.fourier.trace.length > 1) {
-      ctx.strokeStyle = "#FF2A85";
+      ctx.strokeStyle = "#8F1D24";
       ctx.lineWidth = 3.8;
-      ctx.shadowColor = "#FF2A85";
-      ctx.shadowBlur = 14;
       ctx.beginPath();
       state.fourier.trace.forEach((pt, idx) => {
         const sx = cx + pt.x * scale;
@@ -1422,19 +1412,15 @@
     // Pen tip
     const tipX = cx + ev.x * scale;
     const tipY = cy + ev.y * scale;
-    ctx.fillStyle = "#10F5A8";
-    ctx.shadowColor = "#10F5A8";
-    ctx.shadowBlur = 14;
+    ctx.fillStyle = "#116149";
     ctx.beginPath(); ctx.arc(tipX, tipY, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-
     // Live Frequency Spectrum Bar Chart along bottom (Top 12 Active Harmonics |c_k|)
     const specH = 68;
     const specTop = h - specH - 12;
     const specLeft = 20;
     const specW = w - 40;
-    ctx.fillStyle = "rgba(10, 6, 24, 0.88)";
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
+    ctx.fillStyle = "#F2E7D0";
+    ctx.strokeStyle = "#C88A16";
     ctx.lineWidth = 1.2;
     ctx.fillRect(specLeft, specTop, specW, specH);
     ctx.strokeRect(specLeft, specTop, specW, specH);
@@ -1447,15 +1433,15 @@
       const bh = Math.max(4, (term.amp / maxAmp) * (specH - 26));
       const bx = specLeft + 8 + i * barSlot + 3;
       const by = specTop + specH - 16 - bh;
-      ctx.fillStyle = i < 3 ? "#F5C542" : "#00E5FF";
+      ctx.fillStyle = i < 3 ? "#B47A14" : "#163E7A";
       ctx.fillRect(bx, by, Math.max(4, barSlot - 8), bh);
-      ctx.fillStyle = "#E8E0FF";
-      ctx.font = "700 10px monospace";
+      ctx.fillStyle = "#24140E";
+      ctx.font = "700 10px Georgia, serif";
       ctx.fillText(`k${term.freq}`, bx, specTop + specH - 4);
     }
-    ctx.fillStyle = "#F5C542";
-    ctx.font = "800 11px sans-serif";
-    ctx.fillText("LIVE FOURIER AMPLITUDE SPECTRUM |c_k| (Spinning Circle Radii)", specLeft + 10, specTop - 4);
+    ctx.fillStyle = "#B47A14";
+    ctx.font = "800 11px Georgia, serif";
+    ctx.fillText("Fourier Amplitude Spectrum |c_k|", specLeft + 10, specTop - 4);
     ctx.restore();
   }
 
@@ -1485,7 +1471,7 @@
         const px = mapX(x);
         const py = mapY(y);
         const heat = Math.min(1, mag / 4.0);
-        ctx.strokeStyle = `rgba(${Math.round(0 + 255 * heat)}, ${Math.round(229 - 140 * heat)}, ${Math.round(255 - 120 * heat)}, 0.52)`;
+        ctx.strokeStyle = `rgba(${Math.round(22 + 121 * heat)}, ${Math.round(94 - 65 * heat)}, ${Math.round(89 - 53 * heat)}, 0.62)`;
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.moveTo(px - ux * 0.4, py - uy * 0.4);
@@ -1508,8 +1494,6 @@
       if (p.trail.length > 1) {
         ctx.strokeStyle = p.color;
         ctx.lineWidth = 2.4;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         p.trail.forEach((pt, idx) => {
           const sx = mapX(pt.x), sy = mapY(pt.y);
@@ -1517,13 +1501,13 @@
         });
         ctx.stroke();
       }
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath(); ctx.arc(mapX(p.x), mapY(p.y), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = "#FFFDF8"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(mapX(p.x), mapY(p.y), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
 
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#F5C542";
-    ctx.font = "800 12px sans-serif";
+    ctx.fillStyle = "#B47A14";
+    ctx.font = "800 12px Georgia, serif";
     ctx.fillText(`${sys.xLabel} →`, w - 108, h - 10);
     ctx.fillText(`↑ ${sys.yLabel}`, 14, 20);
     ctx.restore();
@@ -1571,7 +1555,7 @@
         const p = proj(u, v, z);
         if (j === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
-      ctx.strokeStyle = "rgba(0, 229, 255, 0.42)";
+      ctx.strokeStyle = "rgba(17, 94, 89, 0.42)";
       ctx.lineWidth = 1.15;
       ctx.stroke();
 
@@ -1582,13 +1566,13 @@
         const p = proj(v, u, z);
         if (j === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
-      ctx.strokeStyle = "rgba(255, 42, 133, 0.36)";
+      ctx.strokeStyle = "rgba(143, 29, 36, 0.34)";
       ctx.stroke();
     }
 
     // Trail & Marble in 3D
     if (state.multi.trail.length > 1) {
-      ctx.strokeStyle = "#F5C542";
+      ctx.strokeStyle = "#B47A14";
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       state.multi.trail.forEach((pt, idx) => {
@@ -1600,14 +1584,10 @@
     }
     const mz = Math.max(-2.2, Math.min(2.6, surf.f(state.multi.mx, state.multi.my)));
     const mp = proj(state.multi.mx, state.multi.my, mz + 0.12);
-    ctx.fillStyle = "#10F5A8";
-    ctx.shadowColor = "#10F5A8";
-    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#116149";
     ctx.beginPath(); ctx.arc(mp.x, mp.y, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-
     // Divider
-    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.strokeStyle = "rgba(180, 122, 20, 0.55)";
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, h - 12); ctx.stroke();
 
@@ -1625,14 +1605,14 @@
         const z = surf.f(x, y);
         const norm = Math.max(0, Math.min(1, (z + 1.5) / 3.2));
         // Emerald (low valley) -> Indigo -> Magenta (high peak)
-        const r = Math.round(16 + norm * 239);
-        const g = Math.round(245 * (1 - norm * 0.82));
-        const b = Math.round(168 - norm * 35);
+        const r = Math.round(22 + norm * 168);
+        const g = Math.round(126 - norm * 72 + (1 - Math.abs(norm - 0.5) * 2) * 58);
+        const b = Math.round(115 - norm * 82);
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(rx0 + ix * cellW, ry0 + iy * cellW, cellW + 0.6, cellW + 0.6);
       }
     }
-    ctx.strokeStyle = "#F5C542";
+    ctx.strokeStyle = "#B47A14";
     ctx.lineWidth = 1.6;
     ctx.strokeRect(rx0, ry0, rSize, rSize);
 
@@ -1645,17 +1625,17 @@
       const sign = state.multi.mode === "ascent" ? 1 : -1;
       const dx = (sign * grad.gx / gLen) * 24;
       const dy = -(sign * grad.gy / gLen) * 24;
-      drawArrow({ x: m2x, y: m2y }, { x: m2x + dx, y: m2y + dy }, "#FFFFFF", 2.4);
+      drawArrow({ x: m2x, y: m2y }, { x: m2x + dx, y: m2y + dy }, "#24140E", 2.4);
     }
-    ctx.fillStyle = "#050508";
-    ctx.strokeStyle = "#FFFFFF";
+    ctx.fillStyle = "#FFFDF8";
+    ctx.strokeStyle = "#24140E";
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(m2x, m2y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
-    ctx.fillText("3D SURFACE (Drag to Rotate)", 14, 22);
-    ctx.fillStyle = "#F5C542";
-    ctx.fillText("2D CONTOUR (Click to Drop Marble)", rx0, 22);
+    ctx.fillStyle = "#163E7A"; ctx.font = "800 12px Georgia, serif";
+    ctx.fillText("3D Surface (Drag to rotate)", 14, 22);
+    ctx.fillStyle = "#B47A14";
+    ctx.fillText("2D Contour (Click to drop marble)", rx0, 22);
     ctx.restore();
   }
 
@@ -1722,8 +1702,8 @@
       const bh = Math.min(histH, (frac / maxPmf) * histH);
       const bx = padL + k * binW + 2;
       const by = histTop + histH - bh;
-      ctx.fillStyle = "rgba(0, 229, 255, 0.48)";
-      ctx.strokeStyle = "#00E5FF";
+      ctx.fillStyle = "rgba(22, 62, 122, 0.34)";
+      ctx.strokeStyle = "#163E7A";
       ctx.lineWidth = 1.2;
       ctx.fillRect(bx, by, Math.max(2, binW - 4), bh);
       ctx.strokeRect(bx, by, Math.max(2, binW - 4), bh);
@@ -1732,10 +1712,8 @@
     // Theoretical Normal Bell Curve Overlay
     const mu = rows * state.prob.p;
     const sigma = Math.sqrt(rows * state.prob.p * (1 - state.prob.p));
-    ctx.strokeStyle = "#F5C542";
+    ctx.strokeStyle = "#B47A14";
     ctx.lineWidth = 2.6;
-    ctx.shadowColor = "#F5C542";
-    ctx.shadowBlur = 8;
     ctx.beginPath();
     for (let i = 0; i <= 80; i++) {
       const xk = (i / 80) * rows;
@@ -1745,10 +1723,8 @@
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
-    ctx.shadowBlur = 0;
-
     // Divider
-    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.strokeStyle = "rgba(180, 122, 20, 0.55)";
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, h - 12); ctx.stroke();
 
@@ -1768,18 +1744,18 @@
     const tnH = bh * 0.56 * (1 - b.falsePositiveRate);
 
     // True Positive (Emerald)
-    ctx.fillStyle = "#10F5A8";
+    ctx.fillStyle = "#116149";
     ctx.fillRect(bx0, by0, prevW, tpH);
     // False Negative (Violet)
-    ctx.fillStyle = "#9D4EDD";
+    ctx.fillStyle = "#5A3A7A";
     ctx.fillRect(bx0, by0 + tpH, prevW, fnH);
     // False Positive (Magenta)
-    ctx.fillStyle = "#FF2A85";
+    ctx.fillStyle = "#8F1D24";
     ctx.fillRect(bx0 + prevW, by0, nonPrevW, fpH);
     // True Negative (Deep Obsidian Indigo)
-    ctx.fillStyle = "#120B2E";
+    ctx.fillStyle = "#E6D7BC";
     ctx.fillRect(bx0 + prevW, by0 + fpH, nonPrevW, tnH);
-    ctx.strokeStyle = "#F5C542";
+    ctx.strokeStyle = "#B47A14";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(bx0, by0, bw, bh * 0.56);
 
@@ -1787,26 +1763,26 @@
     const barY = by0 + bh * 0.56 + 34;
     const barH = 38;
     const realFrac = b.posteriorPositive;
-    ctx.fillStyle = "#10F5A8";
+    ctx.fillStyle = "#116149";
     ctx.fillRect(bx0, barY, bw * realFrac, barH);
-    ctx.fillStyle = "#FF2A85";
+    ctx.fillStyle = "#8F1D24";
     ctx.fillRect(bx0 + bw * realFrac, barY, bw * (1 - realFrac), barH);
-    ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#24140E";
+    ctx.lineWidth = 1.4;
     ctx.strokeRect(bx0, barY, bw, barH);
 
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "800 12px sans-serif";
-    ctx.fillText("CENTRAL LIMIT THEOREM (Galton)", padL, 24);
-    ctx.fillStyle = "#F5C542";
-    ctx.fillText("BAYES AREA PARADOX", bx0, 24);
-    ctx.fillStyle = "#E8E0FF";
-    ctx.font = "700 12px monospace";
+    ctx.fillStyle = "#24140E";
+    ctx.font = "800 12px Georgia, serif";
+    ctx.fillText("Galton Board & Bell Curve", padL, 24);
+    ctx.fillStyle = "#B47A14";
+    ctx.fillText("Bayes Area Breakdown", bx0, 24);
+    ctx.fillStyle = "#24140E";
+    ctx.font = "700 12px Georgia, serif";
     ctx.fillText(`Given a POSITIVE test result:`, bx0, barY - 10);
-    ctx.fillStyle = "#10F5A8";
-    ctx.fillText(`REAL HIT: ${(realFrac * 100).toFixed(1)}%`, bx0, barY + barH + 18);
-    ctx.fillStyle = "#FF2A85";
-    ctx.fillText(`FALSE ALARM: ${((1 - realFrac) * 100).toFixed(1)}%`, bx0 + bw * 0.48, barY + barH + 18);
+    ctx.fillStyle = "#116149";
+    ctx.fillText(`True positive: ${(realFrac * 100).toFixed(1)}%`, bx0, barY + barH + 18);
+    ctx.fillStyle = "#8F1D24";
+    ctx.fillText(`False alarm: ${((1 - realFrac) * 100).toFixed(1)}%`, bx0 + bw * 0.48, barY + barH + 18);
     ctx.restore();
   }
 
@@ -1828,9 +1804,9 @@
       const rLeft = Math.max(xMin, probe.center - probe.radius);
       const rRight = Math.min(xMax, probe.center + probe.radius);
       ctx.save();
-      ctx.fillStyle = "rgba(16, 245, 168, 0.10)";
+      ctx.fillStyle = "rgba(17, 97, 73, 0.11)";
       ctx.fillRect(mapX(rLeft), pad, mapX(rRight) - mapX(rLeft), h - 2 * pad);
-      ctx.strokeStyle = "#FF3355";
+      ctx.strokeStyle = "#8F1D24";
       ctx.lineWidth = 2;
       ctx.setLineDash([7, 5]);
       [probe.center - probe.radius, probe.center + probe.radius].forEach((bx) => {
@@ -1839,18 +1815,16 @@
         }
       });
       ctx.setLineDash([]);
-      ctx.fillStyle = "#FF3355";
-      ctx.font = "800 11px monospace";
-      ctx.fillText(`CONVERGENCE RADIUS R = ${fmt(probe.radius)}`, mapX(rLeft) + 8, pad + 16);
+      ctx.fillStyle = "#8F1D24";
+      ctx.font = "800 11px Georgia, serif";
+      ctx.fillText(`Convergence radius R = ${fmt(probe.radius)}`, mapX(rLeft) + 8, pad + 16);
       ctx.restore();
     }
 
     // Target Function f(x) in Electric Cyan
     ctx.save();
-    ctx.strokeStyle = "#00E5FF";
+    ctx.strokeStyle = "#163E7A";
     ctx.lineWidth = 3.2;
-    ctx.shadowColor = "#00E5FF";
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     let started = false;
     for (let i = 0; i <= 240; i++) {
@@ -1863,10 +1837,8 @@
     ctx.stroke();
 
     // Taylor Polynomial P_N(x) in 24K Gold
-    ctx.strokeStyle = "#F5C542";
+    ctx.strokeStyle = "#B47A14";
     ctx.lineWidth = 3.0;
-    ctx.shadowColor = "#F5C542";
-    ctx.shadowBlur = 12;
     ctx.beginPath();
     started = false;
     for (let i = 0; i <= 240; i++) {
@@ -1877,12 +1849,10 @@
       if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
     }
     ctx.stroke();
-    ctx.shadowBlur = 0;
-
     // Anchor Point a Jewel
     const ay = tgt.f(probe.center);
     if (Number.isFinite(ay)) {
-      ctx.fillStyle = "#10F5A8";
+      ctx.fillStyle = "#116149";
       ctx.beginPath(); ctx.arc(mapX(probe.center), mapY(ay), 7, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
     }
@@ -1892,21 +1862,21 @@
     if (Number.isFinite(probe.exact) && Number.isFinite(probe.approx)) {
       const y1 = mapY(Math.max(yMin, Math.min(yMax, probe.exact)));
       const y2 = mapY(Math.max(yMin, Math.min(yMax, probe.approx)));
-      ctx.strokeStyle = "#FF2A85";
+      ctx.strokeStyle = "#8F1D24";
       ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(px, y1); ctx.lineTo(px, y2); ctx.stroke();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath(); ctx.arc(px, y2, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#FF2A85";
-      ctx.font = "800 12px monospace";
+      ctx.fillStyle = "#8F1D24";
+      ctx.beginPath(); ctx.arc(px, y2, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8F1D24";
+      ctx.font = "800 12px Georgia, serif";
       ctx.fillText(`err = ${probe.error.toFixed(4)}`, Math.min(w - 115, Math.max(14, px + 10)), Math.max(26, Math.min(h - 24, (y1 + y2) / 2)));
     }
 
-    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
+    ctx.fillStyle = "#163E7A"; ctx.font = "800 12px Georgia, serif";
     ctx.fillText(`— Exact ${tgt.name}`, 16, 20);
-    ctx.fillStyle = "#F5C542";
+    ctx.fillStyle = "#B47A14";
     ctx.fillText(`— Taylor P_${state.taylor.degree}(x)`, 126, 20);
-    ctx.fillStyle = "#10F5A8";
+    ctx.fillStyle = "#116149";
     ctx.fillText(`● Anchor a=${fmt(probe.center)}`, 252, 20);
     ctx.restore();
   }
@@ -1938,14 +1908,14 @@
         const y = 1.1 - ((iy + 0.5) / cells) * 2.2;
         const p = M.evalNeuralNet(state.neural.net, x, y).out;
         // Magenta (0) <-> Deep Indigo (0.5) <-> Electric Cyan (1)
-        const r = Math.round(255 * (1 - p) * 0.72 + 12);
-        const g = Math.round(229 * p * 0.72 + 10);
-        const b = Math.round(135 + 115 * Math.abs(p - 0.5) * 2);
+        const r = Math.round(210 * (1 - p) + 46 * p);
+        const g = Math.round(118 * (1 - p) + 158 * p);
+        const b = Math.round(112 * (1 - p) + 148 * p);
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(mx0 + ix * cw, my0 + iy * cw, cw + 0.7, cw + 0.7);
       }
     }
-    ctx.strokeStyle = "#F5C542";
+    ctx.strokeStyle = "#B47A14";
     ctx.lineWidth = 1.8;
     ctx.strokeRect(mx0, my0, mapSize, mapSize);
 
@@ -1953,14 +1923,14 @@
     state.neural.dataset.forEach((pt) => {
       const sx = mx0 + ((pt.x + 1.1) / 2.2) * mapSize;
       const sy = my0 + ((1.1 - pt.y) / 2.2) * mapSize;
-      ctx.fillStyle = pt.label === 1 ? "#00E5FF" : "#FF2A85";
-      ctx.strokeStyle = "#050508";
+      ctx.fillStyle = pt.label === 1 ? "#163E7A" : "#8F1D24";
+      ctx.strokeStyle = "#FFFDF8";
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sx, sy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
 
     // Divider
-    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.strokeStyle = "rgba(180, 122, 20, 0.55)";
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, h - 12); ctx.stroke();
 
@@ -1985,41 +1955,41 @@
     for (let j = 0; j < net.H; j++) {
       for (let i = 0; i < 2; i++) {
         const wt = net.W1[j][i];
-        ctx.strokeStyle = wt >= 0 ? "rgba(0, 229, 255, 0.78)" : "rgba(255, 42, 133, 0.78)";
+        ctx.strokeStyle = wt >= 0 ? "rgba(17, 94, 89, 0.78)" : "rgba(143, 29, 36, 0.78)";
         ctx.lineWidth = Math.min(4.5, 0.7 + Math.abs(wt) * 0.95);
         ctx.beginPath(); ctx.moveTo(inPos[i].x, inPos[i].y); ctx.lineTo(hidPos[j].x, hidPos[j].y); ctx.stroke();
       }
       const w2 = net.W2[j];
-      ctx.strokeStyle = w2 >= 0 ? "rgba(16, 245, 168, 0.85)" : "rgba(255, 42, 133, 0.85)";
+      ctx.strokeStyle = w2 >= 0 ? "rgba(17, 97, 73, 0.85)" : "rgba(143, 29, 36, 0.85)";
       ctx.lineWidth = Math.min(4.8, 0.8 + Math.abs(w2) * 0.85);
       ctx.beginPath(); ctx.moveTo(hidPos[j].x, hidPos[j].y); ctx.lineTo(outPos.x, outPos.y); ctx.stroke();
     }
 
     // Nodes
     const drawNode = (pt, col, lbl) => {
-      ctx.fillStyle = "#050508"; ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.fillStyle = col; ctx.strokeStyle = "#FFFDF8"; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (lbl) {
-        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 11px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 11px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(lbl, pt.x, pt.y + 1); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       }
     };
-    inPos.forEach((n) => drawNode(n, "#00E5FF", n.label));
-    hidPos.forEach((n, j) => drawNode(n, "#F5C542", `h${j + 1}`));
-    drawNode(outPos, "#10F5A8", outPos.label);
+    inPos.forEach((n) => drawNode(n, "#163E7A", n.label));
+    hidPos.forEach((n, j) => drawNode(n, "#B47A14", `h${j + 1}`));
+    drawNode(outPos, "#116149", outPos.label);
 
     // RIGHT BOTTOM: Live Loss Curve Plot
     const lTop = gTop + gH + 26;
     const lH = h - lTop - 18;
-    ctx.fillStyle = "#0A0618";
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
+    ctx.fillStyle = "#F2E7D0";
+    ctx.strokeStyle = "#C88A16";
     ctx.lineWidth = 1.2;
     ctx.fillRect(gx0, lTop, gw, lH);
     ctx.strokeRect(gx0, lTop, gw, lH);
 
     const hist = net.lossHistory;
     if (hist.length > 1) {
-      ctx.strokeStyle = "#10F5A8";
+      ctx.strokeStyle = "#116149";
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       hist.forEach((lv, idx) => {
@@ -2030,12 +2000,12 @@
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
-    ctx.fillText("DECISION BOUNDARY (Click to Add Points)", mx0, 22);
-    ctx.fillStyle = "#F5C542";
-    ctx.fillText("LIVE SYNAPSE WEIGHTS (2 → 6 → 1)", gx0, 22);
-    ctx.fillStyle = "#10F5A8"; ctx.font = "800 11px monospace";
-    ctx.fillText(`LOSS CURVE: ${state.neural.lastLoss.toFixed(4)}  |  ACC: ${(state.neural.lastAcc * 100).toFixed(1)}%`, gx0 + 6, lTop - 6);
+    ctx.fillStyle = "#163E7A"; ctx.font = "800 12px Georgia, serif";
+    ctx.fillText("Decision Boundary (Click to add points)", mx0, 22);
+    ctx.fillStyle = "#B47A14";
+    ctx.fillText("Network Weights (2 → 6 → 1)", gx0, 22);
+    ctx.fillStyle = "#116149"; ctx.font = "800 11px Georgia, serif";
+    ctx.fillText(`Loss curve: ${state.neural.lastLoss.toFixed(4)}  ·  Acc: ${(state.neural.lastAcc * 100).toFixed(1)}%`, gx0 + 6, lTop - 6);
     ctx.restore();
   }
 
@@ -2073,19 +2043,19 @@
         const y = oy + r * cell;
         const k = `${c},${r}`;
         const val = g.grid[r][c];
-        let fill = "#0B071A";
-        if (val === 1) fill = "#25144D";
-        else if (val === 2) fill = "#5C3508";
+        let fill = "#FFFDF8";
+        if (val === 1) fill = "#3D261C";
+        else if (val === 2) fill = "#DFC089";
         if (visitedSet.has(k) && val !== 1) {
-          fill = val === 2 ? "#7C4A12" : "#2D166B";
+          fill = val === 2 ? "#C99F56" : "#CBE3DF";
         }
-        if (pathSet.has(k)) fill = "#F5C542";
-        if (c === g.start.c && r === g.start.r) fill = "#10F5A8";
-        if (c === g.goal.c && r === g.goal.r) fill = "#FF2A85";
+        if (pathSet.has(k)) fill = "#B47A14";
+        if (c === g.start.c && r === g.start.r) fill = "#116149";
+        if (c === g.goal.c && r === g.goal.r) fill = "#8F1D24";
 
         ctx.fillStyle = fill;
         ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-        ctx.strokeStyle = val === 1 ? "#9D4EDD" : "rgba(0, 229, 255, 0.22)";
+        ctx.strokeStyle = val === 1 ? "#24140E" : "rgba(140, 91, 11, 0.28)";
         ctx.lineWidth = val === 1 ? 1.5 : 0.8;
         ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
       }
@@ -2093,10 +2063,8 @@
 
     // Optimal Gold Laser Line over path centers
     if (g.animStep >= g.sol.visitOrder.length && g.sol.path.length > 1) {
-      ctx.strokeStyle = "#FFFFFF";
+      ctx.strokeStyle = "#8F1D24";
       ctx.lineWidth = 3;
-      ctx.shadowColor = "#F5C542";
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       g.sol.path.forEach((p, idx) => {
         const px = ox + (p.c + 0.5) * cell;
@@ -2104,22 +2072,21 @@
         if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
-      ctx.shadowBlur = 0;
-    }
+      }
 
     // Labels S and G
-    ctx.fillStyle = "#050508";
-    ctx.font = `900 ${Math.max(10, Math.floor(cell * 0.52))}px sans-serif`;
+    ctx.fillStyle = "#FFFDF8";
+    ctx.font = `700 ${Math.max(10, Math.floor(cell * 0.52))}px Georgia, serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("S", ox + (g.start.c + 0.5) * cell, oy + (g.start.r + 0.5) * cell + 1);
     ctx.fillText("G", ox + (g.goal.c + 0.5) * cell, oy + (g.goal.r + 0.5) * cell + 1);
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 
-    ctx.fillStyle = "#10F5A8"; ctx.font = "800 12px sans-serif";
+    ctx.fillStyle = "#116149"; ctx.font = "800 12px Georgia, serif";
     ctx.fillText("■ Start (S)", ox, 22);
-    ctx.fillStyle = "#FF2A85"; ctx.fillText("■ Goal (G)", ox + 86, 22);
-    ctx.fillStyle = "#9D4EDD"; ctx.fillText("■ Explored Wave", ox + 172, 22);
-    ctx.fillStyle = "#F5C542"; ctx.fillText("■ Shortest Path", ox + 296, 22);
+    ctx.fillStyle = "#8F1D24"; ctx.fillText("■ Goal (G)", ox + 86, 22);
+    ctx.fillStyle = "#5A3A7A"; ctx.fillText("■ Explored Wave", ox + 172, 22);
+    ctx.fillStyle = "#B47A14"; ctx.fillText("■ Shortest Path", ox + 296, 22);
     ctx.restore();
   }
 
@@ -2152,33 +2119,33 @@
         const amp = 0.5 * (Math.cos(k * r1 - omega) + Math.cos(k * r2 + q.phase - omega));
         const pos = Math.max(0, amp);
         const neg = Math.max(0, -amp);
-        const r = Math.round(10 + neg * 235);
-        const g = Math.round(10 + pos * 235);
-        const b = Math.round(28 + (pos + neg) * 210);
+        const r = Math.round(244 - pos * 170 - neg * 60);
+        const g = Math.round(236 - pos * 95 - neg * 170);
+        const b = Math.round(218 - pos * 85 - neg * 145);
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(poolX + ix * cw, poolY + iy * ch, cw + 0.8, ch + 0.8);
       }
     }
-    ctx.strokeStyle = "#00E5FF";
+    ctx.strokeStyle = "#163E7A";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(poolX, poolY, poolW, poolH);
 
     // Slit Barrier Marks on left wall
     const slit1Y = poolY + ((2.8 - q.slitSep * 0.5) / 5.6) * poolH;
     const slit2Y = poolY + ((2.8 + q.slitSep * 0.5) / 5.6) * poolH;
-    ctx.fillStyle = "#F5C542";
+    ctx.fillStyle = "#B47A14";
     ctx.beginPath(); ctx.arc(poolX + 3, slit1Y, 5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(poolX + 3, slit2Y, 5, 0, Math.PI * 2); ctx.fill();
 
     // Detector Screen Intensity I(y) Curve
-    ctx.fillStyle = "#050508";
-    ctx.strokeStyle = "#F5C542";
+    ctx.fillStyle = "#F2E7D0";
+    ctx.strokeStyle = "#C88A16";
     ctx.lineWidth = 1.4;
     ctx.fillRect(screenX, poolY, screenW, poolH);
     ctx.strokeRect(screenX, poolY, screenW, poolH);
 
-    ctx.fillStyle = "rgba(16, 245, 168, 0.36)";
-    ctx.strokeStyle = "#10F5A8";
+    ctx.fillStyle = "rgba(17, 97, 73, 0.28)";
+    ctx.strokeStyle = "#116149";
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(screenX, poolY);
@@ -2196,13 +2163,13 @@
 
     // Center Fringe Marker
     const midY = poolY + poolH * 0.5;
-    ctx.strokeStyle = "#FF2A85";
+    ctx.strokeStyle = "#8F1D24";
     ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(screenX, midY); ctx.lineTo(screenX + screenW, midY); ctx.stroke();
     ctx.setLineDash([]);
 
     // Divider
-    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.strokeStyle = "rgba(180, 122, 20, 0.55)";
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, h - 12); ctx.stroke();
 
@@ -2213,47 +2180,47 @@
     const bloch = M.qubitToBloch(q.qubit);
 
     // Outer sphere + Equator + Meridian
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
+    ctx.strokeStyle = "rgba(22, 62, 122, 0.65)";
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(bx, by, R, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = "rgba(245, 197, 66, 0.45)";
+    ctx.strokeStyle = "rgba(180, 122, 20, 0.55)";
     ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.ellipse(bx, by, R, R * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(bx, by, R * 0.36, R, 0, 0, Math.PI * 2); ctx.stroke();
 
     // Axes |0> and |1>
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.strokeStyle = "rgba(36, 20, 14, 0.38)";
     ctx.beginPath(); ctx.moveTo(bx, by - R - 8); ctx.lineTo(bx, by + R + 8); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bx - R - 8, by); ctx.lineTo(bx + R + 8, by); ctx.stroke();
 
     // Project Bloch Vector (x, y, z)
     const vx = bx + (bloch.y * 0.85 - bloch.x * 0.38) * R;
     const vy = by - (bloch.z * 0.96 - bloch.x * 0.24) * R;
-    drawArrow({ x: bx, y: by }, { x: vx, y: vy }, "#10F5A8", 3.4);
+    drawArrow({ x: bx, y: by }, { x: vx, y: vy }, "#116149", 3.4);
 
-    ctx.fillStyle = "#FFFFFF"; ctx.font = "800 12px monospace";
+    ctx.fillStyle = "#24140E"; ctx.font = "700 12px Georgia, serif";
     ctx.fillText("|0⟩", bx - 10, by - R - 12);
     ctx.fillText("|1⟩", bx - 10, by + R + 22);
-    ctx.fillStyle = "#F5C542";
+    ctx.fillStyle = "#B47A14";
     ctx.fillText("|+⟩", bx - R * 0.55, by + R * 0.35);
 
     // Probability Bar P(|0>) vs P(|1>) below sphere
     const barX = splitX + 20;
     const barW = w - barX - 20;
     const barY = h - 54;
-    ctx.fillStyle = "#00E5FF";
+    ctx.fillStyle = "#163E7A";
     ctx.fillRect(barX, barY, barW * bloch.p0, 22);
-    ctx.fillStyle = "#FF2A85";
+    ctx.fillStyle = "#8F1D24";
     ctx.fillRect(barX + barW * bloch.p0, barY, barW * bloch.p1, 22);
-    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "#24140E"; ctx.lineWidth = 1.2;
     ctx.strokeRect(barX, barY, barW, 22);
-    ctx.fillStyle = "#E8E0FF"; ctx.font = "800 11px monospace";
+    ctx.fillStyle = "#24140E"; ctx.font = "800 11px Georgia, serif";
     ctx.fillText(`P(|0⟩)=${Math.round(bloch.p0 * 100)}%   P(|1⟩)=${Math.round(bloch.p1 * 100)}%`, barX, barY + 38);
 
-    ctx.fillStyle = "#00E5FF"; ctx.font = "800 12px sans-serif";
-    ctx.fillText("DOUBLE-SLIT QUANTUM WAVE + I(y)", poolX, 22);
-    ctx.fillStyle = "#F5C542";
-    ctx.fillText("3D QUBIT BLOCH SPHERE", splitX + 18, 22);
+    ctx.fillStyle = "#163E7A"; ctx.font = "800 12px Georgia, serif";
+    ctx.fillText("Double-Slit Wave & Intensity I(y)", poolX, 22);
+    ctx.fillStyle = "#B47A14";
+    ctx.fillText("3D Qubit Bloch Sphere", splitX + 18, 22);
     ctx.restore();
   }
 
@@ -2394,7 +2361,7 @@
     const pad = 34;
     const x = xMin + ((p.x - pad) / (p.w - 2 * pad)) * (xMax - xMin);
     const y = yMax - ((p.y - pad) / (p.h - 2 * pad)) * (yMax - yMin);
-    const colors = ["#00E5FF", "#FF2A85", "#10F5A8", "#F5C542", "#9D4EDD"];
+    const colors = ["#163E7A", "#8F1D24", "#116149", "#B47A14", "#5A3A7A"];
     state.ode.particles.push({
       x, y,
       color: colors[state.ode.particles.length % colors.length],
@@ -2694,7 +2661,7 @@
     }
 
     const { w, h } = resizeCanvas();
-    ctx.fillStyle = "#050508";
+    ctx.fillStyle = "#FBF5E8";
     ctx.fillRect(0, 0, w, h);
 
     if (state.activeLab === "calculus") renderCalculus(w, h);
@@ -2752,7 +2719,7 @@
     const base = window.location.origin && window.location.origin !== "null"
       ? `${window.location.origin}${window.location.pathname}`
       : "https://northstarprime.net/math-playground/";
-    return `${base}?battle=${encodeURIComponent(seed)}&topics=${encodeURIComponent(topics)}&diff=${encodeURIComponent(diff)}&n=${encodeURIComponent(count)}#boss-battle`;
+    return `${base}?battle=${encodeURIComponent(seed)}&topics=${encodeURIComponent(topics)}&diff=${encodeURIComponent(diff)}&n=${encodeURIComponent(count)}#practice-quiz`;
   }
 
   function startBossBattle() {
@@ -2776,14 +2743,12 @@
     const hpPct = Math.max(0, Math.round((1 - battle.correctCount / total) * 100));
     if (elBHpFill) elBHpFill.style.width = `${hpPct}%`;
     if (elBBossName) {
-      elBBossName.textContent = hpPct === 0
-        ? `🏆 MATH CHALLENGE ROUND DEFEATED! (Seed #${battle.deck.seed})`
-        : `MATH CHALLENGE ROUND · HP ${hpPct}% · Seed #${battle.deck.seed}`;
+      elBBossName.textContent = `Practice Set · Seed #${battle.deck.seed}`;
     }
 
     if (battle.idx >= total) {
       if (elBMeta) elBMeta.textContent = `COMPLETE · ${battle.correctCount}/${total} Correct · Score: ${battle.score}`;
-      if (elBTag) elBTag.textContent = "BATTLE REPORT CARD";
+      if (elBTag) elBTag.textContent = "Practice Set Summary";
       if (elBQ) {
         const pct = Math.round((battle.correctCount / total) * 100);
         elBQ.textContent = pct >= 80
@@ -2797,7 +2762,7 @@
 
     const q = battle.deck.questions[battle.idx];
     battle.answered = false;
-    if (elBMeta) elBMeta.textContent = `Q ${battle.idx + 1} / ${total} · Score: ${battle.score} · Streak: ${battle.streak}`;
+    if (elBMeta) elBMeta.textContent = `Question ${battle.idx + 1} of ${total} · Score: ${battle.score} · Streak: ${battle.streak}`;
     if (elBTag) elBTag.textContent = q.tag;
     if (elBQ) elBQ.textContent = q.prompt;
     if (elBFeedback) elBFeedback.classList.remove("is-shown");
@@ -2838,14 +2803,14 @@
     const total = battle.deck.questions.length;
     const hpPct = Math.max(0, Math.round((1 - battle.correctCount / total) * 100));
     if (elBHpFill) elBHpFill.style.width = `${hpPct}%`;
-    if (elBBossName) elBBossName.textContent = `MATH CHALLENGE ROUND · HP ${hpPct}% · Seed #${battle.deck.seed}`;
-    if (elBMeta) elBMeta.textContent = `Q ${battle.idx + 1} / ${total} · Score: ${battle.score} · Streak: ${battle.streak}`;
+    if (elBBossName) elBBossName.textContent = `Practice Set · Seed #${battle.deck.seed}`;
+    if (elBMeta) elBMeta.textContent = `Question ${battle.idx + 1} of ${total} · Score: ${battle.score} · Streak: ${battle.streak}`;
 
     if (elBFeedbackTitle) {
-      elBFeedbackTitle.style.color = ok ? "#10F5A8" : "#FF2A85";
+      elBFeedbackTitle.style.color = ok ? "#116149" : "#8F1D24";
       elBFeedbackTitle.textContent = ok
-        ? `✓ CRITICAL HIT! (+${100 * battle.streak} pts · Boss HP ${hpPct}%)`
-        : `✗ SHIELD BLOCKED! Correct Answer: ${q.choices[q.correctIdx]}`;
+        ? `Correct (+${100 * battle.streak} pts)`
+        : `Not quite — Correct answer: ${q.choices[q.correctIdx]}`;
     }
     if (elBFeedbackExp) elBFeedbackExp.textContent = q.explanation;
     if (elBNextBtn) elBNextBtn.textContent = battle.idx + 1 >= total ? "View Final Report →" : "Next Question →";
@@ -2899,8 +2864,8 @@
       }
     } catch (_) {}
     startBossBattle();
-    if (hasBattleParam || window.location.hash === "#boss-battle") {
-      const sec = document.getElementById("boss-battle");
+    if (hasBattleParam || window.location.hash === "#practice-quiz" || window.location.hash === "#boss-battle") {
+      const sec = document.getElementById("practice-quiz");
       if (sec) {
         window.requestAnimationFrame(() => {
           sec.scrollIntoView({ behavior: "auto", block: "start" });
@@ -2914,70 +2879,70 @@
   // ---------------------------------------------------------------------------
   const REAL_WORLD_APPS = [
     {
-      num: "01", cat: "Music · Audio · Headphones", pill: "LAB 03 · FOURIER EPICYCLES", lab: "fourier",
+      num: "01", cat: "Music · Audio · Headphones", pill: "Plate III — Fourier Epicycles", lab: "fourier",
       btn: "Launch Live Fourier Lab →",
       title: "Spotify, Shazam & Noise-Canceling Headphones",
       plain: "Your headphones listen to engine roar, break that messy noise into pure spinning frequency circles (Fourier), flip those circles upside-down, and play the opposite wave so the roar cancels into silence. Spotify uses the exact same frequency trick to shrink songs 10× smaller by dropping tones your ears barely hear.",
       secret: "In One Line: Messy sound wave → pure spinning circles → delete what you don't want."
     },
     {
-      num: "02", cat: "AI · Feeds · Face Filters", pill: "LAB 08 · NEURAL BACKPROP", lab: "neural",
+      num: "02", cat: "AI · Feeds · Face Filters", pill: "Plate VIII — Neural Backprop", lab: "neural",
       btn: "Train a Live Neural Net →",
       title: "ChatGPT, TikTok Feeds & Snapchat Filters",
       plain: "AI doesn't magically think — it stacks tiny matrix warps with smooth bends and guesses what comes next. Every time it guesses wrong during training, Backpropagation uses the Calculus Chain Rule to nudge millions of weights slightly toward the right answer until patterns lock in.",
       secret: "In One Line: Stack bendy warps + nudge every wrong guess downhill = machine learning."
     },
     {
-      num: "03", cat: "3D Games · VR · CGI Movies", pill: "LAB 02 · LINEAR ALGEBRA", lab: "linear",
+      num: "03", cat: "3D Games · VR · CGI Movies", pill: "Plate II — Linear Algebra", lab: "linear",
       btn: "Warp 2D Matrix Space Live →",
       title: "3D Video Games (Fortnite, Minecraft, Unreal Engine)",
       plain: "Every time you move your mouse or thumbstick to rotate a 3D game camera, your graphics card multiplies millions of character and building corners by a single rotation + perspective matrix 120 times a second. Eigenvectors even tell physics engines which axis a spinning object balances around!",
       secret: "In One Line: One 4×4 grid of numbers rotates an entire 3D world in a single frame."
     },
     {
-      num: "04", cat: "GPS · Delivery · Rideshare", pill: "LAB 09 · GRAPH A* SEARCH", lab: "graph",
+      num: "04", cat: "GPS · Delivery · Rideshare", pill: "Plate IX — Graph A* Search", lab: "graph",
       btn: "Race Dijkstra vs. A* Live →",
       title: "Google Maps, Waze & DoorDash Fast Routing",
       plain: "Intersections are graph nodes, and traffic jams are expensive swamp tiles. Instead of blindly searching every road in the state (Dijkstra), GPS apps run A* Search — combining your real drive time so far with a straight-line compass estimate toward your destination to find the fastest route in milliseconds.",
       secret: "In One Line: Exact cost so far + smart compass guess = fastest route without wasted checks."
     },
     {
-      num: "05", cat: "Cars · EVs · Fitness Watches", pill: "LAB 01 · AP CALCULUS", lab: "calculus",
+      num: "05", cat: "Cars · EVs · Fitness Watches", pill: "Plate I — AP Calculus", lab: "calculus",
       btn: "Surf Derivatives & Integrals →",
       title: "Car Speedometers, EV Battery Range & Apple Watch",
       plain: "Your speedometer calculates how fast your position is changing right now (derivative), while your EV range meter and calorie tracker add up thousands of tiny millisecond slices of power burn (integral) to predict whether you will reach the charger before hitting 0%.",
       secret: "In One Line: Instant speed = derivative; total distance or battery burned = integral."
     },
     {
-      num: "06", cat: "Banking · Health · Spam", pill: "LAB 06 · BAYES & CLT", lab: "probability",
+      num: "06", cat: "Banking · Health · Spam", pill: "Plate VI — Bayes & CLT", lab: "probability",
       btn: "Test the Bayes Paradox Live →",
       title: "Bank Fraud Alerts, Medical Tests & Insurance Pricing",
       plain: "Why does your card sometimes decline a totally normal coffee, or why can a 99%-accurate rare-disease test still be a false alarm? Bayes' Theorem weighs how rare fraud or disease is BEFORE overreacting to one alert — while the Bell Curve (CLT) lets insurers price risk across millions of drivers.",
       secret: "In One Line: Rare events create lots of false alarms — always check the base rate first."
     },
     {
-      num: "07", cat: "AI Training · Robotics · Finance", pill: "LAB 05 · CALC III GRADIENTS", lab: "multivariable",
+      num: "07", cat: "AI Training · Robotics · Finance", pill: "Plate V — 3D Gradients", lab: "multivariable",
       btn: "Drop a 3D Gradient Marble →",
       title: "Self-Driving Vision & Auto-Tuning AI Models",
       plain: "Training a self-driving car's vision model means finding the lowest possible mistake rate across millions of road photos. Multivariable Calculus gives the model a 3D downhill compass (−∇f) so it rolls off the mountain of errors straight into the lowest-error valley.",
       secret: "In One Line: Feel the steepest downhill slope right under your boots and step carefully."
     },
     {
-      num: "08", cat: "Weather · Medicine · Markets", pill: "LAB 04 · DIFF EQUATIONS", lab: "diffeq",
+      num: "08", cat: "Weather · Medicine · Markets", pill: "Plate IV — Diff Equations", lab: "diffeq",
       btn: "Drop RK4 Phase Probes →",
       title: "10-Day Weather Forecasts, Caffeine Decay & Viral Growth",
       plain: "How fast espresso leaves your bloodstream, how a video goes viral, and how storms spin across oceans all follow Differential Equations (rules where current level drives future speed). Because tiny air-pressure nudges double every few days (chaos), 3-day forecasts stay sharp while 20-day ones split worlds!",
       secret: "In One Line: Today's level sets tomorrow's push — follow the arrows to see the future."
     },
     {
-      num: "09", cat: "Phones · Rockets · UI Physics", pill: "LAB 07 · TAYLOR SERIES", lab: "taylor",
+      num: "09", cat: "Phones · Rockets · UI Physics", pill: "Plate VII — Taylor Series", lab: "taylor",
       btn: "Sculpt a Taylor Curve Live →",
       title: "Smartphone Chips, SpaceX Guidance & Smooth Scrolling",
       plain: "Computer chips inside phones and rockets don't have a built-in dictionary of sin(x) or e^x — they only add and multiply blazingly fast. Taylor Series replaces complex curves with quick 5-term polynomials accurate to 10+ decimals in billionths of a second!",
       secret: "In One Line: Turn hard curves into tiny add-and-multiply recipes chips run in nanoseconds."
     },
     {
-      num: "10", cat: "Cameras · Lasers · Quantum", pill: "LAB 10 · QUANTUM WAVES", lab: "quantum",
+      num: "10", cat: "Cameras · Lasers · Quantum", pill: "Plate X — Quantum Waves", lab: "quantum",
       btn: "Flip Quantum Fringes Live →",
       title: "Anti-Glare Phone Lenses, MRI Scans & Quantum Chips",
       plain: "The thin purple sheen on eyeglasses and iPhone camera lenses uses exact wave cancellation (180° phase flip) so reflected glare waves erase each other into pure clarity! Quantum computers scale that same wave interference on 3D Bloch spheres so wrong answers cancel out and right answers amplify.",

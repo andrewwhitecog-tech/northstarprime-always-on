@@ -42,6 +42,15 @@ class Stamp(unittest.TestCase):
         (self.root / "sums.txt").write_text(hashlib.sha256(b).hexdigest() + "  p.png")
         self.assertEqual(s.stamp(self.root)["pinned"], 1); self.assertEqual((self.root / "p.png").read_bytes(), b)
 
+    def test_release_checks_expect_what_the_site_serves(self):
+        files = {"g/index.html": b"<html><head></head><body>y</body></html>", "g/a.png": png(), "g/play.js": b"1;"}
+        for rel, b in files.items():
+            (self.root / rel).parent.mkdir(exist_ok=True); (self.root / rel).write_bytes(b)
+        s.stamp(self.root)
+        for rel, b in files.items():
+            self.assertEqual(s.published_bytes(self.root, rel, b), (self.root / rel).read_bytes(), rel)
+        self.assertEqual(s.published_bytes(self.root, "chronosphere/x.png", png()), png())
+
 
 if __name__ == "__main__":
     unittest.main()

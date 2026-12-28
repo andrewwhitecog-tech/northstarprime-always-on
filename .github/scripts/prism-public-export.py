@@ -4,6 +4,7 @@ import hashlib,json,os,subprocess,sys
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
 import build_pages_artifact as builder
+import stamp_golden_record as golden
 relative=Path('arcade/custom/prism-drift')
 out=Path(os.environ['NSP_PLAYTEST_OUT'])/'derived-export'
 out.mkdir(parents=True,exist_ok=True)
@@ -17,6 +18,8 @@ for rel in files:
     target=out/rel;target.parent.mkdir(parents=True,exist_ok=True)
     builder.copy_artifact_source(ROOT/rel,rel,target,selected,commit,frozenset())
     raw=target.read_bytes()
+    if rel.as_posix() not in selected:  # release media is served from the source commit, unstamped
+        raw=golden.published_bytes(ROOT,rel.as_posix(),raw)
     # Immutable media URLs change only their source-commit segment on unrelated releases.
     # Normalize that exact owning prefix for native-proof reuse only; actual delivery hashes stay exact.
     stable=raw.replace(('https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/'+commit+'/').encode(),

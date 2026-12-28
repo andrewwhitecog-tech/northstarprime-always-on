@@ -114,6 +114,24 @@ def pinned_hashes(root: Path) -> set[str]:
     return found
 
 
+def stamp_bytes(rel: str, b: bytes, master: dict) -> bytes:
+    """The published bytes of one page or picture. Release checks call this too, so both agree."""
+    if not rel.lower().endswith(".html"):
+        return stamper(b)(b, payload(master, rel, len(b)))
+    m = re.search(rb"</head\s*>", b, re.I)
+    if not m:
+        raise ValueError("no head")
+    return b[:m.start()] + LINK.encode() + b"\n" + b[m.start():]
+
+
+def published_bytes(source_root: Path, rel: str, b: bytes) -> bytes:
+    """What the public site serves for one built file. For release checks on files whose hash is not
+    quoted in the site: stamp() leaves quoted files alone, and only a full build can know those."""
+    if Path(rel).suffix.lower() not in STAMP | {".html"} or rel.startswith("chronosphere/"):
+        return b
+    return stamp_bytes(rel, b, json.loads((source_root / "golden-record/record.json").read_text(encoding="utf-8")))
+
+
 def stamp(root: Path) -> dict:
     master = json.loads((root / "golden-record/record.json").read_text(encoding="utf-8"))
     pinned = pinned_hashes(root)
@@ -128,13 +146,7 @@ def stamp(root: Path) -> dict:
         if rel.startswith("chronosphere/") or hashlib.sha256(b).hexdigest() in pinned:
             n["pinned"] += 1; continue
         try:
-            if ext == ".html":
-                m = re.search(rb"</head\s*>", b, re.I)
-                if not m:
-                    raise ValueError("no head")
-                new = b[:m.start()] + LINK.encode() + b"\n" + b[m.start():]
-            else:
-                new = stamper(b)(b, payload(master, rel, len(b)))
+            new = stamp_bytes(rel, b, master)
         except (ValueError, IndexError, struct.error) as e:
             n["left_alone"] += 1; print(f"left alone: {rel}: {e}"); continue
         p.write_bytes(new)

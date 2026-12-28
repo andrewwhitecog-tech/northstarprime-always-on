@@ -114,6 +114,9 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("acid-voxel-halloween", "assets"),
     ("acid-voxel-halloween", "downloads"),
     ("brick-alchemy", "assets"),
+    # 53 plates, 10.6 MB (2026-12-28: main was 6,669 bytes under the release guard). Every path is literal, and the
+    # oracle loads its slip art with crossOrigin="anonymous", so saving a slip still works from raw.
+    ("sugar-glass-abundance", "assets"),
     ("holiday-foundry", "assets"),
     ("holiday-foundry", "fonts"),
     ("holiday-foundry", "downloads"),

@@ -29,7 +29,7 @@
   }
   function render(){
     const p=puzzle(),s=state(),r=C.inspect(p,s.path),board=$('board');
-    $('walk-number').textContent=`${mode==='daily'?'DAILY PICK · '+today()+' UTC':'PRACTICE'} / ${String(index+1).padStart(2,'0')}`;
+    $('walk-number').textContent=`${mode==='daily'?'Daily pick · '+today()+' UTC':'Practice'} · ${String(index+1).padStart(2,'0')}`;
     $('walk-title').textContent=p.title;$('difficulty').textContent=index===0?'Start here':index<3?'Find your feet':index<8?'A little farther':'Take a moment';
     $('target').textContent=`${p.turns} turn${p.turns===1?'':'s'}`;$('turns').textContent=`${r.used} / ${p.turns}`;$('stops').textContent=`${r.stops} / 2`;
     $('assisted').textContent=s.revealed?'Solution viewed':s.hints?`${s.hints} hint${s.hints===1?'':'s'} used`:'Take your time';

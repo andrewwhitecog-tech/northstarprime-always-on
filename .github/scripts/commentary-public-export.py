@@ -6,6 +6,7 @@ from urllib.parse import urljoin
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
 import build_pages_artifact as builder
+import stamp_golden_record as golden
 out=Path(os.environ['NSP_PLAYTEST_OUT'])/'derived-export'
 out.mkdir(parents=True,exist_ok=True)
 subprocess.run(['git','diff','--quiet','HEAD','--'],cwd=ROOT,check=True)
@@ -16,6 +17,8 @@ for rel in files:
     target=out/rel;target.parent.mkdir(parents=True,exist_ok=True)
     builder.copy_artifact_source(ROOT/rel,rel,target,selected,commit,frozenset())
     raw=target.read_bytes()
+    if rel.as_posix() not in selected:  # release media is served from the source commit, unstamped
+        raw=golden.published_bytes(ROOT,rel.as_posix(),raw)
     stable=raw.replace(('https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/'+commit+'/').encode(),b'https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/__SOURCE_COMMIT__/') if rel.suffix.lower() in {'.html','.js','.json'} else raw
     url=('https://raw.githubusercontent.com/andrewwhitecog-tech/northstarprime-always-on/'+commit+'/' if rel.as_posix() in selected else 'https://northstarprime.net/')+rel.as_posix()
     if rel.name=='index.html':url='https://northstarprime.net/arcade/custom/dharma-invaders/'

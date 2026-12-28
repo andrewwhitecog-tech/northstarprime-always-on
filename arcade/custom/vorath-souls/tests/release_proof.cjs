@@ -2,7 +2,7 @@
 // A source acceptance is reusable; a reused record is never a fresh public run.
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const ROOT=path.resolve(__dirname,'../../../..');
-const BINDING_PATHS=['arcade/custom/vorath-souls','tools/build_pages_artifact.py','tools/pages_art_quality.py','tools/public_art_quality_20261019.json','.github/scripts/native-browser-focus.cjs','.github/workflows/vorath-souls.yml'];
+const BINDING_PATHS=['arcade/custom/vorath-souls','tools/build_pages_artifact.py','tools/stamp_golden_record.py','golden-record/record.json','tools/pages_art_quality.py','tools/public_art_quality_20261019.json','.github/scripts/native-browser-focus.cjs','.github/workflows/vorath-souls.yml'];
 const FILES=['index.html','earned-story.js','atlas.js','combat.js','input.js','journey.js','threats.js','camera.js','assets/vorath_exile_atlas.png','assets/maw_guard_atlas_candidate.png','assets/inner_ring_clean_floor_v05.png','assets/threshold_floor_v08.png','assets/bone_gate_floor_v02.png',...['pursuer','flanker','charger','hexer','bulwark','reaver'].map(r=>'assets/thrall_'+r+'_strip_v03.png')];
 function fingerprint(root=ROOT,ref='HEAD'){
  assert.match(ref,/^(HEAD|[a-f0-9]{7,40})$/i);

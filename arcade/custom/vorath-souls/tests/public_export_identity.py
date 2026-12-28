@@ -4,6 +4,7 @@ import hashlib,json,os,sys,subprocess
 ROOT=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(ROOT/'tools'))
 import build_pages_artifact as builder
+import stamp_golden_record as golden
 relative=Path('arcade/custom/vorath-souls')
 out=Path(os.environ.get('NSP_PLAYTEST_OUT',ROOT/'scratch'/'souls-public-export'))/'derived-export'
 out.mkdir(parents=True,exist_ok=True)
@@ -15,5 +16,5 @@ for name in files:
  source=ROOT/relative/name;target=out/name;target.parent.mkdir(parents=True,exist_ok=True)
  # Souls is outside the builder's immutable Chronosphere-only release root.
  builder.copy_artifact_source(source,relative/name,target,selected,commit,frozenset())
- payload=target.read_bytes();rows.append({'name':name,'bytes':len(payload),'sha256':hashlib.sha256(payload).hexdigest()})
+ payload=golden.published_bytes(ROOT,(relative/name).as_posix(),target.read_bytes());rows.append({'name':name,'bytes':len(payload),'sha256':hashlib.sha256(payload).hexdigest()})
 print(json.dumps({'sourceCommit':commit,'builderSha256':hashlib.sha256((ROOT/'tools/build_pages_artifact.py').read_bytes()).hexdigest(),'scope':'Actual per-file Pages copy and transform functions; no full build or deployment invoked','files':rows}))

@@ -14,7 +14,7 @@ PAGE = ROOT / "gallery" / "vorath-dreams" / "index.html"
 def main() -> None:
     html = PAGE.read_text(encoding="utf-8")
     required = (
-        "VORATH Dreams — Original Concept Art",
+        "VORATH Dreams — Twenty-Two Painted Worlds",
         'rel="canonical" href="https://northstarprime.net/gallery/vorath-dreams/"',
         "22 original works",
         "AI-assisted concept art",

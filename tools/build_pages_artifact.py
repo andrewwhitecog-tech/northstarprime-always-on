@@ -117,6 +117,9 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("holiday-foundry", "assets"),
     ("holiday-foundry", "fonts"),
     ("holiday-foundry", "downloads"),
+    ("bleeding-halo", "assets"),
+    ("bleeding-halo", "fonts"),
+    ("bleeding-halo", "downloads"),
 }
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),

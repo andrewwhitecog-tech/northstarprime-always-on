@@ -369,6 +369,60 @@
     margin-bottom: 1.4rem;
   }
 
+  /* Integrated Archival Parchment Chapter Audio Strip (Rule 63 Custom Deck, Zero Box Bloat) */
+  .chapter-audio {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.95rem 0;
+    border-top: 1px solid rgba(23, 18, 30, 0.24);
+    margin-bottom: 0.4rem;
+  }
+
+  .ch-play-btn {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--gold-bright);
+    font-size: 1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .ch-play-btn:hover { background: var(--crimson); border-color: var(--crimson); color: var(--ivory); }
+
+  .ch-audio-body { flex: 1 1 auto; min-width: 0; }
+
+  .ch-audio-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.04rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .ch-audio-title { font-weight: 700; color: var(--ink); }
+  .ch-audio-time { font-style: italic; color: var(--ink-soft); }
+
+  .ch-rail {
+    height: 6px;
+    background: rgba(23, 18, 30, 0.16);
+    cursor: pointer;
+  }
+
+  .ch-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--crimson);
+  }
+
   .chapter-title {
     font-family: 'Cinzel Decorative', Georgia, serif;
     font-size: clamp(1.55rem, 2.8vw, 2.3rem);
@@ -652,25 +706,25 @@
         What would apocalyptic scripture actually look like if it unfolded over our world—and how do those ancient warnings against counterfeit signs compare to Serge Monast’s 1994 Project Blue Beam manifesto and real atmospheric physics?
       </p>
       <p class="available-today">
-        Available here today: the eight-chapter reading guide, nine full-width painted plates, the 12-question fact-check audit, a printable 10-page companion PDF, and the opening narration.
+        Available here today: all eight full narrated audio chapters (1h 43m), the scored opening preview, the eight-chapter reading guide, nine full-width painted plates, the 12-question fact-check audit, and the printable 10-page companion PDF.
       </p>
       <div class="hero-links">
-        <a href="#codex" class="btn-primary">Read the 8-Chapter Guide</a>
+        <a href="#codex" class="btn-primary">Read &amp; Listen to All 8 Chapters</a>
         <a href="assets/Broken_Heaven_Illustrated_Compendium_2026.pdf" target="_blank" class="btn-secondary">Open 10-Page Companion PDF</a>
       </div>
     </div>
 
     <div class="audio-console">
-      <div class="audio-label">Opening Narration — Fire From a Cracked Sky</div>
-      <div class="audio-sub" id="deckStatus">Introductory reading (2:23) · Revelation 13 &amp; Matthew 24</div>
+      <div class="audio-label">Scored Opening Preview — Fire From a Cracked Sky</div>
+      <div class="audio-sub" id="deckStatus">Opening narration with original liturgical score (2:23) · Revelation 13 &amp; Matthew 24</div>
       <div class="audio-controls-row">
-        <button class="play-btn" id="deckPlayBtn" aria-label="Play opening narration">▶</button>
+        <button class="play-btn" id="deckPlayBtn" aria-label="Play scored opening preview">▶</button>
         <div class="progress-wrap">
           <div class="progress-rail" id="deckRail"><div class="progress-fill" id="deckFill"></div></div>
           <div class="time-readout" id="deckTime">0:00 / 2:23</div>
         </div>
       </div>
-      <audio id="pilotAudio" preload="metadata" src="assets/ep01_cold_open_narration.mp3"></audio>
+      <audio id="pilotAudio" preload="metadata" src="assets/ep01_cold_open_scored_preview.mp3"></audio>
     </div>
   </div>
 </section>
@@ -1117,8 +1171,20 @@ function renderRail() {
   `).join("");
 }
 
+const CHAPTER_AUDIO = {
+  1: { src: "assets/ep01_full_narration_master.mp3", duration: "10:26" },
+  2: { src: "assets/ep02_full_narration_master.mp3", duration: "13:29" },
+  3: { src: "assets/ep03_full_narration_master.mp3", duration: "13:26" },
+  4: { src: "assets/ep04_full_narration_master.mp3", duration: "13:22" },
+  5: { src: "assets/ep05_full_narration_master.mp3", duration: "13:44" },
+  6: { src: "assets/ep06_full_narration_master.mp3", duration: "12:31" },
+  7: { src: "assets/ep07_full_narration_master.mp3", duration: "13:26" },
+  8: { src: "assets/ep08_full_narration_master.mp3", duration: "12:31" }
+};
+
 function renderFolio() {
   const ep = EPISODES[activeEp];
+  const chAudioInfo = CHAPTER_AUDIO[ep.number];
   const spread = document.getElementById("folioSpread");
   const schools = Object.keys(ep.interpretations);
   if (!ep.interpretations[activeTradition]) activeTradition = schools[0];
@@ -1132,6 +1198,18 @@ function renderFolio() {
     <div class="chapter-head">
       <h3 class="chapter-title">Chapter 0${ep.number}: ${ep.title}</h3>
       <div class="chapter-subtitle">${ep.tagline} · ${ep.blue_beam_stage}</div>
+    </div>
+
+    <div class="chapter-audio">
+      <button class="ch-play-btn" id="chPlayBtn" aria-label="Play Chapter ${ep.number} full narration">▶</button>
+      <div class="ch-audio-body">
+        <div class="ch-audio-meta">
+          <span class="ch-audio-title">Listen to Chapter 0${ep.number} Full Narration</span>
+          <span class="ch-audio-time" id="chTime">0:00 / ${chAudioInfo.duration}</span>
+        </div>
+        <div class="ch-rail" id="chRail"><div class="ch-fill" id="chFill"></div></div>
+      </div>
+      <audio id="chapterAudio" preload="none" src="${chAudioInfo.src}"></audio>
     </div>
 
     <div class="chapter-verses">
@@ -1170,6 +1248,45 @@ function renderFolio() {
       <ol>${ep.study_questions.map(q => `<li>${q}</li>`).join("")}</ol>
     </div>
   `;
+  bindChapterAudio(chAudioInfo.duration);
+}
+
+let activeChapterAudio = null;
+function bindChapterAudio(defaultDur) {
+  if (activeChapterAudio) {
+    activeChapterAudio.pause();
+    activeChapterAudio = null;
+  }
+  const chAudio = document.getElementById("chapterAudio");
+  const chBtn = document.getElementById("chPlayBtn");
+  const chFill = document.getElementById("chFill");
+  const chTime = document.getElementById("chTime");
+  const chRail = document.getElementById("chRail");
+  if (!chAudio || !chBtn) return;
+  activeChapterAudio = chAudio;
+  chBtn.addEventListener("click", () => {
+    if (chAudio.paused) {
+      if (!audio.paused) { audio.pause(); playBtn.textContent = "▶"; }
+      chAudio.play().then(() => { chBtn.textContent = "❚❚"; }).catch(() => {});
+    } else {
+      chAudio.pause();
+      chBtn.textContent = "▶";
+    }
+  });
+  chAudio.addEventListener("loadedmetadata", () => {
+    chTime.textContent = `0:00 / ${fmtTime(chAudio.duration)}`;
+  });
+  chAudio.addEventListener("timeupdate", () => {
+    const pct = chAudio.duration ? (chAudio.currentTime / chAudio.duration) * 100 : 0;
+    chFill.style.width = `${pct}%`;
+    chTime.textContent = `${fmtTime(chAudio.currentTime)} / ${chAudio.duration ? fmtTime(chAudio.duration) : defaultDur}`;
+  });
+  chAudio.addEventListener("ended", () => { chBtn.textContent = "▶"; });
+  chRail.addEventListener("click", (e) => {
+    if (!chAudio.duration) return;
+    const rect = chRail.getBoundingClientRect();
+    chAudio.currentTime = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * chAudio.duration;
+  });
 }
 
 window.selectEpisode = function(idx) { activeEp = idx; renderRail(); renderFolio(); };
@@ -1241,6 +1358,11 @@ function fmtTime(s) {
 
 playBtn.addEventListener("click", () => {
   if (audio.paused) {
+    if (activeChapterAudio && !activeChapterAudio.paused) {
+      activeChapterAudio.pause();
+      const cb = document.getElementById("chPlayBtn");
+      if (cb) cb.textContent = "▶";
+    }
     audio.play().then(() => { playBtn.textContent = "❚❚"; }).catch(() => {});
   } else {
     audio.pause();

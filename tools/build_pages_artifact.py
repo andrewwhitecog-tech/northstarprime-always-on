@@ -123,6 +123,7 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("year-round-foundry", "assets"),
     ("year-round-foundry", "fonts"),
     ("year-round-foundry", "downloads"),
+    ("broken-heaven", "assets"),
 }
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),

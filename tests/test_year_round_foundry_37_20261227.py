@@ -79,7 +79,7 @@ def test_year_round_foundry_route_fonts_zips_assets_and_a11y():
             total_ttfs += len(ttfs)
     assert total_ttfs == 37, f"Expected 37 total TTFs across 10 holiday ZIPs, got {total_ttfs}"
 
-    # All 10 specimen plates + OG card + 2 cathedral backdrops + 4 cinema reels & posters exist
+    # All 10 specimen plates + OG card + 2 cathedral backdrops + 5 cinema reels & posters exist
     expected_assets = {
         "cathedral-plate.jpg",
         "cathedral-cabinet-hero.jpg",
@@ -92,6 +92,8 @@ def test_year_round_foundry_route_fonts_zips_assets_and_a11y():
         "spring-foundry-cinema-poster.jpg",
         "winter-cultural-inscene-cinema-1080p.mp4",
         "winter-cultural-cinema-poster.jpg",
+        "summer-harvest-july4-thanksgiving-inscene-cinema-1080p.mp4",
+        "summer-harvest-cinema-poster.jpg",
     } | {Path(h["specimenPlateUrl"]).name for h in cat["holidays"]}
     for asset_name in expected_assets:
         p = ROUTE / "assets" / asset_name

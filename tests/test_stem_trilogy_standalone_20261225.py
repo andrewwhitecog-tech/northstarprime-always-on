@@ -35,6 +35,10 @@ def test_stem_trilogy_portal_and_passport_integrity():
     assert "/almanac/img/vorath-hearth-observatory.webp" in html
     assert "/almanac/img/sol-luna-coniunctio-hearth.webp" in html
     assert "/almanac/img/map-of-the-human-mind.webp" in html
+    assert "fonts.googleapis.com" not in html
+    assert "fonts.googleapis.com" not in css
+    assert "two robed scholars" in html.lower()
+    assert "glass head crowned with a rainbow lotus" in html.lower()
     # Zero banned Rule 72/74 chip/pill/catalog regressions
     for banned in ("Boss Quest", "q-pill", "ed-badge", "p-stat", "Explore Wing", "Grand STEM Trilogy Polymath", "Tri-Observatory Rotunda"):
         assert banned not in html, f"Found banned string in HTML: {banned}"

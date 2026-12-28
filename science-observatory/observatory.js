@@ -720,8 +720,8 @@
         // Left: Live Molarity Vessels
         const barAreaW = w * 0.36;
         const bars = [
-          { key: "[A]", val: s.conc.A, col: COLORS.peacock },
-          { key: "[B]", val: s.conc.B, col: COLORS.cobalt },
+          { key: "[A]", val: s.conc.A, col: COLORS.cobalt },
+          { key: "[B]", val: s.conc.B, col: COLORS.peacock },
           { key: "[C]", val: s.conc.C, col: COLORS.emerald },
           { key: "[D]", val: s.conc.D, col: COLORS.gold },
         ];
@@ -755,7 +755,7 @@
         ctx.fillStyle = COLORS.crimson;
         ctx.font = `bold 12.5px ${FONT_SERIF}`;
         ctx.textAlign = "left";
-        ctx.fillText("Live Kinetics: [A] Peacock vs [C] Emerald", px, 28);
+        ctx.fillText("Live Kinetics: [A] Cobalt vs [C] Emerald", px, 28);
 
         if (s.history.length > 1) {
           const plotSeries = (key, color) => {
@@ -770,7 +770,7 @@
             ctx.lineWidth = 3;
             ctx.stroke();
           };
-          plotSeries("A", COLORS.peacock);
+          plotSeries("A", COLORS.cobalt);
           plotSeries("C", COLORS.emerald);
         }
 
@@ -901,7 +901,7 @@
     {
       id: "gps",
       name: "GPS Satellites & NASA Slingshots",
-      tag: "EXP 01 · ORBITAL",
+      tag: "Plate I — Orbital Mechanics",
       lab: "orbit",
       plain:
         "Every time your phone maps a ride or delivery, 24+ GPS satellites are falling around Earth in calibrated near-circular orbits at 14,000 km/h — never hitting the ground because their sideways speed matches Earth's curve.",
@@ -918,7 +918,7 @@
     {
       id: "touchscreen",
       name: "Phone Touchscreens & Wireless Chargers",
-      tag: "EXP 02 · E&M FIELDS",
+      tag: "Plate II — Electromagnetism",
       lab: "emfield",
       plain:
         "Your glass phone screen hides a microscopic electric field grid. Your finger carries enough charge to distort that invisible E-field right at the tap point — instantly telling the chip your exact X/Y pixel.",
@@ -937,7 +937,7 @@
     {
       id: "fiber",
       name: "Fiber-Optic Internet & Diamonds",
-      tag: "EXP 03 · OPTICS",
+      tag: "Plate III — Geometric Optics",
       lab: "optics",
       plain:
         "Undersea fiber-optic cables carry gaming packets and 4K streams across oceans as pulses of laser light trapped inside hair-thin glass. Light bounces endlessly off the inner glass wall without leaking out.",
@@ -954,7 +954,7 @@
     {
       id: "engines",
       name: "Car Engines, Airbags & Tire Pressure",
-      tag: "EXP 04 · GAS LAWS",
+      tag: "Plate IV — Gas Kinetics",
       lab: "gas",
       plain:
         "Why does your car's tire pressure warning light pop on during the first cold morning of winter? Lower temperature slows air molecules down, so they smack the tire walls softer and pressure P drops.",
@@ -971,7 +971,7 @@
     {
       id: "batteries",
       name: "Rechargeable Batteries & Fertilizer",
-      tag: "EXP 05 · EQUILIBRIUM",
+      tag: "Plate V — Chemical Equilibrium",
       lab: "chem",
       plain:
         "Every lithium-ion battery and industrial ammonia plant runs on reversible chemistry. Push energy in one way to charge; let it flow back to power your phone — while catalysts speed the reaction without getting used up.",
@@ -988,7 +988,7 @@
     {
       id: "carbon14",
       name: "Carbon-14 Fossil Dating & PET Scans",
-      tag: "EXP 06 · NUCLEAR",
+      tag: "Plate VI — Nuclear Decay",
       lab: "decay",
       plain:
         "Every living thing absorbs tiny traces of radioactive Carbon-14. Once a tree or bone stops breathing, that C-14 ticks downward like an atomic hourglass — cutting cleanly in half every 5,730 years.",
@@ -1024,7 +1024,7 @@
     const cur = TECH_ITEMS.find((t) => t.id === activeTechId) || TECH_ITEMS[0];
     techNoteEl.innerHTML = `
       <div>
-        <p class="vault-kicker">${cur.tag.replace(/^EXP \d+\s*·\s*/, "")} — Plain-English Guide</p>
+        <p class="vault-kicker">${cur.tag} — Plain-English Guide</p>
         <h3>${cur.name}</h3>
         <div class="tech-plain-box"><p>${cur.plain}</p></div>
         <div class="tech-breakdown">

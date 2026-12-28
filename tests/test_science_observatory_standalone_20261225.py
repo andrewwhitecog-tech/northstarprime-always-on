@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import pytest
@@ -48,6 +49,7 @@ def test_science_standalone_integrity_and_canvas_palette():
         "monospace", "bossQuest", "telemetryLedger",
     ):
         assert banned.lower() not in obs_txt.lower(), f"Banned Rule 72 canvas pattern in observatory.js: {banned}"
+    assert not re.search(r"\bEXP\s*0?\d", obs_txt), "Banned EXP tag prefix found in observatory.js"
 
 
 def test_science_core_runtime_solvers():

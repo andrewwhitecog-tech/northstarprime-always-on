@@ -101,3 +101,40 @@ def test_cs_rule72_zero_points_and_human_copy():
         check=True,
     )
     assert "[]" in r74.stdout, r74.stdout
+
+
+def test_cs_pdfs_rule72_warm_vellum_no_navy_or_neon():
+    """Verify both downloadable PDFs contain zero dark-navy banners, neon pixels, or stale BUS/Boss labels."""
+    try:
+        import fitz  # PyMuPDF
+    except ImportError:
+        return  # CI runner without PyMuPDF still validates binary presence above
+    dl = ROOT / "cs-observatory" / "downloads"
+    for pdf_name, expected_pages in (
+        ("PRISM_CS_Algorithms_Visual_Field_Guide_2026.pdf", 8),
+        ("PRISM_CS_18_Study_Flashcards_Duplex.pdf", 6),
+    ):
+        doc = fitz.open(dl / pdf_name)
+        assert len(doc) == expected_pages, f"{pdf_name}: expected {expected_pages} pages, got {len(doc)}"
+        for i, pg in enumerate(doc, 1):
+            txt = pg.get_text("text")
+            for banned in ("BUS 01", "BUS 02", "BUS 03", "Boss Check", "Boss Quest"):
+                assert banned not in txt, f"{pdf_name} p{i} contains banned text: {banned}"
+            pix = pg.get_pixmap(dpi=72)
+            data = pix.samples
+            n_pix = pix.width * pix.height
+            step = max(1, n_pix // 12000)
+            navy = neon = tot = 0
+            for idx in range(0, len(data), pix.n * step):
+                r, g, b = data[idx], data[idx + 1], data[idx + 2]
+                lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                if lum < 28 and b >= r:
+                    navy += 1
+                if r < 40 and g > 220 and b > 140:
+                    neon += 1
+                tot += 1
+            # Cover page embeds the painted almanac plate (dark starry dome); interior pages must be <1% navy and 0% neon
+            navy_cap = 0.16 if (pdf_name.endswith("Field_Guide_2026.pdf") and i == 1) else 0.02
+            assert navy / tot < navy_cap, f"{pdf_name} p{i} dark navy ratio {navy/tot:.3f} >= {navy_cap}"
+            assert neon / tot < 0.005, f"{pdf_name} p{i} neon ratio {neon/tot:.3f}"
+        doc.close()

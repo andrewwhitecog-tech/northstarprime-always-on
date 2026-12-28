@@ -311,6 +311,8 @@ main {
   padding: 8px 16px;
 }
 .code-btn:hover { background: var(--crimson); color: #fffaf0; }
+.code-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+.code-btn:disabled:hover { background: var(--velvet); color: var(--gold); }
 .twofa-status {
   margin: 10px 0 0;
   font-style: italic;
@@ -353,8 +355,12 @@ canvas#breachCanvas {
 @media (max-width: 720px) {
   canvas#breachCanvas {
     aspect-ratio: 540 / 680;
-    min-height: 460px;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .stage-frame.breach-flash { animation: none; }
+  .plate-trigger, .plate-trigger:hover { transition: none; transform: none; }
 }
 .arcade-result {
   display: none;
@@ -608,7 +614,7 @@ footer.seal {
             <span class="arcade-title" id="arcadeTitle">Steel Bridge Cookie Wall</span>
             <span id="arcadeHud">Gates 0/12 · Hull 100% · Score 0</span>
           </div>
-          <canvas id="breachCanvas" width="840" height="440"></canvas>
+          <canvas id="breachCanvas" width="840" height="440" tabindex="-1" aria-label="Grand Theft Portland playable arcade stage"></canvas>
           <div class="arcade-result" id="arcadeResult" role="status" aria-live="polite">
             <div class="arcade-result-title" id="arcadeResultTitle">Run Complete</div>
             <div class="arcade-result-score" id="arcadeResultScore">Score 0 · Best 0</div>
@@ -661,24 +667,31 @@ footer.seal {
 
 <script>
 const PLATES = [
-  { id: "ch1", num: "Chapter I", tab: "cookie", layout: "feature", title: "The 40-Foot Cookie Consent Wall", img: "./assets/br_b01_cookie_wall.webp", hook: "At 110 MPH on Steel Bridge, 847 ad vendors materialize as solid glass across every lane.", copy: "Mid-pursuit across Steel Bridge, an unskippable forty-foot Cookie Consent Wall drops onto the wet asphalt. Steer Uncle Vorath's painted coupe through the gold Reject archways to shatter free.", cta: "Play: Smash the Cookie Wall", mode: "cookie_runner" },
-  { id: "ch2", num: "Chapter II", tab: "cookie", layout: "companion", title: "Q3 Earnings Call Skeleton Drift", img: "./assets/br_a01_earnings_breach.webp", hook: "Local 999 titanium stunt skeletons roll glowing loot right behind the quarterly slide deck.", copy: "A dead-serious quarterly earnings call loses the room as oil-slick skeletons wheel an emerald crate past the whiteboard and drag the conference straight onto Burnside.", cta: "Play: Outrun the Earnings Call", mode: "cookie_runner" },
-  { id: "ch3", num: "Chapter III", tab: "cookie", layout: "companion", title: "Carmine's Mirror Portal Exit", img: "./assets/br_a02_carmine_mirror.webp", hook: "A quiet minimalist loft tour ends the second the vanity mirror turns crimson.", copy: "Carmine Dusk steps cleanly out of the bathroom glass in crushed velvet, dismisses the ring-light in six words, and lets Portland rain soak the hardwood floor.", cta: "Play: Steel Bridge Getaway", mode: "cookie_runner" },
-  { id: "ch4", num: "Chapter IV", tab: "glizzy", layout: "feature", title: "The $1.50 Lunch Warrant", img: "./assets/br_a03_glizzy_warrant.webp", hook: "Sir Glizzy and Skrit-Frank serve a glowing Dijon decree at a hushed $400 tasting counter.", copy: "Charging four hundred dollars for cold culinary foam violates the sacred $1.50 lunch charter. Aim Skrit-Frank's mustard cannon and convert every pretentious dish back to honest street food.", cta: "Play: Convert $400 Plates to $1.50", mode: "glizzy_blaster" },
-  { id: "ch5", num: "Chapter V", tab: "radar", layout: "feature", title: "Channel 6 Doppler Photobomb", img: "./assets/br_a04_doppler_skybox.webp", hook: "Portland's seven-day drizzle forecast spirals into a golden vortex while SuperJew cruises past.", copy: "The evening weather radar twists into an amber whirlpool as SuperJew hovers outside the studio glass and Blazin' Beaver strolls past holding an iced coffee.", cta: "Crack the Timed Signal Lock", mode: "twofa" },
-  { id: "ch6", num: "Chapter VI", tab: "cookie", layout: "companion", title: "Sourdough Bakery Pit-Stop", img: "./assets/br_a05_sourdough_pitstop.webp", hook: "Two skeletons swap a flat tire in 1.8 seconds right outside an ASMR crust-scoring stream.", copy: "Candlelit bread-scoring tranquility shatters when Uncle Vorath's coupe pulls up to the bakery window for a spark-flying tire change mid-chase.", cta: "Play: Clear the Bakery Alley", mode: "cookie_runner" },
-  { id: "ch7", num: "Chapter VII", tab: "cookie", layout: "companion", title: "Slide Four Stuck at 99.9%", img: "./assets/br_a06_nocturne_coup.webp", hook: "A corporate keynote freezes permanently as obsidian couture steps straight out of the projector.", copy: "Nyxara and Ravenna refuse to stay trapped in a loading screen, stepping straight out of Slide Four while the boardroom's progress ring locks forever.", cta: "Play: Break the Loading Loop", mode: "cookie_runner" },
-  { id: "ch8", num: "Chapter VIII", tab: "radar", layout: "feature", title: "Burnside Trunk 2FA Lock", img: "./assets/br_b02_2fa_trunk.webp", hook: "The getaway coupe refuses to start until you memorize the flashing SMS sequence in the trunk.", copy: "Interceptors box in Burnside Alley while the ignition demands a three-part verification sequence flashing inside a burner phone tucked in the trunk skeleton's ribs.", cta: "Unlock the Timed Trunk Lock", mode: "twofa" },
-  { id: "ch9", num: "Chapter IX", tab: "glizzy", layout: "feature", title: "4,000-Word Recipe Fog", img: "./assets/br_b03_recipe_fog.webp", hook: "An escape tunnel stretches into an endless October-breeze food blog backstory.", copy: "Trying to lose pursuit in the paint shop tunnel, the road fills with swirling autumn nostalgia paragraphs until Skrit-Frank blasts a mustard shortcut straight through the prose.", cta: "Play: Blast a Mustard Shortcut", mode: "glizzy_blaster" },
-  { id: "ch10", num: "Chapter X", tab: "radar", layout: "companion", title: "Rooftop Ultimatum On Mute", img: "./assets/br_b04_on_mute.webp", hook: "Lightning strikes the grand villain speech while nobody on the roof can hear a word.", copy: "Uncle Vorath delivers his most operatic rooftop ultimatum in dead silence while Carmine taps the crossed-out microphone icon and the rival chopper stalls on captive Wi-Fi.", cta: "Crack the Unmute Sequence", mode: "twofa" },
-  { id: "ch11", num: "Chapter XI", tab: "glizzy", layout: "companion", title: "Open-House Smart Fridge Coup", img: "./assets/br_c01_smart_fridge.webp", hook: "Skeletons picket the marble island while a firmware update traps the crew in the elevator.", copy: "A live penthouse walkthrough collapses as the smart fridge demands a midnight patch and Skrit-Frank blasts the tasting trays clear.", cta: "Play: Clear the Penthouse Trays", mode: "glizzy_blaster" },
-  { id: "ch12", num: "Chapter XII", tab: "cookie", layout: "feature", title: "Wedding Vows & Instant HOA Slip", img: "./assets/br_c02_wedding_hoa.webp", hook: "A 120 MPH bridge jump lands beside the altar and catches a neighborhood citation before the tires settle.", copy: "The coupe clears Burnside Bridge straight into a sunset garden wedding, catching an instant HOA fine while Blazin' Beaver calmly catches the bouquet.", cta: "Play: Dodge the HOA Barricade", mode: "cookie_runner" }
+  { id: "ch1", num: "Chapter I", tab: "cookie", layout: "feature", title: "The 40-Foot Cookie Consent Wall", img: "./assets/br_b01_cookie_wall.webp", hook: "At 110 MPH on Steel Bridge, 847 ad vendors materialize as solid glass across every lane.", copy: "Mid-pursuit across Steel Bridge, an unskippable forty-foot Cookie Consent Wall drops onto the wet asphalt. Steer Uncle Vorath's painted coupe through the gold Reject archways to shatter free.", cta: "Play: Smash the Cookie Wall", mode: "cookie_runner", winBanner: "Clean Bridge Getaway!", loseBanner: "Wrecked on Steel Bridge", winTitle: "Clean Getaway — All 12 Reject Gates Shattered", loseTitle: "The Cookie Wall Won That Round" },
+  { id: "ch2", num: "Chapter II", tab: "cookie", layout: "companion", title: "Q3 Earnings Call Skeleton Drift", img: "./assets/br_a01_earnings_breach.webp", hook: "Local 999 titanium stunt skeletons roll glowing loot right behind the quarterly slide deck.", copy: "A dead-serious quarterly earnings call loses the room as oil-slick skeletons wheel an emerald crate past the whiteboard and drag the conference straight onto Burnside.", cta: "Play: Outrun the Earnings Call", mode: "cookie_runner", winBanner: "Boardroom Outrun!", loseBanner: "Pinned in Q3 Traffic", winTitle: "Clean Escape — Outran All 12 Earnings Barricades", loseTitle: "The Quarterly Deck Won That Round" },
+  { id: "ch3", num: "Chapter III", tab: "cookie", layout: "companion", title: "Carmine's Mirror Portal Exit", img: "./assets/br_a02_carmine_mirror.webp", hook: "A quiet minimalist loft tour ends the second the vanity mirror turns crimson.", copy: "Carmine Dusk steps cleanly out of the bathroom glass in crushed velvet, dismisses the ring-light in six words, and lets Portland rain soak the hardwood floor.", cta: "Play: Steel Bridge Getaway", mode: "cookie_runner", winBanner: "Clean Mirror Getaway!", loseBanner: "Stuck Behind the Glass", winTitle: "Clean Getaway — All 12 Portal Gates Cleared", loseTitle: "The Mirror Traffic Won That Round" },
+  { id: "ch4", num: "Chapter IV", tab: "glizzy", layout: "feature", title: "The $1.50 Lunch Warrant", img: "./assets/br_a03_glizzy_warrant.webp", hook: "Sir Glizzy and Skrit-Frank serve a glowing Dijon decree at a hushed $400 tasting counter.", copy: "Charging four hundred dollars for cold culinary foam violates the sacred $1.50 lunch charter. Aim Skrit-Frank's mustard cannon and convert every pretentious dish back to honest street food.", cta: "Play: Convert $400 Plates to $1.50", mode: "glizzy_blaster", winBanner: "$1.50 Lunch Law Enforced!", loseBanner: "Check Please — Foam Still $400", winTitle: "Charter Upheld — 15 Plates Converted to $1.50", loseTitle: "The $400 Tasting Menu Won That Round" },
+  { id: "ch5", num: "Chapter V", tab: "radar", layout: "feature", title: "Channel 6 Doppler Photobomb", img: "./assets/br_a04_doppler_skybox.webp", hook: "Portland's seven-day drizzle forecast spirals into a golden vortex while SuperJew cruises past.", copy: "The evening weather radar twists into an amber whirlpool as SuperJew hovers outside the studio glass and Blazin' Beaver strolls past holding an iced coffee.", cta: "Crack the Timed Signal Lock", mode: "twofa", unlockMsg: "Signal locked — Channel 6 radar hijacked cleanly!" },
+  { id: "ch6", num: "Chapter VI", tab: "cookie", layout: "companion", title: "Sourdough Bakery Pit-Stop", img: "./assets/br_a05_sourdough_pitstop.webp", hook: "Two skeletons swap a flat tire in 1.8 seconds right outside an ASMR crust-scoring stream.", copy: "Candlelit bread-scoring tranquility shatters when Uncle Vorath's coupe pulls up to the bakery window for a spark-flying tire change mid-chase.", cta: "Play: Clear the Bakery Alley", mode: "cookie_runner", winBanner: "Bakery Alley Cleared!", loseBanner: "Boxed In Outside the Bakery", winTitle: "Pit-Stop Complete — All 12 Alley Gates Cleared", loseTitle: "The Alley Barricade Won That Round" },
+  { id: "ch7", num: "Chapter VII", tab: "cookie", layout: "companion", title: "Slide Four Stuck at 99.9%", img: "./assets/br_a06_nocturne_coup.webp", hook: "A corporate keynote freezes permanently as obsidian couture steps straight out of the projector.", copy: "Nyxara and Ravenna refuse to stay trapped in a loading screen, stepping straight out of Slide Four while the boardroom's progress ring locks forever.", cta: "Play: Break the Loading Loop", mode: "cookie_runner", winBanner: "Loading Loop Shattered!", loseBanner: "Frozen at 99.9%", winTitle: "Loop Broken — All 12 Freeze Gates Cleared", loseTitle: "Slide Four Held That Round" },
+  { id: "ch8", num: "Chapter VIII", tab: "radar", layout: "feature", title: "Burnside Trunk 2FA Lock", img: "./assets/br_b02_2fa_trunk.webp", hook: "The getaway coupe refuses to start until you memorize the flashing SMS sequence in the trunk.", copy: "Interceptors box in Burnside Alley while the ignition demands a three-part verification sequence flashing inside a burner phone tucked in the trunk skeleton's ribs.", cta: "Unlock the Timed Trunk Lock", mode: "twofa", unlockMsg: "Ignition caught — coupe roaring down Burnside!" },
+  { id: "ch9", num: "Chapter IX", tab: "glizzy", layout: "feature", title: "4,000-Word Recipe Fog", img: "./assets/br_b03_recipe_fog.webp", hook: "An escape tunnel stretches into an endless October-breeze food blog backstory.", copy: "Trying to lose pursuit in the paint shop tunnel, the road fills with swirling autumn nostalgia paragraphs until Skrit-Frank blasts a mustard shortcut straight through the prose.", cta: "Play: Blast a Mustard Shortcut", mode: "glizzy_blaster", winBanner: "Shortcut Blasted Clean!", loseBanner: "Buried in Autumn Backstory", winTitle: "Prose Cleared — 15 Recipe Trays Converted to $1.50", loseTitle: "The 4,000-Word Essay Won That Round" },
+  { id: "ch10", num: "Chapter X", tab: "radar", layout: "companion", title: "Rooftop Ultimatum On Mute", img: "./assets/br_b04_on_mute.webp", hook: "Lightning strikes the grand villain speech while nobody on the roof can hear a word.", copy: "Uncle Vorath delivers his most operatic rooftop ultimatum in dead silence while Carmine taps the crossed-out microphone icon and the rival chopper stalls on captive Wi-Fi.", cta: "Crack the Unmute Sequence", mode: "twofa", unlockMsg: "Microphone live — rooftop ultimatum echoing across downtown!" },
+  { id: "ch11", num: "Chapter XI", tab: "glizzy", layout: "companion", title: "Open-House Smart Fridge Coup", img: "./assets/br_c01_smart_fridge.webp", hook: "Skeletons picket the marble island while a firmware update traps the crew in the elevator.", copy: "A live penthouse walkthrough collapses as the smart fridge demands a midnight patch and Skrit-Frank blasts the tasting trays clear.", cta: "Play: Clear the Penthouse Trays", mode: "glizzy_blaster", winBanner: "Penthouse Trays Cleared!", loseBanner: "Locked Out by Fridge Firmware", winTitle: "Open House Liberated — 15 Luxury Trays Converted", loseTitle: "The Smart Fridge Won That Round" },
+  { id: "ch12", num: "Chapter XII", tab: "cookie", layout: "feature", title: "Wedding Vows & Instant HOA Slip", img: "./assets/br_c02_wedding_hoa.webp", hook: "A 120 MPH bridge jump lands beside the altar and catches a neighborhood citation before the tires settle.", copy: "The coupe clears Burnside Bridge straight into a sunset garden wedding, catching an instant HOA fine while Blazin' Beaver calmly catches the bouquet.", cta: "Play: Dodge the HOA Barricade", mode: "cookie_runner", winBanner: "HOA Barricade Dodged!", loseBanner: "Cited on the Lawn", winTitle: "Clean Exit — All 12 HOA Barricades Shattered", loseTitle: "The HOA Citation Won That Round" }
 ];
 
 const TAB_DEFAULT = { cookie: "ch1", glizzy: "ch4", radar: "ch8" };
 const LS_BEST_KEY = "nsp_gta_pdx_67_highscore_v2";
 const WIN_PORTALS = 12;
 const WIN_HITS = 15;
+
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function scrollBehavior() {
+  return prefersReducedMotion() ? "auto" : "smooth";
+}
 
 /* Preload our own painted assets for the HTML5 Canvas games */
 const ART = {};
@@ -693,6 +706,14 @@ preloadArt("crest", "./assets/vorath_signal_eye_crest.webp");
 preloadArt("vorath", "./assets/portrait_vorath.webp");
 preloadArt("glizzy", "./assets/portrait_glizzy.webp");
 preloadArt("skrit", "./assets/portrait_skrit.webp");
+function getChapterBackdrop(plate, fallbackKey) {
+  if (plate && plate.img) {
+    if (!ART[plate.id]) preloadArt(plate.id, plate.img);
+    const chImg = ART[plate.id];
+    if (chImg && chImg.complete && chImg.naturalWidth > 0) return chImg;
+  }
+  return ART[fallbackKey];
+}
 
 /* Synthesized WebAudio hit/shatter/mustard SFX (zero external files, safe on muted/autoplay browsers) */
 let sfxCtx = null;
@@ -749,29 +770,44 @@ let gState = null;
 let twofaTimerId = null;
 let twofaRafId = null;
 
-try {
-  const saved = parseInt(localStorage.getItem(LS_BEST_KEY) || "0", 10);
-  if (Number.isFinite(saved) && saved > 0) bestScore = saved;
-} catch (_) {}
+function bestKeyFor(mode) {
+  return `${LS_BEST_KEY}_${mode || "cookie_runner"}`;
+}
+function loadBestFor(mode) {
+  try {
+    const saved = parseInt(localStorage.getItem(bestKeyFor(mode)) || "0", 10);
+    return Number.isFinite(saved) && saved > 0 ? saved : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+function saveBestFor(mode, val) {
+  try { localStorage.setItem(bestKeyFor(mode), String(val)); } catch (_) {}
+}
 
 function stopTwoFA() {
   if (twofaTimerId) { clearTimeout(twofaTimerId); twofaTimerId = null; }
   if (twofaRafId) { cancelAnimationFrame(twofaRafId); twofaRafId = null; }
 }
 
-function stopArcade() {
+function stopArcade(restoreFocus = false) {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-  pointerX = null;
+  clearInputs();
   integrity = 100;
   document.getElementById("arcadeResult").classList.remove("open");
   document.getElementById("arcadeWrap").classList.remove("open");
   document.getElementById("storyView").style.display = "grid";
+  if (restoreFocus) {
+    const primary = document.getElementById("btnPrimaryAction");
+    if (primary) primary.focus({ preventScroll: true });
+  }
 }
 
 function loadPlate(p, flash = true) {
-  stopArcade();
+  stopArcade(false);
   stopTwoFA();
   activePlate = p;
+  if (p && p.img && !ART[p.id]) preloadArt(p.id, p.img);
   document.getElementById("twofaBox").classList.remove("open");
   document.getElementById("twofaStatus").textContent = "";
   document.querySelectorAll(".chapter-link").forEach(b => {
@@ -787,7 +823,7 @@ function loadPlate(p, flash = true) {
   document.getElementById("stageCopy").textContent = p.copy;
   document.getElementById("btnPrimaryAction").textContent = p.cta;
   renderGallery();
-  if (flash) {
+  if (flash && !prefersReducedMotion()) {
     const sf = document.getElementById("stageFrame");
     sf.classList.remove("breach-flash");
     void sf.offsetWidth;
@@ -799,32 +835,72 @@ function loadPlate(p, flash = true) {
 const canvas = document.getElementById("breachCanvas");
 const ctx = canvas.getContext("2d");
 const keys = {};
+let pointerX = null;
+let pointerDown = false;
+let activePointerId = null;
+
+function clearInputs() {
+  for (const k of Object.keys(keys)) keys[k] = false;
+  pointerX = null;
+  pointerDown = false;
+  activePointerId = null;
+}
 
 function syncCanvasResolution() {
+  const prevW = canvas.width || 840;
+  const prevH = canvas.height || 440;
   const isNarrow = window.innerWidth <= 720;
   const targetW = isNarrow ? 540 : 840;
   const targetH = isNarrow ? 680 : 440;
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW;
     canvas.height = targetH;
+    if (gState) {
+      const sx = targetW / prevW;
+      const sy = targetH / prevH;
+      gState.px = Math.max(42, Math.min(targetW - 42, gState.px * sx));
+      if (gState.targets) {
+        for (const t of gState.targets) { t.x *= sx; t.y *= sy; }
+      }
+      if (gState.shots) {
+        for (const s of gState.shots) { s.x *= sx; s.y *= sy; }
+      }
+      if (gState.gates) {
+        for (const g of gState.gates) { g.y *= sy; }
+      }
+    }
   }
 }
 
+window.addEventListener("resize", () => {
+  if (document.getElementById("arcadeWrap").classList.contains("open")) {
+    syncCanvasResolution();
+  }
+});
+window.addEventListener("blur", clearInputs);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearInputs();
+});
+
 window.addEventListener("keydown", e => {
-  keys[e.code] = true;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+  const isInteractive = tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
+  const arcadeOpen = document.getElementById("arcadeWrap").classList.contains("open");
+  const activeRun = arcadeOpen && gState && !gState.gameOver;
+  if (!isInteractive || e.code !== "Space") {
+    keys[e.code] = true;
+  }
   if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(e.code)) {
     pointerX = null;
     if (gState) { gState.playerActed = true; gState.lastInputSec = gState.elapsed; }
   }
-  if (["ArrowLeft", "ArrowRight", "Space"].includes(e.code) && document.getElementById("arcadeWrap").classList.contains("open")) {
+  if (activeRun && !isInteractive && ["ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
     e.preventDefault();
     if (gState) { gState.playerActed = true; gState.lastInputSec = gState.elapsed; }
   }
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
 
-let pointerX = null;
-let activePointerId = null;
 function canvasXFromEvent(e) {
   const rect = canvas.getBoundingClientRect();
   return ((e.clientX - rect.left) / rect.width) * canvas.width;
@@ -832,11 +908,13 @@ function canvasXFromEvent(e) {
 canvas.addEventListener("pointerdown", e => {
   e.preventDefault();
   activePointerId = e.pointerId;
+  pointerDown = true;
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   pointerX = canvasXFromEvent(e);
   if (gState) { gState.playerActed = true; gState.lastInputSec = gState.elapsed; }
-  if (currentGameMode === "glizzy_blaster" && gState && gState.readyTimer <= 0) {
+  if (currentGameMode === "glizzy_blaster" && gState && gState.readyTimer <= 0 && !gState.gameOver && gState.fireCooldown <= 0) {
     fireMustard(pointerX);
+    gState.fireCooldown = 0.16;
   }
 });
 canvas.addEventListener("pointermove", e => {
@@ -849,13 +927,17 @@ function releasePointer(e) {
   if (activePointerId !== null && e.pointerId === activePointerId) {
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
     activePointerId = null;
+    pointerDown = false;
     if (e.pointerType !== "mouse") pointerX = null;
   }
 }
 canvas.addEventListener("pointerup", releasePointer);
 canvas.addEventListener("pointercancel", releasePointer);
 canvas.addEventListener("pointerleave", e => {
-  if (e.pointerType === "mouse" && activePointerId === null) pointerX = null;
+  if (e.pointerType === "mouse" && activePointerId === null) {
+    pointerX = null;
+    pointerDown = false;
+  }
 });
 
 function spawnBurst(x, y, colors, count, speedScale = 1) {
@@ -892,7 +974,7 @@ function recordScore(deltaScore, deltaIntegrity) {
   runScore = Math.max(0, runScore + deltaScore);
   if (runScore > bestScore) {
     bestScore = runScore;
-    try { localStorage.setItem(LS_BEST_KEY, String(bestScore)); } catch (_) {}
+    saveBestFor(currentGameMode, bestScore);
   }
   integrity = Math.max(0, Math.min(100, integrity + deltaIntegrity));
 }
@@ -1043,18 +1125,20 @@ function drawPorcelainPlate(x, y, r, pulse) {
 function startArcade(mode, plate) {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   stopTwoFA();
+  clearInputs();
   syncCanvasResolution();
-  pointerX = null;
-  activePointerId = null;
   currentGameMode = mode;
+  bestScore = loadBestFor(mode);
   const p = plate || activePlate;
+  if (p && p.img && !ART[p.id]) preloadArt(p.id, p.img);
 
   document.getElementById("storyView").style.display = "none";
   document.getElementById("arcadeWrap").classList.add("open");
   document.getElementById("arcadeResult").classList.remove("open");
 
   // Phone fix: scroll the playfield cleanly into view BEFORE obstacles start moving
-  document.getElementById("stageFrame").scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("stageFrame").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  canvas.focus({ preventScroll: true });
 
   runScore = 0;
   integrity = 100;
@@ -1064,19 +1148,19 @@ function startArcade(mode, plate) {
   const W = canvas.width, H = canvas.height;
   if (mode === "cookie_runner") {
     document.getElementById("arcadeHelp").textContent = isTouch
-      ? `Drag across Steel Bridge to smash ${WIN_PORTALS} gold Reject glass gates.`
+      ? `Drag across the road to smash ${WIN_PORTALS} gold Reject glass gates.`
       : `Steer with Arrow keys, A/D, or mouse through ${WIN_PORTALS} gold Reject glass gates.`;
     gState = {
-      px: W / 2, gates: [], particles: [], popups: [], rain: Array.from({ length: 42 }, () => ({ x: Math.random() * W, y: Math.random() * H, l: 14 + Math.random() * 16 })),
+      plate: p, px: W / 2, gates: [], particles: [], popups: [], rain: Array.from({ length: 42 }, () => ({ x: Math.random() * W, y: Math.random() * H, l: 14 + Math.random() * 16 })),
       portals: 0, elapsed: 0, spawnTimer: 0.4, roadOffset: 0, speed: 245,
       readyTimer: 0.65, shake: 0, playerActed: false, lastInputSec: -99, gameOver: false, victory: false
     };
   } else {
     document.getElementById("arcadeHelp").textContent = isTouch
-      ? `Tap or drag to blast mustard & convert ${WIN_HITS} luxury plates to $1.50.`
-      : `Aim with mouse or Arrow keys and click (or Space) to convert ${WIN_HITS} plates to $1.50.`;
+      ? `Tap or hold & drag to auto-fire mustard and convert ${WIN_HITS} plates to $1.50.`
+      : `Aim with mouse or Arrow keys and hold click (or Space) to convert ${WIN_HITS} plates to $1.50.`;
     gState = {
-      px: W / 2, shots: [], targets: [], particles: [], popups: [],
+      plate: p, px: W / 2, shots: [], targets: [], particles: [], popups: [],
       hits: 0, elapsed: 0, spawnTimer: 0.35, fireCooldown: 0,
       readyTimer: 0.65, shake: 0, playerActed: false, lastInputSec: -99, gameOver: false, victory: false
     };
@@ -1094,12 +1178,12 @@ function startArcade(mode, plate) {
 
     const cw = canvas.width, ch = canvas.height;
     ctx.save();
-    if (gState.shake > 0.2) {
+    if (gState.shake > 0.2 && !prefersReducedMotion()) {
       ctx.translate((Math.random() - 0.5) * gState.shake, (Math.random() - 0.5) * gState.shake);
     }
 
     if (currentGameMode === "cookie_runner") {
-      drawCoverBackdrop(ART.bridge, 0.62);
+      drawCoverBackdrop(getChapterBackdrop(gState.plate, "bridge"), 0.62);
 
       // Wet Steel Bridge perspective lanes & rain reflections
       const laneW = cw / 4;
@@ -1188,18 +1272,15 @@ function startArcade(mode, plate) {
 
           if (!g.scored && g.y + gateH >= carY - 26 && g.y <= carY + 26) {
             g.scored = true;
-            const pLane = Math.floor(gState.px / laneW);
+            const pLane = Math.max(0, Math.min(3, Math.floor(gState.px / laneW)));
             if (pLane === g.safeLane) {
-              const recentlySteered = gState.playerActed && (gState.elapsed - gState.lastInputSec <= 3.2);
-              if (recentlySteered) {
-                gState.portals += 1;
-                gState.speed = Math.min(430, gState.speed + 14);
-                recordScore(250, +3);
-                spawnBurst(gState.px, carY - 24, ["#f1c764", "#1cd4be", "#fff8dc"], 22, 1.15);
-                gState.popups.push({ x: gState.px, y: carY - 40, text: "+250 SHATTER!", color: "#f6d57a", life: 0.75 });
-                playSfx("glass_good");
-                if (gState.portals >= WIN_PORTALS) gState.victory = true;
-              }
+              gState.portals += 1;
+              gState.speed = Math.min(430, gState.speed + 14);
+              recordScore(250, +3);
+              spawnBurst(gState.px, carY - 24, ["#f1c764", "#1cd4be", "#fff8dc"], 22, 1.15);
+              gState.popups.push({ x: gState.px, y: carY - 40, text: "+250 SHATTER!", color: "#f6d57a", life: 0.75 });
+              playSfx("glass_good");
+              if (gState.portals >= WIN_PORTALS) gState.victory = true;
             } else {
               recordScore(-50, -15);
               gState.shake = 12;
@@ -1216,7 +1297,7 @@ function startArcade(mode, plate) {
       document.getElementById("arcadeHud").textContent = `Gates ${gState.portals}/${WIN_PORTALS} · Hull ${integrity}% · Score ${runScore}`;
     } else {
       /* GAME 2: THE $1.50 LUNCH WARRANT (MUSTARD BLASTER) */
-      drawCoverBackdrop(ART.bistro, 0.56);
+      drawCoverBackdrop(getChapterBackdrop(gState.plate, "bistro"), 0.56);
 
       if (!gState.gameOver && !gState.victory && gState.readyTimer <= 0) {
         const moveSpd = cw * 0.58;
@@ -1226,7 +1307,7 @@ function startArcade(mode, plate) {
         gState.px = Math.max(44, Math.min(cw - 44, gState.px));
 
         gState.fireCooldown = Math.max(0, gState.fireCooldown - dt);
-        if (keys["Space"] && gState.fireCooldown <= 0) {
+        if ((keys["Space"] || pointerDown) && gState.fireCooldown <= 0) {
           fireMustard(gState.px);
           gState.fireCooldown = 0.16;
         }
@@ -1341,18 +1422,21 @@ function startArcade(mode, plate) {
       ctx.textBaseline = "middle";
 
       const isCookie = currentGameMode === "cookie_runner";
+      const rp = gState.plate || activePlate || {};
       const canvasBanner = won
-        ? (isCookie ? "Clean Bridge Getaway!" : "$1.50 Lunch Law Enforced!")
-        : (isCookie ? "Wrecked on Steel Bridge" : "Check Please — Foam Still $400");
+        ? (rp.winBanner || (isCookie ? "Clean Bridge Getaway!" : "$1.50 Lunch Law Enforced!"))
+        : (rp.loseBanner || (isCookie ? "Wrecked on Steel Bridge" : "Check Please — Foam Still $400"));
       ctx.fillText(canvasBanner, cw / 2, ch / 2);
 
       const resTitle = won
-        ? (isCookie ? `Clean Getaway — All ${WIN_PORTALS} Reject Gates Shattered` : `Charter Upheld — ${WIN_HITS} Plates Converted to $1.50`)
-        : (isCookie ? "The Cookie Wall Won That Round" : "The $400 Tasting Menu Won That Round");
+        ? (rp.winTitle || (isCookie ? `Clean Getaway — All ${WIN_PORTALS} Reject Gates Shattered` : `Charter Upheld — ${WIN_HITS} Plates Converted to $1.50`))
+        : (rp.loseTitle || (isCookie ? "The Cookie Wall Won That Round" : "The $400 Tasting Menu Won That Round"));
       document.getElementById("arcadeHud").textContent = won ? "Victory" : "Run Ended";
       document.getElementById("arcadeResultTitle").textContent = resTitle;
       document.getElementById("arcadeResultScore").textContent = `Final Score: ${runScore} · Personal Best: ${bestScore}`;
       document.getElementById("arcadeResult").classList.add("open");
+      clearInputs();
+      document.getElementById("btnRetryArcade").focus({ preventScroll: true });
       rafId = null;
       return;
     }
@@ -1366,11 +1450,48 @@ function startArcade(mode, plate) {
 let twofaSeq = [];
 let twofaStep = 0;
 let twofaRevealing = false;
+let twofaSolved = false;
+let twofaLockedOut = false;
+let twofaPlate = null;
+
+function setTwoFAButtonsDisabled(disabled) {
+  document.querySelectorAll("#twofaPills .code-btn").forEach(b => { b.disabled = disabled; });
+}
+
+function startSirenCountdown() {
+  const fill = document.getElementById("twofaTimerFill");
+  const disp = document.getElementById("twofaDisplay");
+  const statusEl = document.getElementById("twofaStatus");
+  const sirenMs = 12000;
+  const start = performance.now();
+  function tickSiren(now) {
+    if (twofaSolved || twofaLockedOut || twofaRevealing) return;
+    const remMs = Math.max(0, sirenMs - (now - start));
+    const frac = remMs / sirenMs;
+    fill.style.width = (frac * 100).toFixed(1) + "%";
+    if (remMs > 0) {
+      twofaRafId = requestAnimationFrame(tickSiren);
+    } else {
+      twofaLockedOut = true;
+      setTwoFAButtonsDisabled(true);
+      playSfx("crash");
+      disp.textContent = "SIRENS ARRIVED — LOCKOUT";
+      statusEl.style.color = "var(--crimson)";
+      statusEl.textContent = "Too slow — interceptors boxed the alley. Click New Code to try again.";
+      document.getElementById("btnReplayFlash").textContent = "New Code";
+    }
+  }
+  twofaRafId = requestAnimationFrame(tickSiren);
+}
 
 function runTwoFAFlash() {
   stopTwoFA();
   twofaStep = 0;
+  twofaSolved = false;
+  twofaLockedOut = false;
   twofaRevealing = true;
+  setTwoFAButtonsDisabled(true);
+  document.getElementById("btnReplayFlash").textContent = "Flash Code Again";
   const disp = document.getElementById("twofaDisplay");
   const fill = document.getElementById("twofaTimerFill");
   const statusEl = document.getElementById("twofaStatus");
@@ -1388,21 +1509,27 @@ function runTwoFAFlash() {
       twofaRafId = requestAnimationFrame(tickBar);
     } else {
       twofaRevealing = false;
+      setTwoFAButtonsDisabled(false);
       disp.textContent = "Enter pair 1 of 3";
-      statusEl.textContent = "Tap the three pairs in order before the sirens arrive.";
+      statusEl.textContent = "12 seconds before sirens arrive — tap the three pairs in order.";
+      fill.style.width = "100%";
+      startSirenCountdown();
     }
   }
   twofaRafId = requestAnimationFrame(tickBar);
 }
 
 function launchTwoFA(plate) {
-  stopArcade();
+  stopArcade(false);
   stopTwoFA();
   const p = plate || activePlate;
+  twofaPlate = p;
+  twofaSolved = false;
+  twofaLockedOut = false;
   const box = document.getElementById("twofaBox");
   box.classList.add("open");
   document.getElementById("twofaHeading").textContent = `${p.title} — Timed Memory Sequence`;
-  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  box.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
 
   // Generate 3 distinct 2-digit pairs + 3 decoys
   const pool = new Set();
@@ -1415,16 +1542,20 @@ function launchTwoFA(plate) {
   pills.innerHTML = buttons.map(c => `<button type="button" class="code-btn" data-code="${c}">${c}</button>`).join("");
   pills.querySelectorAll(".code-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      if (twofaRevealing) return;
+      if (twofaRevealing || twofaSolved || twofaLockedOut) return;
       const disp = document.getElementById("twofaDisplay");
       const statusEl = document.getElementById("twofaStatus");
       if (btn.dataset.code === twofaSeq[twofaStep]) {
         twofaStep += 1;
         playSfx("glass_good");
         if (twofaStep >= twofaSeq.length) {
+          twofaSolved = true;
+          stopTwoFA();
+          setTwoFAButtonsDisabled(true);
+          document.getElementById("btnReplayFlash").textContent = "New Code";
           disp.textContent = `UNLOCKED (${twofaSeq.join("-")})`;
           statusEl.style.color = "var(--emerald)";
-          statusEl.textContent = "Ignition caught — coupe roaring down Burnside!";
+          statusEl.textContent = (twofaPlate && twofaPlate.unlockMsg) || "Ignition caught — coupe roaring down Burnside!";
         } else {
           disp.textContent = `${twofaSeq.slice(0, twofaStep).join(" · ")} · ?`;
           statusEl.style.color = "var(--emerald)";
@@ -1443,7 +1574,13 @@ function launchTwoFA(plate) {
   runTwoFAFlash();
 }
 
-document.getElementById("btnReplayFlash").addEventListener("click", runTwoFAFlash);
+document.getElementById("btnReplayFlash").addEventListener("click", () => {
+  if (twofaSolved || twofaLockedOut) {
+    launchTwoFA(twofaPlate || activePlate);
+  } else {
+    runTwoFAFlash();
+  }
+});
 
 document.getElementById("chapterIndex").querySelectorAll(".chapter-link").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -1457,13 +1594,13 @@ document.getElementById("btnPrimaryAction").addEventListener("click", () => {
   if (activePlate.mode === "twofa") launchTwoFA(activePlate);
   else startArcade(activePlate.mode, activePlate);
 });
-document.getElementById("btnExitArcade").addEventListener("click", stopArcade);
+document.getElementById("btnExitArcade").addEventListener("click", () => stopArcade(true));
 document.getElementById("btnRetryArcade").addEventListener("click", () => {
   startArcade(currentGameMode || activePlate.mode || "cookie_runner", activePlate);
 });
 document.getElementById("btnResetBest").addEventListener("click", () => {
   bestScore = 0;
-  try { localStorage.removeItem(LS_BEST_KEY); } catch (_) {}
+  try { localStorage.removeItem(bestKeyFor(currentGameMode)); } catch (_) {}
   document.getElementById("arcadeResultScore").textContent = `Final Score: ${runScore} · Personal Best: 0`;
 });
 document.getElementById("btnRandomChaos").addEventListener("click", () => {
@@ -1490,7 +1627,7 @@ function renderGallery() {
       const found = PLATES.find(x => x.id === btn.dataset.pid);
       if (found) {
         loadPlate(found, true);
-        document.getElementById("feature-stage").scrollIntoView({ behavior: "smooth" });
+        document.getElementById("feature-stage").scrollIntoView({ behavior: scrollBehavior() });
       }
     });
   });

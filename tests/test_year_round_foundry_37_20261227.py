@@ -79,11 +79,13 @@ def test_year_round_foundry_route_fonts_zips_assets_and_a11y():
             total_ttfs += len(ttfs)
     assert total_ttfs == 37, f"Expected 37 total TTFs across 10 holiday ZIPs, got {total_ttfs}"
 
-    # All 10 specimen plates + OG card + 2 cathedral backdrops + 5 cinema reels & posters exist
+    # All 10 specimen plates + OG card + 2 cathedral backdrops + flagship sizzle + 5 holiday reels & posters exist
     expected_assets = {
         "cathedral-plate.jpg",
         "cathedral-cabinet-hero.jpg",
         "year-round-foundry-og-1200x630.jpg",
+        "grand-10holiday-sizzle-cinema-1080p.mp4",
+        "grand-10holiday-sizzle-poster.jpg",
         "valentines-foundry-cinema-1080p.mp4",
         "valentines-foundry-cinema-poster.jpg",
         "halloween-muertos-inscene-cinema-1080p.mp4",

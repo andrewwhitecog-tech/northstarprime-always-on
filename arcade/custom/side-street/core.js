@@ -14,12 +14,12 @@
     return count;
   }
   function inspect(p,path) {
-    if(!Array.isArray(path)||!path.length||path[0]!==p.start) return {valid:false,reason:'Start at S.'};
+    if(!Array.isArray(path)||!path.length||path[0]!==p.start) return {valid:false,reason:'Start at the gate.'};
     let next=0;
     const seen=new Set();
     for(let i=0;i<path.length;i++) {
       const v=path[i];
-      if(!Number.isInteger(v)||v<0||v>=p.size*p.size||p.blocked.includes(v)) return {valid:false,reason:'That block is closed.'};
+      if(!Number.isInteger(v)||v<0||v>=p.size*p.size||p.blocked.includes(v)) return {valid:false,reason:'That crossing is snowed in.'};
       if(seen.has(v)) return {valid:false,reason:'A crossing can only be visited once. Undo to change your route.'};
       if(i&&!adjacent(path[i-1],v,p.size)) return {valid:false,reason:'Move one crossing up, down, left or right.'};
       if(i&&path[i-1]===p.end) return {valid:false,reason:'Home is the end of the walk.'};
@@ -54,13 +54,13 @@
     visit([...prefix],initial.used,prefix.length>1?direction(prefix.at(-2),prefix.at(-1),p.size):null,initial.stops);
     return solutions;
   }
-  const blank=()=>({version:1,boards:{},settings:{sound:false}});
+  const blank=()=>({version:1,boards:{},settings:{sound:true}});
   function restore(raw,catalog) {
     const clean=blank();
     try {
       const data=JSON.parse(raw);
       if(!data||data.version!==1||typeof data.boards!=='object'||!data.boards)return clean;
-      clean.settings.sound=data.settings?.sound===true;
+      clean.settings.sound=data.settings?.sound!==false;
       if(catalog.some(p=>p.id===data.settings?.lastBoard))clean.settings.lastBoard=data.settings.lastBoard;
       for(const p of catalog) {
         const b=data.boards[p.id]; if(!b||b.revision!==p.revision||!inspect(p,b.path).valid)continue;

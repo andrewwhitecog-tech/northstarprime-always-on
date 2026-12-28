@@ -71,6 +71,10 @@ CABINETS = [
 ]
 
 
+# Rebuilt 2026-12-28 with their own full-page art: they keep a marquee in the hub but no longer load the shared frame.
+OWN_LOOK = {"ladder", "side-street"}
+
+
 def test_aaa_cabinet_shell_and_marquees_exist():
     assert (REPO / "static" / "games" / "nsp_aaa_cabinet_shell.css").is_file()
     assert (REPO / "static" / "games" / "nsp_aaa_cabinet_shell.js").is_file()
@@ -84,6 +88,9 @@ def test_aaa_cabinet_shell_and_marquees_exist():
 
         html_p = REPO / "arcade" / "custom" / slug / "index.html"
         html = html_p.read_text(encoding="utf-8", errors="replace")
+        if slug in OWN_LOOK:
+            assert "nsp_aaa_cabinet_shell" not in html, slug
+            continue
         assert "/static/games/nsp_aaa_cabinet_shell.css" in html, slug
         assert "/static/games/nsp_aaa_cabinet_shell.js" in html, slug
         assert f'data-nsp-marquee="{marquee}"' in html, slug

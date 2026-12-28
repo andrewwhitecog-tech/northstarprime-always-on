@@ -14,30 +14,35 @@
   const subtitleEl = document.getElementById("chamberSubtitle");
   const formulaEl = document.getElementById("chamberFormula");
   const hintEl = document.getElementById("canvasHint");
-  const ledgerEl = document.getElementById("telemetryLedger");
+  const captionEl = document.getElementById("plateCaption");
   const dialEl = document.getElementById("dialConsole");
   const toolbarEl = document.getElementById("chamberToolbar");
-  const questBarEl = document.getElementById("bossQuestBar");
-  const questTagEl = document.getElementById("bossQuestTag");
-  const questTextEl = document.getElementById("bossQuestText");
-  const questStatusEl = document.getElementById("bossQuestStatus");
+  const challengeEl = document.getElementById("challengeNote");
+  const challengeTagEl = document.getElementById("challengeTag");
+  const challengeTextEl = document.getElementById("challengeText");
+  const challengeStatusEl = document.getElementById("challengeStatus");
   const questBadgeEl = document.getElementById("questCounterBadge");
   const techIndexEl = document.getElementById("techIndex");
-  const techDossierEl = document.getElementById("techDossier");
-  const tabBtns = Array.from(document.querySelectorAll(".specimen-btn[data-lab]"));
+  const techNoteEl = document.getElementById("techNote");
+  const tabBtns = Array.from(document.querySelectorAll(".plate-tab[data-lab]"));
 
+  /* Rule 67 / 72 warm illuminated vellum, walnut, brass, peacock, crimson & cobalt enamel palette */
   const COLORS = {
-    void: "#04040a",
-    copper: "#ff9f43",
-    gold: "#ffd166",
-    cyan: "#00f0ff",
-    cobalt: "#2b6bff",
-    emerald: "#00ff9d",
-    magenta: "#ff2e88",
-    violet: "#9d4edd",
-    crimson: "#ff3355",
-    white: "#ffffff",
+    ground: "#FBF5E8",
+    well: "#EFE2C8",
+    ink: "#1B0E0A",
+    inkSoft: "#593524",
+    walnut: "#3A2116",
+    copper: "#B45309",
+    gold: "#C88A16",
+    peacock: "#115E59",
+    cobalt: "#163E7A",
+    emerald: "#116149",
+    crimson: "#8F1D24",
+    plum: "#6B21A8",
+    ivory: "#FFFDF8",
   };
+  const FONT_SERIF = 'Georgia, "Times New Roman", serif';
 
   let activeLab = "orbit";
   let paused = false;
@@ -62,16 +67,19 @@
       clearedQuests.add(labKey);
       const btn = tabBtns.find((b) => b.dataset.lab === labKey);
       if (btn) btn.classList.add("solved");
-      questBadgeEl.textContent = `Field Challenges Cleared: ${clearedQuests.size} / 6`;
+      questBadgeEl.textContent = `Field challenges cleared in this session: ${clearedQuests.size} of 6.`;
+      if (window.NspStemPassport && typeof window.NspStemPassport.recordCleared === "function") {
+        window.NspStemPassport.recordCleared("science", labKey);
+      }
     }
   }
 
   /* ==========================================================================
-   * LAB DEFINITIONS (6 Interactive AP/College Physics & Chemistry Engines)
+   * PLATE DEFINITIONS (6 Interactive AP/College Physics & Chemistry Engines)
    * ========================================================================*/
   const LABS = {
     orbit: {
-      title: "EXP 01 · Orbital Mechanics & Gravity Slingshot",
+      title: "I. Orbital Mechanics & Gravity Slingshot",
       subtitle:
         "Tune launch velocity and planetary mass to sculpt circular orbits, Halley-style ellipses, or NASA hyperbolic escape assists.",
       formula: "a = −GM r̂ / r²  |  v_esc = √(2GM/r)",
@@ -149,11 +157,11 @@
         const cy = h / 2;
         const mu = Core.G_SIM * s.massMult;
 
-        // Starfield + concentric astrolabe rings
-        ctx.fillStyle = COLORS.void;
+        // Illuminated parchment astrolabe chart
+        ctx.fillStyle = COLORS.ground;
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "rgba(255, 159, 67, 0.16)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(180, 83, 9, 0.22)";
+        ctx.lineWidth = 1.2;
         for (let rr = 55; rr <= 220; rr += 55) {
           ctx.beginPath();
           ctx.arc(cx, cy, rr, 0, Math.PI * 2);
@@ -162,7 +170,7 @@
         ctx.beginPath();
         ctx.moveTo(0, cy); ctx.lineTo(w, cy);
         ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
-        ctx.strokeStyle = "rgba(0, 240, 255, 0.12)";
+        ctx.strokeStyle = "rgba(17, 94, 89, 0.20)";
         ctx.stroke();
 
         // Kepler area sector (last 18 points)
@@ -172,32 +180,37 @@
           const seg = s.trail.slice(-18);
           for (const pt of seg) ctx.lineTo(cx + pt.x, cy + pt.y);
           ctx.closePath();
-          ctx.fillStyle = "rgba(0, 255, 157, 0.16)";
+          ctx.fillStyle = "rgba(17, 97, 73, 0.20)";
           ctx.fill();
         }
 
-        // Orbit trail
+        // Orbit trail in deep peacock ink
         if (s.trail.length > 1) {
           ctx.beginPath();
           ctx.moveTo(cx + s.trail[0].x, cy + s.trail[0].y);
           for (let i = 1; i < s.trail.length; i++) {
             ctx.lineTo(cx + s.trail[i].x, cy + s.trail[i].y);
           }
-          ctx.strokeStyle = COLORS.cyan;
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = COLORS.cobalt;
+          ctx.lineWidth = 2.8;
           ctx.stroke();
         }
 
-        // Central Star
-        const starGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
-        starGrad.addColorStop(0, "#ffffff");
-        starGrad.addColorStop(0.35, COLORS.gold);
-        starGrad.addColorStop(0.7, COLORS.copper);
-        starGrad.addColorStop(1, "rgba(255, 159, 67, 0)");
+        // Central Star (burnished gold sun with brass rim)
+        const starGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 30);
+        starGrad.addColorStop(0, "#FFF9EE");
+        starGrad.addColorStop(0.45, "#E5A92B");
+        starGrad.addColorStop(0.82, COLORS.copper);
+        starGrad.addColorStop(1, "rgba(180, 83, 9, 0)");
         ctx.fillStyle = starGrad;
         ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 30, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.stroke();
 
         // Probe + velocity vector
         const px = cx + s.probe.x;
@@ -206,37 +219,32 @@
         ctx.moveTo(px, py);
         ctx.lineTo(px + s.probe.vx * 1.9, py + s.probe.vy * 1.9);
         ctx.strokeStyle = COLORS.emerald;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.6;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(px, py, 7, 0, Math.PI * 2);
-        ctx.fillStyle = s.crashed ? COLORS.crimson : COLORS.magenta;
+        ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = s.crashed ? COLORS.walnut : COLORS.crimson;
         ctx.fill();
-        ctx.strokeStyle = COLORS.white;
+        ctx.strokeStyle = COLORS.ivory;
         ctx.lineWidth = 2;
         ctx.stroke();
 
         const m = Core.orbitalMetrics(s.probe, mu);
         const questOK = !s.crashed && s.sweptFrames > 40 && (m.eccentricity < 0.08 || m.specificEnergy > 0);
         return {
-          ledger: [
-            { label: "Regime", val: s.crashed ? "IMPACT — Relaunch!" : m.regime },
-            { label: "Speed / v_esc", val: `${m.v.toFixed(1)} / ${m.vEsc.toFixed(1)}` },
-            { label: "Eccentricity (e)", val: m.eccentricity.toFixed(3) },
-            { label: "Specific Energy", val: `${m.specificEnergy.toFixed(1)} J/kg` },
-          ],
+          caption: `${s.crashed ? "Probe impacted the star — click the chart to relaunch" : m.regime}: speed ${m.v.toFixed(1)} vs escape velocity ${m.vEsc.toFixed(1)}, eccentricity e = ${m.eccentricity.toFixed(3)}, specific energy ${m.specificEnergy.toFixed(1)} J/kg.`,
           questCleared: questOK,
         };
       },
     },
 
     emfield: {
-      title: "EXP 02 · Electromagnetic Field Sculptor",
+      title: "II. Electromagnetic Field Sculptor",
       subtitle:
         "Drag positive (+q) and negative (−q) charges to bend electric field streamlines, equipotential halos, and test-charge trajectories.",
       formula: "E = Σ k·q·r̂ / r²  |  V = Σ k·q / r",
-      hint: "Drag any glowing charge orb across the chamber to sculpt the field",
+      hint: "Drag any charge medallion across the plate to sculpt the field",
       questDesc:
         "Create a strong dipole gradient by placing a +q and −q charge within 180px of each other and measuring |E| > 1.20 at the probe center.",
       sliders: [
@@ -287,21 +295,21 @@
       render(w, h) {
         const s = state.emfield;
         const chargesPx = s.charges.map((c) => ({ x: c.x * w, y: c.y * h, q: c.sign * s.qMag }));
-        ctx.fillStyle = COLORS.void;
+        ctx.fillStyle = COLORS.ground;
         ctx.fillRect(0, 0, w, h);
 
-        // Potential aura backdrop
+        // Soft watercolor potential washes (crimson +q, cobalt -q)
         for (const c of chargesPx) {
           const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, 130);
-          g.addColorStop(0, c.q > 0 ? "rgba(255, 46, 136, 0.36)" : "rgba(0, 240, 255, 0.36)");
-          g.addColorStop(1, "rgba(5, 5, 8, 0)");
+          g.addColorStop(0, c.q > 0 ? "rgba(143, 29, 36, 0.24)" : "rgba(22, 62, 122, 0.24)");
+          g.addColorStop(1, "rgba(251, 245, 232, 0)");
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(c.x, c.y, 130, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Vector field arrows
+        // Vector field compass needles
         const cols = Math.round(s.density);
         const rows = Math.max(6, Math.round((cols * h) / w));
         const dx = w / (cols + 1);
@@ -315,8 +323,8 @@
             const angle = Math.atan2(f.ey, f.ex);
             const len = Math.min(20, 6 + Math.log1p(f.mag * 4) * 5.2);
             const intensity = Math.min(1, f.mag / 2.2);
-            ctx.strokeStyle = intensity > 0.6 ? COLORS.gold : COLORS.cyan;
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = intensity > 0.6 ? COLORS.crimson : COLORS.peacock;
+            ctx.lineWidth = 1.8;
             const x2 = px + Math.cos(angle) * len;
             const y2 = py + Math.sin(angle) * len;
             ctx.beginPath();
@@ -324,34 +332,34 @@
             ctx.lineTo(x2, y2);
             ctx.stroke();
             ctx.beginPath();
-            ctx.arc(x2, y2, 2.2, 0, Math.PI * 2);
-            ctx.fillStyle = COLORS.emerald;
+            ctx.arc(x2, y2, 2.3, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.walnut;
             ctx.fill();
           }
         }
 
-        // Charge orbs
+        // Enamel charge medallions
         for (const c of chargesPx) {
           ctx.beginPath();
           ctx.arc(c.x, c.y, 18, 0, Math.PI * 2);
-          ctx.fillStyle = c.q > 0 ? COLORS.magenta : COLORS.cobalt;
+          ctx.fillStyle = c.q > 0 ? COLORS.crimson : COLORS.cobalt;
           ctx.fill();
           ctx.strokeStyle = COLORS.gold;
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.6;
           ctx.stroke();
-          ctx.fillStyle = COLORS.white;
-          ctx.font = "bold 18px monospace";
+          ctx.fillStyle = COLORS.ivory;
+          ctx.font = `bold 19px ${FONT_SERIF}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(c.q > 0 ? "+" : "−", c.x, c.y + 1);
         }
 
-        // Center sensor crosshair
+        // Center sensor brass ring
         const sx = s.probePos.x * w;
         const sy = s.probePos.y * h;
         const sensor = Core.electricFieldAt(sx, sy, chargesPx);
         ctx.strokeStyle = COLORS.emerald;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(sx, sy, 9, 0, Math.PI * 2);
         ctx.stroke();
@@ -365,19 +373,14 @@
         }
         const questOK = hasOpp && minOppDist <= 185 && sensor.mag > 1.2;
         return {
-          ledger: [
-            { label: "Sensor |E|", val: `${sensor.mag.toFixed(2)} N/C` },
-            { label: "Potential V", val: `${sensor.potential.toFixed(1)} V` },
-            { label: "Active Charges", val: `${chargesPx.length} (±${s.qMag} μC)` },
-            { label: "Min +/− Span", val: hasOpp ? `${Math.round(minOppDist)} px` : "Same Sign" },
-          ],
+          caption: `Field sensor reads |E| = ${sensor.mag.toFixed(2)} N/C and potential V = ${sensor.potential.toFixed(1)} V across ${chargesPx.length} charges (±${s.qMag} μC${hasOpp ? `, closest +/− span ${Math.round(minOppDist)} px` : ", same sign"}).`,
           questCleared: questOK,
         };
       },
     },
 
     optics: {
-      title: "EXP 03 · Snell's Law & Optical Prism Ray Tracer",
+      title: "III. Snell's Law & Optical Prism Ray Tracer",
       subtitle:
         "Sweep laser incidence angles across air, water, crown glass, and diamond — watch violet bend harder than red and lock into Total Internal Reflection.",
       formula: "n₁ sin θ₁ = n₂ sin θ₂  |  θ_c = arcsin(n₂/n₁)",
@@ -409,8 +412,8 @@
         }
       },
       buttons: [
-        { label: "Air -> Glass Prism", run() { state.optics.n1 = 1.0; state.optics.n2 = 1.52; state.optics.angle = 52; syncSliders(); } },
-        { label: "Fiber-Optic TIR (Glass -> Air)", run() { state.optics.n1 = 1.52; state.optics.n2 = 1.0; state.optics.angle = 50; syncSliders(); } },
+        { label: "Air → Glass Prism", run() { state.optics.n1 = 1.0; state.optics.n2 = 1.52; state.optics.angle = 52; syncSliders(); } },
+        { label: "Fiber-Optic TIR (Glass → Air)", run() { state.optics.n1 = 1.52; state.optics.n2 = 1.0; state.optics.angle = 50; syncSliders(); } },
         { label: "Diamond Sparkle (n=2.42)", run() { state.optics.n1 = 2.42; state.optics.n2 = 1.0; state.optics.angle = 32; syncSliders(); } },
       ],
       step() {},
@@ -419,67 +422,67 @@
         const cx = w / 2;
         const cy = h / 2;
 
-        // Top & bottom optical media
-        const alpha1 = Math.min(0.45, (s.n1 - 1.0) * 0.32);
-        const alpha2 = Math.min(0.45, (s.n2 - 1.0) * 0.32);
-        ctx.fillStyle = COLORS.void;
+        // Top & bottom optical media rendered as warm parchment & glass tint washes
+        const alpha1 = Math.min(0.28, (s.n1 - 1.0) * 0.22);
+        const alpha2 = Math.min(0.28, (s.n2 - 1.0) * 0.22);
+        ctx.fillStyle = COLORS.ground;
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = `rgba(0, 240, 255, ${alpha1.toFixed(2)})`;
+        ctx.fillStyle = `rgba(17, 94, 89, ${alpha1.toFixed(2)})`;
         ctx.fillRect(0, 0, w, cy);
-        ctx.fillStyle = `rgba(157, 78, 221, ${alpha2.toFixed(2)})`;
+        ctx.fillStyle = `rgba(22, 62, 122, ${alpha2.toFixed(2)})`;
         ctx.fillRect(0, cy, w, cy);
 
         // Interface & normal line
         ctx.strokeStyle = COLORS.gold;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(0, cy); ctx.lineTo(w, cy);
         ctx.stroke();
 
         ctx.setLineDash([6, 6]);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "rgba(58, 33, 22, 0.45)";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(cx, 16); ctx.lineTo(cx, h - 16);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Labels
-        ctx.font = "bold 12px monospace";
-        ctx.fillStyle = COLORS.gold;
+        // Labels in crisp serif ink
+        ctx.font = `bold 13px ${FONT_SERIF}`;
+        ctx.fillStyle = COLORS.walnut;
         ctx.textAlign = "left";
-        ctx.fillText(`MEDIUM 1  n₁ = ${s.n1.toFixed(2)}`, 16, 26);
-        ctx.fillText(`MEDIUM 2  n₂ = ${s.n2.toFixed(2)}`, 16, cy + 26);
+        ctx.fillText(`Medium 1 · n₁ = ${s.n1.toFixed(2)}`, 16, 26);
+        ctx.fillText(`Medium 2 · n₂ = ${s.n2.toFixed(2)}`, 16, cy + 26);
 
-        // Incident white/gold ray
+        // Incident beam
         const rad1 = (s.angle * Math.PI) / 180;
         const len = Math.min(w, h) * 0.48;
         const ix = cx - Math.sin(rad1) * len;
         const iy = cy - Math.cos(rad1) * len;
 
-        ctx.strokeStyle = COLORS.white;
+        ctx.strokeStyle = COLORS.walnut;
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(ix, iy); ctx.lineTo(cx, cy);
         ctx.stroke();
 
-        // Reflected ray
+        // Reflected beam
         const mainRes = Core.snellRefract(s.angle, s.n1, s.n2);
         const rx = cx + Math.sin(rad1) * len;
         const ry = cy - Math.cos(rad1) * len;
-        ctx.strokeStyle = mainRes.totalInternalReflection ? COLORS.emerald : "rgba(255, 209, 102, 0.55)";
-        ctx.lineWidth = mainRes.totalInternalReflection ? 4.5 : 1.5 + mainRes.reflectance * 3;
+        ctx.strokeStyle = mainRes.totalInternalReflection ? COLORS.emerald : "rgba(200, 138, 22, 0.72)";
+        ctx.lineWidth = mainRes.totalInternalReflection ? 4.5 : 1.8 + mainRes.reflectance * 3;
         ctx.beginPath();
         ctx.moveTo(cx, cy); ctx.lineTo(rx, ry);
         ctx.stroke();
 
-        // Spectral dispersed refracted rays (Red -> Violet)
+        // Spectral dispersed refracted rays in jewel enamel tones
         const spectrum = [
-          { nm: 650, col: "#ff3355" },
-          { nm: 590, col: "#ff9f43" },
-          { nm: 540, col: "#00ff9d" },
-          { nm: 475, col: "#00f0ff" },
-          { nm: 420, col: "#9d4edd" },
+          { nm: 650, col: "#B91C1C" },
+          { nm: 590, col: "#C2410C" },
+          { nm: 540, col: "#116149" },
+          { nm: 475, col: "#163E7A" },
+          { nm: 420, col: "#6B21A8" },
         ];
         if (!mainRes.totalInternalReflection) {
           for (const band of spectrum) {
@@ -489,7 +492,7 @@
             if (res.totalInternalReflection) continue;
             const rad2 = (res.thetaRefDeg * Math.PI) / 180;
             ctx.strokeStyle = band.col;
-            ctx.lineWidth = 2.6;
+            ctx.lineWidth = 2.8;
             ctx.beginPath();
             ctx.moveTo(cx, cy);
             ctx.lineTo(cx + Math.sin(rad2) * len, cy + Math.cos(rad2) * len);
@@ -497,29 +500,24 @@
           }
         } else {
           ctx.fillStyle = COLORS.emerald;
-          ctx.font = "bold 15px monospace";
+          ctx.font = `bold 15px ${FONT_SERIF}`;
           ctx.textAlign = "center";
-          ctx.fillText("100% TOTAL INTERNAL REFLECTION LOCKED", cx, cy + 54);
+          ctx.fillText("100% Total Internal Reflection Locked", cx, cy + 54);
         }
 
         return {
-          ledger: [
-            { label: "Incidence θ₁", val: `${s.angle.toFixed(1)}°` },
-            { label: "Refraction θ₂", val: mainRes.totalInternalReflection ? "TIR (Trapped!)" : `${mainRes.thetaRefDeg.toFixed(1)}°` },
-            { label: "Critical θ_c", val: mainRes.criticalAngleDeg != null ? `${mainRes.criticalAngleDeg.toFixed(1)}°` : "None (n₁ ≤ n₂)" },
-            { label: "Reflectance R", val: `${(mainRes.reflectance * 100).toFixed(1)}%` },
-          ],
+          caption: `Incidence θ₁ = ${s.angle.toFixed(1)}° (${mainRes.totalInternalReflection ? "100% Total Internal Reflection trapped in Medium 1" : `refracted at θ₂ = ${mainRes.thetaRefDeg.toFixed(1)}°`}) — critical angle ${mainRes.criticalAngleDeg != null ? `${mainRes.criticalAngleDeg.toFixed(1)}°` : "none (n₁ ≤ n₂)"}, reflectance ${(mainRes.reflectance * 100).toFixed(1)}%.`,
           questCleared: mainRes.totalInternalReflection,
         };
       },
     },
 
     gas: {
-      title: "EXP 04 · Ideal Gas & Maxwell–Boltzmann Kinetic Chamber",
+      title: "IV. Ideal Gas & Maxwell–Boltzmann Kinetic Chamber",
       subtitle:
-        "Compress the bronze piston and fire the burner to watch elastic molecular collisions obey PV = nRT and broaden the Maxwell–Boltzmann speed curve.",
+        "Compress the brass piston and raise the burner temperature to watch elastic collisions obey PV = nRT and widen the Maxwell–Boltzmann speed curve.",
       formula: "PV = nRT  |  v_rms = √(3RT / M)",
-      hint: "Watch fast particles flash magenta/gold as temperature climbs",
+      hint: "Faster molecules glow crimson and gold as temperature rises.",
       questDesc:
         "Compress and heat the gas chamber until pressure crosses P ≥ 3.50 atm AND root-mean-square speed v_rms ≥ 620 m/s.",
       sliders: [
@@ -565,7 +563,7 @@
       },
       render(w, h) {
         const s = state.gas;
-        ctx.fillStyle = COLORS.void;
+        ctx.fillStyle = COLORS.ground;
         ctx.fillRect(0, 0, w, h);
 
         const chamberW = w * 0.56;
@@ -575,13 +573,15 @@
         const pistonFrac = 0.25 + ((s.volumeL - 8) / 22) * 0.72;
         const pistonX = pad + boxW * pistonFrac;
 
-        // Chamber walls
-        ctx.strokeStyle = COLORS.copper;
+        // Chamber vessel on warm ivory
+        ctx.fillStyle = COLORS.ivory;
+        ctx.fillRect(pad, pad, boxW, boxH);
+        ctx.strokeStyle = COLORS.walnut;
         ctx.lineWidth = 3;
         ctx.strokeRect(pad, pad, boxW, boxH);
 
-        // Moving piston plate
-        ctx.fillStyle = "rgba(255, 159, 67, 0.25)";
+        // Moving brass piston plate
+        ctx.fillStyle = "rgba(200, 138, 22, 0.26)";
         ctx.fillRect(pistonX, pad, pad + boxW - pistonX, boxH);
         ctx.fillStyle = COLORS.gold;
         ctx.fillRect(pistonX - 5, pad, 10, boxH);
@@ -596,7 +596,7 @@
           const v = Math.hypot(p.vx, p.vy) * speedMult;
           ctx.beginPath();
           ctx.arc(px, py, 5, 0, Math.PI * 2);
-          ctx.fillStyle = v > 1.7 ? COLORS.magenta : v > 1.1 ? COLORS.gold : COLORS.cyan;
+          ctx.fillStyle = v > 1.7 ? COLORS.crimson : v > 1.1 ? COLORS.copper : COLORS.cobalt;
           ctx.fill();
         }
 
@@ -605,13 +605,15 @@
         const gw = w - gx - 20;
         const gy = 34;
         const gh = h - 72;
-        ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = COLORS.ivory;
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 1.8;
         ctx.strokeRect(gx, gy, gw, gh);
-        ctx.fillStyle = COLORS.gold;
-        ctx.font = "bold 12px monospace";
+        ctx.fillStyle = COLORS.crimson;
+        ctx.font = `bold 12.5px ${FONT_SERIF}`;
         ctx.textAlign = "left";
-        ctx.fillText("MAXWELL–BOLTZMANN SPEED PDF", gx, 22);
+        ctx.fillText("Maxwell–Boltzmann Speed Distribution", gx, 23);
 
         const maxV = 1800;
         let peak = 0;
@@ -631,29 +633,24 @@
 
         const m = Core.idealGasMetrics(s.moles, s.tempK, s.volumeL, 28.013);
         const rmsX = gx + Math.min(1, m.vRms / maxV) * gw;
-        ctx.strokeStyle = COLORS.magenta;
+        ctx.strokeStyle = COLORS.crimson;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo(rmsX, gy); ctx.lineTo(rmsX, gy + gh);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = COLORS.magenta;
-        ctx.fillText(`v_rms=${Math.round(m.vRms)} m/s`, Math.min(gx + gw - 108, rmsX + 4), gy + 18);
+        ctx.fillStyle = COLORS.crimson;
+        ctx.fillText(`v_rms = ${Math.round(m.vRms)} m/s`, Math.min(gx + gw - 122, rmsX + 4), gy + 18);
 
         return {
-          ledger: [
-            { label: "Pressure (P)", val: `${m.pressureAtm.toFixed(2)} atm` },
-            { label: "v_rms (N₂)", val: `${Math.round(m.vRms)} m/s` },
-            { label: "Internal Energy", val: `${(m.internalEnergyJ / 1000).toFixed(2)} kJ` },
-            { label: "Gas State", val: `${s.tempK} K · ${s.volumeL} L` },
-          ],
+          caption: `At ${s.tempK} K and ${s.volumeL} L (${s.moles.toFixed(1)} mol N₂): pressure P = ${m.pressureAtm.toFixed(2)} atm, root-mean-square speed ${Math.round(m.vRms)} m/s, internal energy ${(m.internalEnergyJ / 1000).toFixed(2)} kJ.`,
           questCleared: m.pressureAtm >= 3.5 && m.vRms >= 620,
         };
       },
     },
 
     chem: {
-      title: "EXP 05 · Chemical Equilibrium & Le Chatelier Reactor",
+      title: "V. Chemical Equilibrium & Le Chatelier Reactor",
       subtitle:
         "Stress an exothermic reversible reaction (A + B ⇌ C + D + Heat). Inject reactants, turn up the furnace, or add a platinum catalyst to see Q chase Keq(T).",
       formula: "Q = [C][D] / [A][B]  |  ln(K₂/K₁) = −(ΔH/R)(1/T₂ − 1/T₁)",
@@ -717,13 +714,13 @@
       render(w, h) {
         const s = state.chem;
         const stepInfo = s.lastStep || Core.stepEquilibrium(s.conc, { kRef: s.kRef, deltaHkJ: s.deltaH, tempK: s.tempK, catalyst: s.catalyst }, 0.01);
-        ctx.fillStyle = COLORS.void;
+        ctx.fillStyle = COLORS.ground;
         ctx.fillRect(0, 0, w, h);
 
-        // Left: Live Molarity Bar Vessels
+        // Left: Live Molarity Vessels
         const barAreaW = w * 0.36;
         const bars = [
-          { key: "[A]", val: s.conc.A, col: COLORS.cyan },
+          { key: "[A]", val: s.conc.A, col: COLORS.peacock },
           { key: "[B]", val: s.conc.B, col: COLORS.cobalt },
           { key: "[C]", val: s.conc.C, col: COLORS.emerald },
           { key: "[D]", val: s.conc.D, col: COLORS.gold },
@@ -734,12 +731,12 @@
         bars.forEach((b, idx) => {
           const x = 22 + idx * (bw + 12);
           const bh = Math.min(1, b.val / maxM) * (h - 105);
-          ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+          ctx.fillStyle = COLORS.well;
           ctx.fillRect(x, 45, bw, baseH - 45);
           ctx.fillStyle = b.col;
           ctx.fillRect(x, baseH - bh, bw, bh);
-          ctx.fillStyle = COLORS.white;
-          ctx.font = "bold 12px monospace";
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = `bold 12.5px ${FONT_SERIF}`;
           ctx.textAlign = "center";
           ctx.fillText(b.key, x + bw / 2, baseH + 18);
           ctx.fillText(b.val.toFixed(2), x + bw / 2, baseH - bh - 8);
@@ -750,12 +747,15 @@
         const pw = w - px - 22;
         const py = 45;
         const ph = h - 100;
-        ctx.strokeStyle = "rgba(255, 159, 67, 0.5)";
-        ctx.lineWidth = 1.6;
+        ctx.fillStyle = COLORS.ivory;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 1.8;
         ctx.strokeRect(px, py, pw, ph);
-        ctx.fillStyle = COLORS.gold;
+        ctx.fillStyle = COLORS.crimson;
+        ctx.font = `bold 12.5px ${FONT_SERIF}`;
         ctx.textAlign = "left";
-        ctx.fillText("LIVE KINETICS: [A] CYAN vs [C] EMERALD", px, 28);
+        ctx.fillText("Live Kinetics: [A] Peacock vs [C] Emerald", px, 28);
 
         if (s.history.length > 1) {
           const plotSeries = (key, color) => {
@@ -767,30 +767,25 @@
               else ctx.lineTo(x, y);
             });
             ctx.strokeStyle = color;
-            ctx.lineWidth = 2.8;
+            ctx.lineWidth = 3;
             ctx.stroke();
           };
-          plotSeries("A", COLORS.cyan);
+          plotSeries("A", COLORS.peacock);
           plotSeries("C", COLORS.emerald);
         }
 
-        ctx.fillStyle = s.catalyst ? COLORS.emerald : COLORS.copper;
-        ctx.fillText(s.catalyst ? "PLATINUM CATALYST: ACTIVE (2.6× SPEED, SAME Keq)" : "CATALYST: OFF", px, h - 22);
+        ctx.fillStyle = s.catalyst ? COLORS.emerald : COLORS.inkSoft;
+        ctx.fillText(s.catalyst ? "Platinum catalyst: active (2.6× rate, same Keq)" : "Platinum catalyst: off", px, h - 22);
 
         return {
-          ledger: [
-            { label: "Reaction Q", val: stepInfo.Q.toFixed(2) },
-            { label: "Equilibrium Keq(T)", val: stepInfo.keq.toFixed(2) },
-            { label: "Product [C] (Formed)", val: `${s.conc.C.toFixed(2)} M (+${s.netFormedC.toFixed(2)})` },
-            { label: "Shift Status", val: stepInfo.direction.split("(")[0].trim() },
-          ],
+          caption: `Reaction quotient Q = ${stepInfo.Q.toFixed(2)} chasing Keq(T) = ${stepInfo.keq.toFixed(2)} (${stepInfo.direction.split("(")[0].trim()}): product [C] = ${s.conc.C.toFixed(2)} M (+${s.netFormedC.toFixed(2)} M formed).`,
           questCleared: s.conc.C >= 2.1 && s.netFormedC >= 0.85,
         };
       },
     },
 
     decay: {
-      title: "EXP 06 · Half-Life Radioactive Decay & Carbon-14 Vault",
+      title: "VI. Half-Life Radioactive Decay & Carbon-14 Vault",
       subtitle:
         "Watch 400 radioactive Carbon-14 nuclei decay stochastically into Nitrogen-14 and compare real-time isotope counts against the exact exponential curve.",
       formula: "N(t) = N₀ · e^(−λt)  |  t = −ln(N/N₀) / λ",
@@ -827,7 +822,7 @@
       },
       render(w, h) {
         const s = state.decay;
-        ctx.fillStyle = COLORS.void;
+        ctx.fillStyle = COLORS.ground;
         ctx.fillRect(0, 0, w, h);
 
         // Left: 20x20 Isotope Lattice (400 nuclei)
@@ -841,11 +836,11 @@
           if (isAlive) alive++;
           const r = Math.floor(i / 20);
           const c = i % 20;
-          ctx.fillStyle = isAlive ? COLORS.emerald : "rgba(157, 78, 221, 0.32)";
+          ctx.fillStyle = isAlive ? COLORS.emerald : COLORS.well;
           ctx.fillRect(gx + c * cell + 1.5, gy + r * cell + 1.5, cell - 3, cell - 3);
         }
         ctx.strokeStyle = COLORS.gold;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.strokeRect(gx - 2, gy - 2, gridSide + 4, gridSide + 4);
 
         // Right: Exact Exponential Curve N(t) = N0 * 0.5^(t/t1/2)
@@ -853,13 +848,15 @@
         const pw = w - px - 22;
         const py = 46;
         const ph = h - 94;
-        ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = COLORS.ivory;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = COLORS.gold;
+        ctx.lineWidth = 1.8;
         ctx.strokeRect(px, py, pw, ph);
-        ctx.fillStyle = COLORS.gold;
-        ctx.font = "bold 12px monospace";
+        ctx.fillStyle = COLORS.crimson;
+        ctx.font = `bold 12.5px ${FONT_SERIF}`;
         ctx.textAlign = "left";
-        ctx.fillText("EXPONENTIAL DECAY CURVE  N(t) = N₀·(½)^(t/t½)", px, 28);
+        ctx.fillText("Exponential Decay Curve N(t) = N₀·(½)^(t/t½)", px, 28);
 
         ctx.beginPath();
         for (let i = 0; i <= 100; i++) {
@@ -870,7 +867,7 @@
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = COLORS.cyan;
+        ctx.strokeStyle = COLORS.cobalt;
         ctx.lineWidth = 3;
         ctx.stroke();
 
@@ -879,10 +876,10 @@
         const empiricalFrac = alive / 400;
         const my = py + ph - empiricalFrac * (ph - 10);
         ctx.beginPath();
-        ctx.arc(mx, my, 7, 0, Math.PI * 2);
-        ctx.fillStyle = COLORS.magenta;
+        ctx.arc(mx, my, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.crimson;
         ctx.fill();
-        ctx.strokeStyle = COLORS.white;
+        ctx.strokeStyle = COLORS.ivory;
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -890,12 +887,7 @@
         const estAge = Core.carbon14AgeYears(Math.max(0.0025, empiricalFrac), s.halfLifeYrs);
         const questOK = empiricalFrac >= 0.22 && empiricalFrac <= 0.28 && Math.abs(s.halfLifeYrs - 5730) < 120;
         return {
-          ledger: [
-            { label: "Nuclei Remaining", val: `${alive} / 400 (${(empiricalFrac * 100).toFixed(1)}%)` },
-            { label: "Theory Exact", val: `${(exactFrac * 100).toFixed(1)}%` },
-            { label: "Measured Age", val: `${Math.round(estAge).toLocaleString()} yrs` },
-            { label: "Half-Life (t½)", val: `${s.halfLifeYrs.toLocaleString()} yrs` },
-          ],
+          caption: `${alive} of 400 Carbon-14 nuclei remain (${(empiricalFrac * 100).toFixed(1)}% empirical vs ${(exactFrac * 100).toFixed(1)}% exact), dating the sample to ${Math.round(estAge).toLocaleString()} years (t½ = ${s.halfLifeYrs.toLocaleString()} yrs).`,
           questCleared: questOK,
         };
       },
@@ -931,7 +923,7 @@
       plain:
         "Your glass phone screen hides a microscopic electric field grid. Your finger carries enough charge to distort that invisible E-field right at the tap point — instantly telling the chip your exact X/Y pixel.",
       formulaExplain: "Every nearby charge adds vector arrows E = Σ k·q·r̂/r²; moving one charge reshapes the entire field instantaneously.",
-      everydayHook: "Switch to the Quadrupole preset and drag any glowing orb to watch how field sensors track fingertip motion.",
+      everydayHook: "Switch to the Quadrupole preset and drag any charge medallion to watch how field sensors track fingertip motion.",
       apply() {
         selectLab("emfield");
         state.emfield.charges = [
@@ -1030,18 +1022,18 @@
     });
 
     const cur = TECH_ITEMS.find((t) => t.id === activeTechId) || TECH_ITEMS[0];
-    techDossierEl.innerHTML = `
+    techNoteEl.innerHTML = `
       <div>
-        <div class="tech-dossier-kicker">${cur.tag} · REAL-WORLD TRANSLATION</div>
+        <p class="vault-kicker">${cur.tag.replace(/^EXP \d+\s*·\s*/, "")} — Plain-English Guide</p>
         <h3>${cur.name}</h3>
         <div class="tech-plain-box"><p>${cur.plain}</p></div>
         <div class="tech-breakdown">
-          <div class="tech-note"><h4>The Science Engine</h4><p>${cur.formulaExplain}</p></div>
+          <div class="tech-note"><h4>The Science Behind It</h4><p>${cur.formulaExplain}</p></div>
           <div class="tech-note"><h4>Try It Live</h4><p>${cur.everydayHook}</p></div>
         </div>
       </div>
       <div>
-        <button type="button" class="btn-gilded" id="loadTechPresetBtn">Load "${cur.name}" in Live Lab ↑</button>
+        <button type="button" class="btn-crimson" id="loadTechPresetBtn">Load "${cur.name}" in Live Bench</button>
       </div>
     `;
     document.getElementById("loadTechPresetBtn").addEventListener("click", () => {
@@ -1075,7 +1067,7 @@
     subtitleEl.textContent = lab.subtitle;
     formulaEl.textContent = lab.formula;
     hintEl.textContent = lab.hint;
-    questTextEl.textContent = lab.questDesc;
+    challengeTextEl.textContent = lab.questDesc;
 
     // Build custom copper-gold sliders
     dialEl.innerHTML = "";
@@ -1151,7 +1143,7 @@
   });
 
   let lastTs = performance.now();
-  let lastLedgerHtml = "";
+  let lastCaption = "";
 
   function tick(now) {
     const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
@@ -1161,22 +1153,17 @@
     if (!paused && lab.step) lab.step(dt);
     const out = lab.render(w, h);
 
-    if (out && out.ledger) {
-      const html = out.ledger
-        .map((c) => `<span class="note-item"><span class="note-label">${c.label}:</span> <strong class="note-val">${c.val}</strong></span>`)
-        .join("");
-      if (html !== lastLedgerHtml) {
-        ledgerEl.innerHTML = html;
-        lastLedgerHtml = html;
-      }
+    if (out && out.caption && out.caption !== lastCaption) {
+      captionEl.textContent = out.caption;
+      lastCaption = out.caption;
     }
     if (out && out.questCleared) {
       markQuestCleared(activeLab);
     }
     const isCleared = clearedQuests.has(activeLab);
-    questBarEl.classList.toggle("cleared", isCleared);
-    questTagEl.textContent = isCleared ? "★ Field Challenge Cleared" : "Live Field Challenge";
-    questStatusEl.textContent = isCleared ? "Verified ★" : "In Progress";
+    challengeEl.classList.toggle("cleared", isCleared);
+    challengeTagEl.textContent = isCleared ? "Field Challenge Cleared" : "Field Challenge";
+    challengeStatusEl.textContent = isCleared ? "Verified" : "In progress";
 
     window.requestAnimationFrame(tick);
   }

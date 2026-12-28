@@ -120,6 +120,9 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("bleeding-halo", "assets"),
     ("bleeding-halo", "fonts"),
     ("bleeding-halo", "downloads"),
+    ("year-round-foundry", "assets"),
+    ("year-round-foundry", "fonts"),
+    ("year-round-foundry", "downloads"),
 }
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),

@@ -263,6 +263,11 @@ OMITTED_UNLINKED_ASSET_PREFIXES_3 = frozenset({
 })
 
 
+# Exact paths, checked one by one; the list explains itself and test_pages_media_rewrite.py guards it.
+UNUSED_IMAGES = frozenset(json.loads(
+    (Path(__file__).resolve().parent / "pages_unused_images.json").read_text(encoding="utf-8"))["files"])
+
+
 def omit_unlinked_pages_payload(relative: Path) -> bool:
     """Omit cream-tip zip.b64 and other unlinked download/asset payloads from Pages.
 
@@ -272,6 +277,8 @@ def omit_unlinked_pages_payload(relative: Path) -> bool:
     the SEO #212 deploys (artifact ~910 MB). Covered primarily by EXTERNAL
     static/downloads; this remains as an explicit omit for clarity/audit.
     """
+    if relative.as_posix() in UNUSED_IMAGES:
+        return True
     parts = relative.parts
     name = relative.name
     # The recovered game and its asset pack await visual release approval.

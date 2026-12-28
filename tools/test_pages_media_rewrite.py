@@ -85,6 +85,35 @@ class MediaRewrite(unittest.TestCase):
    '<meta property="og:image" content="'+base+'gallery/vorath-dreams/assets/01-dreamer-s-drift.webp">')
   self.assertEqual(m.rewrite_release_media_refs(canon,Path("gallery/vorath-dreams/index.html"),og_selected,commit),canon)
   self.assertEqual(m.rewrite_release_media_refs(ext,Path("gallery/vorath-dreams/index.html"),og_selected,commit),ext)
+ def test_unused_images_stay_in_git_and_no_page_names_them(self):
+  root=ROOT.parent
+  tracked={p.as_posix() for p in m.tracked_source_paths()}
+  self.assertEqual(sorted(m.UNUSED_IMAGES-tracked),[],"listed picture is no longer in git")
+  for rel in m.UNUSED_IMAGES:
+   self.assertTrue(m.omit_unlinked_pages_payload(Path(rel)),rel)
+  # Game poses and card faces are named in code, so a plain search misses them. They must stay published.
+  for live in ("static/games/roster/blade_ruby_idle.png","static/games/roster/svb_hero.png","money-atlas/cards/card_07_back.webp",
+               "arcade/custom/vorath-souls/assets/thrall_hexer_strip_v03.png","games/assets/void_pong_box_art.jpg","static/front/nsp_signal_eye_v15.webp"):
+   self.assertIn(live,tracked)
+   self.assertFalse(m.omit_unlinked_pages_payload(Path(live)),live)
+  # Same file name in another folder is fine, so compare the last two path parts, or the bare name for relative links.
+  names={"/".join(rel.split("/")[-2:]) for rel in m.UNUSED_IMAGES}
+  image=re.compile(r"[A-Za-z0-9_./%\-]+\.(?:png|jpe?g|webp)")
+  used=[]
+  for p in sorted(tracked):
+   relative=Path(p)
+   if relative.parts[0] in m.SKIP_TOP_LEVEL or relative.suffix.lower() not in {".html",".js",".css",".json",".xml",".txt",".webmanifest",".svg"}:
+    continue
+   if relative.name=="publication_manifest.json" or relative.parts[0]=="provenance":
+    continue
+   source=root/p
+   if not source.is_file():
+    continue
+   for hit in image.findall(source.read_text(encoding="utf-8",errors="ignore")):
+    clean=hit.replace("%20"," ")
+    if "/".join(clean.split("/")[-2:]) in names or ((relative.parent/clean).as_posix() in m.UNUSED_IMAGES):
+     used.append((p,hit))
+  self.assertEqual(used,[],"a page now uses a picture listed in tools/pages_unused_images.json: delete its line there")
  def test_skip_top_level_excludes_dev_tests_and_scripts(self):
   for forbidden in (
    "tests","deliver_phase7.py","deliver_phase8.py","BROKEN_LINKS_20261024.md",

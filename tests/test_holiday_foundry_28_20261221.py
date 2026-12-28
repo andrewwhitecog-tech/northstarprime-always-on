@@ -73,6 +73,8 @@ def test_holiday_foundry_route_fonts_downloads_and_a11y():
         "cathedral-cabinet-hero.jpg",
         "holiday-foundry-cinema-poster.jpg",
         "holiday-foundry-v2-cinema-1080p.mp4",
+        "christmas-creepmas-inscene-poster.jpg",
+        "christmas-creepmas-inscene-cinema-1080p.mp4",
         "creepmas-cursed-treats-6.jpg",
         "festive-baked-treats-8.jpg",
         "christmas-lights-6.jpg",

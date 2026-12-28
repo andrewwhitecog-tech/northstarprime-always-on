@@ -14,7 +14,7 @@
   const subEl = document.getElementById("stageSub");
   const badgeEl = document.getElementById("stageBadge");
   const tipEl = document.getElementById("canvasTip");
-  const teleEl = document.getElementById("telemetryRow");
+  const captionEl = document.getElementById("plateCaption");
   const traceEl = document.getElementById("traceCode");
   const controlsEl = document.getElementById("controlsRack");
   const questBoxEl = document.getElementById("questBox");
@@ -24,19 +24,25 @@
   const questBadgeEl = document.getElementById("csQuestBadge");
   const appsListEl = document.getElementById("appsList");
   const appDossierEl = document.getElementById("appDossier");
-  const tabBtns = Array.from(document.querySelectorAll(".bus-tab[data-lab]"));
+  const tabBtns = Array.from(document.querySelectorAll(".plate-tab[data-lab]"));
 
+  /* Rule 67 / 72 warm vellum, walnut, brass, peacock, crimson & cobalt enamel palette */
   const COL = {
-    void: "#04060c",
-    emerald: "#00ff9d",
-    gold: "#ffd166",
-    amber: "#ff9f43",
-    cyan: "#00f0ff",
-    magenta: "#ff2e88",
-    violet: "#9d4edd",
-    cobalt: "#2b6bff",
-    white: "#ffffff",
+    ground: "#FBF5E8",
+    well: "#EFE2C8",
+    ink: "#1B0E0A",
+    inkSoft: "#593524",
+    walnut: "#3A2116",
+    emerald: "#116149",
+    peacock: "#115E59",
+    gold: "#C88A16",
+    amber: "#B45309",
+    crimson: "#8F1D24",
+    cobalt: "#163E7A",
+    plum: "#6B21A8",
+    ivory: "#FFFDF8",
   };
+  const FONT_SERIF = 'Georgia, "Times New Roman", serif';
 
   let activeLab = "path";
   const clearedQuests = new Set();
@@ -60,19 +66,22 @@
       clearedQuests.add(key);
       const btn = tabBtns.find((b) => b.dataset.lab === key);
       if (btn) btn.classList.add("solved");
-      questBadgeEl.textContent = `Field Challenges Cleared: ${clearedQuests.size} / 6`;
+      questBadgeEl.textContent = `Field challenges cleared in this session: ${clearedQuests.size} of 6.`;
+      if (window.NspStemPassport && typeof window.NspStemPassport.recordCleared === "function") {
+        window.NspStemPassport.recordCleared("cs", key);
+      }
     }
   }
 
   /* ==========================================================================
-   * 6 LIVE CS & AI LABS
+   * 6 LIVE CS & AI PLATES
    * ========================================================================*/
   const LABS = {
     path: {
-      title: "Engine 01 · A* vs Dijkstra Pathfinding Maze Racer",
-      sub: "Paint walls onto the grid and compare how A* uses Manhattan heuristic h(n) to reach the exact same shortest path while exploring far fewer cells than Dijkstra.",
+      title: "I. A* vs Dijkstra Pathfinding Maze",
+      sub: "Paint walls onto the grid and compare how A* uses Manhattan distance to reach the shortest path while exploring far fewer squares than Dijkstra.",
       badge: "f(n) = g(n) + h(n)",
-      tip: "Click or drag cells to toggle obsidian walls (Start=Emerald, Goal=Gold)",
+      tip: "Click or drag grid squares to add or erase walnut walls (Start = Emerald, Goal = Gold).",
       questDesc: "Run A* with an obstacle barrier and achieve an optimal shortest path while exploring at least 25% fewer nodes than Dijkstra!",
       sliders: [{ key: "speed", label: "Animation Step Speed", min: 1, max: 12, step: 1, val: 5, unit: "×" }],
       init() {
@@ -145,29 +154,30 @@
       render(w, h) {
         const s = state.path;
         const active = s.mode === "astar" ? s.resAstar : s.resDijk;
-        ctx.fillStyle = COL.void;
+        ctx.fillStyle = COL.ground;
         ctx.fillRect(0, 0, w, h);
 
         const cw = w / s.cols;
         const ch = h / s.rows;
 
-        // Visited frontier
+        // Visited frontier in translucent peacock or cobalt watercolor wash
         for (let i = 0; i < Math.min(s.stepIdx, active.visitedOrder.length); i++) {
           const cell = active.visitedOrder[i];
-          ctx.fillStyle = s.mode === "astar" ? "rgba(0, 240, 255, 0.28)" : "rgba(157, 78, 221, 0.32)";
+          ctx.fillStyle = s.mode === "astar" ? "rgba(17, 94, 89, 0.24)" : "rgba(22, 62, 122, 0.22)";
           ctx.fillRect(cell.c * cw + 1, cell.r * ch + 1, cw - 2, ch - 2);
         }
 
-        // Walls
-        ctx.fillStyle = "#1c1736";
+        // Walnut walls trimmed in burnished brass
+        ctx.fillStyle = COL.walnut;
         ctx.strokeStyle = COL.gold;
+        ctx.lineWidth = 1.5;
         for (const wk of s.walls) {
           const [r, c] = wk.split(",").map(Number);
           ctx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
           ctx.strokeRect(c * cw + 1.5, r * ch + 1.5, cw - 3, ch - 3);
         }
 
-        // Shortest path once animation completes
+        // Shortest path in crimson ink with gold core
         if (active.found && s.stepIdx >= active.visitedOrder.length) {
           ctx.beginPath();
           active.path.forEach((pt, idx) => {
@@ -176,13 +186,13 @@
             if (idx === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           });
-          ctx.strokeStyle = COL.emerald;
+          ctx.strokeStyle = COL.crimson;
           ctx.lineWidth = 4.5;
           ctx.stroke();
         }
 
-        // Grid hairlines
-        ctx.strokeStyle = "rgba(0, 255, 157, 0.1)";
+        // Warm brass drafting rules
+        ctx.strokeStyle = "rgba(143, 96, 11, 0.22)";
         ctx.lineWidth = 1;
         for (let c = 0; c <= s.cols; c++) { ctx.beginPath(); ctx.moveTo(c * cw, 0); ctx.lineTo(c * cw, h); ctx.stroke(); }
         for (let r = 0; r <= s.rows; r++) { ctx.beginPath(); ctx.moveTo(0, r * ch); ctx.lineTo(w, r * ch); ctx.stroke(); }
@@ -203,19 +213,14 @@
             `  if u == GOAL: return path\n` +
             `// A* visited: ${s.resAstar.visitedCount} | Dijkstra: ${s.resDijk.visitedCount}\n` +
             `// Work saved by A*: ${savedPct}%`,
-          tele: [
-            { k: "Active Engine", v: s.mode === "astar" ? "A* Search" : "Dijkstra" },
-            { k: "Shortest Path", v: active.found ? `${active.pathLength} hops` : "BLOCKED" },
-            { k: "A* vs Dijkstra", v: `${s.resAstar.visitedCount} vs ${s.resDijk.visitedCount}` },
-            { k: "A* Efficiency", v: `${savedPct}% fewer nodes` },
-          ],
+          caption: `${s.mode === "astar" ? "A* Search" : "Dijkstra"} ${active.found ? `found a ${active.pathLength}-hop shortest path` : "is currently blocked by walls"} — A* visited ${s.resAstar.visitedCount} squares vs Dijkstra's ${s.resDijk.visitedCount} (${savedPct}% fewer).`,
           cleared,
         };
       },
     },
 
     sort: {
-      title: "Engine 02 · Sorting Algorithm Symphony",
+      title: "II. Sorting Algorithm Symphony",
       sub: "Compare Divide-and-Conquer (QuickSort & MergeSort) against InsertionSort step-by-step — including how last-pivot QuickSort degrades to quadratic n(n-1)/2 comparisons on sorted input while MergeSort stays O(n log n).",
       badge: "QuickSort · MergeSort · Insertion",
       tip: "Sorted input is QuickSort's O(n²) worst case (and InsertionSort's O(n) best case); Reversed input shows InsertionSort's O(n²) worst case",
@@ -280,8 +285,16 @@
       render(w, h) {
         const s = state.sort;
         const cur = s.trace.steps[Math.min(s.frame, s.trace.steps.length - 1)];
-        ctx.fillStyle = COL.void;
+        ctx.fillStyle = COL.ground;
         ctx.fillRect(0, 0, w, h);
+
+        // Baseline rule
+        ctx.strokeStyle = COL.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(16, h - 22);
+        ctx.lineTo(w - 16, h - 22);
+        ctx.stroke();
 
         const n = cur.arr.length;
         const pad = 18;
@@ -291,15 +304,16 @@
           const bh = (val / 102) * (h - 56);
           const x = pad + i * bw;
           const y = h - 22 - bh;
-          let fill = COL.cyan;
+          let fill = COL.peacock;
           if (cur.kind === "done") fill = COL.emerald;
-          else if (i === cur.a || i === cur.b) fill = cur.kind === "swap" ? COL.magenta : COL.gold;
+          else if (i === cur.a || i === cur.b) fill = cur.kind === "swap" ? COL.crimson : COL.gold;
           ctx.fillStyle = fill;
           ctx.fillRect(x + 1, y, Math.max(2, bw - 2.5), bh);
         }
 
         const done = cur.kind === "done";
         const cleared = Boolean(s.userStarted) && done && (s.algo === "quick" || s.algo === "merge") && s.size >= 24;
+        const statusTxt = done ? "sorted cleanly" : (!s.running ? "ready — press any Run button to animate" : `${Math.round(((s.frame + 1) / s.trace.steps.length) * 100)}% through the pass`);
         return {
           trace:
             `// Algorithm: ${s.algo.toUpperCase()}SORT (n=${s.size})\n` +
@@ -308,19 +322,14 @@
             `comparisons = ${cur.comparisons}\n` +
             `swaps/writes = ${cur.swaps}` +
             (!s.running && !done ? `\n// Paused — press a Run or Shuffle button to animate` : ""),
-          tele: [
-            { k: "Algorithm", v: s.algo.toUpperCase() },
-            { k: "Comparisons", v: String(cur.comparisons) },
-            { k: "Swaps / Writes", v: String(cur.swaps) },
-            { k: "Status", v: done ? "SORTED ✓" : (!s.running ? "READY (CLICK RUN)" : `${Math.round(((s.frame + 1) / s.trace.steps.length) * 100)}%`) },
-          ],
+          caption: `${s.algo.charAt(0).toUpperCase() + s.algo.slice(1)}Sort on ${s.size} items: ${cur.comparisons} ${cur.comparisons === 1 ? "comparison" : "comparisons"} and ${cur.swaps} swaps/writes (${statusTxt}).`,
           cleared,
         };
       },
     },
 
     nn: {
-      title: "Engine 03 · Live Neural Network & Backpropagation Sandbox",
+      title: "III. Live Neural Network & Backpropagation",
       sub: "Watch a real 2-6-1 Multi-Layer Perceptron bend non-linear decision boundaries across XOR & Concentric Circles using exact gradient descent.",
       badge: "2-6-1 MLP · tanh + σ · Backprop",
       tip: "Click inside the coordinate field to drop a new training sample point",
@@ -393,34 +402,42 @@
       },
       render(w, h) {
         const s = state.nn;
-        ctx.fillStyle = COL.void;
+        ctx.fillStyle = COL.ground;
         ctx.fillRect(0, 0, w, h);
 
-        // Decision boundary heatmap
+        // Decision boundary watercolor field (peacock emerald vs warm crimson on parchment)
         const cell = 14;
         for (let py = 0; py < h; py += cell) {
           for (let px = 0; px < w; px += cell) {
             const x1 = ((px + cell * 0.5) / w) * 2.2 - 1.1;
             const x2 = -(((py + cell * 0.5) / h) * 2.2 - 1.1);
             const p = C.forwardMLP(s.net, x1, x2).yHat;
-            const r = Math.round(p * 12 + (1 - p) * 200);
-            const g = Math.round(p * 220 + (1 - p) * 32);
-            const b = Math.round(p * 140 + (1 - p) * 125);
-            ctx.fillStyle = `rgba(${r},${g},${b},0.42)`;
+            const r = Math.round(p * 17 + (1 - p) * 165);
+            const g = Math.round(p * 112 + (1 - p) * 44);
+            const b = Math.round(p * 92 + (1 - p) * 52);
+            ctx.fillStyle = `rgba(${r},${g},${b},0.34)`;
             ctx.fillRect(px, py, cell, cell);
           }
         }
+
+        // Subtle axes
+        ctx.strokeStyle = "rgba(58, 33, 22, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+        ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+        ctx.stroke();
 
         // Data points
         for (const pt of s.dataset) {
           const px = ((pt.x + 1.1) / 2.2) * w;
           const py = ((1.1 - pt.y) / 2.2) * h;
           ctx.beginPath();
-          ctx.arc(px, py, 6, 0, Math.PI * 2);
-          ctx.fillStyle = pt.label === 1 ? COL.emerald : COL.magenta;
+          ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = pt.label === 1 ? COL.emerald : COL.crimson;
           ctx.fill();
-          ctx.strokeStyle = COL.white;
-          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = COL.ivory;
+          ctx.lineWidth = 2;
           ctx.stroke();
         }
 
@@ -433,19 +450,14 @@
             `dL/dz = (y_hat - y)  [BCE grad]\n` +
             `W -= ${s.lr.toFixed(2)} * gradW\n` +
             `Epoch ${s.lastStats.epoch} | Loss=${s.lastStats.loss.toFixed(3)}`,
-          tele: [
-            { k: "Epoch", v: String(s.lastStats.epoch) },
-            { k: "Accuracy", v: `${accPct}%` },
-            { k: "BCE Loss", v: s.lastStats.loss.toFixed(3) },
-            { k: "Dataset", v: s.kind.toUpperCase() },
-          ],
+          caption: `2-6-1 network on ${s.kind.toUpperCase()} at epoch ${s.lastStats.epoch}: ${accPct}% accuracy with binary cross-entropy loss ${s.lastStats.loss.toFixed(3)}.`,
           cleared: Boolean(s.userStarted) && s.lastStats.accuracy >= 0.95 && s.lastStats.loss < 0.25,
         };
       },
     },
 
     crypto: {
-      title: "Engine 04 · Public-Key RSA & Avalanche Hash Vault",
+      title: "IV. Public-Key RSA & Avalanche Hash Vault",
       sub: "Generate real prime RSA keys (n = p·q), encrypt secret numbers with modular exponentiation m^e mod n, and test how a 1-letter edit flips ~50% of hash bits.",
       badge: "c = m^e mod n  |  m = c^d mod n",
       tip: "Adjust secret message m or prime pair below to watch RSA + 32-bit hash avalanche live",
@@ -485,70 +497,69 @@
         const h2 = C.fnv1a32(s.hashB);
         const flipped = C.hammingDistance32(h1, h2);
 
-        ctx.fillStyle = COL.void;
+        ctx.fillStyle = COL.ground;
         ctx.fillRect(0, 0, w, h);
 
         const narrow = w < 520;
         const stages = [
-          { title: "PLAINTEXT (m)", shortTitle: "PLAINTEXT", val: `m = ${m}`, col: COL.emerald },
-          { title: `CIPHER (m^${kp.e} mod ${kp.n})`, shortTitle: `CIPHER m^${kp.e} mod ${kp.n}`, val: `c = ${cipher}`, col: COL.magenta },
-          { title: `DECRYPTED (c^${kp.d} mod ${kp.n})`, shortTitle: `DECRYPTED c^${kp.d} mod ${kp.n}`, val: `m' = ${decrypted}`, col: COL.cyan },
+          { title: "Plaintext (m)", shortTitle: "Plaintext", val: `m = ${m}`, col: COL.emerald },
+          { title: `Cipher (m^${kp.e} mod ${kp.n})`, shortTitle: `Cipher m^${kp.e} mod ${kp.n}`, val: `c = ${cipher}`, col: COL.crimson },
+          { title: `Decrypted (c^${kp.d} mod ${kp.n})`, shortTitle: `Decrypted c^${kp.d} mod ${kp.n}`, val: `m' = ${decrypted}`, col: COL.cobalt },
         ];
         if (narrow) {
-          // Stacked full-width RSA rows so zero text ever overlaps on 320-390px phones
           const padX = 12;
           const rw = w - padX * 2;
           stages.forEach((st, i) => {
             const ry = 14 + i * 44;
-            ctx.fillStyle = "#0a0e1a";
+            ctx.fillStyle = COL.ivory;
             ctx.strokeStyle = st.col;
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 2;
             ctx.fillRect(padX, ry, rw, 36);
             ctx.strokeRect(padX, ry, rw, 36);
             ctx.fillStyle = st.col;
-            ctx.font = "bold 10px monospace";
+            ctx.font = `bold 11px ${FONT_SERIF}`;
             ctx.textAlign = "left";
             ctx.fillText(st.shortTitle, padX + 8, ry + 22, rw * 0.58);
-            ctx.fillStyle = COL.white;
-            ctx.font = "bold 14px monospace";
+            ctx.fillStyle = COL.ink;
+            ctx.font = `bold 14px ${FONT_SERIF}`;
             ctx.textAlign = "right";
             ctx.fillText(st.val, padX + rw - 8, ry + 23, rw * 0.36);
           });
         } else {
-          const boxY = 44;
+          const boxY = 38;
           const boxH = 84;
           const bw = (w - 96) / 3;
           stages.forEach((st, i) => {
             const x = 24 + i * (bw + 24);
-            ctx.fillStyle = "#0a0e1a";
+            ctx.fillStyle = COL.ivory;
             ctx.strokeStyle = st.col;
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.4;
             ctx.fillRect(x, boxY, bw, boxH);
             ctx.strokeRect(x, boxY, bw, boxH);
             ctx.fillStyle = st.col;
-            ctx.font = "bold 11px monospace";
+            ctx.font = `bold 12px ${FONT_SERIF}`;
             ctx.textAlign = "center";
             ctx.fillText(st.title, x + bw / 2, boxY + 26, bw - 12);
-            ctx.fillStyle = COL.white;
-            ctx.font = "bold 22px monospace";
+            ctx.fillStyle = COL.ink;
+            ctx.font = `bold 22px ${FONT_SERIF}`;
             ctx.fillText(st.val, x + bw / 2, boxY + 62, bw - 12);
             if (i < 2) {
               ctx.fillStyle = COL.gold;
-              ctx.font = "bold 18px monospace";
+              ctx.font = `bold 20px ${FONT_SERIF}`;
               ctx.fillText("→", x + bw + 12, boxY + 48);
             }
           });
         }
 
-        // Bottom half: 32-Bit Hash Avalanche Matrix
+        // Bottom half: 32-Bit Hash Avalanche Matrix on warm parchment
         const padX = narrow ? 12 : 24;
-        const by = narrow ? 168 : 185;
+        const by = narrow ? 168 : 178;
         ctx.textAlign = "left";
-        ctx.font = narrow ? "bold 10.5px monospace" : "bold 12px monospace";
-        ctx.fillStyle = COL.gold;
-        ctx.fillText(`HASH A ("${s.hashA}") = 0x${h1.toString(16).padStart(8, "0").toUpperCase()}`, padX, by, w - padX * 2);
-        ctx.fillStyle = COL.cyan;
-        ctx.fillText(`HASH B ("${s.hashB}") = 0x${h2.toString(16).padStart(8, "0").toUpperCase()}`, padX, by + (narrow ? 62 : 76), w - padX * 2);
+        ctx.font = narrow ? `bold 11px ${FONT_SERIF}` : `bold 13px ${FONT_SERIF}`;
+        ctx.fillStyle = COL.walnut;
+        ctx.fillText(`Hash A ("${s.hashA}") = 0x${h1.toString(16).padStart(8, "0").toUpperCase()}`, padX, by, w - padX * 2);
+        ctx.fillStyle = COL.cobalt;
+        ctx.fillText(`Hash B ("${s.hashB}") = 0x${h2.toString(16).padStart(8, "0").toUpperCase()}`, padX, by + (narrow ? 62 : 76), w - padX * 2);
 
         const bitW = (w - padX * 2) / 32;
         const bitGap = narrow ? 1.2 : 3;
@@ -557,16 +568,16 @@
           const bit1 = (h1 >>> (31 - b)) & 1;
           const bit2 = (h2 >>> (31 - b)) & 1;
           const diff = bit1 !== bit2;
-          ctx.fillStyle = bit1 ? COL.emerald : "#161a2e";
+          ctx.fillStyle = bit1 ? COL.emerald : COL.well;
           ctx.fillRect(padX + b * bitW + 0.5, by + 10, Math.max(2, bitW - bitGap), bitH);
-          ctx.fillStyle = diff ? COL.magenta : bit2 ? COL.cyan : "#161a2e";
+          ctx.fillStyle = diff ? COL.crimson : bit2 ? COL.cobalt : COL.well;
           ctx.fillRect(padX + b * bitW + 0.5, by + (narrow ? 72 : 88), Math.max(2, bitW - bitGap), bitH);
         }
-        ctx.fillStyle = COL.magenta;
-        ctx.font = narrow ? "bold 10.5px monospace" : "bold 13px monospace";
+        ctx.fillStyle = COL.crimson;
+        ctx.font = narrow ? `bold 11px ${FONT_SERIF}` : `bold 13.5px ${FONT_SERIF}`;
         const avalMsg = narrow
-          ? `AVALANCHE: ${flipped}/32 BITS (${Math.round((flipped / 32) * 100)}%) FLIPPED`
-          : `AVALANCHE EFFECT: ${flipped} / 32 BITS FLIPPED (${Math.round((flipped / 32) * 100)}%) FROM 1 CHARACTER CHANGE`;
+          ? `Avalanche: ${flipped}/32 bits (${Math.round((flipped / 32) * 100)}%) flipped`
+          : `Avalanche effect: ${flipped} of 32 bits flipped (${Math.round((flipped / 32) * 100)}%) from one character change`;
         ctx.fillText(avalMsg, padX, by + (narrow ? 120 : 148), w - padX * 2);
 
         return {
@@ -577,19 +588,14 @@
             `phi(n) = (p-1)(q-1) = ${kp.phi}\n` +
             `Public (e=${kp.e}) | Private (d=${kp.d})\n` +
             `Check: (e*d) mod phi = ${(kp.e * kp.d) % kp.phi}`,
-          tele: [
-            { k: "Public Key (e,n)", v: `(${kp.e}, ${kp.n})` },
-            { k: "Private Key (d)", v: `d = ${kp.d}` },
-            { k: "Round-Trip", v: decrypted === m ? `${m}→${cipher}→${decrypted} ✓` : "ERR" },
-            { k: "Bit Avalanche", v: `${flipped}/32 (${Math.round((flipped / 32) * 100)}%)` },
-          ],
+          caption: `Public key (${kp.e}, ${kp.n}) with private d = ${kp.d}: message ${m} encrypted to ${cipher} and recovered as ${decrypted}; 1-character hash edit flipped ${flipped} of 32 bits (${Math.round((flipped / 32) * 100)}%).`,
           cleared: kp.p === 61 && m > 20 && decrypted === m && flipped >= 12,
         };
       },
     },
 
     bigo: {
-      title: "Engine 05 · Big-O Complexity Race Track",
+      title: "V. Big-O Complexity Growth",
       sub: "Slide input size n from 4 to 26 and watch illustrative growth (n², 2ⁿ…) show why O(n log n) crushes O(n²) while O(2^n) explodes into astronomical wall-clock times.",
       badge: "O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)",
       tip: "Compare illustrative growth values (1, log₂ n, n, n log₂ n, n², 2ⁿ) across 6 complexity classes as n grows",
@@ -607,45 +613,45 @@
       render(w, h) {
         const n = Math.round(state.bigo.n);
         const ops = C.complexityOps(n);
-        ctx.fillStyle = COL.void;
+        ctx.fillStyle = COL.ground;
         ctx.fillRect(0, 0, w, h);
 
         const narrow = w < 480;
-        const padL = narrow ? 94 : 135;
+        const padL = narrow ? 96 : 142;
         const padR = narrow ? 12 : 26;
         const chartW = Math.max(80, w - padL - padR);
         const rows = [
           { lbl: narrow ? "O(1)" : "O(1) Hash Map", val: ops.const1, col: COL.emerald },
-          { lbl: narrow ? "O(log n)" : "O(log n) Binary", val: ops.logN, col: COL.cyan },
+          { lbl: narrow ? "O(log n)" : "O(log n) Binary", val: ops.logN, col: COL.peacock },
           { lbl: narrow ? "O(n)" : "O(n) Scan", val: ops.linear, col: COL.cobalt },
           { lbl: narrow ? "O(n log n)" : "O(n log n) Sort", val: ops.nLogN, col: COL.gold },
           { lbl: narrow ? "O(n²)" : "O(n²) Nested", val: ops.quadratic, col: COL.amber },
-          { lbl: narrow ? "O(2ⁿ)" : "O(2^n) Brute", val: ops.exponential, col: COL.magenta },
+          { lbl: narrow ? "O(2ⁿ)" : "O(2ⁿ) Brute Force", val: ops.exponential, col: COL.crimson },
         ];
         const maxLog = Math.log10(Math.max(10, ops.exponential));
-        const rowH = (h - 50) / rows.length;
+        const rowH = (h - 52) / rows.length;
 
-        ctx.font = narrow ? "bold 10.5px monospace" : "bold 11px monospace";
-        ctx.fillStyle = COL.gold;
+        ctx.font = narrow ? `bold 11.5px ${FONT_SERIF}` : `bold 13px ${FONT_SERIF}`;
+        ctx.fillStyle = COL.crimson;
         ctx.textAlign = "left";
-        ctx.fillText(narrow ? `ILLUSTRATIVE GROWTH AT n = ${n}` : `LOG-SCALE ILLUSTRATIVE GROWTH AT n = ${n}`, narrow ? 12 : 18, 22, w - 24);
+        ctx.fillText(narrow ? `Growth curves at n = ${n}` : `Log-scale illustrative growth at n = ${n}`, narrow ? 12 : 18, 24, w - 24);
 
         rows.forEach((r, idx) => {
-          const y = 36 + idx * rowH;
-          const frac = Math.max(0.03, Math.log10(Math.max(1.2, r.val)) / Math.max(1, maxLog));
-          ctx.fillStyle = COL.white;
-          ctx.font = narrow ? "bold 10.5px monospace" : "bold 12px monospace";
+          const y = 38 + idx * rowH;
+          const frac = Math.max(0.04, Math.log10(Math.max(1.2, r.val)) / Math.max(1, maxLog));
+          ctx.fillStyle = COL.ink;
+          ctx.font = narrow ? `bold 11px ${FONT_SERIF}` : `bold 12.5px ${FONT_SERIF}`;
           ctx.textAlign = "left";
-          ctx.fillText(r.lbl, narrow ? 10 : 16, y + rowH * 0.54, padL - 14);
+          ctx.fillText(r.lbl, narrow ? 10 : 16, y + rowH * 0.56, padL - 14);
 
-          ctx.fillStyle = "rgba(255,255,255,0.06)";
+          ctx.fillStyle = COL.well;
           ctx.fillRect(padL, y + 6, chartW, rowH - 16);
           ctx.fillStyle = r.col;
-          ctx.fillRect(padL, y + 6, Math.max(8, frac * chartW), rowH - 16);
+          ctx.fillRect(padL, y + 6, Math.max(10, frac * chartW), rowH - 16);
 
-          ctx.fillStyle = COL.white;
+          ctx.fillStyle = frac > 0.72 ? COL.ivory : COL.ink;
           ctx.textAlign = "right";
-          ctx.fillText(`${Math.round(r.val).toLocaleString()}`, padL + chartW - 6, y + rowH * 0.54, chartW - 10);
+          ctx.fillText(`${Math.round(r.val).toLocaleString()}`, padL + chartW - 8, y + rowH * 0.56, chartW - 12);
         });
 
         return {
@@ -656,20 +662,15 @@
             `n²          = ${ops.quadratic.toLocaleString()}\n` +
             `2^n         = ${Math.round(ops.exponential).toLocaleString()}\n` +
             `Ratio 2^n / (n log n) = ${Math.round(ops.exponential / ops.nLogN).toLocaleString()}×`,
-          tele: [
-            { k: "Input n", v: String(n) },
-            { k: "n log₂ n", v: `${Math.round(ops.nLogN)}` },
-            { k: "n²", v: `${ops.quadratic.toLocaleString()}` },
-            { k: "2^n", v: `${Math.round(ops.exponential).toLocaleString()}` },
-          ],
+          caption: `At n = ${n}, O(n log n) takes about ${Math.round(ops.nLogN).toLocaleString()} steps, O(n²) takes ${ops.quadratic.toLocaleString()}, and O(2ⁿ) explodes to ${Math.round(ops.exponential).toLocaleString()}.`,
           cleared: n >= 20 && ops.exponential >= 1000000 && ops.nLogN < 100,
         };
       },
     },
 
     logic: {
-      title: "Engine 06 · CPU Full-Adder Boolean Logic Circuit",
-      sub: "Flip input bits A, B, and Carry-In (Cin) to watch glowing 1-bit signals race through XOR, AND, and OR gates to compute binary addition inside every processor ALU.",
+      title: "VI. CPU Full-Adder Boolean Logic Circuit",
+      sub: "Flip input bits A, B, and Carry-In (Cin) to trace 1-bit signals across XOR, AND, and OR gates inside a processor adder.",
       badge: "SUM = A ⊕ B ⊕ Cin  |  Cout = (A·B) + (Cin·(A⊕B))",
       tip: "Click the A, B, or Cin input switches on the left side of the circuit or use the buttons",
       questDesc: "Set all three input bits to 1 (A=1, B=1, Cin=1) so the CPU Full-Adder outputs Binary 11 (Decimal 3: SUM=1, CARRY=1)!",
@@ -694,11 +695,11 @@
       render(w, h) {
         const s = state.logic;
         const r = C.evalFullAdder(s.A, s.B, s.Cin);
-        ctx.fillStyle = COL.void;
+        ctx.fillStyle = COL.ground;
         ctx.fillRect(0, 0, w, h);
 
         const wire = (x1, y1, x2, y2, hi) => {
-          ctx.strokeStyle = hi ? COL.emerald : "rgba(255, 255, 255, 0.22)";
+          ctx.strokeStyle = hi ? COL.emerald : "rgba(58, 33, 22, 0.28)";
           ctx.lineWidth = hi ? 3.5 : 2;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
@@ -709,17 +710,17 @@
         };
 
         const gate = (x, y, label, val) => {
-          ctx.fillStyle = val ? "rgba(0, 255, 157, 0.18)" : "#0b0f1c";
+          ctx.fillStyle = val ? "#DFF2E8" : COL.ivory;
           ctx.strokeStyle = val ? COL.emerald : COL.gold;
-          ctx.lineWidth = 2.2;
-          ctx.fillRect(x - 38, y - 24, 76, 48);
-          ctx.strokeRect(x - 38, y - 24, 76, 48);
-          ctx.fillStyle = COL.white;
-          ctx.font = "bold 12px monospace";
+          ctx.lineWidth = 2.4;
+          ctx.fillRect(x - 40, y - 24, 80, 48);
+          ctx.strokeRect(x - 40, y - 24, 80, 48);
+          ctx.fillStyle = COL.ink;
+          ctx.font = `bold 12px ${FONT_SERIF}`;
           ctx.textAlign = "center";
           ctx.fillText(label, x, y - 2);
-          ctx.fillStyle = val ? COL.emerald : COL.amber;
-          ctx.fillText(`OUT=${val}`, x, y + 15);
+          ctx.fillStyle = val ? COL.emerald : COL.crimson;
+          ctx.fillText(`OUT = ${val}`, x, y + 15);
         };
 
         const xIn = w * 0.11;
@@ -729,17 +730,17 @@
         const yA = h * 0.22, yB = h * 0.48, yC = h * 0.78;
 
         // Wires
-        wire(xIn + 24, yA, xG1 - 38, yA + 16, r.A);
-        wire(xIn + 24, yB, xG1 - 38, yA + 34, r.B);
-        wire(xIn + 24, yA, xG1 - 38, yB + 28, r.A);
-        wire(xIn + 24, yB, xG1 - 38, yB + 46, r.B);
-        wire(xG1 + 38, yA + 25, xG2 - 38, yA + 25, r.xor1);
-        wire(xIn + 24, yC, xG2 - 38, yA + 42, r.Cin);
-        wire(xG1 + 38, yA + 25, xG2 - 38, yB + 22, r.xor1);
-        wire(xIn + 24, yC, xG2 - 38, yB + 42, r.Cin);
-        wire(xG1 + 38, yB + 36, xOut - 42, yC - 10, r.and1);
-        wire(xG2 + 38, yB + 32, xOut - 42, yC - 26, r.and2);
-        wire(xG2 + 38, yA + 32, xOut - 42, yA + 32, r.sum);
+        wire(xIn + 26, yA, xG1 - 40, yA + 16, r.A);
+        wire(xIn + 26, yB, xG1 - 40, yA + 34, r.B);
+        wire(xIn + 26, yA, xG1 - 40, yB + 28, r.A);
+        wire(xIn + 26, yB, xG1 - 40, yB + 46, r.B);
+        wire(xG1 + 40, yA + 25, xG2 - 40, yA + 25, r.xor1);
+        wire(xIn + 26, yC, xG2 - 40, yA + 42, r.Cin);
+        wire(xG1 + 40, yA + 25, xG2 - 40, yB + 22, r.xor1);
+        wire(xIn + 26, yC, xG2 - 40, yB + 42, r.Cin);
+        wire(xG1 + 40, yB + 36, xOut - 42, yC - 10, r.and1);
+        wire(xG2 + 40, yB + 32, xOut - 42, yC - 26, r.and2);
+        wire(xG2 + 40, yA + 32, xOut - 42, yA + 32, r.sum);
 
         // Input Switches
         [
@@ -747,15 +748,15 @@
           { lbl: "B", val: r.B, y: yB },
           { lbl: "Cin", val: r.Cin, y: yC },
         ].forEach((sw) => {
-          ctx.fillStyle = sw.val ? COL.emerald : "#141828";
-          ctx.strokeStyle = COL.gold;
-          ctx.lineWidth = 2;
-          ctx.fillRect(xIn - 24, sw.y - 20, 48, 40);
-          ctx.strokeRect(xIn - 24, sw.y - 20, 48, 40);
-          ctx.fillStyle = sw.val ? COL.void : COL.white;
-          ctx.font = "bold 13px monospace";
+          ctx.fillStyle = sw.val ? COL.emerald : COL.well;
+          ctx.strokeStyle = sw.val ? COL.walnut : COL.gold;
+          ctx.lineWidth = 2.2;
+          ctx.fillRect(xIn - 26, sw.y - 20, 52, 40);
+          ctx.strokeRect(xIn - 26, sw.y - 20, 52, 40);
+          ctx.fillStyle = sw.val ? COL.ivory : COL.ink;
+          ctx.font = `bold 13px ${FONT_SERIF}`;
           ctx.textAlign = "center";
-          ctx.fillText(`${sw.lbl}=${sw.val}`, xIn, sw.y + 5);
+          ctx.fillText(`${sw.lbl} = ${sw.val}`, xIn, sw.y + 5);
         });
 
         // Gates
@@ -774,12 +775,7 @@
             `SUM  = XOR1 ^ Cin = ${r.sum}\n` +
             `Cout = (A&B) | (Cin&XOR1) = ${r.cout}\n` +
             `Binary Out: ${r.cout}${r.sum}₂ = Decimal ${r.decimal}`,
-          tele: [
-            { k: "Binary Inputs", v: `${r.A} + ${r.B} + ${r.Cin}` },
-            { k: "SUM Bit", v: String(r.sum) },
-            { k: "CARRY Out", v: String(r.cout) },
-            { k: "Result", v: `${r.cout}${r.sum}₂ (Dec ${r.decimal})` },
-          ],
+          caption: `Binary inputs ${r.A} + ${r.B} + ${r.Cin} produce SUM = ${r.sum} and CARRY = ${r.cout}, which equals ${r.cout}${r.sum}₂ (decimal ${r.decimal}).`,
           cleared: r.A === 1 && r.B === 1 && r.Cin === 1 && r.decimal === 3,
         };
       },
@@ -865,15 +861,15 @@
     const cur = APPS.find((x) => x.id === activeAppId) || APPS[0];
     appDossierEl.innerHTML = `
       <div>
-        <div class="vault-tag">${cur.tag} · PLAIN-ENGLISH TRANSLATION</div>
+        <p class="vault-tag">${cur.tag} — Plain-English Guide</p>
         <h3>${cur.name}</h3>
         <div class="app-plain"><p>${cur.plain}</p></div>
-        <div class="app-cols" style="margin-top:0.85rem">
+        <div class="app-cols">
           <div class="app-box"><h4>Under the Hood</h4><p>${cur.engine}</p></div>
           <div class="app-box"><h4>Try It Live</h4><p>${cur.tryIt}</p></div>
         </div>
       </div>
-      <div><button type="button" class="btn-emerald" id="loadAppBtn">Load "${cur.name}" in Live Workbench ↑</button></div>
+      <div><button type="button" class="btn-crimson" id="loadAppBtn">Load "${cur.name}" in Live Workbench</button></div>
     `;
     document.getElementById("loadAppBtn").addEventListener("click", () => {
       cur.apply();
@@ -960,7 +956,7 @@
 
   tabBtns.forEach((b) => b.addEventListener("click", () => selectLab(b.dataset.lab)));
 
-  let lastTele = "";
+  let lastCaption = "";
   let lastTrace = "";
   function tick() {
     const { w, h } = resizeCanvas();
@@ -972,19 +968,16 @@
         traceEl.textContent = out.trace;
         lastTrace = out.trace;
       }
-      if (out.tele) {
-        const html = out.tele.map((t) => `<span class="note-item"><span class="note-label">${t.k}:</span> <strong class="note-val">${t.v}</strong></span>`).join("");
-        if (html !== lastTele) {
-          teleEl.innerHTML = html;
-          lastTele = html;
-        }
+      if (out.caption && out.caption !== lastCaption) {
+        captionEl.textContent = out.caption;
+        lastCaption = out.caption;
       }
       if (out.cleared) markCleared(activeLab);
     }
     const done = clearedQuests.has(activeLab);
     questBoxEl.classList.toggle("cleared", done);
-    questTagEl.textContent = done ? "★ Field Challenge Cleared" : "Live Field Challenge";
-    questStatusEl.textContent = done ? "Verified ★" : "In Progress";
+    questTagEl.textContent = done ? "Field Challenge Cleared" : "Field Challenge";
+    questStatusEl.textContent = done ? "Verified" : "In progress";
     window.requestAnimationFrame(tick);
   }
 

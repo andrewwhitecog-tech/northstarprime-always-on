@@ -56,8 +56,6 @@
       ink: "#15387A",
       lab: "/stats-observatory/",
       labLabel: "Open Data & Stats Observatory",
-      poster: "/stats-observatory/downloads/PRISM_Stats_DataSci_Visual_Field_Guide_2026.pdf",
-      posterLabel: "Download Wing VI Field Guide PDF",
     },
   };
 
@@ -72,11 +70,10 @@
       app: "weather-chaos",
     },
     {
-      id: "fourier", wing: "math", x: 185, y: 120, label: "Fourier FFT", course: "Calc BC / Signal Math",
+      id: "fourier", wing: "math", x: 185, y: 120, label: "Fourier Transform", course: "Calc BC / Signal Math",
       eq: [["var", "X"], "(", ["var", "f"], ") = ∫ ", ["var", "x"], "(", ["var", "t"], ") · ", ["var", "e"], ["sup", "−i2πft"], " d", ["var", "t"]],
       eqPlain: "X(f) = ∫ x(t)·e^(−i2πft) dt",
-      plain: "Decomposes any messy time wave into pure sine pitches — powering Spotify, Shazam, MRI, and Wi-Fi.",
-      app: "spotify-fft",
+      plain: "Decomposes a continuous time signal into its constituent frequencies — the mathematical basis behind audio codecs, MRI, and Wi-Fi.",
     },
     {
       id: "matrices", wing: "math", x: 140, y: 245, label: "Matrix Transforms", course: "Linear Algebra",
@@ -95,32 +92,28 @@
 
     // PHYSICS & CHEM (Top-Right Sector)
     {
-      id: "orbits", wing: "science", x: 560, y: 105, label: "RK4 Orbits", course: "AP Physics C",
+      id: "orbits", wing: "science", x: 560, y: 105, label: "Orbital & Escape Speed", course: "AP Physics C",
       eq: [["var", "v"], ["sub", "orb"], " = √(", ["var", "GM"], " / ", ["var", "r"], ")   |   ", ["var", "v"], ["sub", "esc"], " = √2 · ", ["var", "v"], ["sub", "orb"]],
       eqPlain: "vorb = √(GM/r) | vesc = √2·vorb",
-      plain: "Integrates Newton's inverse-square gravity forward in time to plot satellites and planetary slingshots.",
-      app: "starlink-orbits",
+      plain: "Gives the circular orbital speed around mass M at radius r and the √2× escape threshold under Newtonian gravity.",
     },
     {
       id: "snell", wing: "science", x: 375, y: 80, label: "Snell's Law & TIR", course: "AP Physics 2 Optics",
-      eq: [["var", "n"], ["sub", "1"], " sin(", ["var", "θ"], ["sub", "1"], ") = ", ["var", "n"], ["sub", "2"], " sin(", ["var", "θ"], ["sub", "2"], ")   |   ", ["var", "θ"], ["sub", "c"], " = arcsin(", ["var", "n"], ["sub", "2"], " / ", ["var", "n"], ["sub", "1"], ")"],
-      eqPlain: "n1 sin(θ1) = n2 sin(θ2) | θc = arcsin(n2/n1)",
-      plain: "Bends light between glass layers and traps 100% of laser data inside undersea fiber-optic cables.",
-      app: "fiber-wifi",
+      eq: [["var", "n"], ["sub", "1"], " sin(", ["var", "θ"], ["sub", "1"], ") = ", ["var", "n"], ["sub", "2"], " sin(", ["var", "θ"], ["sub", "2"], ")   |   ", ["var", "θ"], ["sub", "c"], " = arcsin(", ["var", "n"], ["sub", "2"], " / ", ["var", "n"], ["sub", "1"], ")  (", ["var", "n"], ["sub", "1"], " > ", ["var", "n"], ["sub", "2"], ")"],
+      eqPlain: "n1 sin(θ1) = n2 sin(θ2) | θc = arcsin(n2/n1) for n1 > n2",
+      plain: "Bends light across optical boundaries; when n₁ > n₂ and θ₁ exceeds θ_c, total internal reflection guides laser pulses along fiber-optic cables (boosted over ocean spans by optical amplifiers).",
     },
     {
-      id: "decay", wing: "science", x: 720, y: 155, label: "Half-Life Decay", course: "AP Chemistry Kinetics",
+      id: "decay", wing: "science", x: 735, y: 145, label: "Half-Life Decay", course: "AP Chemistry Kinetics",
       eq: [["var", "N"], "(", ["var", "t"], ") = ", ["var", "N"], ["sub", "0"], " · (1/2)", ["sup", "t / t½"]],
       eqPlain: "N(t) = N0·(1/2)^(t/t½)",
-      plain: "First-order exponential clock dating 12,000-year fossils via Carbon-14 and scheduling safe PET tracers.",
-      app: "carbon-dating",
+      plain: "First-order exponential clock used in Carbon-14 radiocarbon dating and scheduling medical PET tracers.",
     },
     {
-      id: "thermo", wing: "science", x: 645, y: 230, label: "Le Chatelier Keq", course: "AP Chemistry Thermo",
+      id: "thermo", wing: "science", x: 685, y: 225, label: "Van 't Hoff Equation", course: "AP Chemistry Thermo",
       eq: ["d(ln ", ["var", "K"], ") / d", ["var", "T"], " = Δ", ["var", "H"], "° / (", ["var", "R"], " · ", ["var", "T"], ["sup", "2"], ")"],
       eqPlain: "d(ln K)/dT = ΔH° / (R·T²)",
-      plain: "Predicts how industrial reactors and chemical cells shift when temperature or pressure changes.",
-      app: "carbon-dating",
+      plain: "Predicts how a reaction's equilibrium constant K shifts with temperature T given standard enthalpy ΔH° (pressure changes do not alter K).",
     },
 
     // CS & AI (Left-Mid Sector)
@@ -128,89 +121,77 @@
       id: "backprop", wing: "cs", x: 255, y: 345, label: "Neural Backprop", course: "Machine Learning",
       eq: ["∂", ["var", "L"], " / ∂", ["var", "w"], " = (∂", ["var", "L"], " / ∂ŷ) · (∂ŷ / ∂", ["var", "z"], ") · (∂", ["var", "z"], " / ∂", ["var", "w"], ")"],
       eqPlain: "∂L/∂w = (∂L/∂ŷ)·(∂ŷ/∂z)·(∂z/∂w)",
-      plain: "Applies the multivariable Chain Rule backwards through hidden layers to learn curved XOR & vision tasks.",
-      app: "neural-backprop",
+      plain: "Applies the multivariable Chain Rule backwards through hidden layers to learn non-linear decision boundaries.",
     },
     {
       id: "astar", wing: "cs", x: 110, y: 385, label: "A* Graph Search", course: "Algorithms / AP CS",
       eq: [["var", "f"], "(", ["var", "n"], ") = ", ["var", "g"], "(", ["var", "n"], ") + ", ["var", "h"], "(", ["var", "n"], ")"],
       eqPlain: "f(n) = g(n) + h(n)",
-      plain: "Guides shortest-path routing straight toward the destination, exploring 50% fewer cells on our 20×14 maze.",
-      app: "google-maps-astar",
+      plain: "Guides shortest-path routing toward the destination with an admissible heuristic h(n), pruning branches blind flood-fill would explore.",
     },
     {
       id: "rsa", wing: "cs", x: 140, y: 505, label: "Prime RSA & Hash", course: "Number Theory / Sec",
       eq: [["var", "c"], " ≡ ", ["var", "m"], ["sup", "e"], " (mod ", ["var", "n"], ")   |   ", ["var", "e"], "·", ["var", "d"], " ≡ 1 (mod φ(", ["var", "n"], "))"],
       eqPlain: "c ≡ m^e (mod n) | e·d ≡ 1 (mod φ(n))",
-      plain: "Uses prime multiplication trapdoors and 50% bit-avalanche hashes to secure every HTTPS bank login.",
-      app: "https-rsa",
+      plain: "Uses prime-factor trapdoors for digital signatures and legacy TLS handshakes (modern TLS 1.3 uses ephemeral Diffie-Hellman key exchange) alongside avalanche hashes.",
     },
     {
-      id: "bigo", wing: "cs", x: 280, y: 470, label: "Big-O Scaling", course: "Data Structures",
+      id: "bigo", wing: "cs", x: 265, y: 470, label: "Big-O Scaling", course: "Data Structures",
       eq: ["O(1) < O(log ", ["var", "n"], ") < O(", ["var", "n"], " log ", ["var", "n"], ") < O(", ["var", "n"], ["sup", "2"], ") < O(2", ["sup", "n"], ")"],
       eqPlain: "O(1) < O(log n) < O(n log n) < O(n²) < O(2^n)",
-      plain: "Explains why MergeSort sorts 1,000,000 items in 0.2s while O(n²) stalls for hours.",
-      app: "google-maps-astar",
+      plain: "Compares asymptotic growth classes — explaining why O(n log n) sorts scale to millions of items while O(n²) stalls.",
     },
 
     // BIO & NEURO (Far-Right Sector)
     {
-      id: "codons", wing: "bio", x: 800, y: 285, label: "DNA 64-Codons", course: "AP Bio Genetics",
+      id: "codons", wing: "bio", x: 805, y: 295, label: "DNA 64-Codons", course: "AP Bio Genetics",
       eq: ["64 mRNA Codons → 20 Amino Acids + 3 STOP"],
       eqPlain: "64 mRNA Codons → 20 Amino Acids + 3 STOP",
-      plain: "Translates nucleotide triplets into proteins — where one A→T swap causes Sickle-Cell disease.",
-      app: "crispr-casgevy",
+      plain: "Translates nucleotide triplets into proteins — where a single A→T swap in HBB causes Sickle-Cell disease.",
     },
     {
       id: "crispr", wing: "bio", x: 785, y: 405, label: "CRISPR SpCas9", course: "Molecular Biotech",
       eq: ["5′-NGG-3′ PAM   |   Blunt DSB at PAM − 3 bp"],
       eqPlain: "5'-NGG-3' PAM | Blunt DSB at PAM − 3 bp",
-      plain: "Programmable 20-nt RNA GPS uniquely targeting 1 site among 3 billion human DNA letters.",
-      app: "crispr-casgevy",
+      plain: "Directs Cas9 via a 20-nt RNA guide next to an NGG PAM site; practical gene editing still screens carefully for off-target cuts.",
     },
     {
       id: "neuron", wing: "bio", x: 645, y: 350, label: "Hodgkin-Huxley", course: "Neurobiology",
-      eq: [["var", "C"], " · d", ["var", "V"], "/d", ["var", "t"], " = ", ["var", "I"], ["sub", "stim"], " − ", ["var", "g"], ["sub", "Na"], ["var", "m"], ["sup", "3"], ["var", "h"], "(", ["var", "V"], " − ", ["var", "E"], ["sub", "Na"], ") − ", ["var", "g"], ["sub", "K"], ["var", "n"], ["sup", "4"], "(", ["var", "V"], " − ", ["var", "E"], ["sub", "K"], ")"],
-      eqPlain: "C dV/dt = Istim − gNa m³h(V−ENa) − gK n⁴(V−EK)",
-      plain: "Coupled differential equations driving all-or-none +40 mV nerve spikes (and how Lidocaine mutes pain).",
-      app: "lidocaine-neurons",
+      eq: [["var", "C"], " · d", ["var", "V"], "/d", ["var", "t"], " = ", ["var", "I"], ["sub", "stim"], " − ", ["var", "g"], ["sub", "Na"], ["var", "m"], ["sup", "3"], ["var", "h"], "(", ["var", "V"], " − ", ["var", "E"], ["sub", "Na"], ") − ", ["var", "g"], ["sub", "K"], ["var", "n"], ["sup", "4"], "(", ["var", "V"], " − ", ["var", "E"], ["sub", "K"], ") − ", ["var", "g"], ["sub", "L"], "(", ["var", "V"], " − ", ["var", "E"], ["sub", "L"], ")"],
+      eqPlain: "C dV/dt = Istim − gNa m³h(V−ENa) − gK n⁴(V−EK) − gL(V−EL)",
+      plain: "Coupled conductance equations (sodium, potassium, and leak channels) driving all-or-none nerve spikes and explaining how Lidocaine blocks Na⁺ channels.",
     },
     {
       id: "enzyme", wing: "bio", x: 685, y: 475, label: "Michaelis-Menten", course: "Biochemistry",
       eq: [["var", "v"], " = ", ["var", "V"], ["sub", "max"], " [", ["var", "S"], "] / (", ["var", "K"], ["sub", "m"], "(1 + [", ["var", "I"], "] / ", ["var", "K"], ["sub", "i"], ") + [", ["var", "S"], "])"],
       eqPlain: "v = Vmax [S] / (Km(1 + [I]/Ki) + [S])",
-      plain: "Models how statins and ER methanol antidotes competitively slow enzyme throughput.",
-      app: "statin-enzymes",
+      plain: "Models how statins and competitive inhibitors raise apparent Km to slow enzyme reaction velocity.",
     },
 
     // ECON & FINANCE (Bottom-Right Sector)
     {
-      id: "nash", wing: "econ", x: 530, y: 540, label: "Nash Equilibrium", course: "Game Theory / Micro",
+      id: "nash", wing: "econ", x: 550, y: 530, label: "Nash Equilibrium", course: "Game Theory / Micro",
       eq: [["var", "u"], ["sub", "i"], "(", ["var", "s"], ["sub", "i"], ["sup", "*"], ", ", ["var", "s"], ["sub", "−i"], ["sup", "*"], ") ≥ ", ["var", "u"], ["sub", "i"], "(", ["var", "s"], ["sub", "i"], ", ", ["var", "s"], ["sub", "−i"], ["sup", "*"], ")"],
       eqPlain: "ui(si*, s−i*) ≥ ui(si, s−i*)",
-      plain: "Predicts airline price wars, Prisoner's Dilemma traps, and optimal mixed penalty-kick probabilities.",
-      app: "airline-nash",
+      plain: "Identifies strategic resting states where no player gains by deviating unilaterally — from Prisoner's Dilemmas to mixed strategies.",
     },
     {
-      id: "taxdwl", wing: "econ", x: 650, y: 565, label: "Tax Elasticity DWL", course: "AP Microeconomics",
+      id: "taxdwl", wing: "econ", x: 665, y: 572, label: "Tax Elasticity DWL", course: "AP Microeconomics",
       eq: ["Buyer Share = ", ["var", "b"], ["sub", "d"], " / (", ["var", "b"], ["sub", "d"], " + ", ["var", "b"], ["sub", "s"], ")   |   DWL = ½ · ", ["var", "t"], " · Δ", ["var", "Q"]],
       eqPlain: "Buyer Share = bd / (bd + bs) | DWL = ½ t ΔQ",
-      plain: "Proves the more inelastic side absorbs excise taxes and deadweight loss grows quadratically with t².",
-      app: "airline-nash",
+      plain: "For linear demand/supply slopes bd and bs, the steeper (more inelastic) side bears more of an excise tax t while deadweight loss grows with t².",
     },
     {
-      id: "compound", wing: "econ", x: 795, y: 525, label: "Compound Fee Drag", course: "Personal Finance",
+      id: "compound", wing: "econ", x: 805, y: 525, label: "Compound Fee Drag", course: "Personal Finance",
       eq: [["var", "A"], "(", ["var", "t"], ") = ", ["var", "P"], "(1 + ", ["var", "r"], " − ", ["var", "f"], ")", ["sup", "t"], "   |   ", ["var", "r"], ["sub", "real"], " = (1 + ", ["var", "r"], ") / (1 + π) − 1"],
       eqPlain: "A(t) = P(1 + r − f)^t | rreal = (1+r)/(1+π) − 1",
-      plain: "Shows how a 1.25% mutual fund fee drains $217k+ over 35 years ($500/mo @ 7%) and how inflation erodes nominal raises.",
-      app: "401k-fee-drag",
+      plain: "With return r, annual fee f, and inflation π, a 1.25% expense ratio on $500/mo over 35 years at 7% nominal return drains roughly $205k (annual) to $228k (monthly compounding) in forgone wealth.",
     },
     {
-      id: "kelly", wing: "econ", x: 420, y: 555, label: "Kelly & −1/L Cliff", course: "Risk Math / Finance",
+      id: "kelly", wing: "econ", x: 380, y: 560, label: "Kelly & −1/L Cliff", course: "Risk Math / Finance",
       eq: [["var", "f"], ["sup", "*"], " = (", ["var", "bp"], " − ", ["var", "q"], ") / ", ["var", "b"], "   |   ", ["var", "r"], ["sub", "wipeout"], " = −1 / ", ["var", "L"]],
       eqPlain: "f* = (bp − q)/b | rwipeout = −1/L",
-      plain: "Proves why over-betting past the zero-growth threshold (~2f* for small edges) ruins positive-EV edges and 5× margin wipes out at a −20% dip.",
-      app: "kelly-leverage",
+      plain: "Shows why betting past the zero-growth threshold (~2f* for small edges) erodes positive-EV bankrolls and why L× leverage liquidates on a −1/L drop.",
     },
 
     // DATA & STATS (Bottom-Center / Center-Right)
@@ -218,52 +199,42 @@
       id: "phacking", wing: "stats", x: 370, y: 405, label: "p-Hacking FWER", course: "AP Statistics",
       eq: ["FWER = 1 − (1 − α)", ["sup", "m"], "   |   α", ["sub", "Bonf"], " = α / ", ["var", "m"]],
       eqPlain: "FWER = 1 − (1 − α)^m | αBonf = α/m",
-      plain: "Testing 20 random guesses creates a 64.2% false-alarm rate — Bonferroni restores rigor.",
-      app: "phacking-headlines",
+      plain: "Running m = 20 independent pure-noise tests at α = 0.05 produces a 64.2% chance of at least one false alarm — Bonferroni (α/m) controls family-wise error.",
     },
     {
       id: "abpower", wing: "stats", x: 485, y: 455, label: "A/B Power 1/MDE²", course: "Experimental Design",
       eq: [["var", "n"], ["sub", "arm"], " ≈ 2(", ["var", "z"], ["sub", "α/2"], " + ", ["var", "z"], ["sub", "β"], ")", ["sup", "2"], " · ", ["var", "p"], "(1 − ", ["var", "p"], ") / MDE", ["sup", "2"]],
       eqPlain: "narm ≈ 2(zα/2 + zβ)² p(1−p) / MDE²",
-      plain: "Halving your target conversion lift quadruples required users — guiding Netflix & product experiments.",
-      app: "netflix-ab-power",
+      plain: "Halving your minimum detectable lift (MDE) quadruples the required sample size per arm in controlled A/B experiments.",
     },
     {
       id: "simpson", wing: "stats", x: 545, y: 385, label: "Simpson's Paradox", course: "Causal Inference",
       eq: [["var", "r"], ["sub", "XY·Z"], " = (", ["var", "r"], ["sub", "XY"], " − ", ["var", "r"], ["sub", "XZ"], ["var", "r"], ["sub", "YZ"], ") / √((1 − ", ["var", "r"], ["sub", "XZ"], ["sup", "2"], ")(1 − ", ["var", "r"], ["sub", "YZ"], ["sup", "2"], "))"],
       eqPlain: "rXY·Z = (rXY − rXZ rYZ) / √((1−rXZ²)(1−rYZ²))",
-      plain: "Reveals how a hidden confounder Z flips pooled averages upside down and fakes correlations.",
-      app: "simpsons-paradox",
+      plain: "Reveals how a hidden confounder Z reverses pooled trends and creates spurious correlations unless stratified.",
     },
     {
-      id: "bayesup", wing: "stats", x: 525, y: 240, label: "Bayesian Posterior", course: "Bayesian Statistics",
+      id: "bayesup", wing: "stats", x: 495, y: 225, label: "Bayesian Posterior", course: "Bayesian Statistics",
       eq: ["Beta(α", ["sub", "0"], ", β", ["sub", "0"], ") + ", ["var", "k"], " wins, ", ["var", "f"], " fails → Beta(α", ["sub", "0"], " + ", ["var", "k"], ", β", ["sub", "0"], " + ", ["var", "f"], ")"],
       eqPlain: "Beta(α0, β0) + k wins, f fails → Beta(α0+k, β0+f)",
-      plain: "Updates probability intervals continuously as data streams in, letting evidence overwhelm biased priors.",
-      app: "simpsons-paradox",
+      plain: "Updates Beta-Binomial probability intervals sequentially as observations arrive, letting evidence overwhelm prior bias.",
     },
   ];
 
-  // Genuine, textbook-verified prerequisite edges: [from_prereq, to_downstream]
+  // Direct mathematical & conceptual links shown on the chart: [from_prereq, to_downstream]
   const EDGES = [
     ["gradient", "backprop"],
     ["matrices", "backprop"],
     ["matrices", "fourier"],
-    ["fourier", "snell"],
-    ["decay", "compound"],
     ["compound", "kelly"],
     ["thermo", "enzyme"],
-    ["enzyme", "neuron"],
     ["codons", "crispr"],
     ["bayes", "bayesup"],
     ["bayes", "simpson"],
     ["bayes", "kelly"],
-    ["bayes", "phacking"],
     ["phacking", "abpower"],
-    ["bayesup", "abpower"],
     ["bigo", "astar"],
     ["bigo", "rsa"],
-    ["nash", "taxdwl"],
   ];
 
   const NODE_MAP = Object.fromEntries(NODES.map((n) => [n.id, n]));
@@ -284,9 +255,8 @@
   const inspPlain = document.getElementById("inspPlain");
   const prereqChips = document.getElementById("prereqChips");
   const downstreamChips = document.getElementById("downstreamChips");
+  const desktopEmpty = document.getElementById("atlasDesktopEmpty");
   const inspLabLink = document.getElementById("inspLabLink");
-  const inspAppLink = document.getElementById("inspAppLink");
-  const inspPosterLink = document.getElementById("inspPosterLink");
 
   function elSvg(tag, attrs) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -316,7 +286,7 @@
     return blob.includes(q);
   }
 
-  function selectNode(id, scrollInspector) {
+  function selectNode(id, scrollInspector, restoreSvgFocus) {
     selectedId = id;
     try {
       const u = new URL(window.location.href);
@@ -324,6 +294,10 @@
       window.history.replaceState({}, "", u.toString());
     } catch (_) {}
     renderAll();
+    if (restoreSvgFocus) {
+      const focused = svg.querySelector(`[data-node-id="${id}"]`);
+      if (focused && typeof focused.focus === "function") focused.focus();
+    }
     if (scrollInspector) {
       const deck = document.getElementById("inspectorDeck");
       if (deck) deck.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -332,6 +306,9 @@
 
   function renderGraph() {
     svg.textContent = "";
+    if (desktopEmpty) {
+      desktopEmpty.hidden = NODES.some(matchesFilter);
+    }
 
     // Engraved celestial astrolabe chart on warm archival parchment
     const bgG = elSvg("g");
@@ -453,11 +430,11 @@
       txt.textContent = n.label;
       g.appendChild(txt);
 
-      g.addEventListener("click", () => selectNode(n.id, false));
+      g.addEventListener("click", () => selectNode(n.id, false, false));
       g.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
-          selectNode(n.id, false);
+          selectNode(n.id, false, true);
         }
       });
       nodeG.appendChild(g);
@@ -505,8 +482,8 @@
       const sp = document.createElement("span");
       sp.className = "conn-none";
       sp.textContent = isDown
-        ? "Applied capstone concept — launches straight into real-world labs."
-        : "Foundational building block — zero prerequisites required.";
+        ? "No downstream topic linked on this chart."
+        : "No earlier topic linked on this chart.";
       container.appendChild(sp);
       return;
     }
@@ -547,15 +524,6 @@
 
     inspLabLink.href = w.lab;
     inspLabLink.textContent = `${w.labLabel} \u2192`;
-    inspAppLink.href = "/stats-observatory/";
-    inspAppLink.textContent = "Explore Live Data & Stats Lab \u2192";
-    if (w.poster) {
-      inspPosterLink.hidden = false;
-      inspPosterLink.href = w.poster;
-      inspPosterLink.textContent = `${w.posterLabel || "Download Field Guide PDF"} \u2193`;
-    } else {
-      inspPosterLink.hidden = true;
-    }
   }
 
   function renderAll() {

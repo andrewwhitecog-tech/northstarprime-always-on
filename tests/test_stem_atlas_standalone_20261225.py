@@ -10,10 +10,18 @@ def test_stem_atlas_standalone_files_and_rule72():
     assert "painted_atlas_orrery_workbench_hero.webp" in txt
     assert js.exists()
     assert (ROOT / "stem-trilogy" / "atlas" / "styles.css").exists()
-    # Zero broken runtime links to unmerged posters or real-world decoder
+    # Zero broken runtime links or false science/promise claims
     assert "/stem-trilogy/posters/" not in js_txt
     assert "/stem-trilogy/real-world/" not in js_txt
+    assert "PRISM_Stats_DataSci_Visual_Field_Guide_2026.pdf" not in js_txt
+    assert "PRISM_Stats_DataSci_Visual_Field_Guide_2026.pdf" not in txt
     assert "Forty Live Browser Labs" not in txt
+    assert "18 everyday apps" not in txt
+    assert "traps 100% of laser" not in js_txt
+    assert "every HTTPS bank login" not in js_txt
+    assert "gL(V−EL)" in js_txt
+    assert "Van 't Hoff Equation" in js_txt
+    assert 'role="img"' not in txt
     # Zero duplicate /education/ links in top nav or footer
     nav_block = txt.split("<nav class=\"atelier-nav\"")[1].split("</nav>")[0]
     assert nav_block.count('href="/education/"') <= 1

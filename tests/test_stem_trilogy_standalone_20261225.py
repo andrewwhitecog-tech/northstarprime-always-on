@@ -38,6 +38,7 @@ def test_stem_trilogy_portal_and_passport_integrity():
     assert "fonts.googleapis.com" not in html
     assert "fonts.googleapis.com" not in css
     assert "two robed scholars" in html.lower()
+    assert "gold lotus-cup chalice" in html.lower()
     assert "glass head crowned with a rainbow lotus" in html.lower()
     # Zero banned Rule 72/74 chip/pill/catalog regressions
     for banned in ("Boss Quest", "q-pill", "ed-badge", "p-stat", "Explore Wing", "Grand STEM Trilogy Polymath", "Tri-Observatory Rotunda"):

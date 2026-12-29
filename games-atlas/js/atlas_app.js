@@ -303,7 +303,7 @@
     const muted = window.AncientGamesArena.SoundFX.isMuted();
     $("#arena-rules-panel").innerHTML = `
       <div>
-        <div style="font-size:0.8rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Live Playable Simulation</div>
+        <div style="font-family:var(--font-serif);font-style:italic;font-size:0.92rem;color:var(--crimson);font-weight:700;">Live Playable Board</div>
         <h2 style="font-size:1.5rem;margin-top:0.2rem;">${m.title}</h2>
         <div style="font-size:0.86rem;color:var(--parchment-ink);margin-top:0.15rem;">${m.subtitle}</div>
       </div>
@@ -371,7 +371,7 @@
     const isDuel = currentLabId === "kings_crossing";
     $("#lab-rules-panel").innerHTML = `
       <div>
-        <div style="font-size:0.8rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">NorthStar Playable Prototype</div>
+        <div style="font-family:var(--font-serif);font-style:italic;font-size:0.92rem;color:var(--crimson);font-weight:700;">NorthStar Original Board</div>
         <h2 style="font-size:1.55rem;margin-top:0.2rem;">${m.title}</h2>
         <div style="font-size:0.84rem;color:var(--parchment-ink);margin-top:0.2rem;"><strong>Ancestral DNA:</strong> ${m.dna}</div>
       </div>
@@ -461,7 +461,7 @@
 
     const d = DATASET.deep_dives.find(x => x.id === activeDossierId);
     $("#dossier-article").innerHTML = `
-      <div style="font-size:0.84rem;color:var(--gold-bright);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${d.kicker}</div>
+      <div style="font-family:var(--font-serif);font-style:italic;font-size:0.95rem;color:var(--crimson);font-weight:700;">${d.kicker}</div>
       <h2 style="font-size:clamp(1.6rem,3vw,2.25rem);margin-top:0.35rem;">${d.title}</h2>
       <div style="font-size:0.95rem;color:var(--parchment-ink);margin-top:0.3rem;">${d.subtitle}</div>
       <div class="dossier-thesis"><strong>Core Thesis:</strong> ${d.thesis}</div>
@@ -498,7 +498,7 @@
       <div class="blueprints-grid">
         ${pb.blueprints.map(bp => `
           <article class="blueprint-card">
-            <div style="font-size:0.78rem;color:var(--gold-bright);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${bp.genre}</div>
+            <div style="font-family:var(--font-serif);font-style:italic;font-size:0.88rem;color:var(--crimson);font-weight:700;">${bp.genre}</div>
             <h3 style="font-size:1.45rem;">${bp.name}</h3>
             <div style="font-size:0.94rem;color:var(--parchment-ink);font-style:italic;">${bp.tagline}</div>
             <div class="ludeme-tags">${bp.ancestral_dna.map(a => `<span class="ludeme-tag">${a}</span>`).join("")}</div>
@@ -586,7 +586,7 @@
       <div class="blueprint-card" style="border-color:${cur.color};">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0.75rem;border-bottom:1.5px solid rgba(230,184,76,0.3);padding-bottom:0.75rem;">
           <div>
-            <div style="font-size:0.82rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Month ${String(cur.month_num).padStart(2, "0")} • ${cur.season}</div>
+            <div style="font-family:var(--font-serif);font-style:italic;font-size:0.92rem;color:var(--crimson);font-weight:700;">Month ${String(cur.month_num).padStart(2, "0")} — ${cur.season}</div>
             <h3 style="font-size:1.75rem;margin-top:0.15rem;">${cur.name} — Auspicious Activities &amp; Play</h3>
           </div>
           <div style="font-size:0.85rem;color:var(--parchment-ink);">${cur.astronomical}</div>
@@ -666,7 +666,7 @@
     grid.innerHTML = filtered.map(o => `
       <article class="blueprint-card" style="border-color:${o.accent};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-          <span style="font-size:0.78rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;">${o.category} • ${o.when}</span>
+          <span style="font-family:var(--font-serif);font-style:italic;font-size:0.88rem;color:var(--crimson);font-weight:700;">${o.category} — ${o.when}</span>
           ${o.zero_gear ? `<span class="ludeme-tag" style="border-color:var(--emerald-bright);color:var(--emerald-bright);">0-Gear Option</span>` : ""}
         </div>
         <h3 style="font-size:1.35rem;">${o.name}</h3>

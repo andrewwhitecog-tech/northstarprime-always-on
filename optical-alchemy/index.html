@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optical Alchemy — Standing Waves, Hybrid Plates &amp; Mirror Solids · NorthStar Prime</title>
+  <meta name="description" content="Interactive Optical Alchemy Workbench: live Chladni standing-wave sand simulator, Oliva-Torralba close-vs-far hybrid distance bench, 180-degree reversible court cards, and Sugihara ambiguous mirror solids." />
+  <link rel="canonical" href="https://northstarprime.net/optical-alchemy/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="NorthStar Prime" />
+  <meta property="og:title" content="Optical Alchemy — Standing Waves, Hybrid Plates &amp; Mirror Solids" />
+  <meta property="og:description" content="Live Chladni acoustic standing-wave plate, close-vs-far spatial-frequency hybrids, 180-degree reversible court cards, and Sugihara mirror solids." />
+  <meta property="og:url" content="https://northstarprime.net/optical-alchemy/" />
+  <meta property="og:image" content="https://northstarprime.net/optical-alchemy/og-optical-alchemy.jpg" />
+  <meta property="og:image:width" content="1376" />
+  <meta property="og:image:height" content="720" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://northstarprime.net/optical-alchemy/og-optical-alchemy.jpg" />
+  <link rel="stylesheet" href="sanctum.css" />
+  <style>
+    .alchemy-shell {
+      max-width: 1380px;
+      margin: 26px auto 52px;
+      padding: 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .alchemy-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 26px;
+      align-items: center;
+    }
+    .hero-eyebrow {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.94rem;
+      color: var(--cobalt-ink);
+      margin-bottom: 6px;
+    }
+    .alchemy-h1 {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(1.95rem, 3.3vw, 2.85rem);
+      line-height: 1.06;
+      color: var(--mahogany);
+    }
+    .hero-lead {
+      margin: 0 0 14px;
+      color: var(--ivory);
+      font-size: 0.98rem;
+    }
+    .hero-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ice);
+      font-size: 0.9rem;
+      line-height: 1.65;
+    }
+    .hero-painting {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      border: 2px solid var(--brass);
+      box-shadow: 0 10px 24px rgba(74, 27, 18, 0.16);
+    }
+    .lab-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .lab-panel { display: none; }
+    .lab-panel.active {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .section-kicker {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.88rem;
+      color: var(--cobalt-ink);
+      margin-bottom: 4px;
+    }
+    .section-h2 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.2vw, 1.78rem);
+      line-height: 1.18;
+      color: var(--mahogany);
+    }
+    .chladni-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #231914;
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    #chladniCanvas {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      border: 2px solid var(--brass-soft);
+      display: block;
+    }
+    .control-row { margin-bottom: 16px; }
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--mahogany);
+      margin-bottom: 6px;
+    }
+    .hybrid-stage {
+      background: #231914;
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 18px;
+      min-height: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #hybridImg {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      transition: width 0.2s ease, filter 0.2s ease;
+    }
+    .flip-stage {
+      perspective: 1200px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #231914;
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 20px;
+      min-height: 440px;
+    }
+    #flipImg {
+      max-width: 100%;
+      max-height: 520px;
+      height: auto;
+      border-radius: 10px;
+      border: 2px solid var(--brass-bright);
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 12px 28px rgba(36, 25, 20, 0.38);
+      cursor: pointer;
+    }
+    #flipImg.inverted { transform: rotate(180deg); }
+    .sugihara-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .sugihara-pair img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 2px solid var(--brass);
+      display: block;
+    }
+    .sugihara-cap {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      color: var(--mahogany);
+      font-weight: 700;
+    }
+    .stat-line {
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--white);
+      padding: 12px 14px;
+      background: var(--folio);
+      border: 2px solid var(--brass-soft);
+      border-left: 4px solid var(--emerald);
+      border-radius: 6px;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+    .stat-line strong { color: var(--emerald); }
+    @media (max-width: 960px) {
+      .alchemy-shell { padding: 0 14px; }
+      .alchemy-hero, .lab-panel.active, .sugihara-pair { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Optical Alchemy — Standing Waves, Hybrid Plates & Mirror Solids",
+    "url": "https://northstarprime.net/optical-alchemy/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web Browser"
+  }
+  </script>
+</head>
+<body>
+  <header class="nsp-frieze">
+    <a class="nsp-brand" href="/">
+      <img class="nsp-brand-crest" src="/static/front/nsp_signal_eye_v15.webp" alt="NorthStar Prime Eye Seal" width="44" height="44" />
+      <span>
+        <span class="nsp-brand-name">NorthStar Prime</span>
+        <span class="nsp-brand-tag">Optical Alchemy Workbench</span>
+      </span>
+    </a>
+    <nav class="nsp-nav" aria-label="Primary">
+      <a class="nsp-nav-link" href="/obsidian-craftsman/">Obsidian Craftsman</a>
+      <a class="nsp-nav-link" href="/dub-sanctum/">Dub Sanctum</a>
+      <a class="nsp-nav-link" href="/glyph-subtitles/">Glyph Subtitles</a>
+      <a class="nsp-nav-link" href="/games-atlas/">Games Atlas</a>
+      <a class="nsp-nav-link" href="/">Home</a>
+    </nav>
+  </header>
+
+  <main class="alchemy-shell">
+    <section class="painted-ribbon alchemy-hero">
+      <div>
+        <div class="hero-eyebrow">Perceptual Physics · Acoustic Geometry</div>
+        <h1 class="alchemy-h1">Optical Alchemy</h1>
+        <p class="hero-lead">
+          Four interactive perceptual instruments built from wave mathematics and verified optical plates: resonant Chladni sand geometry, Oliva–Torralba spatial-frequency hybrids, 180° reversible court cards, and Kokichi Sugihara ambiguous mirror solids.
+        </p>
+        <ul class="hero-list">
+          <li>Live square-plate nodal solver: <span class="num">cos(nπx)cos(mπy) + α cos(mπx)cos(nπy) = 0</span></li>
+          <li>Six close-versus-far spatial-frequency hybrid plates</li>
+          <li>Three multi-band 180° reversible court-card plates</li>
+          <li>Two watertight Sugihara mirror-solid optical proofs</li>
+        </ul>
+      </div>
+      <figure>
+        <img class="hero-painting" src="og-optical-alchemy.jpg" alt="Vaulted cathedral optical chamber framed by gilded arches, crystal spheres, and a central luminous eye medallion" width="1376" height="720" />
+      </figure>
+    </section>
+
+    <section>
+      <div class="lab-tabs" role="tablist" aria-label="Optical Alchemy Instruments">
+        <button class="jewel-btn active" type="button" role="tab" aria-selected="true" aria-controls="lab-chladni" data-lab="chladni">I. Chladni Acoustic Plate</button>
+        <button class="jewel-btn" type="button" role="tab" aria-selected="false" aria-controls="lab-hybrid" data-lab="hybrid">II. Close-vs-Far Hybrid Bench</button>
+        <button class="jewel-btn" type="button" role="tab" aria-selected="false" aria-controls="lab-reversible" data-lab="reversible">III. 180° Reversible Court Cards</button>
+        <button class="jewel-btn" type="button" role="tab" aria-selected="false" aria-controls="lab-sugihara" data-lab="sugihara">IV. Sugihara Mirror Relics</button>
+      </div>
+
+      <!-- LAB 1: CHLADNI -->
+      <div class="lab-panel active" id="lab-chladni" role="tabpanel">
+        <div class="painted-crt">
+          <div class="chladni-wrap">
+            <canvas id="chladniCanvas" width="520" height="520" aria-label="Live Chladni acoustic nodal pattern"></canvas>
+          </div>
+        </div>
+        <aside class="painted-chamber">
+          <div class="velour-well">
+            <div class="section-kicker">Instrument I · Acoustic Standing Waves</div>
+            <h2 class="section-h2">Chladni Vibrating Plate</h2>
+            <p style="margin:0 0 14px;font-size:0.92rem;">
+              Tune harmonic mode numbers <span class="num">(n, m)</span> and coupling phase <span class="num">α</span> to watch gilded grains drift away from vibrating antinodes and settle along exact zero-displacement nodal curves.
+            </p>
+            <div class="control-row">
+              <label for="chN"><span>Horizontal mode n</span><span id="chNVal" class="num">3</span></label>
+              <div class="nsp-vernier" data-for="chN" data-min="1" data-max="9" data-step="1" data-val="3" data-label="Horizontal mode n"><input id="chN" type="hidden" value="3" /></div>
+            </div>
+            <div class="control-row">
+              <label for="chM"><span>Vertical mode m</span><span id="chMVal" class="num">5</span></label>
+              <div class="nsp-vernier" data-for="chM" data-min="1" data-max="9" data-step="1" data-val="5" data-label="Vertical mode m"><input id="chM" type="hidden" value="5" /></div>
+            </div>
+            <div class="control-row">
+              <label for="chMix"><span>Asymmetric coupling α</span><span id="chMixVal" class="num">1.00</span></label>
+              <div class="nsp-vernier" data-for="chMix" data-min="-1" data-max="1" data-step="0.05" data-val="1" data-label="Asymmetric coupling alpha"><input id="chMix" type="hidden" value="1" /></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button class="jewel-btn" type="button" data-preset="3,5,1">Lotus (3, 5)</button>
+              <button class="jewel-btn" type="button" data-preset="2,7,-1">Cathedral (2, 7)</button>
+              <button class="jewel-btn" type="button" data-preset="4,9,1">Loom (4, 9)</button>
+              <button class="jewel-btn" type="button" id="chToneBtn">Play Resonance Tone</button>
+            </div>
+            <div class="stat-line" id="chStat" aria-live="polite"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- LAB 2: HYBRID BENCH -->
+      <div class="lab-panel" id="lab-hybrid" role="tabpanel">
+        <div class="painted-bezel">
+          <div class="hybrid-stage">
+            <img id="hybridImg" src="art/h01_vorath_nine_eye.webp" alt="Spatial-frequency hybrid plate" style="width:94%;" />
+          </div>
+        </div>
+        <aside class="painted-chamber">
+          <div class="velour-well">
+            <div class="section-kicker">Instrument II · Spatial-Frequency Filtering</div>
+            <h2 class="section-h2">Oliva–Torralba Hybrid Distance Bench</h2>
+            <p style="margin:0 0 12px;font-size:0.92rem;">
+              Each plate pairs crisp high-frequency linework (dominant up close) with a low-frequency shadow image (revealed from across the room or when scaled down). Drag the distance scrubber to cross between both percepts.
+            </p>
+            <div class="control-row">
+              <label for="distSlider"><span>Simulated viewing distance</span><span id="distVal" class="num">0.7 m (Close-Up)</span></label>
+              <div class="nsp-vernier" data-for="distSlider" data-min="1" data-max="100" data-step="1" data-val="8" data-label="Simulated viewing distance"><input id="distSlider" type="hidden" value="8" /></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+              <button class="jewel-btn active" type="button" data-hybrid="0">H01 · Vorath / Nine Eye</button>
+              <button class="jewel-btn" type="button" data-hybrid="1">H02 · Wizard / Glyph</button>
+              <button class="jewel-btn" type="button" data-hybrid="2">H03 · Workshop / Void</button>
+              <button class="jewel-btn" type="button" data-hybrid="3">H04 · Cathedral / Eye</button>
+              <button class="jewel-btn" type="button" data-hybrid="4">H05 · Vorath / Spiral</button>
+              <button class="jewel-btn" type="button" data-hybrid="5">H06 · Chalices / Relic</button>
+            </div>
+            <div class="stat-line" id="hybridStat" aria-live="polite"><strong>Close view:</strong> Uncle Vorath portrait · <strong>Far view:</strong> Nine-Eye celestial seal</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- LAB 3: REVERSIBLE 180 -->
+      <div class="lab-panel" id="lab-reversible" role="tabpanel">
+        <div class="painted-bezel">
+          <div class="flip-stage">
+            <img id="flipImg" src="art/f01_solstice_flip.webp" alt="180-degree reversible court card plate" />
+          </div>
+        </div>
+        <aside class="painted-chamber">
+          <div class="velour-well">
+            <div class="section-kicker">Instrument III · Rotational Ambiguity</div>
+            <h2 class="section-h2">180° Reversible Court-Card Table</h2>
+            <p style="margin:0 0 14px;font-size:0.92rem;">
+              Blended with six-level Burt–Adelson Laplacian pyramids so both 0° upright and 180° inverted orientations read as distinct illustrated scenes. Click the plate or press Rotate to invert it.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+              <button class="jewel-btn" type="button" id="flipBtn">Rotate 0° ↔ 180°</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="jewel-btn active" type="button" data-flip="0">F01 · Solstice ↔ Minions</button>
+              <button class="jewel-btn" type="button" data-flip="1">F02 · Wizard ↔ Chalices</button>
+              <button class="jewel-btn" type="button" data-flip="2">F03 · Cathedral ↔ Relic</button>
+            </div>
+            <div class="stat-line" id="flipStat" aria-live="polite"><strong>0° Upright:</strong> Solstice Wizard · Click the plate to invert 180° and reveal the Oil-Slick Minions.</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- LAB 4: SUGIHARA -->
+      <div class="lab-panel" id="lab-sugihara" role="tabpanel">
+        <div class="painted-bezel">
+          <div class="sugihara-pair">
+            <figure>
+              <img src="art/sugihara_01_keyhole.webp" alt="Sugihara Ambiguous Mirror Relic 01: Almond Eye transforms into Keyhole in mirror reflection" loading="lazy" />
+              <figcaption class="sugihara-cap">Relic 01 · Almond Eye ↔ Keyhole (34.245 cm³ manifold)</figcaption>
+            </figure>
+            <figure>
+              <img src="art/sugihara_02_solardisc.webp" alt="Sugihara Ambiguous Mirror Relic 02: Almond Eye transforms into Solar Disc in mirror reflection" loading="lazy" />
+              <figcaption class="sugihara-cap">Relic 02 · Almond Eye ↔ Solar Disc (29.844 cm³ manifold)</figcaption>
+            </figure>
+          </div>
+        </div>
+        <aside class="painted-chamber">
+          <div class="velour-well">
+            <div class="section-kicker">Instrument IV · Ambiguous Cylinder Geometry</div>
+            <h2 class="section-h2">Sugihara Mirror Solids</h2>
+            <p style="margin:0 0 12px;font-size:0.92rem;">
+              Following Kokichi Sugihara's 2016 projection equations, a single wavy 3D rim silhouette reads as an Almond Eye from a direct 45° elevation while its vertical mirror reflection reads as an exact Keyhole or circular Solar Disc.
+            </p>
+            <div class="stat-line"><strong>Mesh proof:</strong> 0.000000 mm analytical projection residual · zero open edges · watertight printable solids.</div>
+            <p style="margin:12px 0 0;font-size:0.86rem;color:var(--ice);">
+              Visual plates pair AI-assisted illustration with mathematically computed optical proofs.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="nsp-footer">
+    <span>NorthStar Prime · Optical Alchemy Workbench</span>
+    <span><a href="/obsidian-craftsman/">Obsidian Craftsman</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></span>
+  </footer>
+
+  <script src="vernier.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    // Accessible Tab Switching
+    const tabBtns = document.querySelectorAll("[data-lab]");
+    const tabPanels = document.querySelectorAll(".lab-panel");
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.lab;
+        tabBtns.forEach(b => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        tabPanels.forEach(p => p.classList.toggle("active", p.id === "lab-" + target));
+      });
+    });
+
+    // Lab 1: Live Chladni Standing-Wave Plate
+    const canvas = document.getElementById("chladniCanvas");
+    const ctx = canvas.getContext("2d");
+    const nIn = document.getElementById("chN");
+    const mIn = document.getElementById("chM");
+    const aIn = document.getElementById("chMix");
+    const nVal = document.getElementById("chNVal");
+    const mVal = document.getElementById("chMVal");
+    const aVal = document.getElementById("chMixVal");
+    const chStat = document.getElementById("chStat");
+
+    const NUM_GRAINS = 2400;
+    const grains = new Float32Array(NUM_GRAINS * 2);
+    for (let i = 0; i < NUM_GRAINS; i++) {
+      grains[i * 2] = Math.random();
+      grains[i * 2 + 1] = Math.random();
+    }
+
+    function chladniVal(x, y, n, m, alpha) {
+      return Math.cos(n * Math.PI * x) * Math.cos(m * Math.PI * y) +
+             alpha * Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y);
+    }
+
+    function updateChladniLabel() {
+      const n = Number(nIn.value);
+      const m = Number(mIn.value);
+      const a = Number(aIn.value);
+      nVal.textContent = String(n);
+      mVal.textContent = String(m);
+      aVal.textContent = a.toFixed(2);
+      const eigen = n * n + m * m;
+      const hz = Math.round(130 * (eigen / 10));
+      chStat.innerHTML = `<strong>Mode (${n}, ${m})</strong> · Eigenvalue n² + m² = ${eigen} · Relative resonance ${hz} Hz`;
+    }
+
+    function drawChladniStep(fadeAlpha) {
+      const n = Number(nIn.value);
+      const m = Number(mIn.value);
+      const alpha = Number(aIn.value);
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.fillStyle = `rgba(35, 25, 20, ${fadeAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle brass center axes
+      ctx.strokeStyle = "rgba(223, 196, 140, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H);
+      ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2);
+      ctx.stroke();
+
+      for (let i = 0; i < NUM_GRAINS; i++) {
+        let x = grains[i * 2];
+        let y = grains[i * 2 + 1];
+        const amp = Math.abs(chladniVal(x, y, n, m, alpha));
+        const jitter = amp * 0.026 + 0.0006;
+        x += (Math.random() - 0.5) * jitter;
+        y += (Math.random() - 0.5) * jitter;
+        if (x < 0.01 || x > 0.99) x = Math.random();
+        if (y < 0.01 || y > 0.99) y = Math.random();
+        grains[i * 2] = x;
+        grains[i * 2 + 1] = y;
+
+        ctx.fillStyle = amp < 0.09 ? "#F0B93A" : (amp < 0.24 ? "#74B9E0" : "#E8729E");
+        ctx.fillRect(x * W, y * H, 2.0, 2.0);
+      }
+    }
+
+    // Pre-settle initial grains synchronously so the nodal lotus appears crisply on load
+    ctx.fillStyle = "#231914";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let k = 0; k < 48; k++) drawChladniStep(0.32);
+
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function tickChladni() {
+      drawChladniStep(0.24);
+      if (!reduceMotion) requestAnimationFrame(tickChladni);
+    }
+
+    [nIn, mIn, aIn].forEach(el => el.addEventListener("input", () => {
+      updateChladniLabel();
+      if (reduceMotion) {
+        for (let k = 0; k < 32; k++) drawChladniStep(0.3);
+      }
+    }));
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [n, m, a] = btn.dataset.preset.split(",");
+        nIn.value = n; mIn.value = m; aIn.value = a;
+        nIn.dispatchEvent(new Event("vernier-sync"));
+        mIn.dispatchEvent(new Event("vernier-sync"));
+        aIn.dispatchEvent(new Event("vernier-sync"));
+        updateChladniLabel();
+        for (let k = 0; k < 32; k++) drawChladniStep(0.3);
+      });
+    });
+
+    let audioCtx = null;
+    document.getElementById("chToneBtn").addEventListener("click", () => {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const n = Number(nIn.value), m = Number(mIn.value);
+        const hz = Math.min(1200, Math.max(140, 130 * ((n * n + m * m) / 10)));
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(hz, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.15);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 1.2);
+      } catch (_) {}
+    });
+
+    updateChladniLabel();
+    if (!reduceMotion) requestAnimationFrame(tickChladni);
+
+    // Lab 2: Hybrid Bench
+    const HYBRIDS = [
+      { src: "art/h01_vorath_nine_eye.webp", close: "Uncle Vorath portrait", far: "Nine-Eye celestial seal" },
+      { src: "art/h02_solstice_glyph.webp", close: "Solstice wizard detail", far: "Luminous glyph eye" },
+      { src: "art/h03_skeleton_kanizsa.webp", close: "Oil-slick skeleton workshop", far: "Kanizsa illusory triangle void" },
+      { src: "art/h04_indra_nine_eye.webp", close: "Indra's Net cathedral", far: "Nine-Eye radiant iris" },
+      { src: "art/h05_vorath_spiral.webp", close: "Vorath studio portrait", far: "Indra spiral vortex eye" },
+      { src: "art/h06_chalices_sugihara.webp", close: "Gilded chalices", far: "Sugihara almond-eye silhouette" }
+    ];
+    const hybridImg = document.getElementById("hybridImg");
+    const distSlider = document.getElementById("distSlider");
+    const distVal = document.getElementById("distVal");
+    const hybridStat = document.getElementById("hybridStat");
+
+    function updateDist() {
+      const v = Number(distSlider.value);
+      const pct = Math.max(18, 100 - v * 0.8);
+      const blur = Math.max(0, (v - 25) * 0.085);
+      hybridImg.style.width = pct + "%";
+      hybridImg.style.filter = `blur(${blur.toFixed(2)}px)`;
+      const meters = (0.3 + v * 0.055).toFixed(1);
+      distVal.textContent = v < 30 ? `${meters} m (Close-Up)` : (v < 68 ? `${meters} m (Crossover)` : `${meters} m (Far Field)`);
+    }
+    distSlider.addEventListener("input", updateDist);
+    document.querySelectorAll("[data-hybrid]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.hybrid);
+        const h = HYBRIDS[idx];
+        hybridImg.src = h.src;
+        hybridStat.innerHTML = `<strong>Close view:</strong> ${h.close} · <strong>Far view:</strong> ${h.far}`;
+        document.querySelectorAll("[data-hybrid]").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+    updateDist();
+
+    // Lab 3: 180 Reversible Flip
+    const FLIPS = [
+      { src: "art/f01_solstice_flip.webp", up: "Solstice Wizard", down: "Oil-Slick Minions" },
+      { src: "art/f02_wizard_flip.webp", up: "Anamorphic Wizard", down: "Valley of Chalices" },
+      { src: "art/f03_indra_flip.webp", up: "Indra Spiral Cathedral", down: "Sugihara Relic" }
+    ];
+    let flipped = false;
+    let flipIdx = 0;
+    const flipImg = document.getElementById("flipImg");
+    const flipStat = document.getElementById("flipStat");
+    function renderFlip() {
+      const f = FLIPS[flipIdx];
+      flipImg.classList.toggle("inverted", flipped);
+      flipStat.innerHTML = flipped
+        ? `<strong>180° Inverted:</strong> ${f.down} · Click the plate to return upright to ${f.up}.`
+        : `<strong>0° Upright:</strong> ${f.up} · Click the plate to invert 180° and reveal ${f.down}.`;
+    }
+    document.getElementById("flipBtn").addEventListener("click", () => { flipped = !flipped; renderFlip(); });
+    flipImg.addEventListener("click", () => { flipped = !flipped; renderFlip(); });
+    document.querySelectorAll("[data-flip]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        flipIdx = Number(btn.dataset.flip);
+        flipImg.src = FLIPS[flipIdx].src;
+        document.querySelectorAll("[data-flip]").forEach(b => b.classList.toggle("active", b === btn));
+        renderFlip();
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

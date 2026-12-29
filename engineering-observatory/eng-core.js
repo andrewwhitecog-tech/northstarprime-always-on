@@ -83,11 +83,13 @@
     };
   }
 
-  // ENG 04: Symmetric Pratt/Warren 3-Bay Roof/Bridge Truss Static Equilibrium & Factor of Safety
+  // ENG 04: Symmetric 3-Bay Warren Bridge Truss — Full 11-Member Joint-by-Joint Static Equilibrium
+  // Bottom deck joints B0(0), B1(b), B2(2b), B3(3b); Top chord joints T0(0.5b), T1(1.5b), T2(2.5b) at h = 0.5*b*tan(theta).
+  // Load F at u = 3*posFrac is distributed linearly to the two adjacent bottom deck joints (exact beam-stringer transfer).
   function solveTruss(loadKN, posFrac, angleDeg, materialKey) {
     const MATS = {
       steel: { name: "Structural Steel (A36)", yieldMPa: 250, areaCm2: 12.0 },
-      aluminum: { name: "6061-T6 Aluminum", yieldMPa: 110, areaCm2: 12.0 },
+      aluminum: { name: "6061-T6 Aluminum", yieldMPa: 276, areaCm2: 12.0 },
       titanium: { name: "Ti-6Al-4V Titanium", yieldMPa: 880, areaCm2: 10.0 },
     };
     const mat = MATS[materialKey] || MATS.steel;
@@ -96,20 +98,78 @@
     const thetaRad = (clamp(Number(angleDeg), 18, 68) * Math.PI) / 180;
     const sinT = Math.sin(thetaRad);
     const cosT = Math.cos(thetaRad);
-    // Support vertical reactions (kN)
+
+    // Distribute vertical load F onto the two adjacent bottom deck joints
+    const u = x * 3;
+    const bayIdx = Math.min(2, Math.max(0, Math.floor(u)));
+    const wRight = u - bayIdx;
+    const P = [0, 0, 0, 0];
+    P[bayIdx] = F * (1 - wRight);
+    P[bayIdx + 1] = F * wRight;
+
+    // External vertical support reactions (kN)
     const rLeft = F * (1 - x);
     const rRight = F * x;
-    const rMax = Math.max(rLeft, rRight);
-    // Method of joints at most-loaded support pin: diagonal in compression, bottom chord in tension
-    const diagCompKN = rMax / sinT;
-    const chordTensKN = diagCompKN * cosT;
-    const maxMemberKN = Math.max(diagCompKN, chordTensKN);
-    // Stress (MPa) = Force(N) / Area(mm^2); 1 kN / 1 cm^2 = 1000 N / 100 mm^2 = 10 MPa
+
+    // Joint-by-joint equilibrium (positive = tension, negative = compression)
+    // Joint B0:
+    const d0 = -(rLeft - P[0]) / sinT;          // B0-T0
+    const bc0 = -d0 * cosT;                     // B0-B1
+    // Joint T0:
+    const d1 = -d0;                             // T0-B1
+    const tc0 = (d0 - d1) * cosT;               // T0-T1
+    // Joint B1:
+    const d2 = -d1 + P[1] / sinT;               // B1-T1
+    const bc1 = bc0 + (d1 - d2) * cosT;         // B1-B2
+    // Joint T1:
+    const d3 = -d2;                             // T1-B2
+    const tc1 = tc0 + (d2 - d3) * cosT;         // T1-T2
+    // Joint B2:
+    const d4 = -d3 + P[2] / sinT;               // B2-T2
+    const bc2 = bc1 + (d3 - d4) * cosT;         // B2-B3
+    // Joint T2:
+    const d5 = -d4;                             // T2-B3
+
+    const members = [
+      { id: "BC0", label: "Bottom Chord B0–B1", kind: "bottom", forceKN: bc0 },
+      { id: "BC1", label: "Middle Bottom Chord B1–B2", kind: "bottom", forceKN: bc1 },
+      { id: "BC2", label: "Bottom Chord B2–B3", kind: "bottom", forceKN: bc2 },
+      { id: "TC0", label: "Top Chord T0–T1", kind: "top", forceKN: tc0 },
+      { id: "TC1", label: "Top Chord T1–T2", kind: "top", forceKN: tc1 },
+      { id: "D0", label: "End Diagonal B0–T0", kind: "diag", forceKN: d0 },
+      { id: "D1", label: "Diagonal T0–B1", kind: "diag", forceKN: d1 },
+      { id: "D2", label: "Interior Diagonal B1–T1", kind: "diag", forceKN: d2 },
+      { id: "D3", label: "Interior Diagonal T1–B2", kind: "diag", forceKN: d3 },
+      { id: "D4", label: "Diagonal B2–T2", kind: "diag", forceKN: d4 },
+      { id: "D5", label: "End Diagonal T2–B3", kind: "diag", forceKN: d5 },
+    ];
+
+    let gov = members[0];
+    let diagCompKN = 0;
+    let maxTopChordKN = 0;
+    let maxBottomChordKN = 0;
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
+      const mag = Math.abs(m.forceKN);
+      if (mag > Math.abs(gov.forceKN)) gov = m;
+      if (m.kind === "diag" && m.forceKN < 0 && mag > diagCompKN) diagCompKN = mag;
+      if (m.kind === "top" && mag > maxTopChordKN) maxTopChordKN = mag;
+      if (m.kind === "bottom" && mag > maxBottomChordKN) maxBottomChordKN = mag;
+    }
+
+    const chordTensKN = maxBottomChordKN;
+    const maxMemberKN = Math.abs(gov.forceKN);
+    const governingMember = gov.label + (gov.forceKN < 0 ? " (Compression)" : " (Tension)");
+    // Axial Stress (MPa) = Force(N) / Area(mm^2); 1 kN / 1 cm^2 = 10 MPa
     const stressMPa = (maxMemberKN * 10) / mat.areaCm2;
     const fos = mat.yieldMPa / Math.max(0.01, stressMPa);
-    const buckled = fos < 1.0;
-    const questCleared = F >= 180 && fos >= 2.0 && !buckled;
-    return { F, posFrac: x, angleDeg: Number(angleDeg), mat, rLeft, rRight, diagCompKN, chordTensKN, maxMemberKN, stressMPa, fos, buckled, questCleared };
+    const yielding = fos < 1.0;
+    const questCleared = F >= 180 && fos >= 2.0 && !yielding;
+    return {
+      F, posFrac: x, angleDeg: Number(angleDeg), mat,
+      rLeft, rRight, diagCompKN, chordTensKN, maxTopChordKN, maxBottomChordKN,
+      maxMemberKN, governingMember, members, stressMPa, fos, yielding, questCleared
+    };
   }
 
   // ENG 05: PID Feedback Control Loop (2nd-Order Plant with Disturbance, RK4/Substepped ODE)

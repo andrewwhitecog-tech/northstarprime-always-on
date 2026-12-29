@@ -90,9 +90,8 @@
     }
     if (i === 3) {
       return [
-        mTxt("Σ"), mVar("F", "y"), mTxt(" = 0   ·   "),
-        mVar("F", "diag"), mTxt(" = "), mFrac([mVar("R")], [mTxt("sin θ")]),
-        mTxt("   ·   FoS = "), mFrac([mTxt("σ"), el("sub", "", "yield")], [mTxt("σ"), el("sub", "", "max")])
+        mTxt("Σ"), mVar("F", "x"), mTxt(" = 0  ·  Σ"), mVar("F", "y"), mTxt(" = 0  ·  "),
+        mTxt("All 11 Members  ·  FoS = "), mFrac([mTxt("σ"), el("sub", "", "yield")], [mTxt("σ"), el("sub", "", "max")])
       ];
     }
     if (i === 4) {
@@ -155,8 +154,8 @@
       num: "Plate IV", short: "Bridge Truss",
       title: "Warren Truss Statics & Safety Factor",
       relation: "ΣF_y = 0   ·   F_diag = R / sin(θ)   ·   FoS = σ_yield / σ_max",
-      quest: "Carry a 180+ kN heavy truck across the span while keeping structural Factor of Safety at 2.0× or higher.",
-      intuition: "Triangles channel vertical deck loads into pure axial compression and tension. Shallower angles force diagonal struts to fight massive horizontal thrust."
+      quest: "Carry a 180+ kN heavy truck across the span while keeping every truss member's axial safety factor at 2.0× or higher.",
+      intuition: "Joint-by-joint equilibrium checks all 11 members — top chords, middle deck chords, and diagonals — because mid-span bending often makes central chords carry far more force than end struts."
     },
     {
       num: "Plate V", short: "PID Feedback",
@@ -195,9 +194,9 @@
     },
     {
       device: "Steel Highway & Rail Bridges", tag: "Plate IV · Truss Statics", lab: 3,
-      preset: { trLoad: 200, trPos: 0.5, trAngle: 52, trMat: "steel" },
-      formula: "F_diag = R_support / sin(θ)   ·   Target FoS ≥ 2.0×",
-      body: "Civil engineers resolve every passing freight load into compression along upper struts and tension along the bottom deck, sizing steel beams with generous safety margins against Euler buckling."
+      preset: { trLoad: 180, trPos: 0.5, trAngle: 58, trMat: "titanium" },
+      formula: "ΣF_x = 0 · ΣF_y = 0 · Target FoS ≥ 2.0× across all 11 members",
+      body: "Civil engineers solve every chord and diagonal joint by joint under passing freight loads, sizing beams with generous safety margins against axial yielding."
     },
     {
       device: "Quadcopters & Highway Cruise Control", tag: "Plate V · PID Feedback", lab: 4,
@@ -244,7 +243,7 @@
     }
     sealCount.textContent = cnt + " of 6";
     sealCaption.textContent = cnt === 6
-      ? "instruments calibrated — Master of the Engineering Atelier"
+      ? "instruments calibrated — Master of the Engineering Workshop"
       : "instruments calibrated on this bench";
     const done = !!state.cleared[idx];
     collectorNote.className = "collector-note" + (done ? " is-sealed" : "");
@@ -421,17 +420,32 @@
     }
   }
 
-  // Warm smoked amber-ebony oscilloscope glass backdrop (zero neon navy!)
+  // Carry the painted Atelier workshop artwork into the brass porthole glass (zero thin-line dark grid)
+  const benchBackdrop = new Image();
+  benchBackdrop.src = "/engineering-observatory/assets/engineering_workbench_hero.webp";
+  benchBackdrop.addEventListener("load", function () { renderActiveLab(); });
+
   function drawAmberGlass(w, h) {
-    const g = ctx.createRadialGradient(w * 0.45, h * 0.4, 40, w * 0.5, h * 0.5, w * 0.65);
-    g.addColorStop(0, "#291c11");
-    g.addColorStop(1, "#140c07");
+    ctx.fillStyle = "#1b110b";
+    ctx.fillRect(0, 0, w, h);
+    if (benchBackdrop.complete && benchBackdrop.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.26;
+      ctx.drawImage(benchBackdrop, 0, 0, w, h);
+      ctx.restore();
+    }
+    const g = ctx.createRadialGradient(w * 0.48, h * 0.42, 40, w * 0.5, h * 0.5, w * 0.72);
+    g.addColorStop(0, "rgba(44, 28, 17, 0.54)");
+    g.addColorStop(1, "rgba(18, 10, 6, 0.88)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(230, 192, 104, 0.13)";
-    ctx.lineWidth = 1;
-    for (let x = 48; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 48; y < h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(230, 192, 104, 0.34)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    [[18, 18], [w - 18, 18], [18, h - 18], [w - 18, h - 18]].forEach(function (pt) {
+      ctx.fillStyle = "#d8ad52";
+      ctx.beginPath(); ctx.arc(pt[0], pt[1], 3.5, 0, Math.PI * 2); ctx.fill();
+    });
   }
 
   function drawCopperResistor(x1, y1, x2, y2, label, color, bigFont) {
@@ -604,19 +618,46 @@
     } else if (state.lab === 3) {
       const r = Core.solveTruss(p.trLoad, p.trPos, p.trAngle, p.trMat);
       const yDeck = 344, spanL = 90, spanR = w - 90, spanW = spanR - spanL, bayW = spanW / 3;
-      const trussH = Math.min(220, Math.max(55, (bayW / 2) * Math.tan((r.angleDeg * Math.PI) / 180)));
+      const trussH = Math.min(205, Math.max(55, (bayW / 2) * Math.tan((r.angleDeg * Math.PI) / 180)));
       const yTop = yDeck - trussH;
       const nodesB = [spanL, spanL + bayW, spanL + 2 * bayW, spanR];
       const nodesT = [spanL + bayW * 0.5, spanL + bayW * 1.5, spanL + bayW * 2.5];
+      const yieldKN = (r.mat.yieldMPa * r.mat.areaCm2) / 10;
 
-      ctx.strokeStyle = r.buckled ? "#e85d52" : "#7ce8a8"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(spanL, yDeck); ctx.lineTo(spanR, yDeck); ctx.stroke();
-      ctx.strokeStyle = r.buckled ? "#e85d52" : "#f7dfa0"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(nodesT[0], yTop); ctx.lineTo(nodesT[2], yTop); ctx.stroke();
-      ctx.strokeStyle = r.fos < 1.5 ? "#e85d52" : "#c97b4b"; ctx.lineWidth = 4.5;
-      for (let b = 0; b < 3; b++) {
-        ctx.beginPath(); ctx.moveTo(nodesB[b], yDeck); ctx.lineTo(nodesT[b], yTop); ctx.lineTo(nodesB[b + 1], yDeck); ctx.stroke();
+      ctx.fillStyle = "#3f2b1d";
+      ctx.fillRect(spanL - 34, yDeck + 6, 54, 42);
+      ctx.fillRect(spanR - 20, yDeck + 6, 54, 42);
+      ctx.strokeStyle = "#b8872d"; ctx.lineWidth = 2;
+      ctx.strokeRect(spanL - 34, yDeck + 6, 54, 42);
+      ctx.strokeRect(spanR - 20, yDeck + 6, 54, 42);
+
+      function memberColor(forceKN) {
+        const util = Math.abs(forceKN) / Math.max(1, yieldKN);
+        if (util >= 1.0) return "#ff5b52";
+        if (util > 0.5) return "#f0a246";
+        return forceKN < 0 ? "#f7dfa0" : "#7ce8a8";
       }
+      function drawMember(x1, y1, x2, y2, mem) {
+        const isGov = Math.abs(Math.abs(mem.forceKN) - r.maxMemberKN) < 0.05;
+        ctx.strokeStyle = memberColor(mem.forceKN);
+        ctx.lineWidth = isGov ? 8 : 5;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      const byId = {};
+      r.members.forEach(function (m) { byId[m.id] = m; });
+
+      drawMember(nodesB[0], yDeck, nodesB[1], yDeck, byId.BC0);
+      drawMember(nodesB[1], yDeck, nodesB[2], yDeck, byId.BC1);
+      drawMember(nodesB[2], yDeck, nodesB[3], yDeck, byId.BC2);
+      drawMember(nodesT[0], yTop, nodesT[1], yTop, byId.TC0);
+      drawMember(nodesT[1], yTop, nodesT[2], yTop, byId.TC1);
+      drawMember(nodesB[0], yDeck, nodesT[0], yTop, byId.D0);
+      drawMember(nodesT[0], yTop, nodesB[1], yDeck, byId.D1);
+      drawMember(nodesB[1], yDeck, nodesT[1], yTop, byId.D2);
+      drawMember(nodesT[1], yTop, nodesB[2], yDeck, byId.D3);
+      drawMember(nodesB[2], yDeck, nodesT[2], yTop, byId.D4);
+      drawMember(nodesT[2], yTop, nodesB[3], yDeck, byId.D5);
+
       nodesB.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yDeck, 8, 0, Math.PI * 2); ctx.fill(); });
       nodesT.forEach(function (nx) { ctx.fillStyle = "#f7dfa0"; ctx.beginPath(); ctx.arc(nx, yTop, 8, 0, Math.PI * 2); ctx.fill(); });
 
@@ -628,14 +669,18 @@
       ctx.font = fLg;
       ctx.fillText("Load = " + r.F.toFixed(0) + " kN", lx - 66, arrowTop - 10);
       ctx.fillStyle = "#f7dfa0"; ctx.font = fMd;
-      ctx.fillText("RA = " + r.rLeft.toFixed(1) + " kN ↑", spanL - 30, yDeck + 40);
-      ctx.fillText("RB = " + r.rRight.toFixed(1) + " kN ↑", spanR - 140, yDeck + 40);
+      ctx.fillText("RA = " + r.rLeft.toFixed(1) + " kN ↑", spanL - 30, yDeck + 68);
+      ctx.fillText("RB = " + r.rRight.toFixed(1) + " kN ↑", spanR - 140, yDeck + 68);
+      ctx.fillStyle = r.fos < 2.0 ? "#ff9b92" : "#7ce8a8";
+      ctx.fillText("Governing: " + r.governingMember + " · " + r.maxMemberKN.toFixed(1) + " kN", 28, 36);
 
       setLiveProse([
-        "Using ", { strong: r.mat.name }, ", peak diagonal compression reaches ", { strong: r.diagCompKN.toFixed(1) + " kN" },
-        " and bottom chord tension reaches ", { strong: r.chordTensKN.toFixed(1) + " kN" },
-        " (", { strong: r.stressMPa.toFixed(0) + " MPa" }, "), yielding Factor of Safety ",
-        r.fos >= 2.0 ? { safe: r.fos.toFixed(2) + "× (safe)" } : { alert: r.fos.toFixed(2) + "× (" + (r.buckled ? "buckled!" : "marginal") + ")" }, "."
+        "Solving all 11 members in ", { strong: r.mat.name + " (σ_y = " + r.mat.yieldMPa + " MPa)" },
+        ", the governing member is ", { strong: r.governingMember }, " at ", { strong: r.maxMemberKN.toFixed(1) + " kN" },
+        " (top chord max ", { strong: r.maxTopChordKN.toFixed(1) + " kN" }, ", bottom chord max ", { strong: r.maxBottomChordKN.toFixed(1) + " kN" },
+        ", diagonal max ", { strong: r.diagCompKN.toFixed(1) + " kN" }, " → ", { strong: r.stressMPa.toFixed(1) + " MPa" },
+        "), giving axial Factor of Safety ",
+        r.fos >= 2.0 ? { safe: r.fos.toFixed(2) + "× (safe)" } : { alert: r.fos.toFixed(2) + "× (" + (r.yielding ? "yielding!" : "below 2.0× limit") + ")" }, "."
       ]);
       updateSeals(3, r.questCleared);
     } else if (state.lab === 4) {

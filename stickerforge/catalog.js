@@ -51,7 +51,12 @@
     dialog.querySelector('#detail-name').textContent = img.alt;
     dialog.querySelector('#detail-collection').textContent = card.querySelector('.collection').textContent;
     dialog.querySelector('#detail-description').textContent = card.dataset.description;
-    dialog.querySelector('#detail-full').href = card.dataset.original;
+    const fullBtn = dialog.querySelector('#detail-full');
+    fullBtn.href = card.dataset.original;
+    const isPng = /\.png(?:$|\?)/i.test(card.dataset.original || '');
+    fullBtn.textContent = isPng ? 'Open original PNG ↗' : 'Open the preview ↗';
+    const fmtNote = dialog.querySelector('#detail-format-note');
+    if (fmtNote) fmtNote.textContent = isPng ? 'Free to view. Opens the PNG file.' : 'Free to view. Opens the WebP preview.';
     dialog.querySelector('#detail-position').textContent = `${active + 1} of ${matches.length}`;
     dialog.querySelector('#detail-prev').disabled = active <= 0;
     dialog.querySelector('#detail-next').disabled = active >= matches.length - 1;

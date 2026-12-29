@@ -252,7 +252,8 @@ class CustomerStaticTests(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[1]
         for route in ("contact", "es/contact", "cs/contact", "ja/contact", "ko/contact", "ru/contact", "zh/contact"):
             html = (repo_root / route / "index.html").read_text(encoding="utf-8")
-            self.assertIn("$NEOCHROME99", html, route)
+            self.assertNotIn("$NEOCHROME99", html, route)
+            self.assertNotIn("@ADWJR2342", html, route)
             self.assertIn("175", html, route)
             self.assertNotRegex(html, r"85\s?\$|\$85", f"{route} still asks for the old tarot price")
 

@@ -339,15 +339,15 @@
       ov.classList.remove("hidden");
       ov.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h3 style="color:var(--gold-bright);">Relics Codex (${career.unlockedRelics.length}/12 Discovered)</h3>
-          <button class="btn-lapis" id="close-codex">Close</button>
+          <h3 style="color:var(--walnut-deep);">Relic Ledger (${career.unlockedRelics.length}/12 Discovered)</h3>
+          <button class="btn-enamel" id="close-codex">Close</button>
         </div>
         <div class="card-grid">
           ${RELICS.map(r => {
             const seen = career.unlockedRelics.includes(r.id);
-            return `<div class="choice-card" style="opacity:${seen ? 1 : 0.45};">
-              <div><strong>${r.icon} ${seen ? r.name : "Locked Relic"}</strong></div>
-              <div style="font-size:0.78rem;color:var(--parchment);">${seen ? r.desc : "Draft during a run to unlock."}</div>
+            return `<div class="choice-card" style="opacity:${seen ? 1 : 0.48};">
+              <div><strong style="color:var(--walnut-deep);">${r.icon} ${seen ? r.name : "Locked Relic"}</strong></div>
+              <div style="font-size:0.82rem;color:var(--ink-warm);">${seen ? r.desc : "Draft during a run to unlock."}</div>
             </div>`;
           }).join("")}
         </div>`;
@@ -355,36 +355,36 @@
     } else if (state.phase === "master_select" || state.phase === "lost") {
       ov.classList.remove("hidden");
       ov.innerHTML = `
-        <h3 style="color:var(--gold-bright);">${state.phase === "lost" ? "Forge Cooled — Choose Your Next Master" : "Choose Your Forge Master"}</h3>
+        <h3 style="color:var(--walnut-deep);">${state.phase === "lost" ? "Forge Cooled — Choose Your Next Master" : "Choose Your Forge Master"}</h3>
         <div class="card-grid">
           ${MASTERS.map(m => `
             <button class="choice-card ${m.id === state.master.id ? "is-selected" : ""}" data-pick-master="${m.id}">
-              <div style="font-size:1.4rem;">${m.icon}</div>
-              <strong style="color:var(--gold-bright);">${m.name}</strong>
-              <span style="font-size:0.8rem;color:var(--parchment);">${m.perk}</span>
+              <div style="font-size:1.35rem;">${m.icon}</div>
+              <strong style="color:var(--walnut-deep);">${m.name}</strong>
+              <span style="font-size:0.82rem;color:var(--ink-warm);">${m.perk}</span>
             </button>`).join("")}
         </div>`;
       ov.querySelectorAll("[data-pick-master]").forEach(b => { b.onclick = () => startRun(b.dataset.pickMaster); });
     } else if (state.phase === "draft") {
       ov.classList.remove("hidden");
       ov.innerHTML = `
-        <h3 style="color:var(--gold-bright);">Ring ${state.ring} Cleared! Forge 1 Relic for Ring ${state.ring + 1}</h3>
+        <h3 style="color:var(--walnut-deep);">Ring ${state.ring} Cleared — Forge 1 Relic for Ring ${state.ring + 1}</h3>
         <div class="card-grid">
           ${state.draftChoices.map(r => `
             <button class="choice-card" data-draft-relic="${r.id}">
-              <div style="font-size:1.5rem;">${r.icon}</div>
-              <strong style="color:var(--gold-bright);">${r.name}</strong>
-              <span style="font-size:0.8rem;color:var(--parchment);">${r.desc}</span>
+              <div style="font-size:1.4rem;">${r.icon}</div>
+              <strong style="color:var(--walnut-deep);">${r.name}</strong>
+              <span style="font-size:0.82rem;color:var(--ink-warm);">${r.desc}</span>
             </button>`).join("")}
         </div>`;
       ov.querySelectorAll("[data-draft-relic]").forEach(b => { b.onclick = () => draftRelic(b.dataset.draftRelic); });
     } else if (state.phase === "won") {
       ov.classList.remove("hidden");
       ov.innerHTML = `
-        <h3 style="color:var(--gold-bright);">All 8 Forge Rings Ignited! (${state.heat} Total Heat)</h3>
+        <h3 style="color:var(--walnut-deep);">All 8 Forge Rings Ignited (${state.heat} Total Heat)</h3>
         <div style="display:flex;gap:0.65rem;margin-top:0.75rem;">
-          <button class="btn-gold" id="btn-endless">Continue into Endless Ascent (Ring 9+)</button>
-          <button class="btn-lapis" id="btn-restart-win">Start Fresh Run</button>
+          <button class="btn-brass" id="btn-endless">Continue into Endless Ascent (Ring 9+)</button>
+          <button class="btn-enamel" id="btn-restart-win">Start Fresh Run</button>
         </div>`;
       $("#btn-endless").onclick = () => { state.endless = true; state.phase = "draft"; state.draftChoices = [...RELICS].sort(() => Math.random() - 0.5).slice(0, 3); renderAll(); };
       $("#btn-restart-win").onclick = () => openMasterSelect();
@@ -422,16 +422,16 @@
     const forged = state.pits.filter(p => p.relic);
     $("#active-relics-list").innerHTML = forged.map(p => `
       <div class="relic-row">
-        <strong style="color:var(--gold-bright);">Basin ${p.idx + 1} • ${p.relic.icon} ${p.relic.name}</strong>
-        <div style="font-size:0.8rem;color:var(--parchment);margin-top:2px;">${p.relic.desc}</div>
+        <strong style="color:var(--walnut-deep);">Basin ${p.idx + 1} · ${p.relic.icon} ${p.relic.name}</strong>
+        <div style="font-size:0.84rem;color:var(--ink-warm);margin-top:2px;">${p.relic.desc}</div>
       </div>
     `).join("");
 
     // Career stats
     $("#career-stats").innerHTML = `
-      <div>Best Heat: <strong style="color:var(--gold-bright);">${career.bestHeat}</strong></div>
-      <div>Highest Ring: <strong style="color:var(--gold-bright);">${career.bestRing}</strong></div>
-      <div>Runs Played: <strong>${career.runs}</strong></div>
+      <div>Best Heat: <strong style="color:var(--ember);">${career.bestHeat}</strong></div>
+      <div>Highest Ring: <strong style="color:var(--walnut-deep);">${career.bestRing}</strong></div>
+      <div>Runs Played: <strong style="color:var(--walnut-deep);">${career.runs}</strong></div>
       <div>8-Ring Victories: <strong style="color:var(--emerald);">${career.wins}</strong></div>
     `;
   }
@@ -441,7 +441,7 @@
     $("#btn-codex").onclick = () => { showCodex = !showCodex; renderAll(); };
     $("#btn-audio").onclick = () => {
       const m = AudioFX.toggle();
-      $("#btn-audio").textContent = m ? "Audio: Muted" : "Audio: On";
+      $("#btn-audio").textContent = m ? "Sound: Muted" : "Sound: On";
     };
     $("#shop-purify").onclick = () => {
       if (state.phase !== "play" || state.gold < 4) return;

@@ -177,9 +177,14 @@
     grid.innerHTML = items.map(g => {
       const regCol = getRegionColor(g.region);
       const pinned = compareIds.includes(g.id);
+      const plate = g.playable_id ? GAME_MUSEUM_PLATES[g.playable_id] : null;
       return `
         <article class="folio-card">
           <div>
+            ${plate ? `
+              <div class="folio-plate-banner" data-lightbox-key="${g.playable_id}" title="Inspect full-size museum painting">
+                <img src="${plate.src}" alt="${plate.title} — Hand-Painted Museum Plate" loading="lazy" />
+              </div>` : ""}
             <div class="folio-card-top">
               <span class="folio-date">${g.date_display} • Epoch ${g.epoch}</span>
               <span class="folio-region-tag" style="background:${regCol}33;border-color:${regCol}">${g.region}</span>
@@ -203,6 +208,7 @@
     }).join("");
 
     $$("[data-inspect-id]").forEach(btn => { btn.onclick = () => openInspector(btn.dataset.inspectId); });
+    $$("[data-lightbox-key]").forEach(el => { el.onclick = () => openPlateLightbox(el.dataset.lightboxKey); });
     $$("[data-play-id]").forEach(btn => {
       btn.onclick = () => {
         switchView("arena");
@@ -216,6 +222,7 @@
     const g = DATASET.games.find(x => x.id === id);
     if (!g) return;
     const ep = DATASET.epochs.find(e => e.id === g.epoch);
+    const plate = g.playable_id ? GAME_MUSEUM_PLATES[g.playable_id] : null;
     $("#modal-body").innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem;border-bottom:1.5px solid var(--gold-dim);padding-bottom:0.85rem;">
         <div>
@@ -225,6 +232,16 @@
         </div>
         <button class="pin-btn" onclick="window.AtlasUI.closeModal()">Close</button>
       </div>
+      ${plate ? `
+        <figure class="museum-plate-figure" style="margin-top:1rem;">
+          <button class="museum-plate-btn" onclick="window.AtlasUI.openPlateLightbox('${g.playable_id}')">
+            <img class="museum-plate-img" src="${plate.src}" alt="${plate.title} — Hand-Painted Museum Plate" />
+          </button>
+          <figcaption class="museum-plate-bar">
+            <span>${plate.caption}</span>
+            <span class="museum-plate-zoom">Inspect Full Painting ↗</span>
+          </figcaption>
+        </figure>` : ""}
       <p style="margin-top:1rem;font-size:1rem;">${g.summary}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;margin-top:1rem;">
         <div class="law-card">
@@ -263,11 +280,62 @@
     $("#inspector-modal").classList.add("hidden");
   }
 
+  // ── ALL 15 BESPOKE HAND-PAINTED MUSEUM GAME PLATES ──
+  const GAME_MUSEUM_PLATES = {
+    ur: { src: "assets/painted_game_ur.jpg", title: "The Royal Game of Ur", caption: "Lapis lazuli, carnelian & mother-of-pearl rosettes • Sumeria, c. 2600 BCE", kind: "arena" },
+    senet: { src: "assets/painted_game_senet.jpg", title: "Senet", caption: "Ebony, ivory & turquoise faience 30-square chest • Ancient Egypt, c. 3100 BCE", kind: "arena" },
+    hnefatafl: { src: "assets/painted_game_hnefatafl.jpg", title: "Hnefatafl (Brandubh 7×7)", caption: "Carved oak, Norse knotwork & bone king on cobalt wool • Viking Age", kind: "arena" },
+    oware: { src: "assets/painted_game_oware.jpg", title: "Oware (Abapa)", caption: "Akan mahogany vessel, brass rosettes & emerald seeds on kente silk • West Africa", kind: "arena" },
+    patolli: { src: "assets/painted_game_patolli.jpg", title: "Patolli", caption: "Cochineal-trimmed reed cross mat, turquoise stones & casting beans • Mesoamerica", kind: "arena" },
+    konane: { src: "assets/painted_game_konane.jpg", title: "Kōnane", caption: "Carved volcanic basalt papamū, coral pebbles & lava stones • Hawai'i", kind: "arena" },
+    go9: { src: "assets/painted_game_go9.jpg", title: "Go 9×9 (Weiqi / Baduk)", caption: "Golden kaya floor goban, slate & clamshell stones • East Asia", kind: "arena" },
+    shogi5: { src: "assets/painted_game_shogi5.jpg", title: "Minishogi 5×5", caption: "Lacquered hinoki wood board, gilded pentagonal pieces & drop stands • Japan", kind: "arena" },
+    fanorona: { src: "assets/painted_game_fanorona.jpg", title: "Fanorona 5×5", caption: "Madagascar rosewood, 24K brass diagonal lattice, jasper & moonstone • Merina Palace", kind: "arena" },
+    puluc: { src: "assets/painted_game_puluc.jpg", title: "Puluc (Maya Bul)", caption: "Emerald-jade & obsidian stepped temple track with prisoner towers • Classic Maya", kind: "arena" },
+    seed_ember: { src: "assets/painted_forge_of_twelve.jpg", title: "Seed & Ember: Forge of Twelve", caption: "Twelve hammered copper basins around a blazing furnace • NorthStar Prototype #1", kind: "lab" },
+    kings_crossing: { src: "assets/painted_proto_kings_crossing.jpg", title: "King's Crossing", caption: "Lapis harbor, emerald marble bridges & 24K flagship escape • NorthStar Prototype #2", kind: "lab" },
+    river_52: { src: "assets/painted_proto_river52.jpg", title: "River of Fifty-Two", caption: "Serpentine cobalt-enamel calendar track, leather cups & ruby hourglass • NorthStar Prototype #3", kind: "lab" },
+    ghost_watch: { src: "assets/painted_proto_ghost_watch.jpg", title: "Ghost Watch", caption: "Moonlit manor floorplan, seven hammered-gold bells & lantern wisps • NorthStar Prototype #4", kind: "lab" },
+    breath_arena: { src: "assets/painted_proto_breath_arena.jpg", title: "Breath of the Arena", caption: "Sunlit marble temple arena, 24K midline & golden reversal orb • NorthStar Prototype #5", kind: "lab" }
+  };
+
+  function openPlateLightbox(key) {
+    const p = GAME_MUSEUM_PLATES[key];
+    if (!p) return;
+    const launchFn = p.kind === "lab"
+      ? `window.AtlasUI.closePlateLightbox();window.AtlasUI.closeModal();window.AtlasUI.launchPrototype('${key}')`
+      : `window.AtlasUI.closePlateLightbox();window.AtlasUI.closeModal();window.AtlasUI.launchGame('${key}')`;
+    $("#plate-lightbox-body").innerHTML = `
+      <img class="plate-lightbox-img" src="${p.src}" alt="${p.title} — Bespoke Museum Oil Painting" />
+      <div class="plate-lightbox-foot">
+        <div>
+          <div style="font-size:0.78rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Bespoke Hand-Painted Museum Plate</div>
+          <h3 style="font-size:1.35rem;margin:0.15rem 0 0;color:var(--ivory);">${p.title}</h3>
+          <div style="font-size:0.86rem;color:var(--parchment-ink);margin-top:0.15rem;">${p.caption}</div>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <button class="btn-gold" onclick="${launchFn}">▶ Play ${p.title}</button>
+          <button class="btn-lapis" onclick="window.AtlasUI.closePlateLightbox()">Close</button>
+        </div>
+      </div>
+    `;
+    $("#plate-lightbox").classList.remove("hidden");
+  }
+
+  function closePlateLightbox() {
+    $("#plate-lightbox").classList.add("hidden");
+  }
+
   // ── PLAYABLE ANCIENT ARENA ──
   function initArena(gameId) {
     if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
     currentArenaId = gameId;
     arenaEngine = window.AncientGamesArena.create(gameId);
+    const frame = $("#view-arena .arena-frame");
+    const plate = GAME_MUSEUM_PLATES[gameId];
+    if (frame && plate) {
+      frame.style.backgroundImage = `linear-gradient(180deg, rgba(5, 5, 8, 0.36), rgba(5, 5, 8, 0.62)), url("${plate.src}")`;
+    }
     renderArenaSelector();
     renderArenaRules();
     refreshArenaBoard();
@@ -289,8 +357,10 @@
     };
     $("#arena-selector").innerHTML = order.map(id => {
       const m = window.AncientGamesArena.META[id];
+      const plate = GAME_MUSEUM_PLATES[id];
+      const bgStyle = plate ? `style="background-image:url('${plate.src}')"` : "";
       return `
-        <button class="arena-game-btn ${id === currentArenaId ? "is-active" : ""}" data-arena-pick="${id}">
+        <button class="arena-game-btn ${id === currentArenaId ? "is-active" : ""}" data-arena-pick="${id}" ${bgStyle}>
           <span class="ag-name">${m.title.replace("The ", "")}</span>
           <span class="ag-era">${eras[id]}</span>
         </button>`;
@@ -300,10 +370,21 @@
 
   function renderArenaRules() {
     const m = window.AncientGamesArena.META[currentArenaId];
+    const plate = GAME_MUSEUM_PLATES[currentArenaId];
     const muted = window.AncientGamesArena.SoundFX.isMuted();
     $("#arena-rules-panel").innerHTML = `
+      ${plate ? `
+        <figure class="museum-plate-figure">
+          <button class="museum-plate-btn" id="arena-plate-zoom-btn" title="View full-size museum painting">
+            <img class="museum-plate-img" src="${plate.src}" alt="${plate.title} — Hand-Painted Museum Plate" />
+          </button>
+          <figcaption class="museum-plate-bar">
+            <span>${plate.caption}</span>
+            <span class="museum-plate-zoom">Full Painting ↗</span>
+          </figcaption>
+        </figure>` : ""}
       <div>
-        <div style="font-family:var(--font-serif);font-style:italic;font-size:0.92rem;color:var(--crimson);font-weight:700;">Live Playable Board</div>
+        <div style="font-size:0.8rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Live Playable Simulation</div>
         <h2 style="font-size:1.5rem;margin-top:0.2rem;">${m.title}</h2>
         <div style="font-size:0.86rem;color:var(--parchment-ink);margin-top:0.15rem;">${m.subtitle}</div>
       </div>
@@ -319,6 +400,8 @@
         </ul>
       </div>
     `;
+    const zBtn = $("#arena-plate-zoom-btn");
+    if (zBtn) zBtn.onclick = () => openPlateLightbox(currentArenaId);
     $("#arena-reset-btn").onclick = () => initArena(currentArenaId);
     $("#arena-mode-btn").onclick = () => {
       arenaMode = arenaMode === "ai" ? "2p" : "ai";
@@ -348,6 +431,11 @@
     if (labTimer) { clearTimeout(labTimer); labTimer = null; }
     currentLabId = protoId;
     labEngine = window.NorthStarPrototypes.create(protoId);
+    const frame = $("#view-lab .arena-frame");
+    const plate = GAME_MUSEUM_PLATES[protoId];
+    if (frame && plate) {
+      frame.style.backgroundImage = `linear-gradient(180deg, rgba(5, 5, 8, 0.36), rgba(5, 5, 8, 0.62)), url("${plate.src}")`;
+    }
     renderLabSelector();
     renderLabRules();
     refreshLabBoard();
@@ -357,8 +445,10 @@
     const order = ["seed_ember", "kings_crossing", "river_52", "ghost_watch", "breath_arena"];
     $("#lab-selector").innerHTML = order.map(id => {
       const m = window.NorthStarPrototypes.META[id];
+      const plate = GAME_MUSEUM_PLATES[id];
+      const bgStyle = plate ? `style="background-image:url('${plate.src}')"` : "";
       return `
-        <button class="arena-game-btn ${id === currentLabId ? "is-active" : ""}" data-lab-pick="${id}">
+        <button class="arena-game-btn ${id === currentLabId ? "is-active" : ""}" data-lab-pick="${id}" ${bgStyle}>
           <span class="ag-name">★ ${m.title}</span>
           <span class="ag-era">${m.subtitle.replace("NorthStar Prototype ", "")}</span>
         </button>`;
@@ -368,10 +458,21 @@
 
   function renderLabRules() {
     const m = window.NorthStarPrototypes.META[currentLabId];
+    const plate = GAME_MUSEUM_PLATES[currentLabId];
     const isDuel = currentLabId === "kings_crossing";
     $("#lab-rules-panel").innerHTML = `
+      ${plate ? `
+        <figure class="museum-plate-figure">
+          <button class="museum-plate-btn" id="lab-plate-zoom-btn" title="View full-size museum painting">
+            <img class="museum-plate-img" src="${plate.src}" alt="${plate.title} — Hand-Painted Museum Plate" />
+          </button>
+          <figcaption class="museum-plate-bar">
+            <span>${plate.caption}</span>
+            <span class="museum-plate-zoom">Full Painting ↗</span>
+          </figcaption>
+        </figure>` : ""}
       <div>
-        <div style="font-family:var(--font-serif);font-style:italic;font-size:0.92rem;color:var(--crimson);font-weight:700;">NorthStar Original Board</div>
+        <div style="font-size:0.8rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">NorthStar Playable Prototype</div>
         <h2 style="font-size:1.55rem;margin-top:0.2rem;">${m.title}</h2>
         <div style="font-size:0.84rem;color:var(--parchment-ink);margin-top:0.2rem;"><strong>Ancestral DNA:</strong> ${m.dna}</div>
       </div>
@@ -386,6 +487,8 @@
         </ul>
       </div>
     `;
+    const zBtn = $("#lab-plate-zoom-btn");
+    if (zBtn) zBtn.onclick = () => openPlateLightbox(currentLabId);
     $("#lab-reset-btn").onclick = () => initLab(currentLabId);
     const modeBtn = $("#lab-mode-btn");
     if (modeBtn) modeBtn.onclick = () => {
@@ -461,7 +564,7 @@
 
     const d = DATASET.deep_dives.find(x => x.id === activeDossierId);
     $("#dossier-article").innerHTML = `
-      <div style="font-family:var(--font-serif);font-style:italic;font-size:0.95rem;color:var(--crimson);font-weight:700;">${d.kicker}</div>
+      <div style="font-size:0.84rem;color:var(--gold-bright);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${d.kicker}</div>
       <h2 style="font-size:clamp(1.6rem,3vw,2.25rem);margin-top:0.35rem;">${d.title}</h2>
       <div style="font-size:0.95rem;color:var(--parchment-ink);margin-top:0.3rem;">${d.subtitle}</div>
       <div class="dossier-thesis"><strong>Core Thesis:</strong> ${d.thesis}</div>
@@ -498,7 +601,7 @@
       <div class="blueprints-grid">
         ${pb.blueprints.map(bp => `
           <article class="blueprint-card">
-            <div style="font-family:var(--font-serif);font-style:italic;font-size:0.88rem;color:var(--crimson);font-weight:700;">${bp.genre}</div>
+            <div style="font-size:0.78rem;color:var(--gold-bright);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">${bp.genre}</div>
             <h3 style="font-size:1.45rem;">${bp.name}</h3>
             <div style="font-size:0.94rem;color:var(--parchment-ink);font-style:italic;">${bp.tagline}</div>
             <div class="ludeme-tags">${bp.ancestral_dna.map(a => `<span class="ludeme-tag">${a}</span>`).join("")}</div>
@@ -586,7 +689,7 @@
       <div class="blueprint-card" style="border-color:${cur.color};">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0.75rem;border-bottom:1.5px solid rgba(230,184,76,0.3);padding-bottom:0.75rem;">
           <div>
-            <div style="font-family:var(--font-serif);font-style:italic;font-size:0.92rem;color:var(--crimson);font-weight:700;">Month ${String(cur.month_num).padStart(2, "0")} — ${cur.season}</div>
+            <div style="font-size:0.82rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Month ${String(cur.month_num).padStart(2, "0")} • ${cur.season}</div>
             <h3 style="font-size:1.75rem;margin-top:0.15rem;">${cur.name} — Auspicious Activities &amp; Play</h3>
           </div>
           <div style="font-size:0.85rem;color:var(--parchment-ink);">${cur.astronomical}</div>
@@ -666,7 +769,7 @@
     grid.innerHTML = filtered.map(o => `
       <article class="blueprint-card" style="border-color:${o.accent};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-          <span style="font-family:var(--font-serif);font-style:italic;font-size:0.88rem;color:var(--crimson);font-weight:700;">${o.category} — ${o.when}</span>
+          <span style="font-size:0.78rem;color:var(--gold-bright);font-weight:700;text-transform:uppercase;">${o.category} • ${o.when}</span>
           ${o.zero_gear ? `<span class="ludeme-tag" style="border-color:var(--emerald-bright);color:var(--emerald-bright);">0-Gear Option</span>` : ""}
         </div>
         <h3 style="font-size:1.35rem;">${o.name}</h3>
@@ -726,11 +829,17 @@
     resetFilters,
     openInspector,
     closeModal,
+    openPlateLightbox,
+    closePlateLightbox,
     toggleCompare,
     loadPreset(ids) { compareIds = [...ids]; updateCompareCount(); renderCompare(); },
     launchGame(id) { switchView("arena"); initArena(id); },
     launchPrototype(id) { switchView("lab"); initLab(id); }
   };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closePlateLightbox(); closeModal(); }
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     $("#search-input").addEventListener("input", renderCatalog);

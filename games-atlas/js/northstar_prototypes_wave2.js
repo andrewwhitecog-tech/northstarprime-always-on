@@ -405,6 +405,8 @@
       const scoreEl = mount.querySelector("#ba-score");
       const bestEl = mount.querySelector("#ba-best");
       const statusEl = mount.querySelector("#ba-status");
+      const bgPlate = new Image();
+      bgPlate.src = "assets/painted_proto_breath_arena.jpg";
 
       const setHold = (v) => { state.holding = v; };
       holdBtn.onmousedown = () => setHold(true);
@@ -500,16 +502,25 @@
           statusEl.textContent = "Out of breath across the line! Release earlier to sprint home safely.";
         }
 
-        // ── DRAW PAINTED ARENA ──
+        // ── DRAW HAND-PAINTED MUSEUM ARENA ──
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = "#0B1B3D"; ctx.fillRect(0, 0, MID, H);
-        ctx.fillStyle = state.goldenTimer > 0 ? "#2E1A06" : "#1D0E2E"; ctx.fillRect(MID, 0, W - MID, H);
-        ctx.strokeStyle = "#FFD470"; ctx.lineWidth = 3;
+        if (bgPlate.complete && bgPlate.naturalWidth > 0) {
+          ctx.drawImage(bgPlate, 0, 0, W, H);
+          ctx.fillStyle = "rgba(9, 15, 36, 0.34)"; ctx.fillRect(0, 0, MID, H);
+          ctx.fillStyle = state.goldenTimer > 0 ? "rgba(92, 52, 6, 0.42)" : "rgba(26, 10, 46, 0.38)"; ctx.fillRect(MID, 0, W - MID, H);
+        } else {
+          ctx.fillStyle = "#0B1B3D"; ctx.fillRect(0, 0, MID, H);
+          ctx.fillStyle = state.goldenTimer > 0 ? "#2E1A06" : "#1D0E2E"; ctx.fillRect(MID, 0, W - MID, H);
+        }
+        ctx.strokeStyle = "#FFD470"; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.moveTo(MID, 0); ctx.lineTo(MID, H); ctx.stroke();
 
-        ctx.fillStyle = "#E7CFA0"; ctx.font = "bold 12px Segoe UI";
+        ctx.save();
+        ctx.shadowColor = "rgba(5,5,8,0.95)"; ctx.shadowBlur = 6;
+        ctx.fillStyle = "#FFF7E6"; ctx.font = "bold 12px Segoe UI";
         ctx.fillText("SAFE HOME ZONE", 18, 22);
         ctx.fillText(state.goldenTimer > 0 ? "GOLDEN REVERSAL — TACKLE DEFENDERS!" : "ENEMY RAID TERRITORY", MID + 16, 22);
+        ctx.restore();
 
         // Draw Orbs
         state.orbs.forEach(o => {

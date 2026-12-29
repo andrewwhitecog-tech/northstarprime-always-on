@@ -2,7 +2,7 @@
 
 Tool: ElevenLabs Sound Effects (AI sound generator), October 2026, made for the NorthStar arcade library. No sound here is synthesized by code.
 
-The takes were trimmed, high-passed, faded at the end and levelled, then saved as 128 kb/s MP3. The bed is a full ElevenLabs loop with its length unchanged, so it repeats without a gap.
+The takes were trimmed, high-passed, faded at the end and levelled, then saved as 192 kb/s MP3. The bed is an ElevenLabs loop whose last second is blended into its first, so it repeats without a click.
 
 | File | Used for | Library take | ElevenLabs prompt |
 | --- | --- | --- | --- |

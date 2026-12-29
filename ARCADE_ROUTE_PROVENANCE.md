@@ -59,7 +59,7 @@ This deterministic static freeze comes from the healthy local public catalog. Dy
 | `/arcade/custom/vorath-signal-crown` | static mirror | `nsp_repo_arcade:vorath_signal_crown.html` |
 | `/arcade/custom/vorath-souls` | static mirror | `workshop_arcade:vorath_souls.html` |
 | `/arcade/custom/vorathic-reef-tank` | static mirror | `workshop_arcade:vorathic_reef_tank.html` |
-| `/arcade/custom/side-street/` | original experimental release | `nsp_original_puzzle_study:prototype/index.html`, five runtime files preserved byte-for-byte |
+| `/arcade/custom/side-street/` | original experimental release | `nsp_original_puzzle_study:prototype/index.html`; page, art and sound rebuilt 2026-12-28, boards unchanged |
 
 ## Limits
 

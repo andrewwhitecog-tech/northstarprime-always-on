@@ -178,6 +178,13 @@ def _must_stay_local(relative: Path) -> bool:
         ("static", "games", "ladder_v13"),
     }:
         return True
+    # Side Street and Ladder build their sound addresses at runtime (HQAudio base + name), so the
+    # rewriter cannot follow these small files. Moving them out would leave both games silent.
+    if len(parts) >= 4 and (parts[0], parts[1], parts[2], parts[3]) in {
+        ("static", "games", "hq", "ladder"),
+        ("static", "games", "hq", "side-street"),
+    }:
+        return True
     return False
 
 

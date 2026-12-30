@@ -751,6 +751,116 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
+    cursor: zoom-in;
+    transition: opacity 0.18s ease;
+  }
+
+  .monograph-plate img:hover { opacity: 0.93; }
+
+  /* Full-Screen Museum Plate Lightbox Viewer */
+  .plate-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(7, 5, 12, 0.96);
+    color: var(--ivory);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 1.4rem 4vw;
+  }
+
+  .plate-lightbox.open { display: flex; }
+
+  .lb-shell {
+    width: 100%;
+    max-width: 1240px;
+    max-height: 94vh;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .lb-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.55rem;
+  }
+
+  .lb-counter {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-size: 1.12rem;
+    color: var(--gold-bright);
+  }
+
+  .lb-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .lb-btn {
+    background: transparent;
+    border: 1px solid rgba(244, 203, 101, 0.55);
+    color: var(--ivory);
+    padding: 0.34rem 0.82rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .lb-btn:hover {
+    background: var(--gold-bright);
+    border-color: var(--gold-bright);
+    color: var(--gallery);
+  }
+
+  .lb-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .lb-stage img {
+    max-width: 100%;
+    max-height: 68vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border: 1.5px solid var(--gold);
+  }
+
+  .lb-caption {
+    border-top: 1px solid var(--rule);
+    padding-top: 0.65rem;
+    text-align: left;
+  }
+
+  .lb-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.32rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 0.2rem;
+  }
+
+  .lb-note {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-size: 1.06rem;
+    color: #EFE3C8;
+    line-height: 1.45;
   }
 
   .monograph-plate figcaption {
@@ -1369,7 +1479,8 @@
     footer.colophon,
     section:not(#certificate),
     .cert-intro-wrap,
-    .cert-form-col {
+    .cert-form-col,
+    .plate-lightbox {
       display: none !important;
     }
     #certificate,
@@ -1764,7 +1875,7 @@
     <p class="book-kicker">Visual Monograph · Thirty-Four Full-Width Plates</p>
     <h2 class="book-heading">The Painted Plates</h2>
     <p class="book-intro">
-      Thirty-four full-width paintings spanning the title image, all eight chapters, complete companion suites across Episodes 2 through 8, and a four-plate comparative world scriptures folio—each paired with a verse, a date, or the exact tension between ancient prophecy and modern illusion. Want every plate on four printable sheets? <a href="assets/Broken_Heaven_34_Plate_Exhibition_Catalog_2026.pdf" target="_blank" class="inline-link-gold">Download the 4-Page 34-Plate Exhibition Wall Catalog PDF</a>.
+      Thirty-four full-width paintings spanning the title image, all eight chapters, complete companion suites across Episodes 2 through 8, and a four-plate comparative world scriptures folio—each paired with a verse, a date, or the exact tension between ancient prophecy and modern illusion. Click any painting to inspect it full-screen (use arrow keys to step through all thirty-four), or <a href="assets/Broken_Heaven_34_Plate_Exhibition_Catalog_2026.pdf" target="_blank" class="inline-link-gold">download the 4-Page 34-Plate Exhibition Wall Catalog PDF</a>.
     </p>
 
     <figure class="monograph-plate">
@@ -2040,6 +2151,27 @@
     </figure>
   </div>
 </section>
+
+<div class="plate-lightbox" id="plateLightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle" aria-hidden="true">
+  <div class="lb-shell">
+    <div class="lb-top">
+      <span class="lb-counter" id="lbCounter">Plate 1 of 34</span>
+      <div class="lb-controls">
+        <button type="button" class="lb-btn" id="lbPrevBtn" aria-label="Previous plate">← Previous</button>
+        <button type="button" class="lb-btn" id="lbNextBtn" aria-label="Next plate">Next →</button>
+        <button type="button" class="lb-btn" id="lbCiteBtn">Copy Plate Citation</button>
+        <button type="button" class="lb-btn" id="lbCloseBtn" aria-label="Close plate viewer">Close ×</button>
+      </div>
+    </div>
+    <div class="lb-stage">
+      <img id="lbImg" src="" alt="">
+    </div>
+    <div class="lb-caption">
+      <div class="lb-title" id="lbTitle"></div>
+      <div class="lb-note" id="lbNote"></div>
+    </div>
+  </div>
+</div>
 
 <footer class="colophon">
   <div><strong>BROKEN HEAVEN</strong> — Biblical End-Times Prophecy × Project Blue Beam Reading Guide</div>
@@ -2925,13 +3057,13 @@ function foldText(s) {
 }
 
 function copyStudyText(text, btn, defaultLabel) {
-  const finish = () => {
-    if (!btn) return;
+  const finish = (ok) => {
+    if (!btn || !ok) return;
     btn.textContent = "Copied";
     setTimeout(() => { btn.textContent = defaultLabel; }, 2000);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(finish).catch(() => {
+    navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => {
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.setAttribute("readonly", "");
@@ -2939,12 +3071,11 @@ function copyStudyText(text, btn, defaultLabel) {
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); } catch (_) {}
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {}
       document.body.removeChild(ta);
-      finish();
+      finish(ok);
     });
-  } else {
-    finish();
   }
 }
 
@@ -3104,6 +3235,98 @@ renderQuiz();
     syncCert();
   });
   syncCert();
+})();
+
+(function initPlateLightbox() {
+  const lb = document.getElementById("plateLightbox");
+  const lbImg = document.getElementById("lbImg");
+  const lbTitle = document.getElementById("lbTitle");
+  const lbNote = document.getElementById("lbNote");
+  const lbCounter = document.getElementById("lbCounter");
+  const prevBtn = document.getElementById("lbPrevBtn");
+  const nextBtn = document.getElementById("lbNextBtn");
+  const citeBtn = document.getElementById("lbCiteBtn");
+  const closeBtn = document.getElementById("lbCloseBtn");
+  if (!lb || !lbImg) return;
+
+  const figures = Array.from(document.querySelectorAll("#plates figure.monograph-plate"));
+  const items = figures.map(fig => {
+    const img = fig.querySelector("img");
+    const titleEl = fig.querySelector(".pl-title");
+    const noteEl = fig.querySelector(".pl-note");
+    return {
+      img,
+      src: img ? img.getAttribute("src") : "",
+      alt: img ? img.getAttribute("alt") : "",
+      title: titleEl ? titleEl.textContent.trim() : "",
+      note: noteEl ? noteEl.textContent.trim() : ""
+    };
+  });
+
+  let activeIdx = 0;
+  let openerEl = null;
+
+  function showPlate(idx) {
+    if (!items.length) return;
+    activeIdx = (idx + items.length) % items.length;
+    const it = items[activeIdx];
+    lbImg.src = it.src;
+    lbImg.alt = it.alt;
+    lbTitle.textContent = it.title;
+    lbNote.textContent = it.note;
+    lbCounter.textContent = `Plate ${activeIdx + 1} of ${items.length}`;
+    if (citeBtn) citeBtn.textContent = "Copy Plate Citation";
+  }
+
+  function openLightbox(idx, trigger) {
+    openerEl = trigger || null;
+    showPlate(idx);
+    lb.classList.add("open");
+    lb.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeLightbox() {
+    lb.classList.remove("open");
+    lb.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    if (openerEl && typeof openerEl.focus === "function") openerEl.focus();
+  }
+
+  items.forEach((it, idx) => {
+    if (!it.img) return;
+    it.img.setAttribute("tabindex", "0");
+    it.img.setAttribute("role", "button");
+    it.img.setAttribute("aria-label", `Inspect ${it.title} full-screen`);
+    it.img.addEventListener("click", () => openLightbox(idx, it.img));
+    it.img.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openLightbox(idx, it.img);
+      }
+    });
+  });
+
+  if (prevBtn) prevBtn.addEventListener("click", () => showPlate(activeIdx - 1));
+  if (nextBtn) nextBtn.addEventListener("click", () => showPlate(activeIdx + 1));
+  if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
+  if (citeBtn) {
+    citeBtn.addEventListener("click", () => {
+      const it = items[activeIdx];
+      const cite = `Broken Heaven — ${it.title}. ${it.note} NorthStar Educational Studio (2026). https://northstarprime.net/broken-heaven/#plates`;
+      copyStudyText(cite, citeBtn, "Copy Plate Citation");
+    });
+  }
+  lb.addEventListener("click", (e) => {
+    if (e.target === lb) closeLightbox();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!lb.classList.contains("open")) return;
+    if (e.key === "Escape") closeLightbox();
+    else if (e.key === "ArrowRight") showPlate(activeIdx + 1);
+    else if (e.key === "ArrowLeft") showPlate(activeIdx - 1);
+  });
 })();
 </script>
 </body>

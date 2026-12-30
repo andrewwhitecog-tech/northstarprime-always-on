@@ -762,7 +762,7 @@
     position: fixed;
     inset: 0;
     z-index: 120;
-    background: rgba(7, 5, 12, 0.96);
+    background: #07050C;
     color: var(--ivory);
     display: none;
     flex-direction: column;
@@ -1168,12 +1168,20 @@
     margin-top: 2rem;
   }
 
+  .print-ledger-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.4rem;
+    margin-bottom: 0.75rem;
+  }
+
   .print-ledger-head {
     font-family: 'Cormorant Garamond', Georgia, serif;
     font-size: 1.38rem;
     font-weight: 700;
     color: var(--ink);
-    margin-bottom: 0.7rem;
   }
 
   .print-list {
@@ -1676,7 +1684,10 @@
   </div>
 
   <div class="print-ledger" id="library">
-    <h3 class="print-ledger-head">Printable Study &amp; Classroom Library (Free Print &amp; Projection PDFs)</h3>
+    <div class="print-ledger-top">
+      <h3 class="print-ledger-head">Printable Study &amp; Classroom Library (Free Print &amp; Projection PDFs)</h3>
+      <a href="assets/Broken_Heaven_Complete_Print_Study_Kit_2026.zip" download class="inline-link-crimson" id="kitZipLink">Download All 8 PDFs + Host Guide (Single ZIP, 20 MB)</a>
+    </div>
     <ul class="print-list">
       <li>
         <a href="assets/Broken_Heaven_Illustrated_Compendium_2026.pdf" target="_blank">19-Page Illustrated Compendium PDF</a>
@@ -2175,7 +2186,7 @@
 
 <footer class="colophon">
   <div><strong>BROKEN HEAVEN</strong> — Biblical End-Times Prophecy × Project Blue Beam Reading Guide</div>
-  <div><a href="/">← NorthStar Prime</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Illustrated_Compendium_2026.pdf" target="_blank">Compendium</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Study_Group_Workbook_2026.pdf" target="_blank">Workbook</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Quick_Reference_Pamphlet_2026.pdf" target="_blank">Pamphlet</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Facilitator_Guide_2026.pdf" target="_blank">Facilitator Key</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Primary_Source_Bibliography_2026.pdf" target="_blank">Bibliography</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Classroom_Slides_2026.pdf" target="_blank">Slides Deck</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_8_Week_Syllabus_and_Certificate_2026.pdf" target="_blank">Syllabus &amp; Certificate</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_34_Plate_Exhibition_Catalog_2026.pdf" target="_blank">34-Plate Catalog</a></div>
+  <div><a href="/">← NorthStar Prime</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Illustrated_Compendium_2026.pdf" target="_blank">Compendium</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Study_Group_Workbook_2026.pdf" target="_blank">Workbook</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Quick_Reference_Pamphlet_2026.pdf" target="_blank">Pamphlet</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Facilitator_Guide_2026.pdf" target="_blank">Facilitator Key</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Primary_Source_Bibliography_2026.pdf" target="_blank">Bibliography</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Classroom_Slides_2026.pdf" target="_blank">Slides Deck</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_8_Week_Syllabus_and_Certificate_2026.pdf" target="_blank">Syllabus &amp; Certificate</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_34_Plate_Exhibition_Catalog_2026.pdf" target="_blank">34-Plate Catalog</a> &nbsp;·&nbsp; <a href="assets/Broken_Heaven_Complete_Print_Study_Kit_2026.zip" download>Complete Kit ZIP</a></div>
 </footer>
 
 <script>
@@ -3056,6 +3067,20 @@ function foldText(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+function fallbackCopyText(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (_) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+
 function copyStudyText(text, btn, defaultLabel) {
   const finish = (ok) => {
     if (!btn || !ok) return;
@@ -3063,19 +3088,9 @@ function copyStudyText(text, btn, defaultLabel) {
     setTimeout(() => { btn.textContent = defaultLabel; }, 2000);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try { ok = document.execCommand("copy"); } catch (_) {}
-      document.body.removeChild(ta);
-      finish(ok);
-    });
+    navigator.clipboard.writeText(text).then(() => finish(true)).catch(() => finish(fallbackCopyText(text)));
+  } else {
+    finish(fallbackCopyText(text));
   }
 }
 
@@ -3321,11 +3336,20 @@ renderQuiz();
   lb.addEventListener("click", (e) => {
     if (e.target === lb) closeLightbox();
   });
+  const focusRing = [prevBtn, nextBtn, citeBtn, closeBtn].filter(Boolean);
   document.addEventListener("keydown", (e) => {
     if (!lb.classList.contains("open")) return;
     if (e.key === "Escape") closeLightbox();
     else if (e.key === "ArrowRight") showPlate(activeIdx + 1);
     else if (e.key === "ArrowLeft") showPlate(activeIdx - 1);
+    else if (e.key === "Tab" && focusRing.length) {
+      const idx = focusRing.indexOf(document.activeElement);
+      e.preventDefault();
+      const nextIdx = e.shiftKey
+        ? (idx <= 0 ? focusRing.length - 1 : idx - 1)
+        : (idx === -1 || idx >= focusRing.length - 1 ? 0 : idx + 1);
+      focusRing[nextIdx].focus();
+    }
   });
 })();
 </script>

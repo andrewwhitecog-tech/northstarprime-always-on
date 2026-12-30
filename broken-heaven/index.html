@@ -910,6 +910,106 @@
     padding-top: 0;
   }
 
+  .lex-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.7rem 1.4rem;
+    margin: -1.1rem 0 1.45rem;
+  }
+
+  .lex-search-wrap {
+    flex: 1 1 280px;
+    min-width: 210px;
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+  }
+
+  .lex-search-label {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 700;
+    font-size: 1.06rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .lex-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.28rem 0.15rem;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid rgba(23, 18, 30, 0.42);
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 1.08rem;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .lex-search-input:focus { border-bottom-color: var(--crimson); }
+
+  .lex-search-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.02rem;
+    color: var(--ink-soft);
+  }
+
+  .lex-search-count { font-style: italic; }
+
+  .btn-cite {
+    background: transparent;
+    border: 1px solid rgba(23, 18, 30, 0.36);
+    padding: 0.26rem 0.72rem;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-cite:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--gold-bright);
+  }
+
+  .lex-chapter-hits {
+    display: none;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem 0.9rem;
+    margin-bottom: 1.35rem;
+    padding: 0.6rem 0 0.6rem 1rem;
+    border-left: 3px solid var(--gold);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.06rem;
+    color: var(--ink);
+  }
+
+  .lex-chapter-hits.visible { display: flex; }
+
+  .lex-empty {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-size: 1.14rem;
+    color: var(--ink-soft);
+    padding: 1.2rem 0;
+  }
+
+  .chapter-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.2rem;
+  }
+
   .tl-row {
     display: grid;
     grid-template-columns: 11.5rem 1fr;
@@ -1542,6 +1642,20 @@
       <button class="ch-tab active" id="lexTabTerms" role="tab" aria-selected="true" onclick="selectLexMode('terms')">Comparative Lexicon (17 Terms · 7 Languages)</button>
       <button class="ch-tab" id="lexTabTimeline" role="tab" aria-selected="false" onclick="selectLexMode('timeline')">Historical &amp; Scientific Timeline (167 BCE – 2013 CE)</button>
     </div>
+
+    <div class="lex-search-bar" id="lexSearchBar">
+      <div class="lex-search-wrap">
+        <label class="lex-search-label" for="lexSearchInput">Filter Archive:</label>
+        <input class="lex-search-input" id="lexSearchInput" type="search" maxlength="64" placeholder="Search Greek, Arabic, 536 CE, Frey, Tambora, Elijah…" autocomplete="off">
+      </div>
+      <div class="lex-search-meta">
+        <span class="lex-search-count" id="lexSearchCount">Showing 17 of 17 terms</span>
+        <button type="button" class="jump-link-btn" id="lexClearBtn" hidden>Clear</button>
+        <button type="button" class="btn-cite" id="lexCopyBtn">Copy Study Link</button>
+      </div>
+    </div>
+    <div class="lex-chapter-hits" id="lexChapterHits" aria-live="polite"></div>
+
     <div id="lexStage" aria-live="polite"></div>
   </div>
 </section>
@@ -1586,7 +1700,7 @@
         </div>
         <div class="cert-field">
           <label for="certGroupInput">Church, Class, or Study Group (Optional)</label>
-          <input id="certGroupInput" type="text" maxlength="64" placeholder="e.g., Cedar Creek Study Group" autocomplete="off">
+          <input id="certGroupInput" type="text" maxlength="48" placeholder="e.g., Cedar Creek Study Group" autocomplete="off">
         </div>
         <div class="cert-field">
           <label for="certHostInput">Facilitator or Educator Name (Optional)</label>
@@ -2415,8 +2529,13 @@ function renderFolio() {
     </figure>
 
     <div class="chapter-head">
-      <h3 class="chapter-title">Chapter 0${ep.number}: ${ep.title}</h3>
-      <div class="chapter-subtitle">${ep.tagline} · ${ep.blue_beam_stage}</div>
+      <div class="chapter-head-row">
+        <div>
+          <h3 class="chapter-title">Chapter 0${ep.number}: ${ep.title}</h3>
+          <div class="chapter-subtitle">${ep.tagline} · ${ep.blue_beam_stage}</div>
+        </div>
+        <button type="button" class="btn-cite" id="chCiteBtn">Copy Chapter 0${ep.number} Citation</button>
+      </div>
     </div>
 
     <div class="chapter-audio">
@@ -2473,6 +2592,11 @@ function renderFolio() {
     </div>
   `;
   bindChapterAudio(chAudioInfo.duration);
+  const citeBtn = document.getElementById("chCiteBtn");
+  if (citeBtn) {
+    const citeText = `Broken Heaven — Chapter 0${ep.number}: ${ep.title} (${ep.scriptures.join("; ")}). NorthStar Educational Studio (2026). https://northstarprime.net/broken-heaven/#codex`;
+    citeBtn.addEventListener("click", () => copyStudyText(citeText, citeBtn, `Copy Chapter 0${ep.number} Citation`));
+  }
 }
 
 let activeChapterAudio = null;
@@ -2790,16 +2914,95 @@ const TIMELINE_EVENTS = [
 ];
 
 let activeLexMode = "terms";
+let activeLexQuery = "";
+
+function foldText(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function copyStudyText(text, btn, defaultLabel) {
+  const finish = () => {
+    if (!btn) return;
+    btn.textContent = "Copied";
+    setTimeout(() => { btn.textContent = defaultLabel; }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(finish).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+      finish();
+    });
+  } else {
+    finish();
+  }
+}
+
 function renderLexStage() {
   const stage = document.getElementById("lexStage");
+  const countEl = document.getElementById("lexSearchCount");
+  const clearBtn = document.getElementById("lexClearBtn");
+  const hitsEl = document.getElementById("lexChapterHits");
   if (!stage) return;
+
   const tBtn = document.getElementById("lexTabTerms");
   const tlBtn = document.getElementById("lexTabTimeline");
   if (tBtn) { tBtn.classList.toggle("active", activeLexMode === "terms"); tBtn.setAttribute("aria-selected", String(activeLexMode === "terms")); }
   if (tlBtn) { tlBtn.classList.toggle("active", activeLexMode === "timeline"); tlBtn.setAttribute("aria-selected", String(activeLexMode === "timeline")); }
 
+  const rawQ = activeLexQuery.trim();
+  const q = foldText(rawQ);
+  if (clearBtn) clearBtn.hidden = !rawQ;
+
+  if (hitsEl) {
+    hitsEl.innerHTML = "";
+    hitsEl.classList.remove("visible");
+    if (q) {
+      const matchedEps = EPISODES.filter(ep => {
+        const hay = foldText([
+          ep.title, ep.tagline, ep.blue_beam_stage, ep.visual_event, ep.blue_beam_xref,
+          ep.tech_reality, ep.scriptures.join(" "), ep.key_terms.join(" "),
+          CHAPTER_WORLD_PARALLELS[ep.number] || ""
+        ].join(" "));
+        return hay.includes(q);
+      });
+      if (matchedEps.length) {
+        const lbl = document.createElement("strong");
+        lbl.textContent = "Matching Chapters:";
+        hitsEl.appendChild(lbl);
+        matchedEps.forEach(ep => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "jump-link-btn";
+          b.textContent = `Chapter 0${ep.number}: ${ep.title}`;
+          b.addEventListener("click", () => jumpToChapter(ep.number));
+          hitsEl.appendChild(b);
+        });
+        hitsEl.classList.add("visible");
+      }
+    }
+  }
+
   if (activeLexMode === "terms") {
-    stage.innerHTML = `<div class="lex-grid">${LEXICON_TERMS.map(e => `
+    const items = q
+      ? LEXICON_TERMS.filter(e => foldText(`${e.term} ${e.lang} ${e.meaning} ${e.ref}`).includes(q))
+      : LEXICON_TERMS;
+    if (countEl) countEl.textContent = `Showing ${items.length} of ${LEXICON_TERMS.length} terms`;
+    if (!items.length) {
+      stage.innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "lex-empty";
+      p.textContent = `No lexicon terms matched “${rawQ}”. Try switching to the Historical Timeline tab or clearing the filter.`;
+      stage.appendChild(p);
+      return;
+    }
+    stage.innerHTML = `<div class="lex-grid">${items.map(e => `
       <div class="lex-entry">
         <div class="lex-head">
           <span class="lex-term">${e.term}</span>
@@ -2810,7 +3013,19 @@ function renderLexStage() {
       </div>
     `).join("")}</div>`;
   } else {
-    stage.innerHTML = `<div class="timeline-list">${TIMELINE_EVENTS.map(ev => `
+    const items = q
+      ? TIMELINE_EVENTS.filter(ev => foldText(`${ev.date} ${ev.title} ${ev.detail}`).includes(q))
+      : TIMELINE_EVENTS;
+    if (countEl) countEl.textContent = `Showing ${items.length} of ${TIMELINE_EVENTS.length} milestones`;
+    if (!items.length) {
+      stage.innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "lex-empty";
+      p.textContent = `No timeline milestones matched “${rawQ}”. Try switching to the Comparative Lexicon tab or clearing the filter.`;
+      stage.appendChild(p);
+      return;
+    }
+    stage.innerHTML = `<div class="timeline-list">${items.map(ev => `
       <div class="tl-row">
         <div class="tl-date">${ev.date}</div>
         <div class="tl-body">
@@ -2822,6 +3037,32 @@ function renderLexStage() {
   }
 }
 window.selectLexMode = function(mode) { activeLexMode = mode; renderLexStage(); };
+
+(function initLexSearch() {
+  const input = document.getElementById("lexSearchInput");
+  const clearBtn = document.getElementById("lexClearBtn");
+  const copyBtn = document.getElementById("lexCopyBtn");
+  if (input) {
+    input.addEventListener("input", () => {
+      activeLexQuery = input.value;
+      renderLexStage();
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      activeLexQuery = "";
+      if (input) input.value = "";
+      renderLexStage();
+    });
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      const label = activeLexMode === "terms" ? "Comparative Lexicon (17 Terms · 7 Languages)" : "Historical & Scientific Timeline (167 BCE – 2013 CE)";
+      const cite = `Broken Heaven — ${label}. NorthStar Educational Studio (2026). https://northstarprime.net/broken-heaven/#lexicon`;
+      copyStudyText(cite, copyBtn, "Copy Study Link");
+    });
+  }
+})();
 
 renderRail();
 renderFolio();

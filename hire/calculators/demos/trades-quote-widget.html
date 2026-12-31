@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>White-Label Local Trades Instant Quote Estimator | NorthStar Digital Embed</title>
+  <style>
+    :root {
+      --paper: #F7F3EB;
+      --card: #FFFFFF;
+      --ink: #1B2124;
+      --soft: #4F5B61;
+      --accent: #9A4A1A;
+      --forest: #19382C;
+      --rule: #DDD2C0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 18px; background: var(--paper); color: var(--ink); font-family: Georgia, "Times New Roman", serif; line-height: 1.55; }
+    .shell { max-width: 980px; margin: 0 auto; }
+    header { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 24px; }
+    header h1 { margin: 0 0 4px; font-size: 1.75rem; }
+    .sub { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 13px; color: var(--soft); }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 22px; }
+    label { display: block; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--forest); }
+    select, input[type="number"], input[type="range"] { width: 100%; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; }
+    select, input[type="number"] { padding: 9px 10px; border: 1px solid var(--rule); border-radius: 4px; margin-bottom: 16px; }
+    .check-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; }
+    .check-row:last-child { border-bottom: 0; }
+    .range-box { background: var(--forest); color: #FBF7EE; padding: 22px; border-radius: 6px; text-align: center; margin-bottom: 18px; }
+    .range-kicker { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #E2BE72; }
+    .range-val { font-size: 2rem; font-weight: 700; margin: 6px 0; }
+    .line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--rule); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 13.5px; }
+    .btn { width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+    pre { background: #F1EBE0; padding: 12px; border-radius: 4px; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>PNW Trades &mdash; Instant Ballpark Project Estimator</h1>
+      <div class="sub">White-label embeddable demo by NorthStar Digital &middot; Works for Decks, Roofing, Exterior Painting, or Fencing &middot; Zero monthly SaaS fee</div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <label for="preset">Trade Preset (JSON Configurable)</label>
+        <select id="preset">
+          <option value="deck">Custom Deck Build (sq ft)</option>
+          <option value="roof">Architectural Shingle Roof Replacement (sq ft)</option>
+          <option value="paint">Exterior House Painting (sq ft)</option>
+        </select>
+
+        <label for="units">Project Size: <span id="units-label">240 sq ft</span></label>
+        <input id="units" type="range" min="80" max="2400" step="20" value="240" style="margin-bottom:16px;">
+
+        <label for="tier">Material Grade</label>
+        <select id="tier"></select>
+
+        <label>Optional Add-Ons</label>
+        <div id="addons"></div>
+
+        <div class="check-row" style="margin-top:10px; border-top:1px solid var(--rule);">
+          <input type="checkbox" id="rush">
+          <span>Priority / Tight-Deadline Scheduling (+15%)</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="range-box">
+          <div class="range-kicker">Estimated Project Ballpark</div>
+          <div class="range-val" id="quote-range">$0 – $0</div>
+          <div class="sub" style="color:#DCD3C1;">Includes materials, labor &amp; mobilization (&plusmn;12% site-check band)</div>
+        </div>
+
+        <div id="breakdown"></div>
+
+        <button class="btn" id="copy-btn" type="button">Copy Pre-Filled Estimate Inquiry</button>
+        <pre id="inquiry-preview"></pre>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../nsp-calc-engine.js"></script>
+  <script>
+    (function () {
+      const PRESETS = {
+        deck: {
+          title: "Custom Deck Build",
+          baseMobilization: 450,
+          unitRate: 42,
+          defaultUnits: 240,
+          min: 80, max: 1200,
+          tiers: {
+            cedar: { label: "Western Red Cedar (Standard)", multiplier: 1.0 },
+            composite: { label: "Capped Composite (Low-Maintenance)", multiplier: 1.35 },
+            hardwood: { label: "Ipe / Architectural Hardwood", multiplier: 1.65 }
+          },
+          addons: [
+            { id: "railing", label: "Black Aluminum Railing System (+$9/sq ft)", flatCost: 0, perUnitCost: 9 },
+            { id: "demo", label: "Old Deck Tear-Out & Haul Away (+$650)", flatCost: 650, perUnitCost: 0 },
+            { id: "stairs", label: "Wide Entry Steps & Low-Voltage Risers (+$850)", flatCost: 850, perUnitCost: 0 }
+          ],
+          variancePct: 0.12
+        },
+        roof: {
+          title: "Roof Replacement",
+          baseMobilization: 950,
+          unitRate: 6.25,
+          defaultUnits: 1800,
+          min: 600, max: 4500,
+          tiers: {
+            arch: { label: "30-Year Architectural Shingle", multiplier: 1.0 },
+            impact: { label: "Class-4 Impact Resistant Shingle", multiplier: 1.22 },
+            metal: { label: "Standing Seam Painted Metal", multiplier: 1.85 }
+          },
+          addons: [
+            { id: "tearoff", label: "Existing Layer Tear-Off & Disposal (+$1.10/sq ft)", flatCost: 0, perUnitCost: 1.1 },
+            { id: "gutters", label: "New Seamless Aluminum Gutters (+$1,450)", flatCost: 1450, perUnitCost: 0 },
+            { id: "skylight", label: "Skylight Flashing & Reseal (+$450)", flatCost: 450, perUnitCost: 0 }
+          ],
+          variancePct: 0.12
+        },
+        paint: {
+          title: "Exterior Painting",
+          baseMobilization: 350,
+          unitRate: 2.85,
+          defaultUnits: 1900,
+          min: 600, max: 4500,
+          tiers: {
+            std: { label: "2-Coat Premium Acrylic", multiplier: 1.0 },
+            elast: { label: "Weather-Shield Elastomeric System", multiplier: 1.28 }
+          },
+          addons: [
+            { id: "trim", label: "Full Fascia, Soffit & Window Trim Contrast (+$750)", flatCost: 750, perUnitCost: 0 },
+            { id: "wash", label: "Full Pressure Wash, Scrape & Spot Prime (+$480)", flatCost: 480, perUnitCost: 0 }
+          ],
+          variancePct: 0.12
+        }
+      };
+
+      let currentKey = "deck";
+      const presetEl = document.getElementById("preset");
+      const unitsEl = document.getElementById("units");
+      const tierEl = document.getElementById("tier");
+      const addonsEl = document.getElementById("addons");
+      const rushEl = document.getElementById("rush");
+
+      function loadPreset(key) {
+        currentKey = key;
+        const cfg = PRESETS[key];
+        unitsEl.min = cfg.min;
+        unitsEl.max = cfg.max;
+        unitsEl.value = cfg.defaultUnits;
+        tierEl.innerHTML = Object.keys(cfg.tiers).map(function (tk) {
+          return '<option value="' + tk + '">' + cfg.tiers[tk].label + '</option>';
+        }).join("");
+        addonsEl.innerHTML = cfg.addons.map(function (a) {
+          return '<label class="check-row"><input type="checkbox" value="' + a.id + '"><span>' + a.label + '</span></label>';
+        }).join("");
+        recalc();
+      }
+
+      function recalc() {
+        const cfg = PRESETS[currentKey];
+        const units = Number(unitsEl.value);
+        document.getElementById("units-label").textContent = units.toLocaleString("en-US") + " sq ft";
+        const addonIds = Array.from(addonsEl.querySelectorAll("input:checked")).map(function (c) { return c.value; });
+        const q = window.NorthStarCalc.computeTradesQuote(cfg, {
+          units: units,
+          tierId: tierEl.value,
+          addonIds: addonIds,
+          rush: rushEl.checked
+        });
+
+        document.getElementById("quote-range").textContent = q.rangeText;
+        const rows = [
+          ["Site Setup & Mobilization", window.NorthStarCalc.formatMoney(q.baseMobilization)],
+          ["Materials & Labor (" + q.tierLabel + ")", window.NorthStarCalc.formatMoney(q.laborAndMaterial)]
+        ].concat(q.addonBreakdown.map(function (a) {
+          return [a.label.split(" (")[0], window.NorthStarCalc.formatMoney(a.cost)];
+        }));
+        if (q.rushFee > 0) rows.push(["Priority Scheduling", window.NorthStarCalc.formatMoney(q.rushFee)]);
+        rows.push(["Estimated Midpoint", window.NorthStarCalc.formatMoney(q.midpoint)]);
+
+        document.getElementById("breakdown").innerHTML = rows.map(function (r) {
+          return '<div class="line"><span>' + r[0] + '</span><strong>' + r[1] + '</strong></div>';
+        }).join("");
+
+        document.getElementById("inquiry-preview").textContent =
+          "Project: " + cfg.title + " (" + units + " sq ft, " + q.tierLabel + ")\n" +
+          "Add-ons: " + (q.addonBreakdown.length ? q.addonBreakdown.map(function (a) { return a.label.split(" (")[0]; }).join(", ") : "None") + "\n" +
+          "Online Ballpark Shown: " + q.rangeText + "\n" +
+          "Ready for an on-site measurement & written fixed quote.";
+      }
+
+      presetEl.addEventListener("change", function () { loadPreset(presetEl.value); });
+      unitsEl.addEventListener("input", recalc);
+      tierEl.addEventListener("change", recalc);
+      addonsEl.addEventListener("change", recalc);
+      rushEl.addEventListener("change", recalc);
+      document.getElementById("copy-btn").addEventListener("click", function () {
+        navigator.clipboard.writeText(document.getElementById("inquiry-preview").textContent);
+        this.textContent = "Copied Inquiry to Clipboard";
+        setTimeout(function () { document.getElementById("copy-btn").textContent = "Copy Pre-Filled Estimate Inquiry"; }, 1800);
+      });
+
+      loadPreset("deck");
+    })();
+  </script>
+</body>
+</html>

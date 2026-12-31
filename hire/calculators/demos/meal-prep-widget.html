@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>White-Label Meal-Prep &amp; Nutrition Plate Calculator | NorthStar Digital Embed</title>
+  <style>
+    :root {
+      --paper: #FAF7F2;
+      --card: #FFFFFF;
+      --ink: #17231E;
+      --soft: #4B5B53;
+      --accent: #14533C;
+      --gold: #B07D26;
+      --warn: #B86B11;
+      --over: #B42318;
+      --rule: #E3DACB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.55;
+    }
+    .shell { max-width: 1020px; margin: 0 auto; }
+    header { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+    header h1 { margin: 0; font-size: 1.75rem; }
+    .sub { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 13px; color: var(--soft); }
+    .grid { display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 24px; align-items: start; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 22px; }
+    h2 { margin: 0 0 14px; font-size: 1.2rem; color: var(--accent); }
+    .menu-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; }
+    .menu-row:last-child { border-bottom: 0; }
+    .item-name { font-weight: 700; font-size: 1.02rem; }
+    .item-meta { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 12.5px; color: var(--soft); margin-top: 3px; }
+    .qty-box { display: flex; align-items: center; gap: 8px; font-family: "Segoe UI", Tahoma, sans-serif; }
+    .qty-box button { width: 32px; height: 32px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 16px; cursor: pointer; border-radius: 4px; }
+    .qty-box button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .qty-val { min-width: 22px; text-align: center; font-weight: 700; }
+    .gauge { margin-bottom: 14px; font-family: "Segoe UI", Tahoma, sans-serif; }
+    .gauge-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .bar-bg { height: 10px; background: #EAE3D5; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.2s ease; }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.over { background: var(--over); }
+    .summary-line { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--rule); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; }
+    .targets-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; font-family: "Segoe UI", Tahoma, sans-serif; }
+    .targets-row label { font-size: 12px; color: var(--soft); display: block; }
+    .targets-row input { width: 100%; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 4px; font-size: 13px; margin-top: 3px; }
+    .csv-area { margin-top: 18px; border-top: 1px solid var(--rule); padding-top: 14px; font-family: "Segoe UI", Tahoma, sans-serif; }
+    .csv-area textarea { width: 100%; min-height: 78px; font-family: Consolas, monospace; font-size: 12px; padding: 8px; border: 1px solid var(--rule); border-radius: 4px; }
+    .btn { display: inline-block; margin-top: 10px; padding: 9px 16px; background: var(--accent); color: #fff; border: 0; border-radius: 4px; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .disclaimer { margin-top: 16px; font-family: "Segoe UI", Tahoma, sans-serif; font-size: 11.5px; color: var(--soft); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Sample Kitchen &mdash; Interactive Plate &amp; Nutrition Builder</h1>
+        <div class="sub">White-label embeddable demo by NorthStar Digital &middot; Zero-backend static JS &middot; Customizable to any brand palette &amp; CSV catalog</div>
+      </div>
+      <div class="sub"><strong>Embed mode:</strong> Standalone / iframe ready</div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>1. Build a Meal Box or Plate</h2>
+        <div id="menu-list"></div>
+
+        <div class="csv-area">
+          <strong style="font-size:13px;">Live CSV Menu Importer (Client Self-Service)</strong>
+          <div class="sub" style="margin:4px 0 8px;">Paste any menu spreadsheet export (<code>id,name,calories,protein_g,sodium_mg,potassium_mg,phosphorus_mg,price_usd</code>) to update the widget live:</div>
+          <textarea id="csv-input">id,name,calories,protein_g,sodium_mg,potassium_mg,phosphorus_mg,price_usd
+m1,Herb Roasted Chicken &amp; Green Beans,360,31,280,410,210,13.50
+m2,Lemon Dill Wild Salmon &amp; Jasmine Rice,420,29,240,510,245,15.95
+m3,Garlic Turkey Medallions &amp; Turnips,340,26,220,390,190,13.25
+m4,Warm Sourdough Dinner Roll,120,4,150,40,32,1.75
+m5,Cinnamon Poached Pear Cup,95,1,5,145,18,2.50</textarea>
+          <button class="btn" id="load-csv-btn" type="button">Load CSV Menu</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h2>2. Live Plate Totals vs. Targets</h2>
+        <div id="gauges"></div>
+        <div class="summary-line"><span>Items Selected</span><strong id="sum-items">0</strong></div>
+        <div class="summary-line"><span>Protein</span><strong id="sum-protein">0 g</strong></div>
+        <div class="summary-line"><span>Estimated Box Price</span><strong id="sum-price">$0.00</strong></div>
+
+        <div class="targets-row">
+          <div><label>Sodium Target (mg)<input id="t-na" type="number" value="600"></label></div>
+          <div><label>Potassium Target (mg)<input id="t-k" type="number" value="700"></label></div>
+          <div><label>Phosphorus Target (mg)<input id="t-p" type="number" value="300"></label></div>
+          <div><label>Calories Target (kcal)<input id="t-cal" type="number" value="700"></label></div>
+        </div>
+
+        <p class="disclaimer">Demo values shown for illustration. Final client deployments bind directly to the merchant&rsquo;s verified nutrition database and registered-dietitian sign-off.</p>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../nsp-calc-engine.js"></script>
+  <script>
+    (function () {
+      let catalog = [];
+      const qtyMap = {};
+
+      const LABELS = {
+        sodium_mg: ["Sodium", "mg"],
+        potassium_mg: ["Potassium", "mg"],
+        phosphorus_mg: ["Phosphorus", "mg"],
+        calories: ["Calories", "kcal"]
+      };
+
+      function getTargets() {
+        return {
+          sodium_mg: Number(document.getElementById("t-na").value) || 600,
+          potassium_mg: Number(document.getElementById("t-k").value) || 700,
+          phosphorus_mg: Number(document.getElementById("t-p").value) || 300,
+          calories: Number(document.getElementById("t-cal").value) || 700
+        };
+      }
+
+      function render() {
+        const listEl = document.getElementById("menu-list");
+        listEl.innerHTML = catalog.map(function (item) {
+          const q = qtyMap[item.id] || 0;
+          return (
+            '<div class="menu-row">' +
+              '<div>' +
+                '<div class="item-name">' + item.name + ' &mdash; $' + Number(item.price_usd || 0).toFixed(2) + '</div>' +
+                '<div class="item-meta">' + item.calories + ' kcal &middot; ' + item.protein_g + 'g protein &middot; Na ' + item.sodium_mg + 'mg &middot; K ' + item.potassium_mg + 'mg &middot; P ' + item.phosphorus_mg + 'mg</div>' +
+              '</div>' +
+              '<div class="qty-box">' +
+                '<button type="button" data-act="dec" data-id="' + item.id + '" aria-label="Remove one">&minus;</button>' +
+                '<span class="qty-val">' + q + '</span>' +
+                '<button type="button" data-act="inc" data-id="' + item.id + '" aria-label="Add one">+</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        const selected = catalog.map(function (it) {
+          return Object.assign({}, it, { qty: qtyMap[it.id] || 0 });
+        });
+        const res = window.NorthStarCalc.computeMealPlate(selected, getTargets());
+
+        document.getElementById("gauges").innerHTML = res.gauges.map(function (g) {
+          const meta = LABELS[g.key] || [g.key, ""];
+          const w = Math.min(100, g.pct);
+          return (
+            '<div class="gauge">' +
+              '<div class="gauge-top"><span>' + meta[0] + '</span><span>' + g.value + ' / ' + g.limit + ' ' + meta[1] + ' (' + g.pct + '%)</span></div>' +
+              '<div class="bar-bg"><div class="bar-fill ' + g.status + '" style="width:' + w + '%"></div></div>' +
+            '</div>'
+          );
+        }).join("");
+
+        document.getElementById("sum-items").textContent = String(res.totals.itemCount);
+        document.getElementById("sum-protein").textContent = Math.round(res.totals.protein_g) + " g";
+        document.getElementById("sum-price").textContent = "$" + res.totals.price_usd.toFixed(2);
+      }
+
+      function loadFromCSV() {
+        catalog = window.NorthStarCalc.parseSimpleCSV(document.getElementById("csv-input").value);
+        catalog.forEach(function (it, idx) {
+          if (qtyMap[it.id] === undefined) qtyMap[it.id] = idx === 0 ? 1 : 0;
+        });
+        render();
+      }
+
+      document.getElementById("menu-list").addEventListener("click", function (ev) {
+        const btn = ev.target.closest("button[data-id]");
+        if (!btn) return;
+        const id = btn.getAttribute("data-id");
+        const act = btn.getAttribute("data-act");
+        qtyMap[id] = Math.max(0, (qtyMap[id] || 0) + (act === "inc" ? 1 : -1));
+        render();
+      });
+
+      ["t-na", "t-k", "t-p", "t-cal"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", render);
+      });
+      document.getElementById("load-csv-btn").addEventListener("click", loadFromCSV);
+      loadFromCSV();
+    })();
+  </script>
+</body>
+</html>

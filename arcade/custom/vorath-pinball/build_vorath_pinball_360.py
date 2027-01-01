@@ -6,9 +6,9 @@ and standalone Chiptune/Juice polyfills into Vorath Pinball.
 """
 from pathlib import Path
 
-PINBALL_DIR = Path(r"C:\Users\andre\scripts\the_workshop\projects\northstarprime-always-on\arcade\custom\vorath-pinball")
+PINBALL_DIR = Path(__file__).resolve().parent
 SRC_INDEX = PINBALL_DIR / "index.html"
-OUT_STANDALONE = Path(r"C:\Users\andre\Downloads\Vorath_Cyber_Pinball_Xbox360.html")
+OUT_STANDALONE = PINBALL_DIR.parents[2] / "output" / "Vorath_Cyber_Pinball_Xbox360.html"
 
 def build():
     src_text = SRC_INDEX.read_text(encoding="utf-8")
@@ -557,7 +557,8 @@ def build():
         1
     )
 
-    # Write standalone distribution to Downloads
+    # Write standalone distribution to output/
+    OUT_STANDALONE.parent.mkdir(exist_ok=True)
     OUT_STANDALONE.write_text(src_text, encoding="utf-8")
     print(f"Shipped Xbox 360 Edition standalone to: {OUT_STANDALONE} ({OUT_STANDALONE.stat().st_size} bytes)")
 

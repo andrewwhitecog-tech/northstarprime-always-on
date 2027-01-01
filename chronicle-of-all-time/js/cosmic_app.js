@@ -35,6 +35,17 @@
     return `${ga.toFixed(1)} Ga`;
   }
 
+  function oilPigment(c) {
+    const m = {
+      "#00f5ff": "#4f8cc9", "#00f0ff": "#4f8cc9", "#00e5ff": "#4f8cc9",
+      "#00ff9c": "#3ca874", "#10f59b": "#3ca874",
+      "#ff2ef5": "#c85a72", "#ff00cc": "#c85a72",
+      "#ff1744": "#b83238", "#ffd700": "#e5be53", "#f5c542": "#e5be53",
+      "#3b82f6": "#4f8cc9", "#c084fc": "#a878c4"
+    };
+    return m[String(c || "").toLowerCase()] || c || "#cfa03b";
+  }
+
   function gaToX(ga, W) {
     const span = Math.max(0.01, cosState.viewStartGa - cosState.viewEndGa);
     return ((cosState.viewStartGa - ga) / span) * W;
@@ -47,7 +58,7 @@
   }
 
   function branchY(br) {
-    return 72 + br.y_slot * (COS_HEIGHT - 102);
+    return 146 + br.y_slot * (COS_HEIGHT - 178);
   }
 
   function interpolateCosmicState(ga) {
@@ -234,21 +245,36 @@
 
     const brMap = Object.fromEntries(d.branches.map((b) => [b.id, b]));
 
-    // 3A. Cosmic Cataclysms
+    // 3A. Cosmic Cataclysms (dashed vertical lines in gCat; plaques in gLbl TOP layer so NO line crosses any plaque!)
     if (cosState.showCataclysms) {
+      const catShortTitle = (name) => {
+        const s = String(name || "");
+        if (/big bang/i.test(s)) return "Big Bang";
+        if (/hypernova|pair-instability/i.test(s)) return "First Hypernovae";
+        if (/gaia-enceladus/i.test(s)) return "Gaia-Enceladus Merger";
+        if (/kilonova/i.test(s)) return "Kilonova Trigger";
+        if (/theia/i.test(s)) return "Theia Moon Impact";
+        return s.split("&")[0].trim();
+      };
       d.cataclysms.forEach((cat, idx) => {
         const x = gaToX(cat.ga, W);
         if (x < -10 || x > W + 10) return;
-        const grp = svgEl("g", { class: "ch-civ-hit" });
-        grp.appendChild(svgEl("rect", { x: x - 8, y: 64, width: 16, height: H - 64, fill: "rgba(255,23,68,0.16)" }));
-        grp.appendChild(svgEl("line", { x1: x, y1: 64, x2: x, y2: H, stroke: cat.color, "stroke-width": "2.4", "stroke-dasharray": "8 4", filter: "url(#cosGlow)" }));
-        const by = idx % 2 === 0 ? 68 : 94;
-        const bx = Math.min(W - 134, Math.max(8, x - 64));
-        grp.appendChild(svgEl("rect", { x: bx, y: by, width: 128, height: 21, rx: 10.5, fill: "rgba(5,5,8,0.92)", stroke: cat.color, "stroke-width": "1.5" }));
-        const t = svgEl("text", { x: bx + 64, y: by + 14, fill: "#FFFFFF", "font-size": "9.8", "font-weight": "900", "text-anchor": "middle", "font-family": "Cascadia Code, Consolas, monospace" });
-        t.textContent = `✦ ${formatGaShort(cat.ga)} ${cat.severity.split(" ")[0].toUpperCase()}`;
-        grp.appendChild(t);
-        grp.addEventListener("click", (e) => {
+        const lineGrp = svgEl("g", { class: "ch-civ-hit" });
+        lineGrp.appendChild(svgEl("rect", { x: x - 6, y: 76, width: 12, height: H - 76, fill: "rgba(184,50,56,0.10)" }));
+        lineGrp.appendChild(svgEl("line", { x1: x, y1: 76, x2: x, y2: H, stroke: oilPigment(cat.color), "stroke-width": "1.8", "stroke-dasharray": "6 5", opacity: "0.78" }));
+
+        const lblTxt = `${formatGaShort(cat.ga)} · ${catShortTitle(cat.name)}`;
+        const pw = Math.max(152, lblTxt.length * 7.2 + 24);
+        const by = idx % 2 === 0 ? 84 : 114;
+        const bx = Math.min(W - pw - 8, Math.max(8, x + 6));
+        const lblGrp = svgEl("g", { class: "ch-civ-hit" });
+        lblGrp.appendChild(svgEl("rect", { x: bx, y: by, width: pw, height: 24, rx: 2, fill: "#f6ebd2" }));
+        lblGrp.appendChild(svgEl("rect", { x: bx, y: by, width: 4, height: 24, rx: 1, fill: oilPigment(cat.color) }));
+        const t = svgEl("text", { x: bx + 12, y: by + 16, fill: "#24140a", "font-size": "12", "font-weight": "700", "text-anchor": "start", "font-family": "'Palatino Linotype', Georgia, serif" });
+        t.textContent = lblTxt;
+        lblGrp.appendChild(t);
+
+        const onCatClick = (e) => {
           e.stopPropagation();
           setCosmicGa(cat.ga, false);
           openCosmicInspector(
@@ -256,15 +282,18 @@
             [
               { text: formatGa(cat.ga), cls: "gold" },
               { text: cat.severity, cls: "magenta" },
-              { text: "COSMIC CATACLYSM", cls: "lime" },
+              { text: "Cosmic Cataclysm", cls: "lime" },
             ],
             cat.cause,
             cat.primary_source,
             "Why It Made Life Possible",
             "Without supernovae, kilonovae, and Theia's giant impact, Earth would lack carbon, iron, oxygen, radioactive heat, and a tide-driving stabilizing Moon."
           );
-        });
-        gCat.appendChild(grp);
+        };
+        lineGrp.addEventListener("click", onCatClick);
+        lblGrp.addEventListener("click", onCatClick);
+        gCat.appendChild(lineGrp);
+        gLbl.appendChild(lblGrp);
       });
     }
 
@@ -280,8 +309,8 @@
         const py = branchY(brMap[b.parent_id]);
         const fspan = Math.min(90, Math.max(18, (x1 - x0) * 0.22));
         const fd = `M ${x0} ${py} C ${x0 + fspan * 0.45} ${py}, ${x0 + fspan * 0.55} ${cy}, ${x0 + fspan} ${cy}`;
-        grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: "rgba(5,5,8,0.86)", "stroke-width": "13", "stroke-linecap": "round" }));
-        grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: b.color, "stroke-width": "5", "stroke-linecap": "round", filter: "url(#cosGlow)" }));
+        grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: "rgba(36,18,11,0.88)", "stroke-width": "13", "stroke-linecap": "round" }));
+        grp.appendChild(svgEl("path", { d: fd, fill: "none", stroke: oilPigment(b.color), "stroke-width": "5", "stroke-linecap": "round" }));
       }
 
       const dx0 = Math.max(-10, b.parent_id ? x0 + Math.min(90, Math.max(18, (x1 - x0) * 0.22)) : x0);
@@ -293,26 +322,28 @@
           const wave = Math.sin((px / W) * Math.PI * 4.5 + b.y_slot * 11) * 5.2;
           bd += (i === 0 ? "M " : " L ") + `${px.toFixed(1)} ${(cy + wave).toFixed(1)}`;
         }
-        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "rgba(5,5,8,0.86)", "stroke-width": "14", "stroke-linecap": "round" }));
-        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: b.color, "stroke-width": "5.8", "stroke-linecap": "round", filter: "url(#cosGlow)" }));
-        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "#FFD700", "stroke-width": "1.2", opacity: "0.75" }));
+        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "rgba(36,18,11,0.88)", "stroke-width": "14", "stroke-linecap": "round" }));
+        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: oilPigment(b.color), "stroke-width": "5.8", "stroke-linecap": "round" }));
+        grp.appendChild(svgEl("path", { d: bd, fill: "none", stroke: "#cfa03b", "stroke-width": "1.2", opacity: "0.75" }));
       }
 
       if (b.extinct && x1 >= 0 && x1 <= W) {
-        grp.appendChild(svgEl("circle", { cx: x1, cy, r: 8, fill: "#FF1744", stroke: "#FFFFFF", "stroke-width": "2" }));
+        grp.appendChild(svgEl("circle", { cx: x1, cy, r: 8, fill: "#b83238", stroke: "#FFFFFF", "stroke-width": "2" }));
         const xm = svgEl("text", { x: x1, y: cy + 4, fill: "#FFFFFF", "font-size": "11", "font-weight": "900", "text-anchor": "middle" });
         xm.textContent = "✕";
         grp.appendChild(xm);
       }
 
-      const visL = Math.max(14, x0 + 30);
+      const forkClear = b.parent_id ? Math.min(90, Math.max(18, (x1 - x0) * 0.22)) + 16 : 36;
+      const visL = Math.max(14, x0 + forkClear);
       const visR = Math.min(W - 14, x1 - 12);
       if (visR - visL > 85) {
-        const pw = Math.min(visR - visL, Math.max(140, b.name.length * 6.8 + 20));
-        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 26, width: pw, height: 20, rx: 10, fill: "rgba(5,5,8,0.88)", stroke: b.color, "stroke-width": "1.3" }));
-        const lt = svgEl("text", { x: visL + 10, y: cy - 12.5, fill: "#FFFFFF", "font-size": "10.5", "font-weight": "900", "font-family": "Bahnschrift, Segoe UI, sans-serif" });
-        const maxC = Math.max(14, Math.floor((pw - 16) / 6.3));
-        lt.textContent = b.name.length > maxC ? b.name.slice(0, maxC - 1) + "…" : b.name;
+        const lblText = b.name.replace("EXTINCT", "Extinct");
+        const pw = Math.max(210, lblText.length * 7.4 + 28);
+        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 29, width: pw, height: 25, rx: 2, fill: "#f6ebd2" }));
+        gLbl.appendChild(svgEl("rect", { x: visL, y: cy - 29, width: 4, height: 25, rx: 1, fill: oilPigment(b.color) }));
+        const lt = svgEl("text", { x: visL + 12, y: cy - 12.5, fill: "#24140a", "font-size": "12", "font-weight": "700", "font-family": "'Palatino Linotype', Georgia, serif" });
+        lt.textContent = lblText;
         gLbl.appendChild(lt);
       }
 

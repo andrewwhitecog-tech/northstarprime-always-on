@@ -36,7 +36,35 @@ jobs:
           python tools/verify_localized_alternates.py
           python -m unittest discover -s tools -p test_public_availability.py
       - name: Rule 72 - no neon dashboard page look (quarantine may only shrink)
-        run: python tools/check_dashboard_look.py
+        run: |
+          python -m unittest discover -s tools -p test_check_dashboard_look.py
+          if [ -n "${{ github.base_ref }}" ]; then
+            git fetch origin "${{ github.base_ref }}" --depth=1
+            python tools/check_dashboard_look.py --base-ref "origin/${{ github.base_ref }}"
+          else
+            python tools/check_dashboard_look.py
+          fi
+      - name: Rule 74 - creative human naming and non-robotic copy (quarantine may only shrink)
+        run: |
+          python -m unittest discover -s tools -p test_check_human_copy.py
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            python tools/check_human_copy.py --base-ref "origin/${{ github.base_ref }}"
+          else
+            python tools/check_human_copy.py
+          fi
+      - name: VORATH DNA §7bk - Brand House Firewalls & Cast Canon (quarantine may only shrink)
+        run: |
+          python -m unittest discover -s tools -p test_check_dna_firewalls.py
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            python tools/check_dna_firewalls.py --base-ref "origin/${{ github.base_ref }}"
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.event.before }}"
+            python tools/check_dna_firewalls.py --base-ref "${{ github.event.before }}"
+          else
+            python tools/check_dna_firewalls.py
+          fi
       - name: Verify links directory and source attribution
         run: |
           python tools/verify_links_static.py
@@ -99,6 +127,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Verify MIDNIGHT LOOM mature bumper
         run: python tools/verify_midnight_loom_static.py
+      # Last on purpose: every check above sees the files exactly as built.
+      - name: Stamp the Golden Record into every picture and page
+        run: |
+          python -m unittest discover -s tools -p test_stamp_golden_record.py
+          python tools/stamp_golden_record.py --artifact "$GITHUB_WORKSPACE/output/pages-artifact"
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5

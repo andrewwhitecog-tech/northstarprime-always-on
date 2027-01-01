@@ -114,9 +114,19 @@ EXTERNAL_RELEASE_PREFIXES = {
     ("acid-voxel-halloween", "assets"),
     ("acid-voxel-halloween", "downloads"),
     ("brick-alchemy", "assets"),
+    # 53 plates, 10.6 MB (2026-12-28: main was 6,669 bytes under the release guard). Every path is literal, and the
+    # oracle loads its slip art with crossOrigin="anonymous", so saving a slip still works from raw.
+    ("sugar-glass-abundance", "assets"),
     ("holiday-foundry", "assets"),
     ("holiday-foundry", "fonts"),
     ("holiday-foundry", "downloads"),
+    ("bleeding-halo", "assets"),
+    ("bleeding-halo", "fonts"),
+    ("bleeding-halo", "downloads"),
+    ("year-round-foundry", "assets"),
+    ("year-round-foundry", "fonts"),
+    ("year-round-foundry", "downloads"),
+    ("broken-heaven", "assets"),
 }
 EXTERNAL_RELEASE_PREFIXES_3 = {
     ("static", "games", "models"),
@@ -166,6 +176,13 @@ def _must_stay_local(relative: Path) -> bool:
         ("static", "games", "sfx"),
         ("static", "games", "logic_foundry_v14"),
         ("static", "games", "ladder_v13"),
+    }:
+        return True
+    # Side Street and Ladder build their sound addresses at runtime (HQAudio base + name), so the
+    # rewriter cannot follow these small files. Moving them out would leave both games silent.
+    if len(parts) >= 4 and (parts[0], parts[1], parts[2], parts[3]) in {
+        ("static", "games", "hq", "ladder"),
+        ("static", "games", "hq", "side-street"),
     }:
         return True
     return False
@@ -244,7 +261,18 @@ OMITTED_UNLINKED_ASSET_PREFIXES_2 = frozenset({
 })
 OMITTED_UNLINKED_ASSET_PREFIXES_3 = frozenset({
     ("static", "campaigns", "social_202610"),
+    # Cover pictures of the retired app's game library: only ARCADE_FREEZE_MANIFEST.json names them,
+    # no live page does (checked 2026-12-24). Kept in git.
+    ("static", "idg", "itch"),
+    ("static", "idg", "pico8"),
+    ("static", "idg", "homebrew"),
+    ("static", "idg", "demoscene"),
 })
+
+
+# Exact paths, checked one by one; the list explains itself and test_pages_media_rewrite.py guards it.
+UNUSED_IMAGES = frozenset(json.loads(
+    (Path(__file__).resolve().parent / "pages_unused_images.json").read_text(encoding="utf-8"))["files"])
 
 
 def omit_unlinked_pages_payload(relative: Path) -> bool:
@@ -256,6 +284,8 @@ def omit_unlinked_pages_payload(relative: Path) -> bool:
     the SEO #212 deploys (artifact ~910 MB). Covered primarily by EXTERNAL
     static/downloads; this remains as an explicit omit for clarity/audit.
     """
+    if relative.as_posix() in UNUSED_IMAGES:
+        return True
     parts = relative.parts
     name = relative.name
     # The recovered game and its asset pack await visual release approval.

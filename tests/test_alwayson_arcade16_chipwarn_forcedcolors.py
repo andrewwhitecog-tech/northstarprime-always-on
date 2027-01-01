@@ -17,6 +17,7 @@ import hashlib
 import http.server
 import json
 import pathlib
+import re
 import socketserver
 import threading
 import pytest
@@ -44,13 +45,16 @@ REMEDIATED_ROUTES = [
 ]
 
 MODIFIED_HTML_FILES = [f"{r.strip('/')}/index.html" for r in REMEDIATED_ROUTES]
+# Ladder was rebuilt on 2026-12-28 with its own drawn controls, so it no longer carries the shared 9-slice frame.
+# Its forced-colors rules live in its stylesheet and are checked below.
+OWN_LOOK_FILES = {"arcade/custom/ladder/index.html"}
 STYLE_ID = "nsp-ag-arcade16-chipwarn-forcedcolors-20261119"
 
 FORCED_COLORS_PROBE_SELECTORS: dict[str, str] = {
     "/arcade/custom/container-yard/": "#hud .chip",
     "/arcade/custom/future-teller-cabinet/": "#tokenChip",
     "/arcade/custom/hypernova-swarm/": "#bestChip",
-    "/arcade/custom/ladder/": "#attempts",
+    "/arcade/custom/ladder/": "#test",
     "/arcade/custom/paperclip-resistance/": "#statusBadge",
     "/arcade/custom/signal-gallery/": "#bestChip",
     "/arcade/custom/static-house/": "#bestChip",
@@ -86,6 +90,8 @@ def site_url():
 
 def test_modified_files_have_vorath_and_forced_colors():
     for rel in MODIFIED_HTML_FILES:
+        if rel in OWN_LOOK_FILES:
+            continue
         path = ROOT / rel
         assert path.is_file(), f"Missing {rel}"
         text = path.read_text(encoding="utf-8")
@@ -93,6 +99,12 @@ def test_modified_files_have_vorath_and_forced_colors():
         assert "/warband/art/vorath_" in text, f"{rel} missing Vorath 9-slice art"
         assert "@media (forced-colors: active)" in text, f"{rel} missing forced-colors: active reset"
         assert "border-image: none" in text, f"{rel} missing border-image: none in forced-colors"
+
+
+def test_ladder_keeps_forced_colors_support_in_its_own_stylesheet():
+    css = (ROOT / "static/games/ladder_v13/game.css").read_text(encoding="utf-8")
+    assert re.search(r"@media\s*\(forced-colors:\s*active\)", css)
+    assert "border-image" not in css
 
 
 def test_manifests_match_updated_html_hashes():

@@ -18,6 +18,7 @@ from __future__ import annotations
 import functools
 import http.server
 import pathlib
+import re
 import socketserver
 import threading
 import pytest
@@ -74,7 +75,16 @@ def test_modified_files_have_vorath_and_forced_colors():
         path = ROOT / rel
         assert path.is_file(), f"Missing {rel}"
         text = path.read_text(encoding="utf-8")
-        assert "/warband/art/vorath_" in text or "/blackjack-noir/art/vorath_" in text, f"{rel} missing Vorath 9-slice art"
+        if rel == "arcade/custom/side-street/index.html":
+            # Rebuilt 2026-12-28 with its own drawn town, so no shared 9-slice frame; its stylesheet carries forced-colors.
+            css = path.with_name("style.css").read_text(encoding="utf-8")
+            assert re.search(r"@media\s*\(forced-colors:\s*active\)", css), "side-street lost forced-colors support"
+            assert "border-image" not in css
+            continue
+        if rel == "arcade/custom/void-siege/index.html":
+            assert "/static/art/games/vorath_overhaul_v01/hypernova_swarm/" in text, f"{rel} missing painted Vorath sprite art"
+        else:
+            assert "/warband/art/vorath_" in text or "/blackjack-noir/art/vorath_" in text, f"{rel} missing Vorath 9-slice art"
         assert "@media (forced-colors: active)" in text, f"{rel} missing forced-colors: active reset"
         assert "border-image: none" in text or "border-image:none" in text, f"{rel} missing border-image: none in forced-colors"
 

@@ -12,15 +12,35 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Play Prism Runner 2049: The Metatron Drive free in your browser in the NorthStar Prime IDG Arcade, an original game from the Vorath universe.">
 <link rel="canonical" href="https://northstarprime.net/arcade/custom/prism-runner-2049/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0419'/%3E%3Cpolygon points='16,3 28,16 16,29 4,16' fill='none' stroke='%23f4c95d' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2322d3ee'/%3E%3C/svg%3E" type="image/svg+xml">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body, html {
       width: 100%; height: 100%;
-      background: #05070d;
-      color: #e2e8f0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0418;
+      color: #f6efe2;
+      font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
       overflow: hidden;
       user-select: none;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    #arcade-main {
+      display: flex !important;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+    }
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
     }
     #gameCanvas {
       position: absolute;
@@ -29,246 +49,227 @@
       display: block;
       z-index: 1;
     }
-    /* XBOX 360 HUD OVERLAY */
+    /* Editorial Gilded Cabinet Header (flex flow above canvas — zero overlap) */
     #hud {
-      position: absolute;
-      top: 0; left: 0; width: 100%; height: 100%;
-      pointer-events: none;
+      flex: 0 0 auto;
+      width: 100%;
       z-index: 10;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 24px 32px;
+      background: linear-gradient(90deg, #120624 0%, #240e44 50%, #120624 100%);
+      border-bottom: 2px solid rgba(244, 201, 93, 0.38);
+      padding: 7px 18px;
     }
     .hud-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 16px;
     }
+    .sound-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f6efe2;
+      background: rgba(244, 201, 93, 0.12);
+      border: 2px solid rgba(244, 201, 93, 0.45);
+      border-radius: 6px;
+      padding: 4px 12px;
+      min-height: 32px;
+      cursor: pointer;
+    }
+    .sound-btn:hover { background: rgba(244, 201, 93, 0.24); color: #ffffff; }
     .brand-tag {
       display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .xbox-badge {
-      background: linear-gradient(135deg, #107c10, #159b15);
-      color: white;
-      padding: 6px 14px;
-      font-weight: 900;
-      font-size: 13px;
-      letter-spacing: 2px;
-      border-radius: 4px;
-      box-shadow: 0 0 15px rgba(16, 124, 16, 0.6);
-      text-transform: uppercase;
+      align-items: baseline;
+      gap: 10px;
     }
     .channel-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 3px;
-      color: #ffd700;
-      text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+      font-size: 19px;
+      font-weight: 700;
+      color: #f4c95d;
     }
     .sub-brand {
-      font-size: 11px;
-      color: #7dd3fc;
-      letter-spacing: 1.5px;
+      font-size: 13px;
+      color: #d8c7f7;
+      font-style: italic;
     }
     .hud-meters {
       display: flex;
-      gap: 20px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 18px;
+      font-variant-numeric: lining-nums tabular-nums;
     }
     .meter-card {
-      background: rgba(10, 15, 28, 0.75);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(125, 211, 252, 0.25);
-      border-radius: 8px;
-      padding: 10px 18px;
-      min-width: 140px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
     }
     .meter-label {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      color: #94a3b8;
-      text-transform: uppercase;
-      margin-bottom: 4px;
+      font-size: 13px;
+      font-style: italic;
+      color: #d8c7f7;
     }
     .meter-val {
-      font-size: 24px;
-      font-weight: 900;
-      font-family: 'Consolas', monospace;
-      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f4c95d;
+      font-variant-numeric: lining-nums tabular-nums;
     }
     .meter-bar {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.1);
+      width: 58px;
+      height: 5px;
+      background: rgba(246, 239, 226, 0.16);
       border-radius: 3px;
-      margin-top: 6px;
       overflow: hidden;
+      align-self: center;
     }
     .meter-fill {
       height: 100%;
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      background: linear-gradient(90deg, #22d3ee, #a855f7);
       width: 100%;
-      transition: width 0.1s ease;
-      box-shadow: 0 0 8px #38bdf8;
+      transition: width 0.12s ease;
     }
-    .shield-fill { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 8px #10b981; }
-    .warp-fill { background: linear-gradient(90deg, #f59e0b, #ec4899); box-shadow: 0 0 8px #ec4899; }
+    .shield-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+    .warp-fill { background: linear-gradient(90deg, #f4c95d, #f43f8e); }
 
     /* Center Notifications & Alerts */
     .hud-center {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .warp-alert {
-      font-size: 32px;
-      font-weight: 900;
-      letter-spacing: 6px;
-      color: #ffd700;
-      text-shadow: 0 0 25px rgba(255, 215, 0, 0.9), 0 0 50px rgba(236, 72, 153, 0.8);
+      font-size: 26px;
+      font-weight: 700;
+      color: #f4c95d;
+      text-shadow: 0 2px 10px rgba(10, 4, 24, 0.9);
       display: none;
-      animation: pulseAlert 0.4s infinite alternate;
     }
-    @keyframes pulseAlert {
-      from { transform: scale(1); opacity: 0.8; }
-      to { transform: scale(1.08); opacity: 1; }
-    }
-    /* XBOX 360 ACHIEVEMENT TOAST */
+    /* Achievement Banner (compact corner ribbon below top warp alert — zero overlap with title or center corridor) */
     #achievementToast {
       position: absolute;
-      top: 30px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-100px);
-      background: rgba(20, 24, 33, 0.95);
-      border: 1px solid #107c10;
-      border-radius: 40px;
-      padding: 10px 24px;
+      top: 56px;
+      right: 18px;
+      transform: translateY(-140px);
+      opacity: 0;
+      background: linear-gradient(135deg, #1b0b34, #2e1257);
+      border: 2px solid #f4c95d;
+      border-radius: 28px;
+      padding: 6px 16px;
       display: flex;
       align-items: center;
-      gap: 16px;
-      box-shadow: 0 0 25px rgba(16, 124, 16, 0.7);
-      transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      gap: 10px;
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
       z-index: 100;
+      pointer-events: none;
     }
     #achievementToast.show {
-      transform: translateX(-50%) translateY(0);
+      transform: translateY(0);
+      opacity: 1;
     }
     .ach-icon {
-      width: 36px; height: 36px;
-      background: #107c10;
+      width: 32px; height: 32px;
+      background: #d49a2a;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 900;
-      color: white;
-      font-size: 18px;
-      box-shadow: 0 0 10px #107c10;
+      font-weight: 700;
+      color: #0b0419;
+      font-size: 16px;
     }
     .ach-title {
-      font-size: 11px;
-      color: #a3e635;
-      letter-spacing: 2px;
-      font-weight: 800;
+      font-size: 12px;
+      color: #d8c7f7;
+      font-style: italic;
     }
     .ach-name {
-      font-size: 16px;
-      font-weight: 900;
-      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f6efe2;
     }
 
-    /* Bottom Control Bar */
+    /* Bottom Control Bar (sits cleanly inside stage footer strip) */
     .hud-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      pointer-events: none;
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
     }
     .controls-hint {
-      background: rgba(10, 15, 28, 0.6);
-      backdrop-filter: blur(8px);
-      padding: 8px 16px;
+      background: rgba(16, 6, 34, 0.78);
+      padding: 6px 14px;
       border-radius: 6px;
-      font-size: 12px;
-      color: #94a3b8;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+      color: #d8c7f7;
+      border-top: 2px solid rgba(244, 201, 93, 0.3);
     }
     .key {
-      color: #38bdf8;
-      font-weight: bold;
-      background: rgba(56, 189, 248, 0.15);
-      padding: 2px 6px;
-      border-radius: 3px;
+      color: #f4c95d;
+      font-weight: 700;
       margin: 0 2px;
     }
     .multiplier-badge {
-      font-size: 38px;
-      font-weight: 900;
+      font-size: 30px;
+      font-weight: 700;
       font-style: italic;
-      color: #ffd700;
-      text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
-      font-family: 'Consolas', monospace;
+      color: #f4c95d;
+      font-variant-numeric: lining-nums tabular-nums;
+      text-shadow: 0 2px 8px rgba(10, 4, 24, 0.9);
     }
 
     /* Start / Pause / Game Over Screens */
     .modal-overlay {
       position: absolute;
       top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(4, 7, 15, 0.85);
-      backdrop-filter: blur(12px);
+      background: rgba(10, 4, 24, 0.72);
       z-index: 50;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
+      gap: 18px;
+      padding: 24px;
     }
     .modal-title {
-      font-size: 52px;
-      font-weight: 900;
-      letter-spacing: 6px;
+      font-size: 44px;
+      font-weight: 700;
       text-align: center;
-      background: linear-gradient(135deg, #ffd700, #38bdf8, #ec4899);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+      color: #f4c95d;
+      text-wrap: balance;
+      line-height: 1.15;
     }
     .modal-sub {
-      font-size: 16px;
-      color: #94a3b8;
-      letter-spacing: 2px;
-      max-width: 600px;
+      font-size: 17px;
+      color: #f6efe2;
+      max-width: 56ch;
       text-align: center;
       line-height: 1.6;
+      text-wrap: pretty;
     }
     .start-btn {
-      margin-top: 15px;
-      padding: 16px 42px;
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 3px;
-      color: #05070d;
-      background: linear-gradient(135deg, #ffd700, #f59e0b);
-      border: none;
+      margin-top: 10px;
+      padding: 14px 36px;
+      font-size: 18px;
+      font-weight: 700;
+      font-family: inherit;
+      color: #120624;
+      background: linear-gradient(135deg, #f4c95d, #d99b26);
+      border: 2px solid #fff3c4;
       border-radius: 8px;
       cursor: pointer;
-      box-shadow: 0 0 30px rgba(245, 158, 11, 0.6);
-      transition: transform 0.15s, box-shadow 0.15s;
+      transition: transform 0.16s ease;
     }
     .start-btn:hover {
-      transform: scale(1.05);
-      box-shadow: 0 0 40px rgba(245, 158, 11, 0.9);
-    }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
-      box-shadow: none;
-      font-size: 14px;
-      padding: 10px 24px;
+      transform: translateY(-2px);
     }
   </style>
 <style id="nsp-related-vorath-style">
@@ -359,50 +360,25 @@
 }
 </style>
 <style id="nsp-ag-arcade20-oracle-zero-flat-20261119">
-/* Mobile 390x844 zero horizontal overflow + Vorath .meter-card & .key */
+/* Mobile 390x844 zero horizontal overflow + clean editorial HUD */
 html, body {
   overflow-x: hidden;
   max-width: 100%;
 }
-.hud-top {
-  flex-wrap: wrap !important;
-  gap: 10px !important;
-  max-width: 100%;
-}
-.hud-meters {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
-  gap: 8px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-}
-.meter-card {
-  min-width: 0 !important;
-  padding: 6px 10px !important;
-  background: none !important;
-  border-style: solid !important;
-  border-color: transparent !important;
-  border-radius: 0 !important;
-  border-width: 8px 12px !important;
-  border-image: url("/warband/art/vorath_stat_plaque_v01.webp") 18 36 fill / 8px 12px stretch !important;
-  backdrop-filter: none !important;
-}
-.controls-hint .key {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px !important;
-  background: none !important;
-  border-style: solid !important;
-  border-color: transparent !important;
-  border-radius: 0 !important;
-  border-width: 4px 8px !important;
-  border-image: url("/warband/art/vorath_stat_plaque_v01.webp") 18 36 fill / 4px 8px stretch !important;
-  color: #fef3c7 !important;
-  text-shadow: 0 1px 2px #000;
+@media (max-width: 720px) {
+  #hud { padding: 8px 10px; }
+  .hud-top { padding: 6px 10px; gap: 4px 10px; }
+  .channel-title { font-size: 15px; }
+  .sub-brand { display: none; }
+  .meter-label { font-size: 12px; }
+  .meter-val { font-size: 14px; }
+  .meter-bar { display: none; }
+  .controls-hint { display: none; }
+  .hud-bottom { justify-content: flex-end; padding-bottom: 34px; }
 }
 @media (forced-colors: active) {
-  .controls-hint .key,
-  .meter-card,
+  .controls-hint,
+  .hud-top,
   html body nav#nsp-related a.nsp-rel-plaque {
     border-image: none !important;
     background: ButtonFace !important;
@@ -478,106 +454,139 @@ html, body {
 </style>
 </head>
 <body>
-<main id="arcade-main" style="display:contents">
+<main id="arcade-main">
   <h1 class="nsp-sr-only">Prism Runner 2049: The Metatron Drive</h1>
 
-  <canvas id="gameCanvas" aria-label="Prism Runner 2049: The Metatron Drive Game Canvas"></canvas>
-
-  <!-- ACHIEVEMENT TOAST -->
-  <div id="achievementToast">
-    <div class="ach-icon">&#x2713;</div>
-    <div>
-      <div class="ach-title"></div>
-      <div class="ach-name" id="achName">PRISM PILOT</div>
-    </div>
-  </div>
-
-  <!-- HUD -->
+  <!-- HUD HEADER -->
   <div id="hud">
     <div class="hud-top">
       <div class="brand-tag">
-        <div>
-          <div class="channel-title">IDG // PRISM RUNNER 2049</div>
-          <div class="sub-brand">NORTHSTAR PRIME GAMING FLEET * METATRON DRIVE</div>
-        </div>
+        <div class="channel-title">Prism Runner 2049</div>
+        <div class="sub-brand">The Metatron Drive</div>
       </div>
       <div class="hud-meters">
         <div class="meter-card">
-          <div class="meter-label">SCORE</div>
-          <div class="meter-val" id="scoreVal">0</div>
+          <span class="meter-label">Score</span>
+          <span class="meter-val" id="scoreVal">0</span>
         </div>
         <div class="meter-card">
-          <div class="meter-label">VELOCITY</div>
-          <div class="meter-val" id="speedVal">450 <span style="font-size:12px;color:#38bdf8">KM/H</span></div>
+          <span class="meter-label">Velocity</span>
+          <span class="meter-val" id="speedVal">450 km/h</span>
           <div class="meter-bar"><div class="meter-fill" id="speedBar" style="width: 50%;"></div></div>
         </div>
         <div class="meter-card">
-          <div class="meter-label">QUANTUM SHIELD</div>
-          <div class="meter-val" id="shieldVal">100%</div>
+          <span class="meter-label">Shield</span>
+          <span class="meter-val" id="shieldVal">100%</span>
           <div class="meter-bar"><div class="meter-fill shield-fill" id="shieldBar" style="width: 100%;"></div></div>
         </div>
         <div class="meter-card">
-          <div class="meter-label">WARP CHARGE</div>
-          <div class="meter-val" id="warpVal">0%</div>
+          <span class="meter-label">Warp</span>
+          <span class="meter-val" id="warpVal">0%</span>
           <div class="meter-bar"><div class="meter-fill warp-fill" id="warpBar" style="width: 0%;"></div></div>
         </div>
+        <button type="button" class="sound-btn" id="soundToggleBtn" aria-pressed="true">Audio On</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" aria-label="Prism Runner 2049: The Metatron Drive Game Canvas"></canvas>
+
+    <!-- ACHIEVEMENT TOAST -->
+    <div id="achievementToast">
+      <div class="ach-icon">&#x2713;</div>
+      <div>
+        <div class="ach-title"></div>
+        <div class="ach-name" id="achName">Pilot of Metatron</div>
       </div>
     </div>
 
-    <div class="hud-center">
-      <div class="warp-alert" id="warpAlert">*** METATRON WARP DRIVE ENGAGED ***</div>
+    <div class="hud-center" style="position:absolute;top:14px;left:0;right:0;z-index:10;pointer-events:none;">
+      <div class="warp-alert" id="warpAlert">Metatron Warp Drive Engaged</div>
     </div>
 
     <div class="hud-bottom">
       <div class="controls-hint">
-        STEER: <span class="key">W/A/S/D</span> or <span class="key">&larr;&uarr;&darr;&rarr;</span> / GAMEPAD STICK &nbsp;|&nbsp;
-        BOOST: <span class="key">SPACE</span> / <span class="key">RT</span> &nbsp;|&nbsp;
-        BRAKE/DRIFT: <span class="key">SHIFT</span> / <span class="key">LT</span> &nbsp;|&nbsp;
-        MUTE: <span class="key">M</span>
+        Steer <span class="key">WASD / Arrows</span> &middot;
+        Boost <span class="key">Space</span> &middot;
+        Drift <span class="key">Shift</span> &middot;
+        Mute <span class="key">M</span>
       </div>
       <div class="multiplier-badge" id="multVal">1x</div>
     </div>
-  </div>
 
-  <!-- TITLE MODAL -->
-  <div class="modal-overlay" id="titleModal">
-    <div class="modal-title">PRISM RUNNER 2049<br><span style="font-size:28px;letter-spacing:10px;color:#ffd700;">THE METATRON DRIVE</span></div>
-    <div class="modal-sub">
-      Pilot the sovereign quantum interceptor through the 13-node Metatron hyper-corridor.
-      Dodge ancient crystalline obsidian pillars, collect Solfeggio 528Hz prisms, and trigger Warp Velocity.
-      Built for NorthStar Prime IDG Channel.
+    <!-- TITLE MODAL (dismissed on immediate arcade launch) -->
+    <div class="modal-overlay" id="titleModal" style="display: none;">
+      <div class="modal-title">Prism Runner 2049<br><span style="font-size:24px;color:#d8c7f7;font-style:italic;">The Metatron Drive</span></div>
+      <div class="modal-sub">
+        Pilot the rainbow-anodized interceptor through the thirteen-node Metatron corridor.
+        Slip past obsidian monoliths for near-miss resonance, gather gilded prisms, and ignite Warp Velocity.
+      </div>
+      <button class="start-btn" id="startBtn">Launch Run</button>
     </div>
-    <button class="start-btn" id="startBtn">ENGAGE SYSTEM (START)</button>
-  </div>
 
-  <!-- GAME OVER MODAL -->
-  <div class="modal-overlay" id="gameOverModal" style="display: none;">
-    <div class="modal-title" style="color: #ef4444;">SYSTEM INTEGRITY COLLAPSE</div>
-    <div class="modal-sub">
-      Your interceptor was vaporized in the Metatron corridor.<br>
-      FINAL SCORE: <strong id="finalScore" style="color:#ffd700;font-size:24px;">0</strong><br>
-      HIGH SCORE: <strong id="highScore" style="color:#38bdf8;font-size:20px;">0</strong>
+    <!-- GAME OVER MODAL -->
+    <div class="modal-overlay" id="gameOverModal" style="display: none;">
+      <div class="modal-title" style="color: #f43f8e;">Hull Resonance Lost</div>
+      <div class="modal-sub">
+        Your interceptor sheared off the Metatron meridian.<br>
+        Final Score: <strong id="finalScore" style="color:#f4c95d;font-size:24px;">0</strong><br>
+        Best Run: <strong id="highScore" style="color:#22d3ee;font-size:20px;">0</strong>
+      </div>
+      <button class="start-btn" id="restartBtn">Launch Again</button>
     </div>
-    <button class="start-btn" id="restartBtn">RE-ENGAGE INTERCEPTOR</button>
   </div>
 </main>
 
   <script src="/static/games/hq_audio.js"></script>
   <script src="/static/games/hq_audio_bind.js"></script>
-  <script src="/static/games/hq_cabinet_sound.js"></script>
+  <script src="/static/games/game_feel_7bl.js"></script>
   <script>
-    // Recorded sound only: our own music and effects (Claude, 2026-12-12).
-    const CABINET = typeof HQCabinetSound === 'function' ? HQCabinetSound(HQAudio({
+    // Recorded sound only + §7bl Chion synchresis pitch jitter & stereo pan (inline header toggle, zero floating badge).
+    const SOUND = typeof HQAudio === 'function' ? HQAudio({
       base: 'audio/', muteKey: 'nsp_prism_runner_muted', master: 0.8, music: 'aurora_sector_bed', musicVol: 0.35, tracks: ['aurora_sector_bed'],
       files: {'press': ['ui_click'], 'gate': ['shield_cell_drop'], 'boost': ['run_launch'], 'impact': ['ram_impact_1', 'ram_impact_2', 'ram_impact_3', 'ram_impact_4'], 'award': ['nova_powerup'], 'over': ['run_over_sting']},
       vol: {'press': 0.4, 'gate': 0.45, 'boost': 0.5, 'impact': 0.55, 'award': 0.5, 'over': 0.7}
-    }), { press: 'press', place: { bottom: '170px' } }) : null;
+    }) : null;
+    let soundBind = null;
+    function unlockSound() {
+      if (!SOUND || soundBind) return;
+      soundBind = HQAudioBind(SOUND, { paused: () => gameState !== 'PLAYING' });
+      SOUND.unlock(); SOUND.music(true);
+    }
+    function syncSoundBtn() {
+      const btn = document.getElementById('soundToggleBtn');
+      if (!btn) return;
+      const muted = !SOUND || SOUND.isMuted();
+      btn.textContent = muted ? 'Audio Off' : 'Audio On';
+      btn.setAttribute('aria-pressed', String(!muted));
+    }
+    const soundBtnEl = document.getElementById('soundToggleBtn');
+    if (soundBtnEl) soundBtnEl.addEventListener('click', () => { unlockSound(); if (SOUND) SOUND.toggle(); syncSoundBtn(); });
+    window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { unlockSound(); if (SOUND) SOUND.toggle(); syncSoundBtn(); } });
+    syncSoundBtn();
+
+    const reducedMotionMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const feelState = NorthStarFeel7BL.createState({ reducedMotion: !!(reducedMotionMQ && reducedMotionMQ.matches) });
+    if (reducedMotionMQ && reducedMotionMQ.addEventListener) {
+      reducedMotionMQ.addEventListener('change', e => { feelState.reducedMotion = !!e.matches; });
+    }
+    window.__prismFeel7BL = () => feelState;
     const sounds = {
-      cue(key) { if (CABINET) CABINET.cue(key); },
-      playPrismChime(mult) { if (CABINET) CABINET.cue('gate', { rate: [1, 1.06, 1.12, 1.19, 1.26, 1.33, 1.41, 1.5][Math.min(mult - 1, 7)] }); },
-      playBoostSound() { this.cue('boost'); },
-      playImpactSound() { this.cue('impact'); },
-      playAchievementFanfare() { this.cue('award'); }
+      cue(key, xNorm) {
+        if (!SOUND) return;
+        const cue = NorthStarFeel7BL.audioCueParams(key, (xNorm != null ? xNorm : 0.5) * 1000, 1000);
+        SOUND.play(key, cue);
+      },
+      playPrismChime(mult, xNorm) {
+        if (!SOUND) return;
+        const baseRate = [1, 1.06, 1.12, 1.19, 1.26, 1.33, 1.41, 1.5][Math.min(mult - 1, 7)];
+        const cue = NorthStarFeel7BL.audioCueParams('gate', (xNorm != null ? xNorm : 0.5) * 1000, 1000);
+        SOUND.play('gate', { rate: Number((baseRate * cue.rate).toFixed(4)), pan: cue.pan, limit: cue.limit });
+      },
+      playBoostSound() { this.cue('boost', 0.5); },
+      playImpactSound(xNorm) { this.cue('impact', xNorm); },
+      playAchievementFanfare() { this.cue('award', 0.5); }
     };
 
     /* ==========================================================================
@@ -588,8 +597,9 @@ html, body {
 
     let width = 0, height = 0;
     function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      const wrap = document.getElementById('stageWrap');
+      width = canvas.width = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
+      height = canvas.height = (wrap && wrap.clientHeight) ? wrap.clientHeight : window.innerHeight;
     }
     window.addEventListener('resize', resize);
     resize();
@@ -622,6 +632,8 @@ html, body {
     const obstacles = [];
     const prisms = [];
     const particles = [];
+    const TRACK_GAP = 220;
+    let trackTravel = 0;
 
     function initWorld() {
       rings.length = 0;
@@ -637,7 +649,8 @@ html, body {
       }
 
       // Pre-seed initial track objects
-      for (let z = 600; z < 2500; z += 220) {
+      trackTravel = 0;
+      for (let z = 600; z < 2500; z += TRACK_GAP) {
         spawnTrackElement(z);
       }
     }
@@ -672,6 +685,8 @@ html, body {
     const keys = {};
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
+      if (e.code === 'Space') NorthStarFeel7BL.queueInput(feelState, 'boost');
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') NorthStarFeel7BL.armCoyoteGrace(feelState);
       if (gameState === 'TITLE' && (e.code === 'Space' || e.code === 'Enter')) startGame();
       if (gameState === 'GAMEOVER' && (e.code === 'Space' || e.code === 'Enter')) startGame();
     });
@@ -729,16 +744,18 @@ html, body {
       ship.vx = 0; ship.vy = 0;
 
       initWorld();
+      Object.assign(feelState, NorthStarFeel7BL.createState({ reducedMotion: feelState.reducedMotion }));
       gameState = 'PLAYING';
       document.getElementById('titleModal').style.display = 'none';
       document.getElementById('gameOverModal').style.display = 'none';
-      awardAchievement('START', 'PILOT OF METATRON');
     }
 
     function gameOver() {
       gameState = 'GAMEOVER';
       sounds.cue('over');
-      cameraShake = 35;
+      NorthStarFeel7BL.triggerHitstop(feelState, true);
+      NorthStarFeel7BL.triggerShake(feelState, 13, 0, 1, 280);
+      NorthStarFeel7BL.triggerFlash(feelState, '#f43f8e', 0.25);
       if (score > highScore) {
         highScore = score;
         localStorage.setItem('nsp_idg_prism_highscore', highScore.toString());
@@ -770,8 +787,14 @@ html, body {
     }
 
     function update(dt) {
-      // Steering
-      const accel = 620;
+      const dtMs = dt * 1000;
+      NorthStarFeel7BL.tickTimers(feelState, dtMs);
+      if (NorthStarFeel7BL.tickHitstop(feelState, dtMs)) {
+        return;
+      }
+
+      // Steering (Swink inertial responsiveness)
+      const accel = 640;
       if (keys['KeyA'] || keys['ArrowLeft']) ship.vx -= accel * dt;
       if (keys['KeyD'] || keys['ArrowRight']) ship.vx += accel * dt;
       if (keys['KeyW'] || keys['ArrowUp']) ship.vy -= accel * dt;
@@ -797,13 +820,16 @@ html, body {
       ship.roll = (ship.vx / 300) * 0.45;
       ship.pitch = (ship.vy / 300) * 0.3;
 
-      // Speed control
-      const boosting = !!keys['Space'];
-      if (boosting && !wasBoosting) sounds.playBoostSound();
+      // Speed control (honors 125ms buffered boost)
+      const bufferedBoost = NorthStarFeel7BL.consumeBuffer(feelState, 'boost', true);
+      const boosting = !!keys['Space'] || bufferedBoost;
+      if (boosting && !wasBoosting) {
+        sounds.playBoostSound();
+        NorthStarFeel7BL.triggerShake(feelState, 2.8, 0, 1, 110);
+      }
       wasBoosting = boosting;
       if (boosting) {
         targetSpeed = isWarp ? 1200 : 750;
-        // Spawn thruster particles
         for (let p = 0; p < 3; p++) {
           particles.push({
             x: ship.x + (Math.random() * 20 - 10),
@@ -813,17 +839,16 @@ html, body {
             vy: 80 + Math.random() * 50,
             vz: -300,
             life: 0.35,
-            color: '#38bdf8'
+            color: '#22d3ee'
           });
         }
       } else if (keys['ShiftLeft'] || keys['ShiftRight']) {
-        targetSpeed = 300; // Brake
+        targetSpeed = 300;
       } else {
         targetSpeed = isWarp ? 950 : 450;
       }
       speed += (targetSpeed - speed) * 3.5 * dt;
 
-      // Score accumulation
       score += (speed * 0.05 * multiplier) * dt;
 
       // Advance Rings and World
@@ -841,17 +866,19 @@ html, body {
               isWarp = true;
               warpDuration = 8.0;
               document.getElementById('warpAlert').style.display = 'block';
-              awardAchievement('WARP', 'WARP VELOCITY ENGAGED');
+              NorthStarFeel7BL.triggerHitstop(feelState, false);
+              NorthStarFeel7BL.triggerFlash(feelState, '#f4c95d', 0.22);
+              NorthStarFeel7BL.showWhisper(feelState, 'warp', 4200);
+              awardAchievement('WARP', 'Warp Velocity Engaged');
             }
           }
         }
       }
 
-      // Handle Warp Duration
       if (isWarp) {
         warpDuration -= dt;
         warpCharge = (warpDuration / 8.0) * 100;
-        cameraShake = 4.0;
+        NorthStarFeel7BL.triggerShake(feelState, 2.2, 1, 0, 100);
         if (warpDuration <= 0) {
           isWarp = false;
           warpCharge = 0;
@@ -859,31 +886,54 @@ html, body {
         }
       }
 
-      // Update Obstacles
+      trackTravel += worldDelta;
+      while (trackTravel >= TRACK_GAP) {
+        trackTravel -= TRACK_GAP;
+        spawnTrackElement(2580 - trackTravel);
+      }
+
+      // Update Obstacles (with 85ms drift coyote dodge + near-miss bonus + Sakurai hitstop)
+      const shipXNorm = (ship.x + 240) / 480;
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const obs = obstacles[i];
         obs.z -= worldDelta;
 
-        // Collision Check
         if (Math.abs(obs.z - 30) < 35 && !obs.hit) {
           const d = Math.hypot(ship.x - obs.x, ship.y - obs.y);
-          if (d < obs.radius + 24) {
-            obs.hit = true;
-            shield -= 35;
-            cameraShake = 22;
-            multiplier = 1;
-            cleanGatesInRow = 0;
-            sounds.playImpactSound();
-            if (shield <= 0) {
-              gameOver();
-              return;
+          if (d < obs.radius + 22) {
+            if (NorthStarFeel7BL.isCoyoteGraceActive(feelState)) {
+              obs.hit = true;
+              const nm = NorthStarFeel7BL.registerScoreChain(feelState, 250);
+              score += nm.points;
+              NorthStarFeel7BL.triggerHitstop(feelState, false);
+              NorthStarFeel7BL.triggerFlash(feelState, '#22d3ee', 0.16);
+              NorthStarFeel7BL.showWhisper(feelState, 'nearMiss', 3600);
+              sounds.playPrismChime(multiplier, shipXNorm);
+            } else {
+              obs.hit = true;
+              shield -= 35;
+              multiplier = 1;
+              cleanGatesInRow = 0;
+              NorthStarFeel7BL.triggerHitstop(feelState, true);
+              NorthStarFeel7BL.triggerShake(feelState, 11, ship.x - obs.x, ship.y - obs.y, 240);
+              NorthStarFeel7BL.triggerFlash(feelState, '#f43f8e', 0.24);
+              sounds.playImpactSound((obs.x + 240) / 480);
+              if (shield <= 0) {
+                gameOver();
+                return;
+              }
             }
+          } else if (!obs.nearMissed && d < obs.radius + 54) {
+            obs.nearMissed = true;
+            const nm = NorthStarFeel7BL.registerScoreChain(feelState, 150);
+            score += nm.points;
+            NorthStarFeel7BL.triggerFlash(feelState, '#f4c95d', 0.1);
+            NorthStarFeel7BL.showWhisper(feelState, 'nearMiss', 3200);
           }
         }
 
         if (obs.z < 10) {
           obstacles.splice(i, 1);
-          spawnTrackElement(rings[rings.length - 1].z + 200);
         }
       }
 
@@ -894,13 +944,17 @@ html, body {
 
         if (Math.abs(pr.z - 30) < 35 && !pr.collected) {
           const d = Math.hypot(ship.x - pr.x, ship.y - pr.y);
-          if (d < 50) {
+          if (d < 52) {
             pr.collected = true;
-            score += 500 * multiplier;
+            const chain = NorthStarFeel7BL.registerScoreChain(feelState, 500 * multiplier);
+            score += chain.points;
             shield = Math.min(shield + 10, 100);
-            sounds.playPrismChime(multiplier);
-            if (multiplier >= 4) awardAchievement('COMBO', '4X SOLFEGGIO COMBO');
-            if (score > 10000) awardAchievement('SCORE10K', 'APEX RESONANCE (10K)');
+            NorthStarFeel7BL.triggerHitstop(feelState, false);
+            NorthStarFeel7BL.triggerShake(feelState, 3.2, 0, -1, 110);
+            NorthStarFeel7BL.triggerFlash(feelState, '#f4c95d', 0.12);
+            sounds.playPrismChime(multiplier, (pr.x + 240) / 480);
+            if (multiplier >= 4) awardAchievement('COMBO', '4x Solfeggio Chain');
+            if (score > 10000) awardAchievement('SCORE10K', 'Apex Resonance (10K)');
           }
         }
 
@@ -909,7 +963,6 @@ html, body {
         }
       }
 
-      // Particles
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
@@ -919,11 +972,9 @@ html, body {
         if (p.life <= 0) particles.splice(i, 1);
       }
 
-      if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - dt * 25);
-
       // Update HUD Elements
       document.getElementById('scoreVal').textContent = Math.floor(score).toLocaleString();
-      document.getElementById('speedVal').innerHTML = `${Math.floor(speed)} <span style="font-size:12px;color:#38bdf8">KM/H</span>`;
+      document.getElementById('speedVal').textContent = `${Math.floor(speed)} km/h`;
       document.getElementById('speedBar').style.width = `${Math.min((speed / 1000) * 100, 100)}%`;
       document.getElementById('shieldVal').textContent = `${Math.max(0, Math.floor(shield))}%`;
       document.getElementById('shieldBar').style.width = `${Math.max(0, Math.floor(shield))}%`;
@@ -942,15 +993,41 @@ html, body {
     }
 
     function render() {
-      // Clear Screen with Deep Cosmic Void
-      ctx.fillStyle = isWarp ? '#090414' : '#040711';
+      // Rich Cosmic Twilight Horizon Nebula (Rule 60 saturated palette, zero flat void)
+      const bg = ctx.createRadialGradient(width / 2, height / 2, 24, width / 2, height / 2, Math.max(width, height) * 0.72);
+      if (isWarp) {
+        bg.addColorStop(0, '#5a1878');
+        bg.addColorStop(0.35, '#2b0d54');
+        bg.addColorStop(0.72, '#13072c');
+        bg.addColorStop(1, '#080314');
+      } else {
+        bg.addColorStop(0, '#3a1466');
+        bg.addColorStop(0.36, '#1e0b42');
+        bg.addColorStop(0.72, '#110628');
+        bg.addColorStop(1, '#070312');
+      }
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
 
-      // Camera Shake
+      // Distant Amber Eye Portal at corridor vanishing point (Rule 29 diegetic motif)
+      const eyeGlow = ctx.createRadialGradient(width / 2, height / 2, 4, width / 2, height / 2, 130);
+      eyeGlow.addColorStop(0, 'rgba(244, 201, 93, 0.85)');
+      eyeGlow.addColorStop(0.35, 'rgba(244, 63, 142, 0.42)');
+      eyeGlow.addColorStop(1, 'rgba(18, 6, 36, 0)');
+      ctx.fillStyle = eyeGlow;
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2, 130, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(244, 201, 93, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(width / 2, height / 2, 64, 30, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Nijman Damped Directional Screenshake (auto-suppressed on prefers-reduced-motion)
+      const shake = NorthStarFeel7BL.sampleShake(feelState, 16.67);
       ctx.save();
-      if (cameraShake > 0) {
-        ctx.translate((Math.random() - 0.5) * cameraShake, (Math.random() - 0.5) * cameraShake);
-      }
+      ctx.translate(shake.dx, shake.dy);
 
       // Render 3D Metatron Rings (Hexagonal Crystalline Gates)
       rings.sort((a, b) => b.z - a.z);
@@ -1028,8 +1105,8 @@ html, body {
         ctx.save();
         ctx.translate(p.x, p.y);
 
-        ctx.fillStyle = obs.hit ? '#ef4444' : '#0f172a';
-        ctx.strokeStyle = obs.hit ? '#f87171' : '#38bdf8';
+        ctx.fillStyle = obs.hit ? '#ef4444' : '#251042';
+        ctx.strokeStyle = obs.hit ? '#f87171' : '#f4c95d';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -1058,6 +1135,15 @@ html, body {
 
       renderShip();
 
+      if (feelState.flashAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = feelState.flashAlpha;
+        ctx.fillStyle = feelState.flashColor;
+        ctx.fillRect(-20, -20, width + 40, height + 40);
+        ctx.restore();
+      }
+      NorthStarFeel7BL.drawDiegeticWhisper(ctx, width, height, feelState, { bottomOffset: 58 });
+
       ctx.restore();
     }
 
@@ -1067,9 +1153,9 @@ html, body {
       ctx.translate(p.x, p.y);
       ctx.rotate(ship.roll);
 
-      // Jet Cockpit & Fuselage
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = isWarp ? '#ffd700' : '#38bdf8';
+      // Jet Cockpit & Fuselage (rainbow-anodized titanium)
+      ctx.fillStyle = '#1e0b3a';
+      ctx.strokeStyle = isWarp ? '#f4c95d' : '#22d3ee';
       ctx.lineWidth = 2.5;
 
       ctx.beginPath();
@@ -1105,6 +1191,8 @@ html, body {
       return performance.now() / 1000;
     }
 
+    // Launch straight into the live Metatron corridor (90-second instant onboarding)
+    startGame();
     requestAnimationFrame(gameLoop);
   </script>
 <nav id="nsp-related" aria-label="More games"><span class="nsp-rel-lbl">MORE GAMES</span><a class="nsp-rel-plaque" href="/arcade/custom/paperclip-resistance/">PAPERCLIP RESISTANCE</a><a class="nsp-rel-plaque" href="/arcade/custom/precinct-404/">PRECINCT 404</a><a class="nsp-rel-plaque" href="/arcade/custom/precinct-404-signal/">PRECINCT 404 SIGNAL</a><a class="nsp-rel-plaque nsp-rel-teal" href="/arcade/">ALL ARCADE</a></nav>

@@ -1,4 +1,4 @@
-// Original Side Street study pack. No NYT boards, words or artwork.
+// Original Side Street boards, made for this game.
 (function(root){const puzzles=[
   {
     "id": "SS01",

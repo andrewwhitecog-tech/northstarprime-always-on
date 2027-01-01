@@ -1,0 +1,438 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorath Holo Corridor 3D &mdash; Volumetric Code Fly-Through</title>
+<meta name="description" content="Real-time WebGL2 3D Volumetric Holographic Matrix Corridor: fly through suspended rainbow-anodized titanium glyph curtains over a wet obsidian mirror floor toward a breathing Vorath Iris horizon portal.">
+<style>
+  :root { --void:#050508; --gold:#f5c451; --gold-soft:rgba(245,196,81,0.32); --ivory:#fbf6eb; --serif:Georgia,"Palatino Linotype",serif; --sans:"Segoe UI",sans-serif; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--void); color:var(--ivory); font-family:var(--sans); }
+  #c3d { display:block; width:100vw; height:100vh; cursor:grab; }
+  #hudBar {
+    position:fixed; left:22px; right:22px; bottom:20px; z-index:20;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; pointer-events:none;
+  }
+  .pill-group { display:inline-flex; gap:8px; flex-wrap:wrap; pointer-events:auto; }
+  .seal {
+    display:inline-flex; align-items:center; gap:8px; padding:9px 15px; border-radius:999px;
+    border:1px solid var(--gold-soft); background:rgba(12,6,22,0.82); color:var(--ivory);
+    font-family:var(--serif); font-size:13.5px; cursor:pointer; text-decoration:none;
+    backdrop-filter:blur(10px); transition:border-color 0.2s, background 0.2s, opacity 0.25s;
+  }
+  .seal:hover, .seal.active { border-color:var(--gold); background:rgba(245,196,81,0.18); }
+  body.hide-ui #hudBar { opacity:0.08; }
+  body.hide-ui #hudBar:hover { opacity:0.95; }
+</style>
+</head>
+<body>
+<canvas id="c3d" aria-label="Vorath 3D Volumetric Holographic Corridor"></canvas>
+<div id="hudBar">
+  <div class="pill-group" id="modePills">
+    <button class="seal active" data-mode="0" type="button">Holo Titanium</button>
+    <button class="seal" data-mode="1" type="button">Oil-Slick Bismuth</button>
+    <button class="seal" data-mode="2" type="button">Lycurgus Glass</button>
+    <button class="seal" data-mode="3" type="button">Velvet Oracle</button>
+    <button class="seal" data-mode="4" type="button">1999 CRT</button>
+  </div>
+  <div class="pill-group">
+    <button class="seal" id="micBtn" type="button">Mic FFT</button>
+    <a class="seal" href="./">&larr; 2D Rain</a>
+  </div>
+</div>
+
+<script src="./vorath-holo-rain.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c3d");
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+  if (!gl) return;
+
+  const QUAD_VS = `#version 300 es
+  in vec2 aPos; out vec2 vUv;
+  void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  // Ray-intersected 3D volumetric holographic glyph corridor + wet obsidian mirror floor + distant Vorath Iris Portal
+  const CORRIDOR_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv; out vec4 fragColor;
+  uniform sampler2D uAtlas;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform int uMode;
+  uniform vec2 uLook;
+  uniform vec3 uAudio;
+
+  const float PI = 3.14159265359;
+  const float TAU = 6.28318530718;
+
+  float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+  float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+
+  vec3 thinFilm(float opd) {
+    vec3 c = 0.5 + 0.5 * cos(TAU * (opd * vec3(1.00, 1.13, 1.27) + vec3(0.00, 0.33, 0.67)));
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    return clamp(mix(vec3(l), c, 1.42), 0.0, 1.0);
+  }
+  vec3 bismuthFilm(float opd) {
+    vec3 c = 0.5 + 0.5 * cos(TAU * (opd * vec3(1.08, 0.94, 1.34) + vec3(0.14, 0.52, 0.80)));
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    return clamp(mix(vec3(l), pow(clamp(c, 0.0, 1.0), vec3(0.85, 0.92, 0.78)), 1.48), 0.0, 1.0);
+  }
+
+  vec3 sampleGlyph(float idxF, vec2 cu) {
+    float mx = smoothstep(0.01, 0.07, cu.x) * smoothstep(0.99, 0.93, cu.x);
+    float my = smoothstep(0.01, 0.07, cu.y) * smoothstep(0.99, 0.93, cu.y);
+    if (mx * my <= 0.001) return vec3(0.0);
+    float idx = mod(floor(idxF), 64.0);
+    vec2 tile = vec2(mod(idx, 8.0), floor(idx / 8.0));
+    return texture(uAtlas, (tile + mix(vec2(0.07), vec2(0.93), cu)) / 8.0).rgb * (mx * my);
+  }
+
+  vec3 finishColor(float opd, float zPos, float xSide, out vec3 headCol, out vec3 accCol) {
+    accCol = vec3(1.0, 0.84, 0.25);
+    if (uMode == 0) {
+      vec3 ir = thinFilm(opd);
+      headCol = mix(vec3(1.0, 0.98, 0.93), mix(ir, vec3(1.0, 0.85, 0.35), 0.5), 0.30);
+      return ir;
+    } else if (uMode == 1) {
+      vec3 ir = bismuthFilm(opd * 1.15);
+      headCol = mix(vec3(0.96, 0.98, 1.0), ir, 0.30);
+      accCol = vec3(0.15, 0.96, 1.0);
+      return ir;
+    } else if (uMode == 2) {
+      float t = clamp(0.5 + xSide * 0.42 + sin(zPos * 0.14 + uTime * 0.4) * 0.25, 0.0, 1.0);
+      vec3 jade = vec3(0.02, 1.0, 0.54), ruby = vec3(1.0, 0.05, 0.30), gold = vec3(1.0, 0.80, 0.16);
+      float sp = smoothstep(0.32, 0.68, t);
+      float pk = exp(-pow((t - 0.5) / 0.12, 2.0));
+      headCol = mix(vec3(0.80, 1.0, 0.90), vec3(1.0, 0.80, 0.86), sp);
+      return mix(mix(jade, ruby, sp), gold, pk * 0.65);
+    } else if (uMode == 3) {
+      vec3 am = vec3(0.56, 0.08, 1.0), mg = vec3(1.0, 0.08, 0.62), cy = vec3(0.04, 0.92, 1.0), amb = vec3(1.0, 0.62, 0.06);
+      headCol = mix(vec3(1.0, 0.94, 0.78), amb, 0.62); accCol = amb;
+      return mix(am, mix(mg, cy, 0.5 + 0.5 * sin(opd * TAU)), 0.55);
+    } else {
+      headCol = vec3(0.86, 1.0, 0.92); accCol = vec3(0.55, 1.0, 0.72);
+      return vec3(0.04, 0.94, 0.38);
+    }
+  }
+
+  // Evaluate a vertical 3D holographic glyph curtain plane at world X = planeX
+  vec3 evalCurtain(vec3 hit, float planeSeed, float viewAngle, float distT) {
+    // Wall UV: u along corridor Z, v along world Y
+    float scale = 3.2;
+    vec2 gPos = vec2(hit.z * scale, hit.y * scale);
+    vec2 cellId = floor(gPos);
+    vec2 cellUv = fract(gPos);
+    cellUv.y = 1.0 - cellUv.y;
+
+    float colId = cellId.x;
+    float rowDown = -cellId.y;
+    float r1 = h11(colId * 1.43 + planeSeed * 19.7);
+    float r2 = h11(colId * 3.11 + planeSeed * 41.3);
+    float speed = (4.8 + r1 * 7.2) * (1.0 + uAudio.x * 0.45);
+    float period = 16.0 + floor(r2 * 14.0);
+    float streamPos = mod(uTime * speed + r2 * 40.0, period) - period * 0.35;
+    float dist = mod(streamPos - rowDown, period);
+    float tailLen = 6.5 + h11(colId * 2.3 + planeSeed * 7.1) * 9.5;
+    if (dist < 0.0 || dist > tailLen) return vec3(0.0);
+
+    float head = exp(-dist * 2.4);
+    float trail = exp(-dist * (2.6 / tailLen)) * smoothstep(tailLen, tailLen * 0.55, dist);
+    float mutTick = floor(uTime * mix(1.0, 6.5 + uAudio.z * 5.0, head) + h21(cellId) * 29.0);
+    float gIdx = floor(h21(vec2(colId + mutTick * 0.17, cellId.y * 1.9 + planeSeed * 13.0)) * 64.0);
+
+    // Prismatic RGB dispersion along grazing view angle
+    vec2 disp = vec2(0.028 * (1.0 - viewAngle) * (0.4 + head * 1.4), 0.0);
+    vec3 gC = sampleGlyph(gIdx, cellUv);
+    vec3 gR = sampleGlyph(gIdx, cellUv - disp);
+    vec3 gB = sampleGlyph(gIdx, cellUv + disp);
+
+    float opd = hit.z * 0.095 + hit.y * 0.24 + (1.0 - viewAngle) * 0.72 + planeSeed * 0.19 + uTime * 0.07 + uAudio.y * 0.45;
+    vec3 headCol, accCol;
+    vec3 bodyCol = finishColor(opd, hit.z, sign(hit.x), headCol, accCol);
+
+    // Vertical ceiling/floor fade & perspective depth fog
+    float yMask = smoothstep(-1.18, -0.82, hit.y) * smoothstep(2.65, 1.45, hit.y);
+    float depthFog = exp(-distT * 0.088);
+
+    vec3 stroke = vec3(gR.r, gC.r, gB.r);
+    vec3 col = stroke * mix(bodyCol, headCol, clamp(head * 0.92, 0.0, 1.0)) * (trail * 0.95 + head * 1.65) * 1.35
+             + gC.g * bodyCol * (trail * 0.35 + head * 0.80)
+             + gC.b * accCol * (trail * 1.15 + head * 1.55);
+    return col * yMask * depthFog;
+  }
+
+  // Evaluate subtle gothic-prism rib arches receding along Z
+  vec3 evalArch(vec3 ro, vec3 rd, float zBase) {
+    vec3 acc = vec3(0.0);
+    for (int i = 0; i < 6; i++) {
+      float zPlane = zBase + float(i) * 4.5;
+      float t = (zPlane - ro.z) / max(rd.z, 1e-4);
+      if (t <= 0.2 || t > 34.0) continue;
+      vec3 p = ro + rd * t;
+      // Gothic pointed arch outline at radius ~1.65
+      float archR = length(vec2(abs(p.x) * 0.88, (p.y - 0.55) * 0.75));
+      float rim = exp(-pow((archR - 1.32) / 0.032, 2.0)) * step(-1.15, p.y);
+      if (rim > 0.01) {
+        vec3 hc, ac;
+        vec3 bc = finishColor(zPlane * 0.08 + atan(p.y, p.x) * 0.3 + uTime * 0.08, zPlane, sign(p.x), hc, ac);
+        acc += mix(bc, vec3(1.0, 0.84, 0.35), 0.35) * rim * exp(-t * 0.11) * 0.45;
+      }
+    }
+    return acc;
+  }
+
+  // Trace corridor walls, canopy, arches & horizon portal (non-recursive for strict GLSL)
+  vec3 traceCorridorWalls(vec3 ro, vec3 rd) {
+    vec3 col = vec3(0.012, 0.010, 0.022);
+
+    // 6 suspended 3D holographic curtain walls (3 nested pairs on left & right)
+    float planes[6] = float[6](-1.25, 1.25, -2.15, 2.15, -3.25, 3.25);
+    float weights[6] = float[6](1.05, 1.05, 0.72, 0.72, 0.42, 0.42);
+    for (int i = 0; i < 6; i++) {
+      float px = planes[i];
+      if (abs(rd.x) > 1e-4) {
+        float t = (px - ro.x) / rd.x;
+        if (t > 0.15 && t < 36.0) {
+          vec3 hit = ro + rd * t;
+          float viewAng = abs(rd.x);
+          col += evalCurtain(hit, float(i + 1), viewAng, t) * weights[i];
+        }
+      }
+    }
+
+    // Overhead prism code canopy
+    if (rd.y > 0.02) {
+      float tCeil = (2.35 - ro.y) / rd.y;
+      if (tCeil > 0.5 && tCeil < 36.0) {
+        vec3 hc = ro + rd * tCeil;
+        float glow = exp(-abs(hc.x) * 0.9) * exp(-tCeil * 0.10);
+        vec3 h0, a0;
+        col += finishColor(hc.z * 0.08 + uTime * 0.1, hc.z, sign(hc.x), h0, a0) * glow * 0.22;
+      }
+    }
+
+    // Repeating luminous rib arches
+    float zBase = floor(ro.z / 4.5) * 4.5 + 4.5;
+    col += evalArch(ro, rd, zBase);
+
+    // Distant Rule 29 Vorath Iris Horizon Portal at vanishing point (seamless periodic angle - zero atan branch seam)
+    vec3 vanishDir = normalize(vec3(0.0, 0.08, 1.0));
+    float cosV = max(dot(normalize(rd), vanishDir), 0.0);
+    float radV = acos(clamp(cosV, -1.0, 1.0));
+    float portalGlow = pow(cosV, 28.0);
+    float portalRing = exp(-pow((radV - 0.145) / 0.022, 2.0));
+    float ang = atan(rd.y - 0.08, rd.x);
+    float spiral = 0.5 + 0.5 * sin(ang * 3.0 - uTime * 1.8 + log(max(radV, 0.015)) * 4.0);
+    float periodicPhase = 0.36 * cos(ang * 2.0 - uTime * 0.55) + 0.24 * sin(ang * 3.0 + uTime * 0.42) + radV * 2.8 + uTime * 0.12 + uAudio.y * 0.4;
+    vec3 hP, aP;
+    vec3 pCol = finishColor(periodicPhase, 20.0, 0.0, hP, aP);
+    col += pCol * (portalGlow * 0.48 + portalRing * (0.85 + 0.45 * spiral)) * (1.0 + uAudio.x * 0.5);
+    col += vec3(1.0, 0.72, 0.14) * portalRing * 0.42;
+    // Obsidian pupil core inside the distant eye portal
+    col *= mix(1.0, smoothstep(0.035, 0.095, radV), 0.84);
+    return col;
+  }
+
+  vec3 traceCorridor(vec3 ro, vec3 rd) {
+    // Wet rippled obsidian mirror floor (y = -1.15)
+    if (rd.y < -0.004) {
+      float tF = (-1.15 - ro.y) / rd.y;
+      if (tF > 0.1 && tF < 42.0) {
+        vec3 fp = ro + rd * tF;
+        float rip1 = sin(fp.z * 3.2 - uTime * 2.1 + fp.x * 2.4) * 0.018;
+        float rip2 = cos(fp.x * 5.8 + fp.z * 1.9 + uTime * 1.4 + uAudio.y * 3.0) * 0.014;
+        vec3 n = normalize(vec3(rip1, 1.0, rip2));
+        vec3 rDir = reflect(rd, n);
+        float fres = pow(1.0 - max(dot(-rd, n), 0.0), 3.0);
+        float reflWeight = mix(0.28, 0.90, fres) * exp(-tF * 0.060);
+        vec3 reflCol = traceCorridorWalls(fp + vec3(0.0, 0.01, 0.0), rDir);
+        float seamZ = smoothstep(0.96, 1.0, abs(cos(fp.z * PI / 4.5)));
+        float seamX = smoothstep(0.97, 1.0, abs(cos(fp.x * PI / 1.25)));
+        vec3 kintsugi = vec3(1.0, 0.78, 0.22) * max(seamZ, seamX) * 0.18 * exp(-tF * 0.12);
+        return vec3(0.014, 0.012, 0.024) + reflCol * reflWeight + kintsugi;
+      }
+    }
+    return traceCorridorWalls(ro, rd);
+  }
+
+  void main() {
+    vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / max(uRes.y, 1.0);
+    // Continuous smooth forward fly-through along +Z with gentle organic hover
+    float zCam = uTime * (2.6 + uAudio.x * 1.4);
+    vec3 ro = vec3(sin(uTime * 0.35) * 0.18 + uLook.x * 0.35, 0.05 + cos(uTime * 0.42) * 0.08 + uLook.y * 0.25, zCam);
+
+    // Camera yaw & pitch from pointer look
+    float yaw = uLook.x * 0.34;
+    float pitch = uLook.y * 0.22;
+    vec3 rd = normalize(vec3(p.x, p.y, 1.28));
+    // Pitch
+    float cp = cos(pitch), sp = sin(pitch);
+    rd.yz = mat2(cp, -sp, sp, cp) * rd.yz;
+    // Yaw
+    float cy = cos(yaw), sy = sin(yaw);
+    rd.xz = mat2(cy, sy, -sy, cy) * rd.xz;
+
+    vec3 col = traceCorridor(ro, rd);
+    fragColor = vec4(clamp(col * 0.5, 0.0, 1.0), 1.0);
+  }`;
+
+  const BRIGHT_FS = `#version 300 es
+  precision highp float; in vec2 vUv; out vec4 fragColor; uniform sampler2D uScene;
+  void main() {
+    vec3 c = texture(uScene, vUv).rgb * 2.0;
+    float l = max(c.r, max(c.g, c.b));
+    fragColor = vec4(clamp(max(c - 0.26, 0.0) * smoothstep(0.28, 1.15, l) * 0.5, 0.0, 1.0), 1.0);
+  }`;
+  const BLUR_FS = `#version 300 es
+  precision highp float; in vec2 vUv; out vec4 fragColor; uniform sampler2D uTex; uniform vec2 uDir;
+  void main() {
+    vec3 s = texture(uTex, vUv).rgb * 0.227027;
+    s += texture(uTex, vUv + uDir * 1.384615).rgb * 0.316216 + texture(uTex, vUv - uDir * 1.384615).rgb * 0.316216;
+    s += texture(uTex, vUv + uDir * 3.230769).rgb * 0.070270 + texture(uTex, vUv - uDir * 3.230769).rgb * 0.070270;
+    fragColor = vec4(s, 1.0);
+  }`;
+  const COMP_FS = `#version 300 es
+  precision highp float; in vec2 vUv; out vec4 fragColor;
+  uniform sampler2D uScene; uniform sampler2D uB1; uniform sampler2D uB2;
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+  void main() {
+    vec2 uv = vUv;
+    vec3 sc = texture(uScene, uv).rgb * 2.0;
+    vec2 fr = (uv - 0.5) * 0.004;
+    vec3 b1 = vec3(texture(uB1, uv - fr).r, texture(uB1, uv).g, texture(uB1, uv + fr).b) * 2.0;
+    vec3 b2 = texture(uB2, uv).rgb * 2.0;
+    vec3 hdr = sc + b1 * 0.58 + b2 * 0.68;
+    float vig = smoothstep(1.42, 0.32, length((uv - 0.5) * vec2(1.15, 1.05)));
+    vec3 m = max(pow(aces(hdr * mix(0.72, 1.08, vig) * 1.15), vec3(0.95)), vec3(0.0196, 0.0196, 0.0314));
+    fragColor = vec4(m, 1.0);
+  }`;
+
+  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; }
+  function prog(v, f) { const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, v)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+  const pCor = prog(QUAD_VS, CORRIDOR_FS), pBr = prog(QUAD_VS, BRIGHT_FS), pBl = prog(QUAD_VS, BLUR_FS), pCp = prog(QUAD_VS, COMP_FS);
+
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  const atlasTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, window.VorathHoloRain.buildGlyphAtlas("hybrid"));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  function mkFBO(w, h) {
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return { fbo, tex, w, h };
+  }
+  function delFBO(o) { if (o) { gl.deleteFramebuffer(o.fbo); gl.deleteTexture(o.tex); } }
+
+  let fS = null, fHA = null, fHB = null, fQA = null, fQB = null, W = 1280, H = 720;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = Math.max(2, Math.floor(window.innerWidth * dpr)); H = Math.max(2, Math.floor(window.innerHeight * dpr));
+    canvas.width = W; canvas.height = H;
+    delFBO(fS); delFBO(fHA); delFBO(fHB); delFBO(fQA); delFBO(fQB);
+    fS = mkFBO(W, H); fHA = mkFBO(W>>1, H>>1); fHB = mkFBO(W>>1, H>>1); fQA = mkFBO(W>>2, H>>2); fQB = mkFBO(W>>2, H>>2);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  resize(); window.addEventListener("resize", resize);
+
+  const q = new URLSearchParams(window.location.search);
+  const st = { mode: Number(q.get("mode") || 0), time: 8.2, lookX: 0, lookY: 0, tgtX: 0, tgtY: 0, bass: 0, mid: 0, high: 0, manual: q.get("manual") === "1" };
+
+  let audioCtx = null, analyser = null, freq = null, micStream = null;
+  document.getElementById("micBtn").addEventListener("click", async (e) => {
+    try {
+      if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024; freq = new Uint8Array(analyser.frequencyBinCount); }
+      if (micStream) { micStream.getTracks().forEach((tr) => tr.stop()); micStream = null; e.target.classList.remove("active"); return; }
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx.createMediaStreamSource(micStream).connect(analyser);
+      e.target.classList.add("active");
+    } catch (_) {}
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    st.tgtX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+    st.tgtY = -((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+  }, { passive: true });
+  document.querySelectorAll("#modePills .seal").forEach((b) => b.addEventListener("click", () => {
+    st.mode = Number(b.dataset.mode);
+    document.querySelectorAll("#modePills .seal").forEach((x) => x.classList.toggle("active", x === b));
+  }));
+  window.addEventListener("keydown", (e) => {
+    if (e.key >= "1" && e.key <= "5") { st.mode = Number(e.key) - 1; document.querySelectorAll("#modePills .seal").forEach((x) => x.classList.toggle("active", Number(x.dataset.mode) === st.mode)); }
+    if (e.key === "h" || e.key === "H" || e.key === "Escape") document.body.classList.toggle("hide-ui");
+  });
+
+  function renderFrame(t) {
+    gl.bindVertexArray(vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fS.fbo); gl.viewport(0, 0, fS.w, fS.h); gl.useProgram(pCor);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.uniform1i(gl.getUniformLocation(pCor, "uAtlas"), 0);
+    gl.uniform2f(gl.getUniformLocation(pCor, "uRes"), fS.w, fS.h);
+    gl.uniform1f(gl.getUniformLocation(pCor, "uTime"), t);
+    gl.uniform1i(gl.getUniformLocation(pCor, "uMode"), st.mode);
+    gl.uniform2f(gl.getUniformLocation(pCor, "uLook"), st.lookX, st.lookY);
+    gl.uniform3f(gl.getUniformLocation(pCor, "uAudio"), st.bass, st.mid, st.high);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fHA.fbo); gl.viewport(0, 0, fHA.w, fHA.h); gl.useProgram(pBr);
+    gl.bindTexture(gl.TEXTURE_2D, fS.tex); gl.uniform1i(gl.getUniformLocation(pBr, "uScene"), 0); gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.useProgram(pBl);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fHB.fbo); gl.bindTexture(gl.TEXTURE_2D, fHA.tex); gl.uniform1i(gl.getUniformLocation(pBl, "uTex"), 0); gl.uniform2f(gl.getUniformLocation(pBl, "uDir"), 1.35 / fHA.w, 0); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fHA.fbo); gl.bindTexture(gl.TEXTURE_2D, fHB.tex); gl.uniform2f(gl.getUniformLocation(pBl, "uDir"), 0, 1.35 / fHA.h); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fQB.fbo); gl.viewport(0, 0, fQB.w, fQB.h); gl.bindTexture(gl.TEXTURE_2D, fHA.tex); gl.uniform2f(gl.getUniformLocation(pBl, "uDir"), 2.2 / fQB.w, 0); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fQA.fbo); gl.bindTexture(gl.TEXTURE_2D, fQB.tex); gl.uniform2f(gl.getUniformLocation(pBl, "uDir"), 0, 2.2 / fQA.h); gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(pCp);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fS.tex); gl.uniform1i(gl.getUniformLocation(pCp, "uScene"), 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fHA.tex); gl.uniform1i(gl.getUniformLocation(pCp, "uB1"), 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, fQA.tex); gl.uniform1i(gl.getUniformLocation(pCp, "uB2"), 2);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (analyser && freq) {
+      analyser.getByteFrequencyData(freq);
+      st.bass = (freq[1] + freq[2] + freq[3]) / (3 * 255);
+      st.mid  = (freq[25] + freq[35] + freq[50]) / (3 * 255);
+      st.high = (freq[110] + freq[140] + freq[180]) / (3 * 255);
+    }
+    st.time += dt;
+    st.lookX += (st.tgtX - st.lookX) * Math.min(1, dt * 4.5);
+    st.lookY += (st.tgtY - st.lookY) * Math.min(1, dt * 4.5);
+    renderFrame(st.time);
+    requestAnimationFrame(loop);
+  }
+  if (!st.manual) requestAnimationFrame(loop);
+  else renderFrame(st.time);
+
+  window.renderAt = (t) => { st.time = Number(t); renderFrame(st.time); return true; };
+  window.setCorridorState = (o) => {
+    if (!o) return;
+    if (typeof o.mode === "number") st.mode = o.mode;
+    if (typeof o.lookX === "number") st.lookX = st.tgtX = o.lookX;
+    if (typeof o.lookY === "number") st.lookY = st.tgtY = o.lookY;
+    if (typeof o.hideUi === "boolean") document.body.classList.toggle("hide-ui", o.hideUi);
+    renderFrame(st.time);
+  };
+})();
+</script>
+</body>
+</html>
+

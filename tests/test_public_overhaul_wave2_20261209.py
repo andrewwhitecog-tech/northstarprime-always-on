@@ -61,7 +61,7 @@ def test_wave2_minecraft_and_realm_static_and_parity() -> None:
         'id="hero-copy-pill"',
         'id="mc-featured-strip"',
         "Copy Server Address: play.northstarprime.net",
-        "mc.northstarprime.net:25130",
+        "bedrock.northstarprime.net:48450",
         "APEX ECLIPSE",
         "Stack Guardian",
         "https://www.youtube.com/@northstarprimenet",

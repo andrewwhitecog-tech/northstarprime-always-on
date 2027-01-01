@@ -80,8 +80,8 @@ def test_realm_and_minecraft_byte_identical_no_thanksgiving_7_datapacks_and_cros
     assert "Turkey Hunt" not in txt
     itch_links = re.findall(r'href="(https://andrewwhitecog-tech\.itch\.io/[^"]+)"', txt)
     assert len(itch_links) == 7, f"Expected 7 itch.io datapacks, got {len(itch_links)}"
-    # Bedrock 25130 consistent in meta, OG, twitter, JSON-LD, invite, and body
-    assert "mc.northstarprime.net:25130" in txt
+    # Bedrock 48450 consistent in meta, OG, twitter, JSON-LD, invite, and body
+    assert "bedrock.northstarprime.net:48450" in txt
     assert "Bedrock Crossplay" in txt
     assert "Minecraft Bedrock Edition (Crossplay)" in txt
     assert "nsp-src-attribution.js" in txt

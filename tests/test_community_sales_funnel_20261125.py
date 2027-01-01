@@ -57,7 +57,7 @@ def test_community_funnel_markup_and_links():
 
     comm = (ROOT / "community" / "index.html").read_text(encoding="utf-8")
     assert "play.northstarprime.net" in comm
-    assert "mc.northstarprime.net" in comm
+    assert "bedrock.northstarprime.net" in comm
     assert "/trigger feast_hall" in comm
     assert "/trigger turkey_hunt" in comm
     assert "direct links in your messages" not in comm.lower()

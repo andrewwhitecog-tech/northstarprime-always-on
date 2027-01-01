@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pyramid Wallpaper</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Self-contained live wallpaper. No network, no libraries.
+  Options (add to the address):  ?q=high|low|auto   ?loop=40 (seconds)   ?fps=30   ?scale=1   ?p=0.25 (freeze a moment)
+-->
+<style>
+html,body{margin:0;height:100%;background:#05040a;overflow:hidden;cursor:default;user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+(() => {
+const Q = new URLSearchParams(location.search);
+if (Q.get('id')) document.title = 'PyramidWallpaper-' + Q.get('id');
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {alpha:false, antialias:false, depth:false, preserveDrawingBuffer:false,
+  powerPreference: Q.get('q') === 'low' ? 'low-power' : 'default'});
+if (!gl) { console.warn('WebGL2 is not available'); return; }
+
+/* ---------- quality ---------- */
+const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+const weak = /Intel|SwiftShader|Basic Render|Mali|Adreno/i.test(gpu) && !/Arc/i.test(gpu) || (navigator.hardwareConcurrency || 8) <= 4;
+const mode = Q.get('q') === 'high' || Q.get('q') === 'low' ? Q.get('q') : (weak ? 'low' : 'high');
+const LOW = mode === 'low';
+let fps = Math.min(30, Math.max(5, +Q.get('fps') || (LOW ? 24 : 30)));
+const LOOP = Math.max(5, +Q.get('loop') || 40);
+const SPECTRUM = Math.max(20, +Q.get('spectrum') || 120); // seconds for an eye to fade once through every colour
+let scale = +Q.get('scale') || (LOW ? 0.85 : 1);
+const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
+gl.getExtension('OES_texture_float_linear');
+const FMT = hdr ? gl.RGBA16F : gl.RGBA8;
+const SAMPLES = Math.min(LOW ? 2 : 4, hdr ? (gl.getInternalformatParameter(gl.RENDERBUFFER, FMT, gl.SAMPLES)[0] || 0) : 4);
+
+/* ---------- the real pyramid: base 230.3 m, height 146.6 m. Here half-base = 1 ---------- */
+const TAU = Math.PI * 2, H = 146.6 / 115.15, CUT = 0.72, YC = H * CUT, TOPW = 1 - CUT;
+const CAP = 2 * TOPW, SL = Math.atan(H), SA = Math.sin(SL), CA = Math.cos(SL), EYE_S = 0.285, EYE_K = 0.86; // EYE_K: size of the eyes (1 = the first version)
+const GAP = 0.17, NC = 32; // NC: courses of stone in the body
+
+/* ---------- shaders ---------- */
+const HEAD = `#version 300 es
+precision highp float; precision highp int;
+uniform float uP,uPx,uFlash; uniform vec3 uCam; uniform mat4 uVP;
+#define TAU 6.2831853
+float h1(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+ mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 rotY(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
+const vec3 GOLD=vec3(1.,.555,.135);
+// one even walk round the colour wheel: full colours, similar brightness
+vec3 hue(float h){vec3 c=clamp(abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.);c=c*c*(3.-2.*c);c=mix(vec3(.015),vec3(1.),c);return c*pow(.42/dot(c,vec3(.30,.52,.18)),.36);}
+float pw_(float a,float b){return pow(clamp(a,1e-4,1.),b);}
+vec3 rainbow(float k){return .5+.5*cos(TAU*(k+vec3(0.,.33,.67)));}
+vec3 env(vec3 r){
+ vec3 c=mix(vec3(.035,.022,.03),vec3(.42,.30,.17),smoothstep(-.1,1.,r.y));
+ c+=vec3(1.9,1.5,1.)*smoothstep(.72,.98,dot(r,normalize(vec3(-.55,.55,.62))));
+ c+=vec3(.95,.52,.62)*smoothstep(.55,.97,dot(r,normalize(vec3(.92,.2,.05))));
+ c+=vec3(1.,.62,.25)*.55*smoothstep(.10,.0,abs(r.y-.10-.05*sin(r.x*5.)));
+ return c;}
+float ln(float d,float w){return 1.-smoothstep(w*.35,w,abs(d));}
+`;
+const OUT = `out vec4 o;\n`;
+const S = {};
+
+S.body = [`
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 a; layout(location=3) in vec4 b;
+uniform float uOff; uniform vec4 uSec[33]; out vec3 wp,wn; out vec4 A; flat out vec4 Bf,Sc; out float yy;
+// uSec: turn, lift, 1 = top course of its layer + 2 = bottom course, colour place of the layer. Lids (kind 3) only exist where the body is cut
+void main(){A=a;Bf=b;yy=p.y;vec4 k=uSec[int(b.x+.5)];Sc=k;vec3 q=rotY(p,k.x);q.y+=uOff+k.y;wp=q;wn=rotY(n,k.x);gl_Position=uVP*vec4(q,1.);
+ if(b.z>2.5&&mod(k.z,2.)<.5)gl_Position=vec4(2.,2.,2.,1.);}`,
+// A: x along face, v in course(0..1), half width, depth on tread(0..1)   B: course, face, kind(0 riser,1 tread,2 top), course height (neg = frieze)
+`in vec3 wp,wn; in vec4 A; flat in vec4 Bf,Sc; in float yy; uniform float uOpn; uniform sampler2D uGly; uniform float uBack; uniform vec3 uL0,uL1; uniform float uLI;
+float rayD(vec3 L,vec3 V){vec3 q=L-uCam;vec3 d=-V;return length(q-d*max(0.,dot(q,d)));}
+void main(){
+ vec3 V=normalize(uCam-wp),N=normalize(wn);
+ float x=A.x,co=Bf.x,fk=mod(Bf.y,2.),kind=Bf.z,ch=abs(Bf.w); bool fr=Bf.w<0.;
+ float gx=fwidth(x)+1e-5,gv=fwidth(A.y*ch)+1e-5;
+ float bw=fr?ch*1.02:mix(.055,.12,h1(co*3.1));
+ float bx=x/bw+(fr?.5:h1(co+fk*31.)*4.),id=floor(bx),f=fract(bx);
+ float rnd=h2(vec2(id+co*7.3,co+fk*19.)),rn2=h2(vec2(id*1.7+3.,co*2.1+fk*5.));
+ float vis=smoothstep(.45,.12,gx/bw);
+ float joint=ln(min(f,1.-f)*bw,gx*1.3)*vis;
+ float d0=rayD(uL0,V),d1=rayD(uL1,V);
+ float leak=uLI*(exp(-d0*d0*26.)+exp(-d1*d1*26.)),leakW=uLI*(exp(-d0*5.)+exp(-d1*5.));
+ float corner=ln(A.z-abs(x),max(gx*1.6,.006));
+ float topE=ln((1.-A.y)*ch,max(gv*1.4,.0035)),botE=ln(A.y*ch,gv*1.2);
+ float per=max(.0125,uPx*4.);
+ float scan=.5+.5*sin(TAU*(yy/per-uP*24.));
+ float sweep=exp(-pow((yy+.08-fract(uP*2.)*(1.05))*34.,2.))*step(kind,1.5);
+ float tw=pw_(.5+.5*sin(TAU*(uP*floor(1.+rnd*4.)+rn2)),30.);
+ bool cutT=mod(Sc.z,2.)>.5,cutB=Sc.z>1.5; vec3 hs=hue(Sc.w);
+ if(uBack>.5){ // the far side, seen through the gold
+  if(kind>2.5)discard;
+  float e=topE*.55+corner*1.4+joint*.12; if(kind>.5)e*=.35;
+  vec3 c=GOLD*(e*.85+.02)+GOLD*leakW*.25; c+=rainbow(yy*1.3+uP)*e*.06;
+  o=vec4(c,.12);return;}
+ if(kind<.5){N=normalize(N+vec3(rnd-.5,rn2-.5,h1(rnd*91.)-.5)*.20);}
+ float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N);
+ float df=max(dot(N,normalize(vec3(-.55,.55,.62))),0.),rim=max(dot(N,normalize(vec3(.92,.2,.05))),0.);
+ float fres=pw_(1.-nv,3.);
+ float grain=.8+.4*n3(vec3(x*60.,yy*60.,co+fk*9.));
+ vec3 c=GOLD*(.065+.66*df+.13*rim)*grain*(.74+.46*rnd)+env(R)*GOLD*.60+vec3(.26,.10,.12)*rim*.16;
+ c*=mix(.62,1.,smoothstep(0.,.35,A.y)); // each course shades the next
+ c*=mix(1.,.45,joint);
+ float al=.63;
+ if(kind<.5){
+  if(fr){ vec2 g=vec2((f-.5)*1.12+.5,(A.y-.5)*1.12+.5);
+   g.y=1.-g.y; float k=floor(h2(vec2(id+40.,co*3.+fk*11.))*16.);
+   vec2 uv=(vec2(mod(k,4.),floor(k/4.))+clamp(g,.02,.98))*.25,s=vec2(1.12/bw,1.12/ch)*.25;
+   float gl=textureGrad(uGly,uv,vec2(dFdx(x)*s.x,-dFdx(A.y*ch)*s.y),vec2(dFdy(x)*s.x,-dFdy(A.y*ch)*s.y)).r;
+   float wav=pw_(.5+.5*cos(TAU*(x*.8-uP*2.+co*.13)),10.);
+   c*=.72; c+=mix(GOLD,vec3(1.,.86,.55),wav)*gl*(.42+1.5*wav)+rainbow(x+uP)*gl*wav*.22;
+  } else c+=vec3(1.,.70,.28)*tw*.42*step(.72,rnd)*(.4+.6*A.y);
+ } else if(kind<1.5){ c=c*.8+GOLD*.10; topE=0.;botE=0.;joint*=.5;corner*=.6;}
+ // light escaping through the seams as something moves inside
+ c+=vec3(1.,.72,.34)*(leak*(.16+2.6*joint+1.1*topE)+leakW*.07);
+ // a very small doorway
+ if(fk<.5&&kind<.5){
+  float dx=abs(x),dy=yy-.098,top=.066-dx*.95;
+  float q=max(dx-.021,dy-top);
+  float ins=smoothstep(uPx*.6,-uPx*.6,q)*step(0.,dy);
+  float fx=x-mix(-.05,.05,fract(uP*2.+.12)*3.-1.),fy=dy; // someone passes by
+  float man=min(length(vec2(fx,fy-.034))-.0052,max(abs(fx)-.0055+(.026-fy)*-.06,fy-.028));
+  vec3 lit=mix(vec3(1.7,1.15,.5),vec3(1.1,.5,.14),clamp(dy/.07,0.,1.));
+  lit*=mix(.06,1.,smoothstep(-uPx*.5,uPx*.5,man));
+  c=mix(c,lit,ins); al=mix(al,1.,ins);
+  c+=GOLD*1.1*ln(q-.006,max(uPx,.0035))*step(-.004,dy);
+  c+=GOLD*.5*exp(-length(vec2(x,dy-.01))*20.)*(1.-ins);
+ } else if(fk<.5&&kind<1.5) c+=GOLD*.55*exp(-length(vec2(x*1.4,yy-.09))*22.);
+ float edge=topE*.72+corner*1.7+botE*.12;
+ c+=mix(GOLD,vec3(1.,.82,.5),.35)*edge*(.75+.25*scan);
+ c+=rainbow(nv*1.4+yy*1.1-x*.25+uP)*(fres*.11+edge*.10+.004);
+ // the cut edges of a loose layer glow in the layer's own colour
+ if(kind<1.5)c+=hs*uOpn*((cutT?exp(-(1.-A.y)*ch*(kind<.5?55.:0.))*.55*step(kind,.5)+ln((1.-A.y)*ch,.007)*1.1*step(kind,.5):0.)+(cutB&&kind<.5?exp(-A.y*ch*55.)*.6+ln(A.y*ch,.007)*1.1:0.));
+ if(kind>2.5){ float m=max(abs(A.x),abs(A.w))/A.z,rr=length(vec2(A.x,A.w))/A.z,an=atan(A.w,A.x);
+  float sq=.5+.5*cos(TAU*(m*5.-uP*8.)),sp=pw_(.5+.5*cos(3.*an+rr*14.-TAU*uP*6.),6.);
+  c=hs*(.05+.55*pw_(sq,14.)+.30*sp*(1.-.5*rr)+1.5*ln(m-.985,.02))+GOLD*.05; c*=.35+.65*uOpn; al=.80; }
+ else if(kind>1.5){ float r=length(vec2(A.x,A.w));
+  r*=.30/(TOPW_*.84); float rg=ln(abs(r-.30),.006)+ln(abs(r-.265),.003)+ln(r-.16-.02*sin(TAU*uP*2.),.004); float ro=ln(r-.21-.045*cos(atan(A.w,A.x)*6.+TAU*uP*2.),.005)+ln(r-.21-.045*cos(atan(A.w,A.x)*6.-TAU*uP*2.),.005);
+  float at=atan(A.w,A.x);
+  rg+=.6*ln(fract(at/TAU*48.+uP*2.)-.5,.12)*smoothstep(.262,.27,r)*smoothstep(.298,.29,r); rg*=step(r,TOPW_);
+  float e2=ln(TOPW_-max(abs(A.x),abs(A.w)),.009);
+  c=GOLD*.07+mix(GOLD,hue(atan(A.w,A.x)/TAU+uP),.7)*rg*1.1+hue(atan(A.w,A.x)/TAU*2.-uP)*ro*.8+GOLD*e2*1.6+vec3(1.,.74,.36)*(exp(-r*7.)*(1.1+2.2*uFlash)); al=.75; }
+ c*=.80+.20*scan; c+=GOLD*sweep*.30;
+ al*=.93+.07*scan;
+ o=vec4(clamp(c,0.,9.),al);
+}`];
+
+S.lines = [`
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 a;
+uniform float uAng,uOff,uAsp; out float side,ss,kk; 
+void main(){vec3 A=rotY(p,uAng),B=rotY(n,uAng);A.y+=uOff;B.y+=uOff;
+ vec4 ca=uVP*vec4(A,1.),cb=uVP*vec4(B,1.);vec2 d=(cb.xy/cb.w-ca.xy/ca.w)*vec2(uAsp,1.);d=normalize(d+1e-6);
+ vec4 c=a.y<.5?ca:cb;float w=a.z*2.2;vec4 off=uVP*vec4(uCam*0.,0.);
+ float px=w*uVP[1][1]*1.; c.xy+=vec2(-d.y/uAsp,d.x)*a.x*px; c.xy+=d*vec2(1./uAsp,1.)*(a.y*2.-1.)*px*.3;
+ side=a.x;ss=a.w;kk=a.z;gl_Position=c;}`,
+`in float side,ss,kk; uniform float uHead,uLI;
+void main(){float g=exp(-side*side*5.);float core=exp(-side*side*60.);
+ float t=ss<0.?0.:uLI*exp(-max(uHead-ss,0.)*7.)*step(ss,uHead+.01);
+ float base=ss<0.?.30:.26;
+ vec3 c=GOLD*(g*.18+core)*base+vec3(1.,.78,.42)*(g*.5+core*1.4)*t*.75;
+ o=vec4(c,0.);}`];
+
+S.spr = [`
+layout(location=0) in vec3 p; uniform vec3 uC,uR,uU; uniform vec2 uSz; out vec2 u;
+void main(){u=p.xy;gl_Position=uVP*vec4(uC+uR*p.x*uSz.x+uU*p.y*uSz.y,1.);}`,
+`in vec2 u; uniform int uM; uniform float uI,uLow;
+void main(){ vec3 c=vec3(0.);
+ if(uM==0){ float r=length(u);c=vec3(1.,.74,.38)*(exp(-r*r*18.)+.8*exp(-r*r*240.))*smoothstep(1.,.6,r)*uI; }
+ else if(uM==1){ // glory: long and short rays, engraved-print style
+  float r=length(u),a=atan(u.x,u.y)/TAU+.5; float sd=0.;vec3 sc=vec3(0.);
+  float lift=.62+.38*smoothstep(-.4,1.,u.y/max(r,.001));
+  for(int k=0;k<3;k++){ float n=k==0?36.:(k==1?24.:60.); float dr=(k==1?-.8:.8)*sin(TAU*uP);
+   float q=a*n+dr,i=mod(floor(q),n),f=abs(fract(q)-.5);
+   float i2=i;
+   float L=(.42+.58*h1(i2*1.7+float(k)*50.))*lift*(k==2?.62:1.);
+   float w=(k==0?.085:.05)*(1.-r/L*.75);
+   float m=smoothstep(w,w*.15,f)*smoothstep(L,L*.25,r);
+   float fl=.65+.35*sin(TAU*(uP*floor(1.+3.*h1(i2+9.))+h1(i2+3.)));
+   float be=pw_(.5+.5*cos(TAU*(r*2.2-uP*(6.+float(k)*2.)+h1(i2+21.))),9.); // light running outward along each ray
+   sd=m*fl*(k==0?.8:.55);sc+=hue(i/n*(k==1?-1.:1.)+r*.55-uP+float(k)*.21)*sd*(.55+2.1*be);
+  }
+  float fade=smoothstep(.10,.24,r);
+  c=sc*fade*1.15*(1.+1.5*uFlash)/(1.+r*2.6);
+  // two woven rosettes and a bead chain round the glory, turning against each other
+  float ta=a*TAU,ro=0.; for(int k=0;k<3;k++){float z=float(k),sg=k==1?-1.:1.;ro=ln(r-(.40+.085*z)-.045*cos(ta*(8.+4.*z)+sg*TAU*uP*(2.+z)),.0045);
+   c+=hue(a*2.+z*.33-sg*uP*2.)*ro*(.34-.07*z)*(.55+.45*sin(TAU*(a*3.+sg*uP*3.)));}
+  float bd=smoothstep(.34,.05,length(vec2(fract(a*72.+uP*6.)-.5,(r-.345)*26.)));c+=hue(a*3.+uP*2.)*bd*.5;
+  c+=vec3(1.,.66,.28)*exp(-r*6.5)*(.42+.55*uFlash);
+  c+=GOLD*.10*ln(r-.36-.25*(1.-uFlash)*step(.001,uFlash),.010)*uFlash*1.1;
+ } else { // projector light: u.y 0 at the lens, 1 at the pyramid
+  float y=clamp(u.y*.5+.5,.001,.999); float w=mix(.055,.92,pow(y,.92));
+  float x=u.x/w; float body=exp(-x*x*3.2);
+  float st=.55+.45*n3(vec3(x*7.+4.,3.,2.+1.2*sin(TAU*uP)))+.35*pow(n3(vec3(x*22.,1.5*cos(TAU*uP),7.)),3.);
+  float per=.02; float sc=.86+.14*sin(TAU*(y*70.-uP*20.));
+  float fall=mix(1.5,.18,smoothstep(0.,.75,y))*smoothstep(1.,.72,y)*smoothstep(0.,.02,y);
+  c=mix(mix(vec3(1.,.62,.24),vec3(1.,.8,.5),body),hue(x*.42+y*.5-uP)*1.5,.62*smoothstep(.0,.35,y))*body*st*sc*fall*.34*(1.+.3*uFlash);
+ }
+ o=vec4(clamp(c*uI,0.,9.),0.);}`];
+
+S.disc = [`
+layout(location=0) in vec3 p; uniform float uY,uRad; out vec2 u; out vec3 wp;
+void main(){u=p.xy;wp=vec3(p.x*uRad,uY,-p.y*uRad);gl_Position=uVP*vec4(wp,1.);}`,
+`in vec2 u; in vec3 wp; uniform int uM; uniform float uRad; uniform sampler2D uGly;
+float ring(float r,float R,float w){return ln(r-R,max(w,fwidth(r)*1.2));}
+float glyr(float a,float r,float n,float R,float w,float spin,float per,float sd){
+ float q=(a/TAU+.5)*n+spin,i=mod(floor(q),per),f=fract(q);vec2 g=vec2(f,(r-R)/w+.5);
+ if(g.y<0.||g.y>1.)return 0.;float k=floor(h1(i+sd)*16.);g=clamp((g-.5)*1.25+.5,.02,.98);
+ float px=length(fwidth(u))*.25/w;
+ return textureLod(uGly,(vec2(mod(k,4.),floor(k/4.))+g)*.25,log2(max(px*512.,1.))).r;}
+void main(){ float r=length(u),a=atan(u.y,u.x); if(r>1.)discard; vec3 c=vec3(0.);
+ float V=0.;
+ if(uM==0){
+  V+=ring(r,.93,.004)*.5+ring(r,.90,.002)*.35+ring(r,.66,.003)*.5+ring(r,.40,.005)*.8+ring(r,.36,.003)*.4+ring(r,.16,.010)*1.6;
+  V+=.7*glyr(a,r,42.,.78,.13,uP*7.,7.,5.);
+  V+=.5*ln(fract(a/TAU*120.-uP*4.)-.5,.16)*step(.905,r)*step(r,.925);
+  V+=.7*ln(fract(a/TAU*24.+uP*2.)-.5,.10)*step(.42,r)*step(r,.50);
+  float pr=fract(uP*4.);V+=ring(r,.16+.78*pr,.012)*(1.-pr)*.6;
+  float an=a/TAU; vec3 hv=hue(an+r*.9-uP);
+  c=mix(GOLD,hv,.80)*V*.85*smoothstep(1.,.7,r*.9)+vec3(1.,.72,.36)*(exp(-r*r*60.)*2.6+exp(-r*4.5)*.40);
+  for(int k=0;k<4;k++){float z=float(k),sg=mod(z,2.)<.5?1.:-1.;c+=hue(z*.25+an*sg+uP*2.)*ring(r,.545+.095*cos(a*(6.+2.*floor(z*.5))+sg*TAU*uP*2.+z*1.57),.0045)*.55;} // four woven flowers
+  float sw=pw_(.5+.5*cos(a*5.+r*16.-TAU*uP*5.),12.);c+=hue(r*1.4+uP*2.)*sw*.34*smoothstep(.18,.26,r)*smoothstep(.66,.5,r);
+  c+=hue(an*2.+uP*3.)*smoothstep(.36,.08,length(vec2(fract(an*36.-uP*3.)-.5,(r-.965)*22.)))*.9;
+ } else {
+  V+=ring(r,.965,.004)*.9+ring(r,.80,.003)*.5+.75*glyr(a,r,40.,.88,.145,-uP*8.,8.,77.);
+  V+=.45*ln(fract(a/TAU*168.+uP*4.)-.5,.18)*step(.93,r)*step(r,.955);
+  float run=pw_(.5+.5*cos(a-TAU*uP*2.),24.);
+  float an=a/TAU;c=mix(GOLD,hue(an*2.+uP*2.),.78)*V*(.62+1.5*run);
+  for(int k=0;k<3;k++){float z=float(k),sg=k==1?-1.:1.;c+=hue(z*.33-an*sg+uP)*ring(r,.70+.065*cos(a*(9.+3.*z)+sg*TAU*uP*(3.+z)),.005)*.6;} // a braid of three colours
+ }
+ o=vec4(c,0.);}`];
+
+S.face = [`
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 a;
+uniform float uAng,uOff; out vec3 wp,wn; out vec2 u; flat out float fk;
+void main(){u=a.xy;fk=a.z;vec3 q=rotY(p,uAng);q.y+=uOff;wp=q;wn=rotY(n,uAng);gl_Position=uVP*vec4(q,1.);}`,
+`in vec3 wp,wn; in vec2 u; flat in float fk; uniform float uBack,uHue; uniform sampler2D uGly;
+void main(){ vec3 V=normalize(uCam-wp),N=normalize(wn);
+ float sl=.8095, dB=u.y, dS=(.5*(1.-u.y/sl)-abs(u.x))*.8508; // distance to base and side edges
+ float e=min(dB,dS),px=uPx/${CAP.toFixed(4)};
+ float E=ln(e,max(px*1.8,.012));
+ if(uBack>.5){o=vec4(GOLD*(E*.9+.03),.10);return;}
+ vec2 q=(u-vec2(0.,${EYE_S}))/${EYE_K.toFixed(4)}; float el=q.y>0.?length(q/vec2(.262,.187)):length(q/vec2(.262,.157)); if(el<1.)discard;
+ vec3 T=normalize(cross(vec3(0,1,0),N)),B=cross(N,T);
+ float a=atan(q.x,q.y)/TAU,r=length(q);
+ float nx=n3(vec3(u*34.,1.))-.5,ny=n3(vec3(u*34.,9.))-.5;
+ float flu=sin(a*TAU*40.); // fluted rays carved out from the eye
+ float zone=smoothstep(.030,.045,e)*smoothstep(1.02,1.12,el);
+ vec2 tn=normalize(vec2(-q.y,q.x)+1e-5);
+ N=normalize(N+(T*nx+B*ny)*.16+(T*tn.x+B*tn.y)*-flu*.26*zone);
+ float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N);
+ vec3 c=env(R)*GOLD*1.0+GOLD*(.06+.42*max(dot(N,normalize(vec3(-.45,.45,.77))),0.));
+ c+=vec3(1.,.8,.45)*pow(max(dot(R,normalize(vec3(-.35,.62,.70))),0.),26.)*1.2;
+ float gz=smoothstep(.055,.04,dB)*step(.012,dB)*step(.02,dS);
+ vec2 g=vec2(fract(u.x/.036),(dB-.012)/.036);
+ if(gz>0.&&g.y<1.&&g.y>0.){g.y=1.-g.y;float k=floor(h1(floor(u.x/.036)+50.)*16.);
+  float t=textureLod(uGly,(vec2(mod(k,4.),floor(k/4.))+clamp((g-.5)*1.15+.5,.02,.98))*.25,log2(max(px/.036*128.,1.))).r;
+  c=c*.55+GOLD*t*(.7+1.2*uFlash);}
+ c+=vec3(1.,.8,.48)*E*1.25+GOLD*(ln(e-.030,max(px,.004))*.55+ln(e-.0585,max(px,.003))*.35*step(dB,dS));
+ c+=mix(GOLD,hue(uHue+fk*.25),.75)*exp(-(el-1.)*7.)*(.24+1.1*uFlash);
+ c+=rainbow(nv*1.5+u.y*1.6+uP)*(.05+.35*pw_(1.-nv,3.)+.10*E);
+ float per=max(.0125,uPx*4.);c*=.88+.12*sin(TAU*(wp.y/per-uP*24.));
+ o=vec4(c,.93);}`];
+
+const EYEV = `
+uniform float uAng,uOff,uOpen; uniform mat3 uF; uniform vec3 uO; 
+const float R=.26,D=.172,TL=.27;
+vec3 place(vec3 l){vec3 q=uF*(l*${(CAP * EYE_K).toFixed(4)})+uO;q.y+=uOff;return q;}`;
+S.lid = [EYEV + `
+layout(location=0) in vec3 p; out vec3 wp,wn; out vec2 tt; out float up;
+float sph(vec2 q){return sqrt(max(R*R-dot(q,q),0.))-D;}
+vec3 P(float th,float t){float c=cos(th),s=sin(th),pw=pow(abs(s),1.45),hu=mix(-.112,.122,uOpen);
+ vec2 al=vec2(.232*c,s>0.?hu*pw:-.106*pw),ou=vec2(.264*c,(s>0.?.189:.159)*s);float oz=-ou.y*sin(TL)-.001;ou.y*=cos(TL);
+ float tc=clamp(t,0.,1.);vec2 xy=mix(al,ou,tc);
+ float z0=sph(al)+.013,z=mix(z0,oz,smoothstep(0.,1.,tc))+.024*sin(3.14159*min(tc*1.15,1.))*abs(s);
+ if(s>0.)z-=.016*exp(-pow((tc-.60)/.09,2.))*s;
+ if(t>=0.)z=max(z,mix(sph(xy)+.013,oz,smoothstep(.45,1.,tc))); else z=z0+t*.5;
+ return vec3(xy,z);}
+void main(){vec3 q=P(p.x,p.y),a=P(p.x+.02,p.y)-P(p.x-.02,p.y),b=P(p.x,p.y+.02)-P(p.x,p.y-.02);
+ vec3 n=normalize(cross(b,a));if(n.z<0.)n=-n;
+ tt=vec2(p.x,p.y);up=sin(p.x);wp=place(q);wn=uF*n;gl_Position=uVP*vec4(wp,1.);}`,
+`in vec3 wp,wn; in vec2 tt; in float up; uniform float uHue;
+void main(){vec3 V=normalize(uCam-wp),N=normalize(wn);float t=tt.y;vec3 lp=vec3(cos(tt.x)*8.,sin(tt.x)*8.,t*9.);
+ N=normalize(N+(vec3(n3(lp),n3(lp+9.),n3(lp+20.))-.5)*.10);
+ float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N);
+ vec3 c=env(R)*GOLD*1.15+GOLD*(.05+.45*max(dot(N,normalize(vec3(-.45,.55,.7))),0.));
+ c+=vec3(1.,.85,.55)*pow(max(dot(R,normalize(vec3(-.35,.62,.70))),0.),40.)*1.6;
+ float kohl=smoothstep(.05,.09,t)*smoothstep(up>0.?.27:.19,.13,t);
+ vec3 hc=hue(uHue);c=mix(c,hc*.075+env(R)*.12*mix(vec3(.8),hc,.7),kohl*.95); // enamel line round the eye, in the eye's own colour
+ c+=vec3(1.,.8,.45)*(smoothstep(.06,.02,t)*.55+ln(t-(up>0.?.29:.215),.022)*.7);
+ c+=GOLD*ln(t-.97,.04)*.5;
+ float bead=smoothstep(.30,.12,length(vec2(fract(tt.x/TAU*64.)-.5,(t-.83)*4.)));c+=GOLD*bead*.55;
+ c+=rainbow(nv*1.6+t+uP)*.30*pw_(1.-nv,3.);
+ c+=GOLD*uFlash*.35*smoothstep(.4,0.,t);
+ o=vec4(c,1.);}`];
+
+S.ball = [EYEV + `
+layout(location=0) in vec3 p; out vec3 wp,ln_;
+void main(){ln_=p;wp=place(p*R-vec3(0,0,D));gl_Position=uVP*vec4(wp,1.);}`,
+`in vec3 wp,ln_; uniform mat3 uF; uniform vec3 uG; uniform float uOpen,uPup,uHue;
+void main(){ const float R=.26,IR=.112;
+ vec3 n=normalize(ln_),V=normalize(transpose(uF)*(uCam-wp)),g=normalize(uG);
+ vec3 gx=normalize(cross(vec3(0,1,0),g)),gy=cross(g,gx);
+ float cd=sqrt(R*R-IR*IR); vec3 P=n*R; float rs=length(vec2(dot(P,gx),dot(P,gy)))/IR; bool front=dot(n,g)>0.;
+ {vec2 z=n.xy*R;float s0=clamp(1.-z.x*z.x/(.236*.236),0.,1.),w0=pow(s0,.725);if(abs(z.x)>.236||z.y>mix(-.112,.122,uOpen)*w0+.012||z.y<-.106*w0-.012)discard;}
+ vec3 c; vec3 Lk=normalize(transpose(uF)*vec3(-.42,.62,.66));
+ float lit=.35+.65*max(dot(n,Lk),0.);
+ // white of the eye: warm pearl with gold filigree
+ float ve=n3(n*18.+3.);float vein=smoothstep(.045,.0,abs(ve-.5))*smoothstep(.9,2.1,rs);
+ c=mix(vec3(.86,.77,.62),vec3(.95,.55,.28),smoothstep(1.5,2.5,rs)*.55)*lit*.80; c+=GOLD*vein*.22;
+ if(front&&rs<1.02){
+  vec3 rd=refract(-V,normalize(n+g*.4),1./1.336); float tt=(cd*.93-dot(P,g))/min(dot(rd,g),-.05); vec3 q=P+rd*tt;
+  vec2 k=vec2(dot(q,gx),dot(q,gy))/IR; float r=length(k),a=atan(k.y,k.x);vec2 dir=k/max(r,1e-4);
+  float pr=uPup, s=clamp((r-pr)/(1.-pr),0.,1.);
+  float fi=n3(vec3(dir*15.,r*1.6)),f2=n3(vec3(dir*38.,r*2.5+5.)),f3=n3(vec3(dir*5.,r*5.+uP*0.));
+  float fib=pow(fi*.6+f2*.55,1.6);
+  vec3 hc=hue(uHue),tq=mix(hc*.62,hc*.20,smoothstep(.35,1.,s));
+  vec3 ir=mix(hc*1.05+vec3(.16,.13,.09),tq,smoothstep(.10,.46,s+(f3-.5)*.30));
+  ir*=.28+1.75*fib; 
+  ir+=mix(vec3(1.,.85,.6),hc,.6)*smoothstep(.62,.95,f2)*.40*(1.-s);
+  float col=ln(s-.27-.05*sin(a*9.),.035);ir+=vec3(1.,.75,.35)*col*.35; // collarette
+  float pet=ln(abs(fract(a/TAU*36.)-.5)-.0,.10)*smoothstep(.70,.76,s)*smoothstep(.90,.84,s);ir+=mix(vec3(1.),hc,.6)*pet*.30;
+  ir*=smoothstep(1.02,.86,r); // dark outer ring
+  ir*=1.+1.6*uFlash; ir*=.72+.55*max(dot(normalize(vec3(-k,1.2)),Lk),0.); // light pools opposite the key
+  // inside the pupil: a slow hypnotic spiral that keeps winding inward, a little deeper than the iris
+  vec3 q2=q+rd*.03;vec2 m=vec2(dot(q2,gx),dot(q2,gy))/(IR*pr);float mr=length(m),ma=atan(m.y,m.x);
+  float wv=cos(2.*ma+TAU*2.1*pow(mr+.02,.62)*1.25+TAU*uP*10.),wa=clamp(fwidth(mr)*9.,.10,.9);
+  float arm=smoothstep(-wa,wa,wv+.12)*smoothstep(1.06,.90,mr);
+  vec3 ga=mix(hc*1.05+.10,hc*.60,smoothstep(0.,1.,mr))*arm+(hc*.8+.5)*exp(-mr*mr*60.)*.8;
+  vec3 pu=vec3(.002,.002,.006)+ga*(.85+1.2*uFlash);
+  float pe=smoothstep(pr-.025,pr+.03,r+(.02*(f2-.5)));
+  vec3 e=mix(pu,ir,pe)+vec3(1.,.62,.2)*ln(r-pr-.02,.035)*.45;
+  c=mix(e,c*.35,smoothstep(.95,1.02,rs));
+ }
+ // lids cast a soft shadow on the ball
+ vec2 xy=n.xy*R;float sx=clamp(1.-xy.x*xy.x/(.232*.232),0.,1.),pw=pow(sx,.725);
+ float yu=mix(-.112,.122,uOpen)*pw-xy.y,yl=xy.y+.106*pw;
+ c*=mix(.12,1.,smoothstep(0.,.050,yu))*mix(.35,1.,smoothstep(0.,.022,yl));
+ // wet surface: cornea bulge, a pyramid-shaped window of light, tear line
+ vec3 nn=normalize(n+(front?g*.35*smoothstep(1.15,.75,rs):vec3(0.)));
+ vec3 Rf=reflect(-V,nn),Rw=uF*Rf;float fr=.03+.6*pow(1.-max(dot(nn,V),0.),5.);
+ c+=env(normalize(Rw))*(fr+.02)*.9;
+ vec3 lx=normalize(cross(vec3(0,1,0),Lk)),ly=cross(Lk,lx);vec2 w=vec2(dot(Rf,lx),dot(Rf,ly));float wz=dot(Rf,Lk);
+ float tri=max(abs(w.x)*.86+w.y*.5,-w.y)-.115;float aa=fwidth(tri)+.012;
+ float hl=smoothstep(aa,-aa,tri)*step(0.,wz)*(1.-.55*ln(w.x,.012))*(1.-.5*ln(w.y+.02,.012));
+ c+=vec3(1.7,1.6,1.4)*hl*smoothstep(0.,.02,yu);
+ c+=vec3(1.,.85,.6)*pow(max(dot(Rf,normalize(vec3(.42,-.45,.8))),0.),260.)*.8;
+ c+=vec3(1.,.9,.7)*ln(yl-.006,.005)*.38*smoothstep(.0,.3,sx);
+ o=vec4(c,1.);}`];
+
+S.dust = [`
+layout(location=0) in vec4 p; layout(location=1) in vec4 a; uniform float uH; out float I; out float K;
+void main(){ float ph=TAU*uP; float rise=fract(a.x+uP*floor(1.+a.z*1.99));
+ float ang=p.x+.5*sin(ph+a.y*TAU)*a.w; float rad=p.y+.08*sin(ph*2.+a.x*TAU);
+ vec3 q=vec3(sin(ang)*rad,mix(-1.35,2.5,rise)+.04*sin(ph*3.+a.y*9.),cos(ang)*rad);
+ float tw=.45+.55*pow(.5+.5*sin(ph*floor(2.+a.w*6.)+a.x*40.),3.);
+ I=tw*smoothstep(0.,.18,rise)*smoothstep(1.,.70,rise)*(.35+.65*a.z);K=a.y;
+ gl_Position=uVP*vec4(q,1.); float s=p.z; if(a.w>.955){s*=4.2;I*=.10;}
+ gl_PointSize=max(1.2,s*uH/gl_Position.w);}`,
+`in float I,K; void main(){vec2 u=gl_PointCoord*2.-1.;float r=dot(u,u);if(r>1.)discard;
+ vec3 c=mix(GOLD,rainbow(K*5.),step(.93,K)*.45);o=vec4(c*exp(-r*2.6)*(1.-r)*I*2.6,0.);}`];
+
+S.bg = [`layout(location=0) in vec3 p; out vec2 u; void main(){u=p.xy;gl_Position=vec4(p.xy,0.,1.);}`,
+`in vec2 u; uniform float uAsp,uLow,uH; uniform vec2 uEye;
+void main(){ vec2 q=vec2(u.x*uAsp,u.y);vec2 e=vec2(uEye.x*uAsp,uEye.y); 
+ float d=length((q-e*.6)*vec2(1.,.8));
+ vec3 c=mix(vec3(.030,.021,.030),vec3(.0045,.0045,.011),smoothstep(0.,1.25,d));
+ if(uLow<.5){float n=n3(vec3(q*1.6,1.))*.6+n3(vec3(q*3.7,4.))*.3+n3(vec3(q*8.,8.))*.1;c*=.55+.9*n;}
+ for(int l=0;l<2;l++){float s=l==0?uH/26.:uH/58.;vec2 g=q*s*.5+float(l)*7.;vec2 i=floor(g),f=fract(g)-.5;float h=h2(i+float(l)*13.);
+  if(h>.90){vec2 o2=(vec2(h2(i+5.),h2(i+9.))-.5)*.7;float r=length(f-o2)/s*uH*.5*2.;
+   float tw=.55+.45*sin(TAU*(uP*floor(1.+h2(i+2.)*5.)+h));
+   c+=mix(vec3(1.,.82,.55),vec3(.6,.75,1.),h2(i+1.))*exp(-r*r*.55)*tw*(h-.9)*(l==0?1.1:2.0);}}
+ // three old friends in a row above the capstone
+ vec2 b=q-vec2(e.x+.10,min(e.y+.52,.86));
+ for(int k=0;k<3;k++){vec2 z=b-vec2(-.062+float(k)*.060,-.034+float(k)*.036+(k==2?-.007:0.));float r=length(z)*uH*.5;
+  c+=vec3(.75,.86,1.)*(exp(-r*r*.30)*.55+exp(-r*.55)*.07)*(.8+.2*sin(TAU*(uP*3.+float(k)*.3)));}
+ o=vec4(c,1.);}`];
+
+const FS = S.bg[0];
+S.down = [FS, `in vec2 u; uniform sampler2D uT; uniform vec2 uD; uniform float uFirst;
+void main(){vec2 v=u*.5+.5;vec3 c=texture(uT,v).rgb*4.;
+ c+=texture(uT,v+uD*vec2(1,1)).rgb+texture(uT,v+uD*vec2(-1,1)).rgb+texture(uT,v+uD*vec2(1,-1)).rgb+texture(uT,v-uD).rgb;c*=.125;
+ if(uFirst>.5){c=min(c,vec3(6.));float m=max(c.r,max(c.g,c.b));c*=smoothstep(.30,1.15,m);}
+ o=vec4(c,1.);}`];
+S.up = [FS, `in vec2 u; uniform sampler2D uT; uniform vec2 uD; uniform float uK;
+void main(){vec2 v=u*.5+.5;vec3 c=vec3(0.);
+ c+=texture(uT,v+uD*vec2(2,0)).rgb+texture(uT,v-uD*vec2(2,0)).rgb+texture(uT,v+uD*vec2(0,2)).rgb+texture(uT,v-uD*vec2(0,2)).rgb;
+ c+=2.*(texture(uT,v+uD*vec2(1,1)).rgb+texture(uT,v+uD*vec2(-1,1)).rgb+texture(uT,v+uD*vec2(1,-1)).rgb+texture(uT,v-uD).rgb);
+ o=vec4(c/12.*uK,0.);}`];
+S.post = [FS, `in vec2 u; uniform sampler2D uT,uB; uniform vec2 uRes; uniform float uAsp;
+void main(){vec2 v=u*.5+.5;vec2 ca=u*dot(u,u)*1.1/uRes;
+ vec3 c=vec3(texture(uT,v+ca).r,texture(uT,v).g,texture(uT,v-ca).b);
+ c+=texture(uB,v).rgb*.60;
+ c*=1.18; vec3 t=1.-exp(-c); float m=max(c.r,max(c.g,c.b));vec3 hp=c/max(m,1e-4)*(1.-exp(-m));
+ c=mix(t,hp,.60);
+ c=pow(c,vec3(.88)); 
+ c*=1.-.35*smoothstep(.6,1.7,length(u*vec2(min(uAsp,1.)*.9+.1,.95)));
+ float g=h2(gl_FragCoord.xy*.7131+17.)-.5;c+=g/255.*1.6;
+ o=vec4(c,1.);}`];
+
+const UN = {};
+function prog(name) {
+  const [v, f] = S[name], p = gl.createProgram();
+  const add = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o);
+    gl.attachShader(p, o); };
+  add(gl.VERTEX_SHADER, HEAD + v);
+  add(gl.FRAGMENT_SHADER, HEAD + OUT + f.replace(/TOPW_/g, TOPW.toFixed(4)));
+  gl.linkProgram(p); return p;
+}
+function ready(name, p) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(name, gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map(x => gl.getShaderInfoLog(x)));
+  const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+    const a = gl.getActiveUniform(p, i); u[a.name] = [gl.getUniformLocation(p, a.name), a.type]; }
+  UN[name] = u;
+}
+const PR = {}; const t0 = performance.now(); for (const k in S) PR[k] = prog(k); for (const k in S) ready(k, PR[k]);
+let cur, G = {};
+function set(k, v) { const u = UN[cur][k]; if (!u) return; const [l, t] = u;
+  if (t === gl.FLOAT) gl.uniform1f(l, v); else if (t === gl.INT || t === gl.SAMPLER_2D) gl.uniform1i(l, v);
+  else if (t === gl.FLOAT_VEC2) gl.uniform2fv(l, v); else if (t === gl.FLOAT_VEC3) gl.uniform3fv(l, v);
+  else if (t === gl.FLOAT_VEC4) gl.uniform4fv(l, v); else if (t === gl.FLOAT_MAT3) gl.uniformMatrix3fv(l, false, v); else if (t === gl.FLOAT_MAT4) gl.uniformMatrix4fv(l, false, v); }
+function use(name, o) { cur = name; gl.useProgram(PR[name]); for (const k in G) set(k, G[k]); for (const k in o) set(k, o[k]); }
+
+/* ---------- geometry ---------- */
+function mesh(attrs, count, idx) { // attrs: [[size, array], ...]
+  const v = gl.createVertexArray(); gl.bindVertexArray(v);
+  attrs.forEach(([n, a], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
+  if (idx) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); count = idx.length; }
+  gl.bindVertexArray(null); return {v, count, idx: !!idx};
+}
+const draw = (m, t = gl.TRIANGLES) => { gl.bindVertexArray(m.v); m.idx ? gl.drawElements(t, m.count, gl.UNSIGNED_SHORT, 0) : gl.drawArrays(t, 0, m.count); };
+const hsh = n => { const s = Math.sin(n * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s); };
+const face = (k, x, y, z) => k === 0 ? [x, y, z] : k === 1 ? [z, y, -x] : k === 2 ? [-x, y, -z] : [-z, y, x];
+
+const body = (() => {
+  const N = NC, wt = []; for (let i = 0; i < N; i++) wt.push(i === 0 ? 1.7 : i % 7 === 4 ? 2.3 : 0.8 + 0.45 * hsh(i));
+  const sum = wt.reduce((a, b) => a + b), P = [], NN = [], A = [], B = []; let y = 0;
+  const quad = (k, pts, n, b) => { for (const j of [0, 1, 2, 0, 2, 3]) { const q = pts[j]; P.push(...face(k, q[0], q[1], q[2])); NN.push(...face(k, ...n)); A.push(...q[3]); B.push(...b); } };
+  for (let i = 0; i < N; i++) {
+    const h = wt[i] / sum * YC, y1 = y + h, w0 = 1 - y / H, w1 = 1 - y1 / H, ch = i % 7 === 4 ? -h : h;
+    for (let k = 0; k < 4; k++) {
+      quad(k, [[-w0, y, w0, [-w0, 0, w0, 0]], [w0, y, w0, [w0, 0, w0, 0]], [w0, y1, w0, [w0, 1, w0, 0]], [-w0, y1, w0, [-w0, 1, w0, 0]]], [0, 0, 1], [i, k, 0, ch]);
+      quad(k, [[-w0, y1, w0, [-w0, 0, w0, 0]], [w0, y1, w0, [w0, 0, w0, 0]], [w1, y1, w1, [w1, 1, w1, 1]], [-w1, y1, w1, [-w1, 1, w1, 1]]], [0, 1, 0], [i, k, 1, h]);
+    }
+    if (i < N - 1) quad(0, [[-w1, y1, w1, [-w1, 0, w1, w1]], [w1, y1, w1, [w1, 0, w1, w1]], [w1, y1, -w1, [w1, 0, w1, -w1]], [-w1, y1, -w1, [-w1, 0, w1, -w1]]], [0, 1, 0], [i, 0, 3, 1]);
+    y = y1;
+  }
+  const t = TOPW; quad(0, [[-t, y, t, [-t, 0, t, t]], [t, y, t, [t, 0, t, t]], [t, y, -t, [t, 0, t, -t]], [-t, y, -t, [-t, 0, t, -t]]], [0, 1, 0], [N, 0, 2, 1]);
+  return mesh([[3, P], [3, NN], [4, A], [4, B]], P.length / 3);
+})();
+
+/* The real inner passages of the Great Pyramid, to scale and mirrored; seen only as faint threads of light. */
+const EN = [.884, .148], J = [.667, .040], GA = [.364, .191], KC = [0, .385];
+const path = [EN, J, GA, KC, [0, YC], [0, YC + GAP + .16]], seg = [0]; for (let i = 1; i < path.length; i++) seg.push(seg[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+const pathAt = s => { let i = 1; while (i < path.length - 1 && seg[i] < s) i++; const f = Math.min(1, Math.max(0, (s - seg[i - 1]) / (seg[i] - seg[i - 1])));
+  return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * f, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * f]; };
+const lines = (() => {
+  const P = [], N = [], A = [];
+  const L = (a, b, w, s0, s1) => { const n = s0 < 0 ? 1 : 10; for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n, m = t => a.map((v, j) => v + (b[j] - v) * t), p = m(f), q = m(g);
+    for (const [s, e] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { P.push(...p); N.push(...q); A.push(s, e, w, s0 < 0 ? -1 : s0 + (s1 - s0) * (e ? g : f)); } } };
+  for (const m of [1, -1]) {
+    const z = q => [0, q[1], q[0] * m];
+    for (let i = 1; i < 4; i++) L(z(path[i - 1]), z(path[i]), i === 3 ? .016 : .010, seg[i - 1], seg[i]);
+    L(z(J), z([.07, -.259]), .008, -1); L(z([.07, -.259]), z([0, -.262]), .008, -1); L(z(GA), z([.05, .187]), .008, -1);
+    L(z([.04, .41]), z([.47, .674]), .005, -1);
+  }
+  L([0, KC[1], 0], [0, YC, 0], .010, seg[3], seg[4]);
+  const box = (x, y, z, w, h, d) => { const c = []; for (let i = 0; i < 8; i++) c.push([x + (i & 1 ? w : -w), y + (i & 2 ? h : -h), z + (i & 4 ? d : -d)]);
+    for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) L(c[i], c[i | b], .006, -1); };
+  box(0, .40, 0, .046, .026, .023); box(0, .192, 0, .025, .022, .025); box(0, -.27, 0, .06, .018, .035);
+  return mesh([[3, P], [3, N], [4, A]], P.length / 3);
+})();
+
+const capF = (() => { const P = [], N = [], A = [], c = CAP, sl = .5 / CA;
+  for (let k = 0; k < 4; k++) for (const [x, s] of [[-.5, 0], [.5, 0], [0, sl]]) { P.push(...face(k, x * c, s * SA * c, (.5 - s * CA) * c)); N.push(...face(k, 0, CA, SA)); A.push(x, s, k, 0); }
+  return mesh([[3, P], [3, N], [4, A]], 12); })();
+const grid = (nu, nv, f) => { const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(...f(i / nu, j / nv));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } return mesh([[3, P]], 0, I); };
+const lid = grid(96, 22, (u, v) => [u * TAU + 1e-4, v < .1 ? (v - .1) * 1.2 : (v - .1) / .9, 0]);
+const ball = grid(64, 28, (u, v) => { const t = v * 1.45, a = u * TAU; return [Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a), Math.cos(t)]; });
+const quad = mesh([[3, [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]]], 6);
+const dust = (() => { const n = LOW ? 420 : 900, P = [], A = []; for (let i = 0; i < n; i++) { P.push(hsh(i) * TAU, .25 + 1.75 * Math.sqrt(hsh(i + .3)), .0055 + .0095 * Math.pow(hsh(i + .6), 3), 0); A.push(hsh(i + 1000.1), hsh(i + 2000.2), hsh(i + 3000.3), hsh(i + 4000.4)); } return mesh([[4, P], [4, A]], n); })();
+
+/* ---------- invented marks (not any real script) ---------- */
+const gly = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512);
+  x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 8; x.lineCap = x.lineJoin = 'round';
+  const arc = (a, b, r, s = 0, e = TAU) => { x.beginPath(); x.arc(a, b, r, s, e); x.stroke(); }, dot = (a, b, r = 6) => { x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); },
+    pl = (...p) => { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
+  const PI = Math.PI, D = [
+    () => { x.beginPath(); for (let t = 0; t < 15; t += .2) x.lineTo(64 + Math.cos(t) * t * 2.9, 64 + Math.sin(t) * t * 2.9); x.stroke(); },
+    () => { pl(20, 102, 64, 24, 108, 102, 20, 102); dot(64, 76, 9); },
+    () => { for (const y of [38, 64, 90]) { x.beginPath(); for (let i = 0; i <= 40; i++) x.lineTo(20 + i * 2.2, y + Math.sin(i / 40 * TAU * 2) * 9); x.stroke(); } },
+    () => { arc(64, 50, 30, .1, PI - .1); arc(64, 34, 34, .5, PI - .5); dot(64, 36, 10); pl(64, 88, 64, 106); },
+    () => { arc(64, 52, 30); arc(64, 52, 13); pl(64, 84, 50, 108); pl(64, 84, 78, 108); },
+    () => { for (let i = 0; i < 8; i++) { const a = i * PI / 4; pl(64 + Math.cos(a) * 16, 64 + Math.sin(a) * 16, 64 + Math.cos(a) * (i % 2 ? 32 : 46), 64 + Math.sin(a) * (i % 2 ? 32 : 46)); } dot(64, 64, 6); },
+    () => { for (const y of [50, 74, 98]) pl(24, y, 64, y - 30, 104, y); },
+    () => { pl(28, 24, 100, 24, 28, 104, 100, 104, 28, 24); dot(28, 64, 7); dot(100, 64, 7); },
+    () => { for (const r of [14, 28, 42]) arc(64, 86, r, PI, TAU); dot(64, 86, 5); pl(20, 104, 108, 104); },
+    () => { dot(92, 36, 13); pl(76, 52, 28, 100); pl(68, 40, 22, 76); pl(90, 60, 54, 106); },
+    () => { for (const a of [-.9, -.45, 0, .45, .9]) { x.beginPath(); x.ellipse(64 + Math.sin(a) * 26, 80 - Math.cos(a) * 28, 9, 27, a, 0, TAU); x.stroke(); } },
+    () => { pl(64, 18, 108, 64, 64, 110, 20, 64, 64, 18); pl(42, 41, 86, 87); pl(86, 41, 42, 87); },
+    () => { x.beginPath(); x.ellipse(64, 64, 46, 18, -.5, 0, TAU); x.stroke(); dot(64, 64, 11); dot(102, 38, 7); },
+    () => { arc(64, 64, 20); for (let i = 0; i < 6; i++) dot(64 + Math.cos(i * TAU / 6) * 42, 64 + Math.sin(i * TAU / 6) * 42, 7); },
+    () => { x.beginPath(); x.moveTo(16, 64); x.quadraticCurveTo(64, 14, 112, 64); x.quadraticCurveTo(64, 106, 16, 64); x.stroke(); arc(64, 62, 14); dot(64, 62, 5); },
+    () => { pl(22, 104, 22, 80, 46, 80, 46, 56, 70, 56, 70, 32, 100, 32); dot(100, 62, 6); dot(100, 88, 6); dot(74, 88, 6); }];
+  D.forEach((f, i) => { x.save(); x.translate((i % 4) * 128, (i >> 2) * 128); x.beginPath(); x.rect(0, 0, 128, 128); x.clip(); f(); x.restore(); });
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+  // v runs up the wall; canvas runs down
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; })();
+
+/* ---------- render targets ---------- */
+let W = 0, HH = 0, T = null;
+function tex(w, h) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, FMT, w, h);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h}; }
+function resize(w, h) {
+  w = Math.max(2, w | 0); h = Math.max(2, h | 0); if (T && w === W && h === HH) return; W = cv.width = w; HH = cv.height = h;
+  if (T) { for (const x of [T.s, ...T.b]) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } gl.deleteRenderbuffer(T.c); gl.deleteRenderbuffer(T.d); gl.deleteFramebuffer(T.m); }
+  T = {s: tex(w, h), b: [], c: gl.createRenderbuffer(), d: gl.createRenderbuffer(), m: gl.createFramebuffer()};
+  gl.bindFramebuffer(gl.FRAMEBUFFER, T.m);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, T.c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, FMT, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, T.c);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, T.d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, T.d);
+  const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); if (st !== gl.FRAMEBUFFER_COMPLETE) console.error('framebuffer', st);
+  const n = Math.max(4, Math.min(7, Math.round(Math.log2(Math.max(w, h) / 14)))); let a = w, b = h; for (let i = 0; i < n; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); T.b.push(tex(a, b)); }
+}
+
+/* ---------- one moment of the loop, p in 0..1 ---------- */
+const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const BODY0 = .42, CAP0 = .20; // starting angles
+const angles = p => ({body: BODY0 + Math.PI * p, cap: CAP0 - TAU * p}); // half a turn one way, a full turn the other: both land where they began
+// The body keeps falling apart into layers, never twice the same way: whole for a moment, cut at random courses, neighbours spin
+// against each other, then everything locks again. Layers turn by half or whole turns, so the pattern closes without a jump.
+const EPS = 2, trap = (x, a) => { x = Math.min(1, Math.max(0, x)); const v = 1 / (1 - a); return x < a ? v * x * x / (2 * a) : x > 1 - a ? 1 - v * (1 - x) * (1 - x) / (2 * a) : v * (x - a / 2); };
+function layers(p, n, ab) {
+  const q = p * EPS, e = Math.min(EPS - 1, Math.floor(q)), x = q - e, id = (n * EPS + e) % 9973, rn = j => hsh(id * 17.31 + j * 3.77 + 1);
+  const open = sm(.07, .17, x) * (1 - sm(.88, .97, x)), turn = trap((x - .09) / .86, .16), m = 4 + Math.floor(rn(0) * 5.999); // 4 to 9 layers
+  let cuts = []; for (let t = 1; cuts.length < m - 1 && t < 200; t++) { const c = 2 + Math.floor(rn(t) * (NC - 3)); if (cuts.every(v => Math.abs(v - c) > 1)) cuts.push(c); }
+  cuts.sort((a, b) => a - b); cuts.push(NC); const g = .034 * open, dir = rn(301) < .5 ? 1 : -1, out = new Float32Array(33 * 4), M = cuts.length;
+  for (let i = 0, j = 0; i < NC; i++) { if (i >= cuts[j]) j++; const w = (j % 2 ? -1 : 1) * dir, half = w > 0 ? 1 + (rn(400 + j) < .35 ? 1 : 0) : -2;
+    out.set([ab + half * Math.PI * turn, g * (j - (M - 1) * .45), (i + 1 === cuts[j] && i + 1 < NC ? 1 : 0) + (j && i === cuts[j - 1] ? 2 : 0), j / M + rn(302) + p], i * 4); }
+  out.copyWithin(128, 124, 128); return {sec: out, open, top: g * (M - 1) * .55};
+}
+function frame(p, h = p, epoch = 0) { // n: how many loops have passed, picks the cuts
+  // h: where the eyes are in the spectrum, 0..1; side k is always a quarter turn further
+  p = ((p % 1) + 1) % 1; h = ((h % 1) + 1) % 1; const asp = W / HH, t = sm(.62, 1.45, asp);
+  const D = 8.5, el = .235, ty = .12 + .28 * t, floorY = -1.46 + .72 * t;
+  const half = Math.max((1.60 - .05 * t) / asp, 1.53) / D;
+  const cam = [0, ty + Math.sin(el) * D, Math.cos(el) * D], f = norm([-cam[0], ty - cam[1], -cam[2]]), r = norm(cross(f, [0, 1, 0])), u = cross(r, f);
+  const n = 2, fr = 30, a = 1 / (half * asp), b = 1 / half, z1 = (fr + n) / (n - fr), z2 = 2 * fr * n / (n - fr);
+  const e = [-dot(r, cam), -dot(u, cam), dot(f, cam)];
+  const vp = []; for (let c = 0; c < 4; c++) { const x = c < 3 ? r[c] : e[0], y = c < 3 ? u[c] : e[1], z = c < 3 ? -f[c] : e[2], w = c < 3 ? 0 : 1; vp.push(a * x, b * y, z1 * z + z2 * w, -z); }
+  const {body: ab, cap: ac} = angles(p);
+  const S4 = layers(p, epoch, ab), BO = {uOff: .022 * Math.sin(TAU * p), 'uSec[0]': S4.sec, uOpn: S4.open};
+  const yb = .022 * Math.sin(TAU * p), yc = YC + S4.top + GAP + .030 * Math.sin(TAU * p + 1.1);
+  // the light inside: enters at the door, meets its twin in the high chamber, climbs, and wakes the eye
+  const go = sm(.02, .60, p) * seg[3] * .75 + Math.min(1, p / .60) * seg[3] * .25 + sm(.60, .68, p) * (seg[5] - seg[3]);
+  const LI = sm(.0, .06, p) * (1 - sm(.68, .74, p)), lp = pathAt(go);
+  const flash = sm(.655, .70, p) * Math.pow(1 - sm(.70, .97, p), 1.5);
+  const L = m => { const c = Math.cos(ab), s = Math.sin(ab), z = lp[0] * m; return [s * z, lp[1] + yb, c * z]; };
+  const bl = q => Math.max(0, 1 - Math.abs(p - q) / .012); const open = 1 - Math.max(bl(.215), bl(.475), bl(.50), bl(.985)) ** .7 * .98;
+  const cy = yc + CAP * .24, clip = (() => { const q = [0, cy, 0, 1], o = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) o[i] += vp[j * 4 + i] * q[j]; return [o[0] / o[3], o[1] / o[3]]; })();
+  G = {uP: p, uPx: 2 * half * D / HH, uFlash: flash, uCam: cam, uVP: vp, uAsp: asp, uLow: LOW ? 1 : 0, uH: HH, uGly: 0, uT: 0, uB: 1, uL0: L(1), uL1: L(-1), uLI: LI, uEye: clip};
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, T.m); gl.viewport(0, 0, W, HH);
+  gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
+  use('bg'); draw(quad);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gly);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // projector and its light
+  use('disc', {uM: 0, uY: floorY, uRad: .60 + .22 * (1 - t)}); draw(quad);
+  const bh = (.30 - floorY) / 2; use('spr', {uM: 2, uI: 1, uC: [0, floorY + bh, 0], uR: r, uU: [0, 1, 0], uSz: [1.5, bh]}); draw(quad);
+  const ry = 1.75 + .9 * (1 - t); use('spr', {uM: 1, uI: 1, uC: [0, cy, 0], uR: r, uU: u, uSz: [ry, ry]}); draw(quad);
+  // body: far side, near side, then the threads of light inside
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(false);
+  gl.cullFace(gl.FRONT); use('body', {...BO, uBack: 1}); draw(body);
+  gl.cullFace(gl.BACK); gl.depthMask(true); set('uBack', 0); draw(body);
+  gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+  use('lines', {uAng: ab, uOff: yb, uHead: go}); draw(lines);
+  use('spr', {uM: 0, uR: r, uU: u, uSz: [.20, .20]}); if (LI > .001) { set('uI', Math.sqrt(LI * .55)); set('uC', L(1)); draw(quad); if (go < seg[3]) { set('uC', L(-1)); draw(quad); } }
+  // capstone
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); use('face', {uAng: ac, uOff: yc, uBack: 1}); draw(capF); gl.disable(gl.CULL_FACE);
+  gl.depthMask(true);
+  for (let k = 0; k < 4; k++) {
+    const A = ac + k * Math.PI / 2, c = Math.cos(A), s = Math.sin(A), R = v => [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]];
+    const X = R([1, 0, 0]), Y = R([0, Math.sin(SL + .27), -Math.cos(SL + .27)]), Z = R([0, Math.cos(SL + .27), Math.sin(SL + .27)]), O = R([0, EYE_S * SA * CAP, (.5 - EYE_S * CA) * CAP]);
+    const to = norm([cam[0] - O[0], cam[1] - O[1] - yc, cam[2] - O[2]]); if (dot(to, Z) < -.12) continue;
+    // every eye looks straight ahead and holds still. The small turn only cancels the sideways slip you would see
+    // because the ball stands out from the wall, so the iris always sits in the middle: never crossed, never apart
+    const gx = Math.max(-.40, Math.min(.40, dot(to, X) / Math.max(dot(to, Z), .35) * .27)), gy = -.09;
+    const o = {uOff: yc, uOpen: open * (.97 + .03 * Math.sin(TAU * 2 * p)), uF: [...X, ...Y, ...Z], uO: O, uG: [gx, gy, 1], uPup: .53 + .025 * Math.sin(TAU * 2 * p) - .09 * flash, uHue: h + k * .25};
+    use('ball', o); draw(ball); use('lid', o); draw(lid);
+  }
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); use('face', {uAng: ac, uOff: yc, uBack: 0, uHue: h}); draw(capF); gl.disable(gl.CULL_FACE); gl.depthMask(false);
+  use('disc', {uM: 1, uY: YC + GAP * .5 + yb * .5 + S4.top, uRad: TOPW * 2.05}); draw(quad);
+  use('dust'); draw(dust, gl.POINTS);
+  gl.disable(gl.DEPTH_TEST);
+
+  // resolve, glow, finish
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.m); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.s.f); gl.blitFramebuffer(0, 0, W, HH, 0, 0, W, HH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.m); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  gl.disable(gl.BLEND); let src = T.s;
+  T.b.forEach((d, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, src.t); use('down', {uD: [1 / src.w, 1 / src.h], uFirst: i ? 0 : 1}); draw(quad); src = d; });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  for (let i = T.b.length - 1; i > 0; i--) { const d = T.b[i - 1], s = T.b[i]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, s.t); use('up', {uD: [.5 / s.w, .5 / s.h], uK: .72}); draw(quad); }
+  gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, HH);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.b[0].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.s.t);
+  use('post', {uRes: [W, HH]}); draw(quad);
+}
+
+/* ---------- running ---------- */
+const st = {mode, gpu, fps, loop: LOOP, frames: 0, paused: false, ms: 0, compile: Math.round(performance.now() - t0), get scale() { return scale; }, get size() { return [W, HH]; }};
+const fit = () => { if (innerWidth < 64 || innerHeight < 64) return false; const d = Math.min(devicePixelRatio || 1, 2) * scale; resize(Math.round(innerWidth * d), Math.round(innerHeight * d)); return true; };
+let paused = false, manual = Q.has('p') || Q.has('manual'), last = 0, slow = 0, cnt = 0, acc = 0;
+function tick(now) {
+  if (manual) return;
+  if (paused || document.hidden || innerWidth < 64 || innerHeight < 64) { st.paused = true; last = 0; setTimeout(() => requestAnimationFrame(tick), 300); return; }
+  requestAnimationFrame(tick);
+  st.paused = false; const step = 1000 / fps; if (last && now - last < step - 4) return;
+  const dt = last ? now - last : step; last = last && dt < step * 2 ? last + step * Math.floor((dt + 4) / step) : now;
+  if (!fit()) return; { const t = Date.now() / 1000; frame(t / LOOP, t / SPECTRUM, Math.floor(t / LOOP)); } st.frames++; // wall-clock phase keeps several screens in step
+  acc += dt; if (++cnt === fps * 2) { st.ms = acc / cnt; if (st.ms > step * 1.35) { if (++slow > 1 && scale > .5 && !Q.get('scale')) { scale = Math.max(.5, scale * .85); slow = 0; } } else slow = 0; cnt = acc = 0; }
+}
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); manual = true; setTimeout(() => location.reload(), 1500); });
+addEventListener('resize', () => { if (manual && fit()) frame(+Q.get('p') || 0); });
+window.pyramid = {frame, resize, state: st, angles, pause(v) { paused = !!v; }, stop() { manual = true; }};
+window.wallpaperPropertyListener = {setPaused(v) { paused = v; }, applyGeneralProperties(g) { if (g.fps) fps = Math.min(30, g.fps); }}; // Wallpaper Engine
+if (!Q.has('manual')) { fit(); manual ? frame(+Q.get('p') || 0) : requestAnimationFrame(tick); }
+})();
+</script>
+</body>
+</html>
